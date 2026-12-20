@@ -226,3 +226,6 @@
 }
 .leveragePicks button{font-size:14px;padding:7px 10px;min-height:40px}
 .leveragePicks button[aria-pressed=true]{background:#e7eef7;border-color:var(--ice);color:#184a7a}
+[data-stage]:not([data-stage=explore]) .fitReplay{display:none}
+.fitReplay button{min-width:110px}
+.bandReading{font-variant-numeric:tabular-nums;color:var(--ink)}

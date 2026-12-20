@@ -29,9 +29,17 @@ function logistic(out,[balance,iteration],step){
    base+path(curve,blue)+line(36,y(start),344,y(start+2.5*rise),red,'stroke-width="2"')+
    line(at,159,at,height,ink,dashed)+line(36,height,at,height,ink,dashed)+trace(highlight||'')+
    dot(at,y(straight),red)+dot(at,height,blue,5)
+ const band=Math.min(4,Math.floor(balance/500))
+ const rates=out.observed.map(([mean,total,yes],i)=>{
+  const selected=i===band
+  return `<circle class="bandRate" cx="${x(mean)}" cy="${y(yes/total)}" r="${selected?5:3.5}" fill="#fffdf7" stroke="${ink}" stroke-width="${selected?2.5:1.5}"/>`
+ }).join('')
+ const [mean,total,yes]=out.observed[band]
+ const name=band===4?'$2,000+':dollars(500*band)+' to under '+dollars(500*(band+1))
+ const observed=`${name} · ${yes} of ${total.toLocaleString('en-US')} defaulted (${pct(yes/total)})`
  const summary=`${dollars(balance)} → ${pct(p)} chance of default`
  const title=step===2?'Average log loss '+loss.toFixed(4):summary+'. Straight line '+pct(straight)
- const chart=svg(title,plot,213)
+ const chart=step===2?svg(title,plot,213):svg(title+'. Observed group, '+observed,plot+rates,213)
  const prev=steps[Math.max(0,iteration-1)]
  const odds=Math.exp(score)
  return {
@@ -41,7 +49,8 @@ function logistic(out,[balance,iteration],step){
     (step===2?chart:chart.replace('<svg ','<svg data-span="2500" '))+
     (step===2?key('Each step uses all 10,000 outcomes.'):
     key(`<span class="blueText">● Curve ${pct(p)}</span>　<span class="redText">● Straight line ${pct(straight)}</span>`))+
-    track(`Step ${iteration} of 9`,`Log loss ${loss.toFixed(4)}`),
+    track(`Step ${iteration} of 9`,`Log loss ${loss.toFixed(4)}`)+
+    (step<0?key('<span class="bandReading">○ Observed · '+observed+'</span>'):''),
   detail:step===2?'The points replay a recorded fit. Early steps cut the loss quickly. By step 8 the change is smaller than the displayed precision.':undefined,
   math:[
    `${fmt(a,4)} + ${fmt(b,4)} × ${balance/1000} ≈ ${fmt(score,4)}. Follow the vertical line from your balance.`,
@@ -49,7 +58,49 @@ function logistic(out,[balance,iteration],step){
    iteration?`Step ${iteration-1} → ${iteration}. Average loss goes from ${prev[2].toFixed(7)} to ${loss.toFixed(7)}.`:'At zero, −ln(0.5) ≈ 0.6931 for every card. Advance the fitting step.'
   ],
   evidence:['See the fitted numbers',table(['Parameter','Start','Now','Final'],['Intercept','Slope','Log loss'].map((t,i)=>[t,...[0,iteration,9].map(j=>fmt(steps[j][i],4))]))+
-   '<p>The slider replays Newton updates calculated on the original simulation. The red line stays at its own least squares fit throughout.</p>']
+   '<p>Each open circle shows the share that defaulted at the group’s average balance. The model uses individual cards. A curved fit at the average can differ from the group rate.</p>'+
+   table(['Mean balance','Defaults','Rate'],out.observed.map(([m,n,k])=>[dollars(m),k+' / '+n,pct(k/n)]))+
+   '<p>The slider replays Newton updates on the original simulation. Only the blue curve is learning. The red line shows the final least squares fit.</p>']
+ }
+}
+// Reuse the two lesson inputs so replay, code, readout and math stay in sync.
+logistic.mount=({root,view,apply,motion,inputs,stage})=>{
+ const row=document.createElement('div')
+ row.className='transport fitReplay'
+ const play=document.createElement('button')
+ row.append(play)
+ view.querySelector('.picture').after(row)
+ let timer,seen=false
+ const update=()=>{play.textContent=timer?'Pause fit':inputs()?.[1]===9?'Replay fit':'Play fit'}
+ const stop=()=>{
+  clearInterval(timer)
+  timer=null
+  seen=true
+  update()
+ }
+ const start=()=>{
+  view.classList.add('adjusting')
+  if(inputs()[1]===9)apply([inputs()[0],0])
+  timer=setInterval(()=>{
+   const [balance,step]=inputs()
+   apply([balance,step+1])
+   if(step+1>=9)stop()
+  },650)
+  update()
+ }
+ play.onclick=()=>timer?stop():start()
+ root.addEventListener('pointerdown',e=>{if(e.target!==play&&timer)stop()})
+ root.addEventListener('keydown',e=>{if(e.target!==play&&timer)stop()})
+ motion.addEventListener('change',()=>{if(motion.matches&&timer)stop()})
+ document.addEventListener('visibilitychange',()=>{if(document.hidden&&timer)stop()})
+ return {
+  stop,update,
+  visibility(visible){
+   if(!visible&&timer)stop()
+   if(!visible||seen||stage()!=='explore')return
+   seen=true
+   if(!motion.matches&&!document.hidden)start()
+  }
  }
 }
 function compare(out,[balance,income],step){

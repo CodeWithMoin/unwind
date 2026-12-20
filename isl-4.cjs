@@ -10,13 +10,15 @@ module.exports = {
   concept:'Logistic regression',topic:'Fit a probability',
   title:'Will this cardholder default?',
   summary:'Each card has a yes or no answer. A curve turns its balance into the chance of default, which means failing to repay the debt.',
-  prompt:'Start at $1,500. Move right to $2,000 and watch the chance rise. Then rewind the fit to step 0. What did the model predict before it saw any answers?',
+  prompt:'The curve starts at 50% for everyone. Each step uses all 10,000 cards to adjust it. Watch it move toward the observed rates, then compare $1,500 with $2,000.',
   controls:[['Card balance',0,2500,25,1500],['Fitting step',0,9,1,9]],
   displayValues:[dollars(25)],
   run:function run(balance,step){
     // Nine recorded Newton updates on 10,000 simulated cards.
     // Each row holds intercept, slope per $1,000 and mean log loss.
     const trace = /*trace*/[[0.0,0.0,0.6931471806],[-2.3007678354,0.5194887264,0.1938803257],[-4.0056334356,1.4097146051,0.1225171077],[-6.0379532039,2.72739435,0.0943204631],[-8.1388747792,4.0282245504,0.0831105203],[-9.7996008592,5.0092843293,0.0801418541],[-10.5423631686,5.4370237438,0.0798275332],[-10.6494384657,5.4978491093,0.0798225857],[-10.6513300389,5.4989166072,0.0798225842],[-10.651330621,5.4989169349,0.0798225842]]
+    // Mean balance, cards and defaults in each $500 band. Last band is $2,000+.
+    const observed = /*observed*/[[237,2613,0],[757,3755,6],[1216,2721,69],[1685,805,177],[2157,106,81]]
     const [a,b,loss] = trace[step]
     const [start,rise] = /*line*/[-0.0751919588,0.1298721816]
     const x = balance/1000
@@ -26,7 +28,7 @@ module.exports = {
     const multiplier = Math.exp(b/10)
     const pct = n => (100*n).toFixed(2)+'%'
     return {
-      trace,a,b,loss,start,rise,score,p,straight,multiplier,
+      observed,trace,a,b,loss,start,rise,score,p,straight,multiplier,
       bars:[['Logistic %',p*100],['Straight line %',straight*100]],
       result:step===0?'Every card starts at 50%. Both coefficients are zero. Move one step forward to see the first correction.':
         'At $'+balance.toLocaleString('en-US')+', the curve gives '+pct(p)+'. '+

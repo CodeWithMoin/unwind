@@ -44,6 +44,14 @@ for s in [0, 1]:
     use = student == s
     groups.append([int(use.sum()), int(y[use].sum()), int(round(d.balance[use].mean()))])
 
+# Five balance bands. Include the three balances above $2,500 in the last.
+band = np.minimum((d.balance.to_numpy()//500).astype(int), 4)
+observed = []
+for i in range(5):
+    mask = band == i
+    observed.append([int(round(d.balance[mask].mean())), int(mask.sum()), int(y[mask].sum())])
+assert sum(r[1] for r in observed) == 10000 and sum(r[2] for r in observed) == 333
+
 # Every fifth row goes into a separate evaluation split before fitting.
 test = (np.arange(len(y)) % 5 == 4)
 held_beta = list(logit(X[~test], y[~test]))[-1][:-1]
@@ -76,7 +84,7 @@ for model in ['lda', 'qda']:
     assert (pred == up[~train]).sum() == (141 if model == 'lda' else 151)
 market = [[len(group), *mu, C[0, 0], C[0, 1], C[1, 1]]
           for group, mu, C in zip(parts, means, covs)]
-facts = dict(trace=trace, line=line, adjusted=coefs, groups=groups,
+facts = dict(observed=observed, trace=trace, line=line, adjusted=coefs, groups=groups,
              held=held_beta, bins=counts, market=market)
 source = Path(__file__).resolve().parents[1] / 'isl-4.cjs'
 code = source.read_text()

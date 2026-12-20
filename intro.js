@@ -267,6 +267,7 @@ window.introLesson=(root,{q,apply})=>{
   })
  }
  choices.forEach((btn,i)=>btn.onclick=()=>{
+  replay?.stop()
   stopWidening()
   choices.forEach(b=>b.setAttribute('aria-pressed',String(btn===b)))
   if(draw===market)return answerMarket(i)
@@ -315,6 +316,7 @@ window.introLesson=(root,{q,apply})=>{
  }
  if(draw===testDays)q('#roomReset').addEventListener('click',()=>{day=1})
  let data,params,stage,step,frame=0,last=0,timer,visible=false,auto=false
+ const replay=draw.mount?.({root,view,apply,motion,inputs:()=>params,stage:()=>stage})
  // The standard buttons and range controls remain the keyboard equivalents.
  q('.picture').onclick=e=>{
   const point=e.target.closest('[data-probe]')
@@ -453,19 +455,22 @@ window.introLesson=(root,{q,apply})=>{
  const observer=new IntersectionObserver(entries=>{
   visible=entries.at(-1).intersectionRatio>=.28
   view.classList.toggle('watching',visible)
+  replay?.visibility(visible)
   if(!visible&&timer){pause();auto=true;render()}
   if(visible&&auto)start()
  },{threshold:[0,.28]})
  observer.observe(q('.experiment'))
  return {
   stage(name){
+   if(stage&&stage!==name)replay?.stop()
    if(widening){stopWidening();apply(values);feedback.textContent=why}
    pause();view.classList.remove('adjusting');view.hidden=name==='code';stage=name
   },
-  touched(){stopWidening();marketQuestion=null;view.classList.add('adjusting');feedback.textContent='';choices.forEach(b=>b.setAttribute('aria-pressed','false'))},
+  touched(){replay?.stop();stopWidening();marketQuestion=null;view.classList.add('adjusting');feedback.textContent='';choices.forEach(b=>b.setAttribute('aria-pressed','false'))},
   paint(out,inputs,tab,part){
    pause()
    data=out;params=inputs;step=tab==='derive'?part:-1
+   replay?.update()
    if(draw===market&&!marketQuestion)askMarket()
    if(playback){
     last=playback.last?playback.last(out):out.rounds.length*2-(isMap?2:1)
