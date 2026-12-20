@@ -156,10 +156,10 @@ const examples=window.lessonCharts?.({blue,red,green,ink,fmt,label,line,svg,head
 window.introLesson=(root,{q,apply})=>{
  if(!examples[root.id])return
  const [draw,prompt,answers,correct,values,why]=examples[root.id]
- const isMap=draw===clusters
+ const isMap=draw===clusters, playback=isMap||draw.playback
  const view=document.createElement('div')
  view.className='introView'
- view.innerHTML=`<div class="picture"></div>${isMap?`<div class="transport">
+ view.innerHTML=`<div class="picture"></div>${playback?`<div class="transport">
   <button data-move="-1" aria-label="Previous K-means step">←</button>
   <button class="playMap">Play</button><button data-move="1" aria-label="Next K-means step">→</button></div>
   <div class="groupLabels"></div>`:''}`
@@ -187,6 +187,20 @@ window.introLesson=(root,{q,apply})=>{
  let data,params,stage,step,frame=0,last=0,timer,visible=false,auto=false
  // The standard buttons and range controls remain the keyboard equivalents.
  q('.picture').onclick=e=>{
+  const controlPlot=e.target.closest('svg[data-pca-angle],svg[data-tree-cut]')
+  if(controlPlot){
+   const pt=new DOMPoint(e.clientX,e.clientY).matrixTransform(controlPlot.getScreenCTM().inverse())
+   const slider=q('.knob input')
+   if(controlPlot.hasAttribute('data-pca-angle')){
+    if(Math.hypot(pt.x-182,pt.y-117)<4)return
+    slider.value=(Math.atan2(117-pt.y,pt.x-182)*180/Math.PI+180)%180
+   }else{
+    if(pt.y>198)return
+    slider.value=70+(197-pt.y)/2.8
+   }
+   slider.dispatchEvent(new Event('input'))
+   return
+  }
   const pick=e.target.closest('[data-pick]')
   if(pick)q('.modeChoices').children[Number(pick.dataset.pick)-(draw===matrix?1:0)].click()
   const range=e.target.closest('[data-range]')
@@ -227,7 +241,7 @@ window.introLesson=(root,{q,apply})=>{
   slider.dispatchEvent(new Event('input'))
  }
  function render(){
-  const screen=draw(data,params,isMap?frame:step)
+  const screen=draw(data,params,isMap?frame:step,frame)
   mobile.textContent=screen.summary
   evidence.hidden=!screen.evidence
   if(screen.evidence){
@@ -238,11 +252,12 @@ window.introLesson=(root,{q,apply})=>{
   q('.picture').innerHTML=screen.body
   maths.forEach((el,i)=>{if(el.textContent!==screen.math[i])el.textContent=screen.math[i]})
   let result=screen.detail||data.result
-  if(isMap){
-   q('.groupLabels').innerHTML=screen.labels
+  if(playback){
+   if(isMap)q('.groupLabels').innerHTML=screen.labels
+   play.parentElement.hidden=!isMap&&step>=0
    play.textContent=timer?'Pause':frame===last?'Replay':'Play'
    for(const b of view.querySelectorAll('[data-move]'))b.disabled=b.dataset.move==='1'?frame===last:frame===0
-   if(frame<last)result=screen.summary+'. '+(frame%2?'Now compare distances again.':'Next, each diamond moves to the average position of its dots.')
+   if(frame<last&&step<0)result=screen.summary+'. '+(frame%2?'Now compare distances again.':'Next, each diamond moves to the average position of its dots.')
   }else if(draw===wage&&step===0)result='Ignoring age gives everyone the same prediction. The flat line is our starting point.'
   if(q('#readingResult').textContent!==result)q('#readingResult').textContent=result
  }
@@ -260,7 +275,7 @@ window.introLesson=(root,{q,apply})=>{
   },1100)
   render()
  }
- if(isMap){
+ if(playback){
   play.onclick=()=>{if(timer){pause();render()}else start()}
   for(const b of view.querySelectorAll('[data-move]'))b.onclick=()=>{
    pause()
@@ -281,10 +296,10 @@ window.introLesson=(root,{q,apply})=>{
   paint(out,inputs,tab,part){
    pause()
    data=out;params=inputs;step=tab==='derive'?part:-1
-   if(isMap){
-    last=(out.rounds.length-1)*2
-    auto=stage==='explore'&&!inputs[1]&&!motion.matches
-    frame=auto?0:step===1?0:last
+   if(playback){
+    last=out.rounds.length*2-(isMap?2:1)
+    auto=stage==='explore'&&(!isMap||!inputs[1])&&!motion.matches
+    frame=auto?0:isMap?(step===1?0:last):(step===0||step===1?step:last)
     if(auto&&visible){start();return}
    }
    render()

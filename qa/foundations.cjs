@@ -29,15 +29,15 @@ const lessons=require('../isl-'+chapter+'.cjs').lessons
     assert.equal(original,l.run(...l.controls.map(c=>c[4])).result)
     const shot=async type=>{if(process.env.SHOTS)await page.screenshot({path:path.join(process.env.SHOTS,'step-ch'+chapter+'-'+width+'-'+i+type+'.jpg')})}
     await shot('start')
-    if([3,4].includes(chapter)){
+    if([3,4,10].includes(chapter)){
      const details=r.locator('.chartMath')
      await details.locator('summary').click()
      assert(await details.locator('div').first().isVisible())
-     if((chapter===3?[1,2,4]:[0,2,3,4]).includes(i)){
+     if((chapter===3?[1,2,4]:chapter===10?[0,3]:[0,2,3,4]).includes(i)){
       const el=r.locator('.picture .introPlot')
       const before=await r.locator('.knob input').first().inputValue()
       const rect=await el.boundingBox()
-      await el.click({position:{x:rect.width*.35,y:rect.height*.5}})
+      await el.click({position:{x:rect.width*.35,y:rect.height*(chapter===10?.34:.5)}})
       assert.notEqual(await r.locator('.knob input').first().inputValue(),before)
       if(chapter===4){
        const values=await r.locator('.knob input').evaluateAll(els=>els.map(el=>el.valueAsNumber))
@@ -54,6 +54,10 @@ const lessons=require('../isl-'+chapter+'.cjs').lessons
     for(const button of await r.locator('.prediction button').all()){
      await button.click()
      assert.match(await r.locator('.prediction p').textContent(),/^(Right|Look again)/)
+    }
+    if(chapter===10&&i===4){
+     await r.locator('[data-range="2"]').click()
+     assert.equal(await r.locator('.knob input').inputValue(),'2')
     }
     if(chapter===2&&(i===0||i===3)){
      await r.locator('[data-range="2"]').click()
@@ -77,7 +81,7 @@ const lessons=require('../isl-'+chapter+'.cjs').lessons
      diagrams.add(await r.locator('.picture svg').innerHTML())
      if(n===1)await shot('math')
     }
-    if([3,4].includes(chapter))assert.equal(diagrams.size,3,'Each step should show the corresponding calculation in '+l.title)
+    if([3,4,10].includes(chapter))assert.equal(diagrams.size,3,'Each step should show the corresponding calculation in '+l.title)
     await r.locator('[data-view=check]').click()
     const wrong=(l.quiz[4]+1)%3
     await r.locator('.answerChoice').nth(wrong).click()

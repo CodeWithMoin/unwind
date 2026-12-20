@@ -50,8 +50,8 @@ module.exports={
  {
   concept:'PCA reconstruction',topic:'Rebuild a state',
   title:'What did the line leave out?',
-  summary:'Now keep all four measurements in the book’s state data. Save fewer scores, rebuild the row and compare it with the original.',
-  prompt:'Keep one score for California. Find the longest gap. Add the second score and watch the urban population estimate. Try zero scores, then all four.',
+  summary:'A score tells us how far to move along one direction. Four measurements now need up to four directions. Each extra score restores some missing detail.',
+  prompt:'California has one score saved. Add a second. Does the urban population gap shrink? Try zero, then all four.',
   controls:[['State',0,3,1,0,'',['CA','AL','ME','FL']],['Scores kept',0,4,1,1]],
   run:function run(row,k){
     // Four standardized columns. Directions learned on all 50 states.
@@ -70,7 +70,7 @@ module.exports={
     return {
       axes,variance,scores:scores[row],name:names[row],original,rebuilt,error,kept,
       bars:[['Kept %',kept],['Lost %',100-kept]],
-      result:'Across all 50 states, '+k+' of 4 scores keep '+kept.toFixed(1)+'% of variation. '+
+      result:'Across all 50 states, keeping '+k+' of 4 scores preserves '+kept.toFixed(1)+'% of variation. '+
         'For '+names[row]+', the sum of squared gaps is '+error.toFixed(3)+'.'
     }
   },
@@ -147,7 +147,7 @@ module.exports={
   concept:'Hierarchical clustering',topic:'Cut the tree',
   title:'When do two samples join?',
   summary:'Start with eight separate samples. Join the closest groups one pair at a time. The tree records each join. A horizontal cut turns the tree into groups.',
-  prompt:'This time use all 6,830 measurements. Start at the bottom and follow samples 1 and 2 up. Move the cut down past their first join. Then compare the three rules at height 105.',
+  prompt:'Use all 6,830 measurements. Follow 1 and 2 up from the bottom. Slide below their join. Compare all three rules at 105.',
   controls:[['Distance between groups',0,2,1,2,'',['Single','Average','Complete']],['Cut height',70,130,1,105]],
   run:function run(rule,cut){
     // Pairwise Euclidean distances between the eight standardized profiles.
@@ -183,8 +183,9 @@ module.exports={
     return {
       joins,groups,counts,d,members,
       bars:counts.map((n,i)=>[['Single','Average','Complete'][i],n]),
-      result:'At '+cut+', '+groups.length+(groups.length===1?' group remains. ':' groups remain. ')+
-        'Members by group → '+members+'.'
+      result:'At '+cut+', '+(8-groups.length)+' of 7 joins count. '+
+        (groups.length===1?'All samples are together.':groups.length===8?'Every sample stands alone.':
+          'The next join is at '+joins[8-groups.length].height.toFixed(2)+'.')
     }
   },
   idea:'Each leaf is one cell sample. Follow two branches until they meet. The height of that meeting tells you the distance between the two groups when they joined. The leaves can change horizontal order without changing the tree.',
@@ -204,7 +205,7 @@ module.exports={
   concept:'Choosing a distance',topic:'Check the closest match',
   title:'Can the map hide a neighbor?',
   summary:'The nearest dot on a flat map can be far away in the original measurements. Test the same eight samples three ways.',
-  prompt:'Select sample 3. Find its closest dot on the map. Switch to all genes, then to pattern. Which sample wins each time?',
+  prompt:'Start with sample 3. Switch from the map to all genes, then compare the pattern of highs and lows. Does the same sample win?',
   controls:[['Sample',1,8,1,3],['Compare by',0,2,1,0,'',['Map','All genes','Pattern']]],
   run:function run(sample,mode){
     const points=/*map*/[[19.68,3.53],[22.91,6.39],[27.24,2.45],[42.48,-9.69],[54.98,-5.16],[26.96,6.73],[31.2,3.83],[22.16,10.31]]

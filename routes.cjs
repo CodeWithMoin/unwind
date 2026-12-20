@@ -46,6 +46,7 @@ module.exports=({read,put,out,page,esc,ic})=>{
    ${course?'':'<div class="lessonNo">Lesson '+pad(n)+(concept?'　/　'+esc(concept):'')+'</div>'}${content}</section>`
  }
  const illustrations={
+  'isl-unsupervised-learning':{asset:'unsupervised.js',source:`<p class="sourceLine">Based on Chapter 10 of <cite>An Introduction to Statistical Learning</cite> by James, Witten, Hastie and Tibshirani. PCA summaries use the original <a href="https://stat.ethz.ch/R-manual/R-devel/library/datasets/html/USArrests.html">R USArrests table</a>, including the documented Maryland transcription error, for comparison with the book. NCI60 summaries come from <a href="https://cran.r-project.org/package=ISLR">ISLR 1.4</a> (GPL-2). We use the first eight cell lines for the small exercises. <a href="https://github.com/CodeWithMoin/unwind/blob/main/qa/unsupervised-data.py">Verify the calculations</a>.</p>`},
   'isl-classification':{asset:'classifiers.js',source:`<p class="sourceLine">Examples from Chapter 4 of <cite>An Introduction to Statistical Learning</cite> by James, Witten, Hastie and Tibshirani. The card data are simulated. Market results describe 2005 using fits from 2001–04. We derived fit summaries from <a href="https://cran.r-project.org/package=ISLR">ISLR 1.4</a> (GPL-2). The 2,000-card evaluation split is our own exercise. <a href="https://github.com/CodeWithMoin/unwind/blob/main/qa/classification-data.py">Reproduce the calculations</a>.</p>`},
   'isl-introduction':{source:`<p class="sourceLine">Examples from <cite>An Introduction to Statistical Learning</cite>, Chapter 1. We computed summaries, a two-dimensional projection and prediction scores from <a href="https://cran.r-project.org/package=ISLR">ISLR 1.4</a> by James, Witten, Hastie and Tibshirani (GPL-2). <a href="https://github.com/CodeWithMoin/unwind/blob/main/qa/isl-data.py">See the calculations</a>.</p>`},
   'isl-statistical-learning':{asset:'foundations.js',source:`<p class="sourceLine">Based on Chapter 2 of <cite>An Introduction to Statistical Learning</cite> by James, Witten, Hastie and Tibshirani. Sales statistics are grouped from Advertising. Income1 comes from the book’s simulation, rounded for arithmetic. The later simulations are original teaching examples. <a href="https://www.statlearning.com/resources-first-edition">Dataset sources</a>.</p>`},
@@ -84,7 +85,7 @@ module.exports=({read,put,out,page,esc,ic})=>{
     chapters.push(ch.name)
    })
   }
-  for(const asset of ['intro.js','intro.css','foundations.js','classifiers.js'])put(asset,read(asset))
+  for(const asset of ['intro.js','intro.css','foundations.js','classifiers.js','unsupervised.js'])put(asset,read(asset))
   put('advertising.js',read('advertising.js').replace('ADVERTISING_DOTS',read('ad-dots.json').trim()))
   put('chapter.css',read('chapter.css'))
   put('chapter.js',read('chapter.js'))

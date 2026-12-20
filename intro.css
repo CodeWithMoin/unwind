@@ -152,3 +152,25 @@
  .alertGrid b{font-size:19px}
  .classPair,.classPair b{font-size:14px}
 }
+
+.introPlot:is([data-pca-angle],[data-tree-cut]){cursor:crosshair}
+@media(prefers-reduced-motion:no-preference){
+ .watching .centerMove{animation:slideMean .55s ease-out both}
+}
+#hierarchical-clustering .dotProduct{padding:9px 0 1px;margin-bottom:4px;border:0}
+#hierarchical-clustering .dotProduct b{font-size:14px}
+@media(max-width:500px){
+ :is(#principal-components,#choosing-a-distance,#hierarchical-clustering,#k-means,#pca-reconstruction) .modeChoices button{padding:8px 3px;font-size:13px}
+}
+
+.experiment [data-local=roomReset]{flex:none;white-space:nowrap}
+.treeGroups{display:flex;flex-wrap:wrap;gap:5px;margin:9px 0 4px;justify-content:center}
+.treeGroups span{padding:2px 6px;border:1px solid currentColor;border-radius:4px;font:500 14px/1.4 var(--mono)}
+.dotProduct.matches{padding:0;border:none;margin:8px 0}
+.matches div{padding:4px 1px}
+.matches .selected{background:#e3edf6;border-radius:4px;color:#12487d}
+.matches b{font-size:14px}
+@media(max-width:420px){
+ .matches div,.matches b{font-size:12px}
+ .treeGroups span{font-size:13px;padding:2px 4px}
+}

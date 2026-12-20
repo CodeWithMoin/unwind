@@ -1,0 +1,203 @@
+// Charts only consume the built-in lesson outputs. The editable code uses path.js.
+window.lessonCharts=({blue,red,green,ink,fmt,label,line,svg,headline,key})=>{
+const trace=s=>`<g class="mathTrace">${s}</g>`
+const dot=(x,y,c,r=4,stroke='#fffdf7')=>`<circle cx="${x}" cy="${y}" r="${r}" fill="${c}" stroke="${stroke}" stroke-width="1.5"/>`
+const thick='stroke-width="2.2"',dashed='stroke-dasharray="4 3"'
+const table=(titles,rows)=>`<table class="wages"><thead><tr>${titles.map(t=>`<th>${t}</th>`).join('')}</tr></thead>
+ <tbody>${rows.map(([t,...row])=>`<tr><th>${t}</th>${row.map(c=>`<td>${c}</td>`).join('')}</tr>`).join('')}</tbody></table>`
+const pair=p=>'('+p.map(v=>fmt(v,2)).join(', ')+')'
+const samples=ids=>ids.map(i=>i+1).join(', ')
+const stageLine=(name,value)=>`<div class="classPair"><span>${name}</span><b>${value}</b></div>`
+function axis(out,[angle,scale],step){
+ const {u,v,dots,scores,shadow,variance,best,total,kept,r}=out
+ const radius=scale===1?2.8:4.4
+ const x=a=>182+107*a/radius,y=b=>117-107*b/radius
+ const [a,b]=dots[0],[m,n]=shadow[0]
+ const axis=line(x(-radius*u),y(-radius*v),x(radius*u),y(radius*v),blue,thick)
+ const grid=line(43,117,322,117)+line(182,7,182,226)+
+   label(307,135,'Murder')+label(141,17,'Assault')+label(170,132,'0')
+ const cloud=dots.slice(1).map(([h,j],i)=>{
+  const [a,b]=shadow[i+1]
+  return line(x(h),y(j),x(a),y(b),'#c3c3b7',dashed)+dot(x(h),y(j),'#777b76',3.4)+dot(x(a),y(b),'#c2d4eb',3,blue)
+ }).join('')
+ const guide=line(x(a),y(b),x(m),y(n),red,`stroke-width="2" ${dashed}`)
+ const score=line(182,117,x(m),y(n),blue,'stroke-width="5"')
+ const unit=line(182,117,x(u),y(v),green,'stroke-width="4"')+dot(x(u),y(v),green,5)
+ const focus=step===0?trace(unit):step===1?trace(guide+score):step===2?trace(
+   line(x(Math.min(...scores)*u),y(Math.min(...scores)*v),x(Math.max(...scores)*u),y(Math.max(...scores)*v),green,'stroke-width="4"')):guide+score
+ const markers=dot(x(a),y(b),blue,6.5)+dot(x(m),y(n),'none',7,red)
+ const summary=`California scores ${fmt(scores[0],2)} · ${fmt(kept)}% kept`
+ return {
+  caption:'USArrests · 1973 · 16 of 50 states',summary,
+  body:headline('Variation kept',fmt(kept)+'%')+
+   svg(`California ${pair(dots[0])} projects to ${pair(shadow[0])}. ${summary}.`,grid+cloud+axis+focus+markers,231)
+    .replace('<svg ','<svg data-pca-angle="true" ')+
+   key('<span class="blueText">● California</span>　<span class="redText">○ Its shadow</span>　·　Tap to rotate')+
+   stageLine('Coordinates → score',pair(dots[0])+' → '+fmt(scores[0],2)),
+  math:[
+   `u = cos(${angle}°) ≈ ${fmt(u,3)}, v = sin(${angle}°) ≈ ${fmt(v,3)}. Their squared sum is 1.`,
+   `California · ${fmt(a,3)} × ${fmt(u,3)} + ${fmt(b,3)} × ${fmt(v,3)} ≈ ${fmt(scores[0],3)}. Its shadow is ${pair(shadow[0])}.`,
+   `Variance ${fmt(variance,3)} / ${total} ≈ ${fmt(kept)}%. The best line keeps ${fmt(best*100/total)}%.`
+  ],
+  detail:['Green shows one unit along your chosen direction. Turning the ruler changes how much each column contributes.',
+   'The red gap is the part you lose. A shadow on the origin has a score of zero.',
+   'Look along the green segment at the spread of the visible shadows. The percentage uses all 50 states.'][step],
+  evidence:['Check the 50-state calculation',stageLine('Horizontal variance','1')+stageLine('Vertical variance',scale**2)+
+   stageLine('Covariance',fmt(r*scale,4))+`<p>Variance = u² × 1 + 2uv × ${fmt(r*scale,4)} + v² × ${scale**2} ≈ ${fmt(variance,4)}. These three statistics include even the states left off the chart.</p>`]
+ }
+}
+function rebuild(out,[row,k],step){
+ const {name,axes,variance,scores,original,rebuilt,error,kept}=out
+ const cols=['Murder','Assault','Urban %','Rape']
+ const x=t=>219+45*t
+ const gaps=original.map((v,i)=>Math.abs(v-rebuilt[i]))
+ const marks=cols.map((s,i)=>{
+  const a=x(original[i]),b=x(rebuilt[i]),y=50+i*38
+  const band=(step===1&&i===2)||(step===2&&i===gaps.indexOf(Math.max(...gaps)))
+  return `<g class="unfold" style="--i:${i}">`+
+   (band?`<rect x="5" y="${y-17}" width="350" height="34" rx="4" fill="#e7eff7"/>`:'')+
+   label(40,y+4,s,ink,13)+line(99,y,339,y)+line(a,y,b,y,red,'stroke-width="2.6"')+
+   dot(a,y,blue,5.2)+dot(b,y,'none',7.5,red)+'</g>'
+ }).join('')
+ const grid=[-2,-1,0,1,2].map(t=>label(x(t),23,t)).join('')+line(x(0),32,x(0),186,ink,dashed)
+ const summary=`${name} · ${k} ${k===1?'score':'scores'} · ${fmt(kept)}% kept overall`
+ const formula=scores.slice(0,k).map((v,i)=>'('+fmt(v,2)+' × '+fmt(axes[i][2],2)+')').join(' + ')||'0'
+ return {
+  caption:'USArrests · 50 states',summary,
+  body:headline(name,fmt(kept)+'% kept')+
+   key('<span class="blueText">● Original</span>　<span class="redText">○ Rebuilt</span>')+
+   svg(summary+'. '+cols.map((v,i)=>v+' '+fmt(original[i],2)+' reconstructed as '+fmt(rebuilt[i],2)).join('. '),
+    grid+marks+label(218,204,'Standard deviations from average')+
+    (step===0?trace(dot(x(0),32,green,4)+line(x(0),36,x(0),186,green,thick)):''),211)+
+   stageLine('Squared gaps for '+name,fmt(error,3)),
+  math:[
+   `${name} has scores ${scores.map(v=>fmt(v,2)).join(', ')}. Keep the first ${k}. Zero is the column mean.`,
+   `Urban population ≈ ${formula} ≈ ${fmt(rebuilt[2],3)} standard deviations from average.`,
+   `Squared gaps ≈ ${scores.slice(k).map(v=>'('+fmt(v,3)+')²').join(' + ')||'0'} ≈ ${fmt(error,3)}. The full table keeps ${fmt(kept)}%.`
+  ],
+  evidence:['Which scores matter?',table(['Direction','Score','Table share'],variance.map((v,i)=>['PC'+(i+1)+(i<k?' ✓':''),fmt(scores[i],3),fmt(25*v,2)+'%']))+
+    '<p>✓ means kept. The scores vary by state. The variance shares belong to the entire table.</p>']
+ }
+}
+
+// Equal scales for the two axes. IDs match the map in Chapter 1.
+const px=x=>27+(x-18)*8.18,py=y=>23+(11-y)*8.18
+const mapGrid=()=>[20,30,40,50].map(v=>line(px(v),14,px(v),204)+label(px(v),220,v)).join('')+
+ [-10,0,10].map(v=>line(26,py(v),349,py(v))+label(13,py(v)+4,v)).join('')
+const marker=([x,y],i,c,selectable=false)=>{
+ const symbol=dot(px(x),py(y),c,10.3)+label(px(x),py(y)+4.5,i+1,'white',13)
+ return selectable?`<g data-range="${i+1}">${symbol}</g>`:symbol
+}
+const segment=(a,b,c,attrs='')=>line(px(a[0]),py(a[1]),px(b[0]),py(b[1]),c,attrs)
+function kmeans(out,[start,limit],step,frame){
+ const {points,rounds,errors}=out
+ const idx=Math.floor(frame/2),move=frame%2
+ const {centers,groups,next,before,after,stable}=rounds[idx]
+ const colors=[blue,red],current=move?next:centers
+ const diamond=([x,y],i)=>{
+  const shift=move?`style="--dx:${px(centers[i][0])-px(x)}px;--dy:${py(centers[i][1])-py(y)}px"`:''
+  return `<g class="${move?'centerMove':''}" ${shift}><rect x="${px(x)-10}" y="${py(y)-10}" width="20" height="20" transform="rotate(45 ${px(x)} ${py(y)})" fill="none" stroke="${ink}" stroke-width="2.2"/></g>`
+ }
+ const rays=points.map((p,i)=>segment(p,current[groups[i]],colors[groups[i]],thick)).join('')
+ const travel=next.map((p,i)=>segment(centers[i],p,ink,`stroke-width="2" ${dashed}`)).join('')
+ const people=points.map((p,i)=>marker(p,i,colors[groups[i]])).join('')
+ const status=move?(stable?'Settled':'Move centers'):'Assign dots'
+ const summary=`Round ${idx+1} · ${status} · Error ${fmt(move?after:before)}`
+ const first=rounds[0],d=first.centers.map(([x,y])=>(x-points[2][0])**2+(y-points[2][1])**2)
+ const highlight=step===0?trace(first.centers.map(p=>segment(points[2],p,ink,dashed)).join('')+dot(px(points[2][0]),py(points[2][1]),'none',13,green)):
+   step===1?trace(dot(px(first.next[0][0]),py(first.next[0][1]),'none',18,green)):
+   step===2?trace(label(281,47,'Error '+fmt(rounds.at(-1).after),ink,14)):''
+ return {
+  caption:'NCI60 · two map coordinates',summary,
+  body:`<div class="round"><b>Round ${idx+1} · ${status}</b><span>Error ${fmt(move?after:before)}</span></div>`+
+   svg(summary+'. Blue samples '+samples(groups.flatMap((g,i)=>g?[]:[i]))+'. Red samples '+samples(groups.flatMap((g,i)=>g?[i]:[])),
+    mapGrid()+rays+(move?travel:'')+people+current.map(diamond).join('')+highlight,228)+
+   key('◇ Center　·　Dashed trail shows movement　·　PC1 × PC2'),
+  math:[
+   `Dot 3 has squared distances ${fmt(d[0],2)} and ${fmt(d[1],2)}. It joins ${first.groups[2]?'red':'blue'}.`,
+   `Blue moves from ${pair(first.centers[0])} to ${pair(first.next[0])}. Round 1 error drops from ${fmt(first.before)} to ${fmt(first.after)}.`,
+   `At most ${limit} rounds · errors ${errors.map(e=>fmt(e)).join(', ')} in starting-pair order. Lowest here is ${fmt(Math.min(...errors))}.`
+  ],
+  evidence:['Compare all three starts',table(['Start','Squared distances'],errors.map((e,i)=>[['1 & 2','1 & 8','1 & 4'][i],fmt(e,2)]))+
+   `<p>Each start gets up to ${limit} rounds. The chosen run stops ${rounds.at(-1).stable?'because another assignment would change nothing.':'at your round limit. The groups could still change.'}</p>`]
+ }
+}
+kmeans.playback=true
+
+function hierarchy(out,[rule,cut],step){
+ const {joins,groups,counts,d}=out
+ const palette=[blue,red,green,'#814995','#856011','#19737c','#604849','#474c8f']
+ const tint=i=>palette[groups.findIndex(g=>g.includes(i))]
+ const ids=joins.at(-1).left.concat(joins.at(-1).right)
+ const x=i=>56+ids.indexOf(i)*39
+ const y=h=>197-2.8*(h-70)
+ const positions=new Map(ids.map(i=>[String(i),[x(i),y(70)]]))
+ const grid=[70,90,110,130].map(v=>line(40,y(v),344,y(v))+label(18,y(v)+4,v)).join('')
+ const tree=joins.map(({left,right,height},j)=>{
+  const [a,u]=positions.get(String(left)),[b,v]=positions.get(String(right)),h=y(height)
+  positions.set(String(left.concat(right)),[(a+b)/2,h])
+  const c=height<=cut?tint(left[0]):'#77766b'
+  const leg=(px,py,i)=>line(px,py,px,Math.max(y(cut),h),tint(i),thick)+
+    (h<y(cut)?line(px,y(cut),px,h,c,thick):'')
+  const mark=step===j&&step<2?trace(dot((a+b)/2,h,ink,5)+label((a+b)/2+40,h-4,fmt(height,1))):''
+  return `<g class="unfold" style="--i:${j}">${leg(a,u,left[0])}${leg(b,v,right[0])}${line(a,h,b,h,c,thick)}${mark}</g>`
+ }).join('')
+ const leaves=ids.map(i=>dot(x(i),214,tint(i),11)+label(x(i),218,i+1,'white',13)).join('')
+ const slice=line(37,y(cut),350,y(cut),ink,`stroke-width="2" ${dashed}`)+
+   (step===2?trace(dot(37,y(cut),ink,5)+dot(350,y(cut),ink,5)):'')
+ const names=['Single','Average','Complete']
+ const summary=`Cut at ${cut} → ${groups.length} ${groups.length===1?'group':'groups'}`
+ const memberships=`<div class="treeGroups" aria-label="Groups at the selected cut">${groups.map(g=>
+  `<span style="color:${tint(g[0])}">${samples(g)}</span>`).join('')}</div>`
+ return {
+  caption:'NCI60 · all 6,830 genes',summary,
+  body:headline('Cut height '+cut,groups.length+(groups.length===1?' group':' groups'))+memberships+
+    svg(summary+'. Groups '+out.members,grid+tree+leaves+slice,233).replace('<svg ','<svg data-tree-cut="true" ')+
+    key('Tap to move the dashed cut. Height starts at 70.')+
+    `<div class="dotProduct">${names.map((name,i)=>`<div>${name}<b>${counts[i]} ${counts[i]===1?'group':'groups'}</b></div>`).join('')}</div>`,
+  math:[
+   `Samples 1 and 2 meet first at ${fmt(d[0][1],2)}. All three rules agree because both groups contain one sample.`,
+   `From 3 to 1 is ${fmt(d[2][0],2)}. From 3 to 2 is ${fmt(d[2][1],2)}. ${names[rule]} linkage gives ${fmt(joins[1].height,2)}.`,
+   `8 samples − ${8-groups.length} joins up to ${cut} = ${groups.length} ${groups.length===1?'group':'groups'}.`
+  ],
+  evidence:['Read all seven joins', table(['Groups joining','Height'],joins.map(j=>[samples(j.left)+' + '+samples(j.right),fmt(j.height,2)]))+
+   '<p>Commas separate members of the same group. Follow the plus signs from the bottom of the tree upward.</p>']
+ }
+}
+function distance(out,[id,mode],step){
+ const {points,winners,order}=out
+ const pick=step>=0&&step<3?step:mode
+ const nearest=winners[pick],a=points[id-1],b=points[nearest-1]
+ const info=winners.map((winner,i)=>order.find(p=>p.id===winner).dist[i])
+ const summary=`Sample ${id} → ${nearest} · ${['map distance','full distance','1 − r'][pick]} ${fmt(info[pick],3)}`
+ const dots=points.map((p,i)=>marker(p,i,id===i+1?blue:nearest===i+1?red:'#66675e',true)).join('')
+ const read=step===0?trace(segment(a,[a[0],b[1]],blue,dashed)+segment([a[0],b[1]],b,blue,dashed)):
+   step===1?trace(label(285,40,'6,830 genes',green,13)):
+   step===2?trace(label(285,40,'r = '+fmt(1-info[2],3),green,13)):''
+ const caption=['Two PCA scores','All 6,830 genes','Profile correlation'][pick]
+ const matches=`<div class="dotProduct matches">${['Map','All genes','Pattern'].map((title,i)=>
+   `<div class="${i===pick?'selected':''}">${title}<b>Sample ${winners[i]}</b><small>${fmt(info[i],3)}</small></div>`).join('')}</div>`
+ return {
+  caption:'NCI60 · '+caption,summary,
+  body:headline('Nearest to '+id,'Sample '+nearest)+
+    svg(summary,mapGrid()+segment(a,b,red,thick)+read+dots,228)+
+    key('<span class="blueText">● Selected</span>　<span class="redText">● Nearest</span>　·　Tap a dot to compare')+
+    matches+key('Closest sample and distance by rule. Each column uses its own scale.'),
+  math:[
+   `Sample ${winners[0]} wins on the map. √(${fmt((a[0]-points[winners[0]-1][0])**2,2)} + ${fmt((a[1]-points[winners[0]-1][1])**2,2)}) ≈ ${fmt(info[0],3)}.`,
+   `Sample ${winners[1]} wins across all genes at distance ${fmt(info[1],3)}. The red connector still shows only two dimensions.`,
+   `Sample ${winners[2]} has the strongest correlation at r ≈ ${fmt(1-info[2],3)}. Its dissimilarity is ${fmt(info[2],3)}.`
+  ],
+  detail:step>=0&&step<3?summary+'. The screen positions stay fixed for all three comparisons.':undefined,
+  evidence:['Compare all seven candidates',table(['ID','Map','Full','1 − r'],[...order].sort((a,b)=>a.dist[pick]-b.dist[pick]).map(p=>[p.id,...p.dist.map((v,i)=>fmt(v,i===2?3:2))]))+
+   '<p>Read down one column at a time. A smaller value is a closer match. The three scales differ.</p>']
+ }
+}
+return {
+ 'principal-components':[axis,'With equal spread, will 45° keep more variation than 0°?',['More','Less'],0,[45,1],'The two measurements often rise together. The diagonal keeps about 90% versus 50% horizontally.'],
+ 'pca-reconstruction':[rebuild,'Will keeping two scores reproduce California exactly?',['Yes','No'],1,[0,2],'About 87% of the table’s variation survives. California still has two nonzero scores left out.'],
+ 'k-means':[kmeans,'With four rounds allowed, will 1 & 8 beat 1 & 2?',['Yes','No'],1,[1,4],'Starting at 1 and 8 settles after one update with error 1,246.5. Starting at 1 and 2 reaches 217.8.'],
+ 'hierarchical-clustering':[hierarchy,'At 105, will single linkage leave fewer groups than complete?',['Fewer','More'],0,[0,105],'A single close pair can join two groups. At 105 single linkage leaves three groups, complete leaves six.'],
+ 'choosing-a-distance':[distance,'On the map 3 picks 7. Will 7 still win using all genes?',['Yes','No'],1,[3,1],'Sample 1 is closer across all genes. Missing directions can hide large differences.']
+}
+}
