@@ -131,7 +131,40 @@ const checks = {
     assert.equal(hits.length,n)
     if(n===252)assert.equal(correct,[141,140,151][rule])
   },
-  'isl-bias-variance-and-noise'([bias, variance, noise, risk], n, percent) {
+  'isl-prediction-and-inference'(values,band,binary,{n,met,average,rows,rate}){
+    close(sum(rows.map(r=>r[0])),200)
+    close(sum(rows.map(r=>r[1])),2804.5)
+    close(sum(rows.map(r=>r[2])),77)
+    close(average*n,rows[band][1]*1000)
+    close(rate,100*met/n)
+    if(binary)close(sum(values),n)
+    else close(values[0],14022.5)
+  },
+  'isl-overfitting'([training,validation],k,offset,{fitted,income,near}){
+    const indices=Array.from({length:30},(_,i)=>i)
+    assert(near.every(i=>i%3!==offset))
+    for(const i of indices){
+      const rows=indices.filter(j=>j%3!==offset)
+      rows.sort((a,b)=>(a-i)**2-(b-i)**2)
+      close(fitted[i],sum(rows.slice(0,k).map(j=>income[j]))/k)
+    }
+    if(k===1){close(training,0);close(validation,[26.3,37.5,53.1][offset])}
+    if(k===5&&offset===1)close(validation,21.752)
+  },
+  'isl-bayes-error'([risk,best],x,k,{near,labels}){
+    const p=10+8*x
+    close(best,50-Math.abs(p-50))
+    close(risk,sum(near.map(i=>labels[i]))>k/2?100-p:p)
+    assert(risk+1e-8>=best)
+  },
+  'isl-nearest-neighbors'([width,need],d,pct,{count,probability}){
+    close((need/100)**d*1000,10)
+    close(count,1000*(pct/100)**d)
+    close(probability,-Math.expm1(1000*Math.log1p(-count/1000))*100)
+  },
+  'isl-bias-variance-and-noise'([bias, variance, noise, risk], n, percent,{distribution}) {
+    close(sum(distribution.map(([,p])=>p)),1)
+    close(sum(distribution.map(([x,p])=>p*((x-46)**2+(x-54)**2)/2)),risk)
     const w = percent / 100
     close(risk, 16 * (1 + (1 - w) ** 2 + w ** 2 / n))
     close(bias + variance + noise, risk)

@@ -29,6 +29,10 @@ For the live deployment, the Worker is named `unwind-ml`. Its build output confi
 
 The lessons work offline. To reproduce the statistics, extract [ISLR 1.4](https://cran.r-project.org/src/contrib/ISLR_1.4.tar.gz) and run `python3 qa/isl-data.py /path/to/ISLR/data` in an environment with NumPy and rdata. This updates the marked literals in `isl-1.cjs`. After rebuilding, run `node qa/path-math.cjs` and `node qa/intro.cjs`. The latter uses Playwright and Chrome.
 
+## ISL Chapter 2
+
+[How do we know a model works?](https://unwind.moinuddin.app/isl/statistical-learning) includes grouped Advertising sales, rounded simulated Income1 responses, and separate controlled examples of repeated sampling, classification and feature matching. With Advertising.csv and Income1.csv from the [authors’ resources](https://www.statlearning.com/resources-first-edition) in one folder, run `python3 qa/check-advertising.py /path/to/folder` to verify the lesson inputs. Run `node qa/foundations.cjs` on the portable build for Chapter 2 interaction checks.
+
 ## Continuous chapters
 
 Each chapter is a single static HTML page. The chapter sidebar filters by heading and topic. A lesson link scrolls the existing page and leaves edits and controls intact. Use the URL fragment to open a particular exercise or step, for example [row features in code](https://unwind.moinuddin.app/isl/introduction#rows-and-features--code). A refresh starts the example over. Legacy learn-* links redirect to the right section. On a phone the lesson picker is under the main navigation.
