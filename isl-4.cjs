@@ -185,8 +185,8 @@ module.exports = {
   concept:'Decision thresholds',topic:'Choose a cutoff',
   title:'Can 96% accuracy miss every default?',
   summary:'A model gives a chance. You choose when it triggers an alert. If only 79 of 2,000 cards default, staying silent is 96.05% accurate.',
-  prompt:'At 50%, count the missed defaults. Lower the cutoff to 20%. Changing the cost only changes the points you lose.',
-  controls:[['Alert at or above',0,100,5,50,'%'],['Cost of one miss',1,20,1,5,' points']],
+  prompt:'Start with no alerts. Try 50%, then 20%. Watch defaults move from Missed to Caught. What happens to false alarms?',
+  controls:[['Alert at or above',0,100,5,100,'%'],['Cost of one miss',1,20,1,5,' points']],
   run:function run(cutoff,cost){
     // Fit on 8,000 rows. Hold out every fifth card for this exercise.
     const [a,b] = /*held*/[-10.8036464122,5.5703507321]
@@ -201,11 +201,16 @@ module.exports = {
     const accuracy = (tp+tn)/2000
     const penalty = fp+cost*fn
     const rule = 1/(cost+1)
+    const reference = count(10) // 50% cutoff on the same 2,000 cards
+    const baseline = reference.fp+cost*reference.fn
+    const delta = n => n===0?'the same number of':Math.abs(n).toLocaleString('en-US')+(n>0?' more':' fewer')
     return {
-      a,b,tp,fp,fn,tn,recall,precision,accuracy,penalty,rule,bins,
+      a,b,tp,fp,fn,tn,recall,precision,accuracy,penalty,rule,bins,reference,baseline,
       bars:[['Caught',tp],['Missed',fn],['False alarms',fp],['Quiet and correct',tn]],
-      result:'You catch '+tp+' of 79 defaults. '+fp+' false alarms × 1 + '+fn+' misses × '+cost+
-        ' = '+penalty+' points lost. Silence costs '+79*cost+'.'
+      result:tp+fp===0?'All 1,921 paid cards are correct. Every one of the 79 defaults slips through. With no alerts, precision has no denominator.':
+        cutoff===50?'You catch 24 defaults and send 10 false alarms. Try 20% with the same cost per miss.':
+        'Compared with 50%, you catch '+delta(tp-reference.tp)+
+        ' defaults and send '+delta(fp-reference.fp)+' false alarms.'
     }
   },
   idea:'Return to the simulated cards. This time fit the balance model on 8,000 rows and set every fifth card aside. A 20% score triggers an alert at a 20% cutoff and stays quiet at 50%. The score stays put. Only the action changes.',

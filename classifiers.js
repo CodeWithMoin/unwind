@@ -275,13 +275,20 @@ function map(out,[x,y],step,frame,block){
 }
 function decisions(out,[t,cost],step){
  const {tp,fp,tn,fn,penalty,recall,precision,rule,accuracy,bins}=out
- const f=precision===null?'No alerts':pct(precision,1)
- const summary=`${tp} caught · ${fn} missed · ${fp} false alarms · ${penalty} points lost`
+ const f=precision===null?'Undefined':pct(precision,1)
+ const summary=`${pct(accuracy)} accurate · ${tp} of 79 defaults caught · ${penalty.toLocaleString('en-US')} points lost`
  const highlight=(i,j)=>(step===0&&i===0)||(step===1&&j===0)||(step===2&&i!==j)
- const cell=(i,j,value,name)=>`<td class="${highlight(i,j)?'selected ':''}unfold" style="--i:${i*2+j}"><b>${value.toLocaleString('en-US')}</b>${name}</td>`
+ const cell=(i,j,value,name)=>{
+  const percentage=100*value/(i===0?79:1921)
+  return `<td class="${highlight(i,j)?'selected ':''}unfold" style="--i:${i*2+j}"><b>${value.toLocaleString('en-US')}</b>${name}
+   <span class="rowScale" aria-hidden="true"><i style="width:${percentage}%"></i></span></td>`
+ }
  const matrix=`<table class="wages alertGrid"><thead><tr><th>Outcome</th><th>Alert</th><th>Quiet</th></tr></thead>
-   <tbody><tr><th>Default</th>${cell(0,0,tp,'Caught')}${cell(0,1,fn,'Missed')}</tr>
-   <tr><th>Paid</th>${cell(1,0,fp,'False alarm')}${cell(1,1,tn,'Correct')}</tr></tbody></table>`
+   <tbody><tr><th>Default<br>79</th>${cell(0,0,tp,'Caught')}${cell(0,1,fn,'Missed')}</tr>
+   <tr><th>Paid<br>1,921</th>${cell(1,0,fp,'False alarm')}${cell(1,1,tn,'Correct')}</tr></tbody></table>`
+ const picks=`<div class="transport thresholdPicks" role="group" aria-label="Compare alert cutoffs">${[100,50,20].map(v=>`<button data-range="${v}" aria-pressed="${t===v}">${v===100?'No alerts':v+'%'}</button>`).join('')}</div>`
+ const diff=penalty-out.baseline
+ const score=t===50?'Baseline for cost comparisons':diff===0?'Same cost as 50%':Math.abs(diff)+(Math.abs(diff)===1?' point ':' points ')+(diff>0?'more':'less')+' than at 50%'
  const x=v=>36+v*3.08
  const demo=step===2?rule*100:step===0?100*recall:step===1?100*(precision??0):t
  const mark=step===0?'Recall':step===1?'Precision':step===2?'Cost cutoff':'Alert cutoff'
@@ -291,7 +298,7 @@ function decisions(out,[t,cost],step){
    (step===0||step===1?line(36,32,x(demo),32,blue,'stroke-width="7"'):line(x(demo),32,344,32,green,'stroke-width="7"'))+
    label(36,51,'0%')+label(344,51,'100%')+trace(label(188,16,mark+' · '+note,ink,14)+
     (step===1&&precision===null?'':dot(x(demo),32,ink,5)))+
-   (step<0?label(190,51,'Alert from '+t+'% →',green):''),55)
+   (step<0?label(190,51,'Alert from '+t+'%'+(t===100?'':' →'),green):''),55)
  const curve=range(21,i=>[36+308*bins[1].slice(i).reduce((a,b)=>a+b,0)/1921,159-137*bins[0].slice(i).reduce((a,b)=>a+b,0)/79])
  const roc=svg('False alarm rate '+pct(fp/1921)+', recall '+pct(recall),
    line(36,159,344,22,ink,dashed)+path(curve,blue)+dot(...curve[t/5],red,5)+
@@ -299,9 +306,12 @@ function decisions(out,[t,cost],step){
    label(190,198,'False alarm rate · recall on vertical axis'),205)
  return {
   caption:'Default · 2,000 held-out cards',summary,
-  body:(step<0?strip.replace('<svg ','<svg data-span="100" '):strip)+matrix+
-   track('Points lost',fp+' + '+fn+' × '+cost+' = '+penalty)+track('Recall',pct(recall,1))+track('Precision',f)+track('Accuracy',pct(accuracy))+
-   key(`Example · a 20% score ${t<=20?'triggers an alert':'stays quiet'} at your ${t}% cutoff.`),
+  body:'<div class="decisionDisplay">'+(step<0?picks+strip.replace('<svg ','<svg data-span="100" '):strip)+matrix+
+   key('Each bar shows a share of its row.')+
+   track('Accuracy',pct(accuracy))+track('Recall',pct(recall,1))+track('Precision',f)+
+   track('Points lost',fp+' + '+fn+' × '+cost+' = '+penalty)+
+   (step<0?key(score):'')+
+   key(`Example · a 20% score ${t<=20?'triggers an alert':'stays quiet'} at your ${t}% cutoff.`)+'</div>',
   math:[
    `Caught / actual defaults = ${tp} / (${tp} + ${fn}) = ${pct(recall,1)} recall.`,
    precision===null?'You sent no alerts. There is no denominator for precision.':`Caught / alerts = ${tp} / (${tp} + ${fp}) = ${f} precision.`,
@@ -311,11 +321,23 @@ function decisions(out,[t,cost],step){
    `<p>Each point comes from one cutoff in 5-point steps. The red dot is yours. You flag ${fp} / 1,921 = ${pct(fp/1921)} of cards that paid, and catch ${pct(recall)} of defaults. The diagonal shows random guessing.</p>`]
  }
 }
+decisions.animate=(from,to)=>{
+ const bars=from.querySelectorAll('.rowScale i')
+ to.querySelectorAll('.rowScale i').forEach((bar,i)=>{
+  const before=bars[i].style.width
+  if(before!==bar.style.width&&bar.animate)bar.animate([{width:before},{width:bar.style.width}],{duration:360,easing:'ease-out'})
+ })
+}
+decisions.trial=({bins,baseline},[,cost])=>{
+ const extra=bins.map(row=>row.slice(4,10).reduce((s,n)=>s+n,0))
+ const after=baseline+extra[1]-cost*extra[0]
+ return {values:[20,cost],why:`At 20%, we catch ${extra[0]} extra defaults and send ${extra[1]} extra false alarms. At your cost per miss, the loss goes from ${baseline} to ${after} points.`}
+}
 return {
  'logistic-regression':[logistic,'For a $0 balance, can the straight line give a negative chance?',['Yes','No'],0,[0,9],'The line reaches about −7.5%. The fitted curve stays just above zero.'],
  'confounding':[compare,'At $1,500 and $30,000 income, which group has the higher fitted chance?',['Students','Others'],1,[1500,30],'At the same inputs the student coefficient lowers the score. The overall rates above mix different balances.'],
  'linear-discriminant-analysis':[map,'Both previous days rose 2%. Which way does LDA lean?',['Up','Down'],1,[2,2],'Up falls below 50%. This model only has a slight preference, even after two large rises.'],
  'quadratic-discriminant-analysis':[map,'Yesterday fell 2% after a 3% rise. Do both models pick Up?',['Yes','No'],1,[-2,3],'At this dot LDA is just above 50% Up and QDA is below it. See how the two lines separate near the top.'],
- 'decision-thresholds':[decisions,'From 50% to 20%, do false alarms rise or fall?',['Rise','Fall'],0,[20,5],'We catch 25 extra defaults and send 45 extra false alarms. At five points per miss, the total loss drops from 285 to 205.']
+ 'decision-thresholds':[decisions,'From 50% to 20%, do false alarms rise or fall?',['Rise','Fall'],0]
 }
 }

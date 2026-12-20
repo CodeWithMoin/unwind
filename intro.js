@@ -271,10 +271,11 @@ window.introLesson=(root,{q,apply})=>{
   stopWidening()
   choices.forEach(b=>b.setAttribute('aria-pressed',String(btn===b)))
   if(draw===market)return answerMarket(i)
-  const reply=(i===correct?'Right. ':'Look again. ')+why
+  const trial=draw.trial?.(data,params)
+  const reply=(i===correct?'Right. ':'Look again. ')+(trial?.why??why)
   if(draw!==wage||motion.matches){
    view.classList.remove('adjusting')
-   apply(values)
+   apply(trial?.values??values)
    feedback.textContent=reply
    return
   }
@@ -420,7 +421,9 @@ window.introLesson=(root,{q,apply})=>{
    evidence.lastChild.innerHTML=screen.evidence[1]
   }
   q('#roomCaption').textContent=screen.caption
+  const previous=draw.animate&&!motion.matches?q('.picture').firstElementChild:null
   q('.picture').innerHTML=screen.body
+  if(previous)draw.animate(previous,q('.picture').firstElementChild)
   if(draw===testDays){
    inspectDay(day)
    q('.inspectDay input').oninput=e=>inspectDay(e.target.valueAsNumber)

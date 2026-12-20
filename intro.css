@@ -255,3 +255,15 @@
 .yearRow+.yearRow i i{background:var(--ice)}
 .yearRow b{text-align:right;font-weight:500;font-variant-numeric:tabular-nums}
 .holdout p{font-size:14px;line-height:1.45;margin:8px 0 0}
+.thresholdPicks{margin:0 0 8px;gap:5px}
+.thresholdPicks button{padding:4px 10px;flex:1}
+.thresholdPicks button:first-child{flex:1.5}
+.thresholdPicks button[aria-pressed=true]{background:#eff4fb;color:#174875;border-color:var(--ice);font-weight:600}
+.rowScale{display:block;margin:6px 5px 0;background:#e2e0d6}
+.rowScale i{display:block;height:4px;background:#205894}
+.alertGrid tr:first-child td:last-child i,.alertGrid tr:last-child td:first-of-type i{background:#b43b1c}
+.decisionDisplay .alertGrid{margin-bottom:0}
+.decisionDisplay .classPair{margin-top:5px}
+@media(min-width:1021px){
+ #decision-thresholds [data-stage=explore] .selectionSummary{display:block;font-size:16px;line-height:1.45;font-weight:550;color:var(--ice);margin:13px 0}
+}
