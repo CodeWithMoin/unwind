@@ -87,9 +87,49 @@ function enumerateBeacon(n, stay, accuracy) {
 // Each check receives bar values, slider values and the complete rendering data.
 // Prefer closed forms, exhaustive alternatives and invariants over output snapshots.
 const checks = {
-  'isl-predicting-a-shortage'([enough, shortage], stock) {
-    close(enough, [0, 1, 2, 3, 3, 4, 5, 6, 6][stock - 3])
-    close(enough + shortage, 6)
+  'isl-how-many-bikes-will-we-need'([baseline, prediction], age, radius, out) {
+    close(baseline,111.7036082,1e-6)
+    const ages = out.rows.filter(r => r[0]>=age-radius && r[0]<=age+radius)
+    const n = sum(ages.map(r=>r[1]))
+    close(n,out.count)
+    close(prediction,sum(ages.map(([,workers,total])=>total/workers*(workers/n))))
+    if (age===40 && radius===0) { close(prediction,117.279515,1e-5); close(n,113) }
+  },
+  'isl-predicting-a-shortage'([up, down], rose, threshold, out) {
+    close(up, rose?240:267)
+    close(down, rose?267:224)
+    assert.equal(out.prediction,up*100>=threshold*(up+down)?'Up':'Down')
+  },
+  'isl-finding-similar-stations'(sizes,k,reveal,{points,rounds,labels}) {
+    assert.equal(points.length,64)
+    assert.equal(labels.length,reveal?64:0)
+    close(sum(sizes),64)
+    let previous=Infinity
+    for(const {centers,groups,next} of rounds){
+      let loss=0
+      points.forEach(([x,y],i)=>{
+        const d=centers.map(([a,b])=>Math.hypot(a-x,b-y))
+        close(d[groups[i]],Math.min(...d))
+        loss+=d[groups[i]]**2
+      })
+      assert(loss<=previous+1e-8)
+      previous=loss
+      next.forEach((center,g)=>center.forEach((v,axis)=>{
+        close(sum(points.map((p,i)=>groups[i]===g?p[axis]-v:0)),0)
+      }))
+    }
+    assert.deepEqual(rounds.at(-1).centers,rounds.at(-1).next)
+    if(k===4)assert.deepEqual(sizes,[9,24,18,13])
+  },
+  'isl-rows-and-features'([prediction, actual],row,weight){
+    close(prediction,[110.27-22*weight,107.87-16*weight,106.67+5*weight][row-1])
+    close(actual,[75.04,70.48,130.98][row-1])
+  },
+  'isl-testing-on-future-days'([train,test],rule,n,{hits,correct}){
+    close(train,100*[507,534,513][rule]/998)
+    close(test,100*hits.filter(Boolean).length/n)
+    assert.equal(hits.length,n)
+    if(n===252)assert.equal(correct,[141,140,151][rule])
   },
   'isl-bias-variance-and-noise'([bias, variance, noise, risk], n, percent) {
     const w = percent / 100
