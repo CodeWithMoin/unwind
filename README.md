@@ -160,6 +160,7 @@ node qa/site.cjs dist
 node qa/path-math.cjs
 node qa/path.cjs dist
 node qa/course.cjs dist
+node qa/interview-start.cjs
 node qa/reading.cjs dist
 node qa/notebook.cjs dist
 node qa/design.cjs dist

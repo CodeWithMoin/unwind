@@ -241,7 +241,7 @@
    q('#skipQ').textContent=pos+1===cards.length?'Finish':'Next →'
   }
   window.dispatchEvent(new Event('unwind-question'))
-  if(focus){q('#promptCard').focus({preventScroll:true});q('#promptCard').scrollIntoView({block:'nearest'})}
+  if(focus){q('#promptCard').focus({preventScroll:true});q('#promptCard').scrollIntoView({block:'start'})}
  }
  function load(initial=false){
   cards=deck.filter(([id,t,i])=>select.value==='all'||(select.value==='review'?review(id):i===+select.value))
@@ -261,20 +261,25 @@
   pos=Math.max(0,cards.findIndex(c=>c[0]===id))
   q('.questionIndex').open=false
   draw()
-  q('#promptCard').scrollIntoView({block:'start'})
  }
- for(const a of all('.questionIndex a'))a.onclick=e=>{
-  if(e.metaKey||e.ctrlKey||e.shiftKey)return
-  e.preventDefault();openQuestion(a.id)
+ // Keep the index addressable without JS. Once the deck is interactive, a
+ // native fragment match would open the collapsed index and bury the prompt.
+ for(const a of all('.questionIndex a')){
+  const id=a.id
+  a.removeAttribute('id')
+  a.onclick=e=>{
+   if(e.metaKey||e.ctrlKey||e.shiftKey||e.altKey)return
+   e.preventDefault();openQuestion(id)
+  }
  }
  function fromHash(){
-  if(location.hash==='#review'){select.value='review';load(true)}
+  if(location.hash==='#review'){select.value='review';load()}
   else openQuestion(location.hash.slice(1))
  }
  addEventListener('hashchange',fromHash)
  if(location.hash)addEventListener('pageshow',()=>{
   q('.questionIndex').open=false
-  q('#promptCard').scrollIntoView({block:'nearest'})
+  q('#promptCard').scrollIntoView({block:'start'})
  },{once:true})
  if(location.hash==='#review')select.value='review'
  load(true)

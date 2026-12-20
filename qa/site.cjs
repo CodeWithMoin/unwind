@@ -17,6 +17,13 @@ try{
   await p.goto(base+page)
   const info=await p.evaluate(()=>({title:document.title,desc:document.querySelector('meta[name="description"]')?.content,ids:[...document.querySelectorAll('[id]')].map(x=>x.id),hrefs:[...document.links].map(o=>o.getAttribute('href')),h1:document.querySelectorAll('h1').length}))
   ids[page]=info.ids
+  if(page==='interview.html'){
+   // The deck handles these fragments without scrolling into the collapsed index.
+   const questions=JSON.parse(await p.locator('#deck').textContent()).map(row=>row[0])
+   assert.equal(new Set(questions).size,47)
+   assert.deepEqual(await p.locator('.questionIndex a').evaluateAll(as=>as.map(a=>a.hash.slice(1))),questions)
+   ids[page]=info.ids.concat(questions)
+  }
   assert(info.title&&info.desc,page+' metadata')
   if(info.h1!==1)console.log('heading count',page,info.h1)
   if(new Set(info.ids).size!==info.ids.length)console.log('Duplicate ids',page,info.ids.filter((id,i)=>info.ids.indexOf(id)!==i))
