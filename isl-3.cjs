@@ -180,7 +180,7 @@ module.exports={
   concept:'Leverage and influence',topic:'Add one market',
   title:'How can one dot pull the whole line?',
   summary:'Start with the first 12 markets from Advertising. Add a hypothetical market. You control how unusual its TV budget is and how far its sales miss the original forecast.',
-  prompt:'Move the new market far to the right. Set the sales surprise to zero. Now raise it. Watch the line turn toward that one point.',
+  prompt:'Compare a typical TV budget with a far larger one. Keep the sales surprise fixed. How much does the line move? Then try zero surprise.',
   controls:[['New TV budget',10,600,10,400,'k dollars'],['Sales surprise',-6,10,1,8,'k units']],
   run:function run(tv,surprise){
     // Sums over the first 12 markets, in thousands.
@@ -196,8 +196,13 @@ module.exports={
     const slope = (xy + (tv-newX)*(observed-y))/spread
     const leverage = 1/(n+1) + (tv-newX)**2/spread
     const residual = observed - (newY+slope*(tv-newX))
+    // The full residual sum of squares includes the cost of adding this row.
+    const oldRSS = 2069.16-n*y*y-original*xy
+    const rss = oldRSS + surprise**2*(1-leverage)
+    const variance = rss/(13-2)
+    const cooksD = surprise**2*leverage/(2*variance)
     return {
-      x,y,original,forecast,observed,newX,newY,spread,slope,leverage,residual,
+      x,y,original,forecast,observed,newX,newY,spread,slope,leverage,residual,variance,cooksD,
       bars:[['Before refit (k units)',surprise],['After refit (k units)',residual]],
       result:'The TV slope changes from '+(1000*original).toFixed(1)+' to '+
         (1000*slope).toFixed(1)+' units per $1,000. '+
@@ -209,7 +214,7 @@ module.exports={
   derive:['Fit the original 12 markets and predict sales at the new budget. Add the surprise to create one hypothetical observation. The surprise is its error before the model sees it.',
    'Refit using all 13 points. Compute leverage h from the new budget’s squared distance to the new mean, divided by the new total squared spread, plus 1/13.',
    'The new fitted value moves by h times the surprise. The residual left after fitting is only (1 − h) times the surprise. A small residual can hide a large change in slope.'],
-  deeper:['Measure influence with Cook’s distance','For p fitted coefficients including the intercept and residual variance estimate s², Cook’s distance is eᵢ²hᵢ / [p s²(1 − hᵢ)²]. It summarizes how much all fitted values change when observation i is removed. Here p = 2. Compare the largest values with the rest and refit without those rows to understand sensitivity. A flag is a reason to investigate.'],
+  deeper:['Measure influence with Cook’s distance','For p fitted coefficients including the intercept and residual variance estimate s², Cook’s distance is eᵢ²hᵢ / [p s²(1 − hᵢ)²]. It summarizes how much all fitted values change when observation i is removed. Here p = 2. The residual eᵢ equals (1 − hᵢ) times our sales surprise, so the squared (1 − hᵢ) terms cancel. Compare the largest values with the rest and refit without those rows to understand sensitivity. A flag is a reason to investigate.'],
   pitfall:'Budgets above $230.1k are outside this subset. The added point is an experiment. In real work, verify units and records, inspect residuals against fitted values for curves or widening spread, and check their time order for dependence before removing anything.',
   edit:'Force surprise to 0 at the start of run. Try a budget of $600k. If the slopes now match, does that mean leverage disappeared?',
   quiz:['The new dot is far to the right but exactly on the original line. What changes?', 'It has low leverage because its residual is zero.','It must change the fitted slope.','It has high leverage but leaves the fit unchanged.',2,'A distant budget gives it leverage. A zero surprise gives the model no reason to move.'],

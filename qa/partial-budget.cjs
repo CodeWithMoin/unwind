@@ -36,7 +36,7 @@ const slopes=[54.69309847227,-1.03749304248]
     })
     for(const [j,[value,amounts]] of entries.entries()){
      const change=(j*5-30)*slopes[i]
-     assert.equal(value,(change>0?'+':'')+Math.round(change).toLocaleString('en-US')+' units')
+     assert.equal(value,(change>0?'+':'')+(Math.round(change)||0).toLocaleString('en-US')+' units')
      assert(amounts.includes('$'+(j*5)+'k')&&amounts.includes('$30k'))
     }
     assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth),width)

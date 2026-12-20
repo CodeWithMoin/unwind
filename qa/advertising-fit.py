@@ -153,3 +153,25 @@ for at,level,*row in events:
         print('Coverage at $150k',level,expected.sum(axis=1))
 assert len(events)==183
 print('PASS 54,900 individual coverage outcomes against 100 full simulated least-squares fits')
+
+# Check deletion influence by directly comparing fitted values for all 13
+# budgets to the predictions after leaving out the added observation.
+leverages=json.loads(subprocess.check_output(['node','-e',"""
+const run=require('./isl-3.cjs').lessons[4].run
+const rows=[]
+for(let x=10;x<=600;x+=10)for(let s=-6;s<=10;s++){
+ const out=run(x,s)
+ rows.push([x,s,out.variance,out.cooksD])
+}
+console.log(JSON.stringify(rows))
+"""],cwd=root))
+original=fit(tv[:12],output=y[:12])
+for budget,surprise,variance,distance in leverages:
+    design=np.column_stack([np.ones(13),np.r_[tv[:12],budget]])
+    before=design@original
+    observations=np.r_[y[:12],before[-1]+surprise]
+    after=design@np.linalg.lstsq(design,observations,rcond=None)[0]
+    var=np.sum((observations-after)**2)/11
+    assert abs(var-variance)<1e-9
+    assert abs(distance-np.sum((before-after)**2)/(2*var))<1e-9
+print('PASS',len(leverages),'direct deletion refits and Cook distances')

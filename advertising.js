@@ -5,7 +5,7 @@ const dots=ADVERTISING_DOTS
 const trace=shape=>`<g class="mathTrace">${shape}</g>`
 const n=v=>Math.round(v).toLocaleString('en-US')
 const units=v=>n(v*1000)
-const change=v=>(v>0?'+':'')+n(v)
+const change=v=>Math.round(v)===0?'0':(v>0?'+':'')+n(v)
 const point=(x,y,c,r=3,stroke='none')=>`<circle cx="${x}" cy="${y}" r="${r}" fill="${c}" stroke="${stroke}" stroke-width="2"/>`
 const legend=(a,b)=>key(`<span class="blueText">━ ${a}</span>　<span class="redText">━ ${b}</span>`)
 const interactive=(span,chart)=>chart.replace('<svg ',`<svg data-span="${span}" `)
@@ -218,21 +218,28 @@ function leverage(out,[tv,surprise],step){
  const {x,y,grid,cloud,segment}=plot({xmax:600,ymax:48})
  const {original,slope,leverage:h,forecast,observed,residual,newX,newY,spread}=out
  const fitted=observed-residual
+ const moved=h*surprise
+ const presets=[110,600].map((v,i)=>`<button data-range="${v}" aria-pressed="${tv===v}">${i?'Far':'Typical'} · $${v}k</button>`).join('')
  const shift=step===1?trace(line(x(newX),22,x(newX),171,ink,'stroke-dasharray="3 4"')+
   line(x(tv),26,x(newX),26,ink,'stroke-width="2"')+label(x(newX),15,'Mean')):''
  return {
   caption:'12 markets + 1 hypothetical',
   detail:step===0?'The dotted gap is the surprise before fitting the new market.':step===1?'A budget far from the center has more leverage. The height of the dot does not enter this calculation.':'',
   summary:`Leverage ${fmt(h,3)} · New slope ${fmt(slope*1000)}`,
-  evidence:['Compare the refitted line',`<p>The new budget sits $${units(Math.abs(tv-out.x))} from the original mean. We recompute the entire line with this market included.</p>`+
-   compareRows(['Sales in units','TV slope¹','At $'+tv+'k'],[['Before',fmt(original*1000,2),units(forecast)],['After',fmt(slope*1000,2),units(fitted)]])+'<p>¹ Predicted units per extra $1,000 of TV.</p>'],
+  evidence:['What moved? Check Cook’s distance',`<p>The new budget sits $${units(Math.abs(tv-out.x))} from the original mean. We recompute the entire line with this market included.</p>`+
+   compareRows(['Sales in units','TV slope¹','At $'+tv+'k'],[['Before',fmt(original*1000,2),units(forecast)],['After',fmt(slope*1000,2),units(fitted)]])+`<p>¹ Predicted units per extra $1,000 of TV.</p>
+    <p>Only the budget sets leverage. A change of 1,000 units in sales at this budget shifts its fitted sales by ${units(h)} units. At the current surprise, the fitted value moves by ${change(moved*1000)} units.</p>
+    <p><b>Cook’s distance = ${fmt(out.cooksD,3)}</b>. This measures how much the predictions for all 13 budgets change when we leave the new market out. Larger values mean more influence. Inspect the record and compare fits before deciding what to do.</p>
+    <p>In thousands of units, D ≈ ${surprise<0?'('+surprise+')':surprise}² × ${fmt(h,4)} ÷ (2 × ${fmt(out.variance,3)}). The variance estimate uses all 13 rows and 2 coefficients.</p>`],
   body:headline('Leverage',fmt(h,3))+
    interactive(600,svg(`Original slope ${fmt(original*1000)}, slope including the hypothetical market ${fmt(slope*1000)} units per thousand dollars.`,
     grid+cloud(12)+segment(out.y-original*out.x,original,blue)+shift+(step===0?'':segment(newY-slope*newX,slope,red))+
     line(x(tv),y(observed),x(tv),y(step===2?fitted:forecast),ink,'stroke-dasharray="3 3" stroke-width="1.6"')+
     point(x(tv),y(forecast),'white',4,blue)+(step===0?'':point(x(tv),y(fitted),'white',4,red))+point(x(tv),y(observed),ink,5,'white'),214))+
    (step===0?key('Blue line · original fit before seeing the new dot'):legend('Before new dot','Refit with dot'))+
-   key(step===1?'Horizontal gap · distance from the new mean':'● Hypothetical market · '+(step===0?'original miss '+change(surprise*1000):'remaining miss '+change(residual*1000))+' units'),
+   key(step===1?'Horizontal gap · distance from the new mean':'● Hypothetical market · '+(step===0?'original miss '+change(surprise*1000):'remaining miss '+change(residual*1000))+' units')+
+   (step<0?`<div class="probeText">Forecast moved <b>${change(moved*1000)} units</b></div>
+     <div class="transport leveragePicks" role="group" aria-label="Compare TV budgets with the same surprise">${presets}</div>`:''),
   math:[`Original prediction = ${fmt(forecast,2)}k. Add ${surprise}k → observed ${fmt(observed,2)}k.`,
    `h = 1/13 + (${tv} − ${fmt(newX,2)})² / ${fmt(spread,2)} ≈ ${fmt(h,3)}.`,
    `Residual = (1 − ${fmt(h,3)}) × ${surprise}k ≈ ${fmt(residual,2)}k. Slope change ≈ ${fmt((slope-original)*1000,2)} units per $1,000.`]

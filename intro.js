@@ -344,8 +344,11 @@ window.introLesson=(root,{q,apply})=>{
   const range=e.target.closest('[data-range]')
   if(range){
    const slider=q('.knob input')
-   slider.value=range.dataset.range
+   const button=range.tagName==='BUTTON'
+   const value=range.dataset.range
+   slider.value=value
    slider.dispatchEvent(new Event('input'))
+   if(button)q('button[data-range="'+value+'"]')?.focus({preventScroll:true})
   }
   const map=e.target.closest('svg[data-market-map],svg[data-pair-map],svg[data-kernel-map]')
   if(map){

@@ -224,3 +224,5 @@
 @media(prefers-reduced-motion:no-preference){
  .chartMath[open] .coverTiles i{animation:readData .24s ease-out both;animation-delay:calc(var(--i)*42ms)}
 }
+.leveragePicks button{font-size:14px;padding:7px 10px;min-height:40px}
+.leveragePicks button[aria-pressed=true]{background:#e7eef7;border-color:var(--ice);color:#184a7a}
