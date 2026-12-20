@@ -122,7 +122,7 @@ Use reading.html for the chapter guide and book-lab.html for four two-model comp
 * practice.zip is included for a Node-only build. After editing practice files, rebuild that archive from inside practice with `zip -q ../practice.zip *.py *.json *.txt *.md`. The offline exercise checks use Python 3.10+ and SQLite with window functions. In practice run `python3 test_practice.py --solutions` and `python3 sql_practice.py --solutions --plan`. Open SQL.md for the SQL workflow.
 
 
-* build.cjs and extras.cjs assemble 71 content pages and 47 compatibility redirects. home.cjs, reference.cjs, questions.cjs and embeddings.cjs contribute the collection, reference, prediction prompts and map. search.js gets its local index at build time.
+* build.cjs and extras.cjs assemble 71 content pages and 47 compatibility redirects. home.cjs, reference.cjs, questions.cjs and embeddings.cjs contribute the collection, reference, prediction prompts and map. search.js gets its local index at build time. find.cjs supplies search labels, normalization and ranking for the lessons, experiments, interview prompts and reference pages.
 * The library opens the guided routes with #guide. Walkthroughs for the six classical method labs live in walk.js and walk.css. The guides use the same data and fitted models as the free experiments, with annotations drawn on the live canvas. Guide steps can be linked as #guide-1 through #guide-4. The numeral selects the preset. Custom sandbox state is encoded separately with Copy link. The other guides live in legacy-walk.cjs, validation.html and atlas.js.
 * models.js implements the classical methods. classic.js handles reproducible data, parameter changes, probes, edits and URL state. plots.js draws the charts. guide.js keeps time with the local narration and motion.js animates chapter-specific examples. guide-cue.js schedules one demonstration on arrival in each guided step and is inlined by the build. walk.js uses the same controls as manual exploration. Interacting interrupts a pending demonstration. Reduced motion leaves the controls manual. folds.js implements the additional validation and tree inspection views. Edit lessons.json and cases.json for the corresponding text and examples. The separate gem experiment lives in validation.html.
 * cloud.js draws the projected words for the homepage and map. atlas.js handles queries and full-vector math. The bundled words.json, vec.bin and xyz.json are sufficient for building. Optional project.py records how the vectors were selected and projected. It expects a gzip stream of Stanford's 100-dimensional GloVe 6B text file named glove.gz. Run it in a scratch directory because it replaces the vector inputs. The large upstream file is omitted.
@@ -162,6 +162,7 @@ node qa/path.cjs dist
 node qa/course.cjs dist
 node qa/interview-start.cjs
 node qa/diagnoses.cjs
+node qa/discovery.cjs
 node qa/reading.cjs dist
 node qa/notebook.cjs dist
 node qa/design.cjs dist

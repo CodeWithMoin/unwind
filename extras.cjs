@@ -36,5 +36,12 @@ module.exports=function extra(ctx){
  for(const f of ['bert.js','LICENSE.txt'])fs.copyFileSync('legacy/'+f,out+'/'+f)
  if(has('embeddings.cjs'))require('./embeddings.cjs')(ctx)
  if(has('home.cjs'))require('./home.cjs')(ctx)
- put('search.js',read('search.js').replace('INDEXHERE',()=>JSON.stringify(index)))
+ const {topics,summaries,tokenize,finder}=require('./find.cjs')
+ for(const path of Object.keys(topics)){
+  const item=index.find(r=>r[2]===path)
+  if(!item)throw Error('Missing search destination '+path)
+  if(summaries[path])item[1]=summaries[path]
+  item.push(topics[path])
+ }
+ put('search.js',read('search.js').replace('FINDER',()=>finder.toString()).replace('TOKENIZER',()=>tokenize.toString()).replace('INDEXHERE',()=>JSON.stringify(index)))
 }

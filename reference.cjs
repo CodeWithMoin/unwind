@@ -99,12 +99,12 @@ module.exports=function reference({read,ids,names,terms,issues,search,ic,page,ct
  (()=>{
  const el=id=>document.getElementById(id),query=el('refquery'),clear=el('refclear'),reset=el('refreset')
  const buttons=Array.from(document.querySelectorAll('[data-filter]')),rows=Array.from(document.querySelectorAll('.refrow'))
- const clean=t=>t.toLowerCase().normalize('NFKD').replace(/[^a-z0-9]+/g,' ').trim()
- const keys=rows.map(r=>clean(r.textContent+' '+r.dataset.keys+' '+r.id))
+ const tokenize=${require('./find.cjs').tokenize.toString()}
+ const keys=rows.map(r=>tokenize(r.textContent+' '+r.dataset.keys+' '+r.id))
  let group=''
  function apply(){
- const q=clean(query.value).split(' ').filter(w=>w&&!['the','on','a','i','for','my','model','models','work','wrong','going','go','does','please','what','why','do','is','in','are','to','with','does','can','and'].includes(w))
- const textMatches=keys.map(k=>q.every(t=>k.includes(t)))
+ const q=tokenize(query.value)
+ const textMatches=keys.map(k=>q.every(t=>k.some(word=>word.startsWith(t))))
  let total=0
  rows.forEach((r,i)=>{r.hidden=!textMatches[i]||!!group&&r.dataset.group!==group;if(!r.hidden)total++})
  buttons.forEach(b=>{
@@ -159,7 +159,7 @@ module.exports=function reference({read,ids,names,terms,issues,search,ic,page,ct
  }
  const problems=[
  ['leakage','validation','Data leakage','My model looks perfect until I use it.','A training feature may reveal the answer or arrive after the decision. A crack report, for example, only exists once a gem has been inspected.','Take the report away. Train using only measurements you would know before inspection.','List when every input becomes available. Repeat the test on fresh examples using only those available at prediction time.','A lower score may be a more faithful estimate of future performance.','perfect accuracy high validation performance bad production train test split future labels cheating','validation.html#leakage'],
- ['imbalance','validation','Class imbalance','I get 95% accuracy but miss every rare case.','When only one gem in twenty has a crack, calling every gem good gives 95% accuracy and zero recall for cracks.','Turn on detection, then lower the number of votes required to raise an alarm.','Count missed cracks and false alarms separately. Choose a rule on validation examples, lock it and check it on the final test.','Catching more cracks can send more good gems for inspection.','only predicting one class always predicts same class all negative zero recall high accuracy low recall bad precision low f1 minority class rare positives too many mistakes false negative imbalanced data','validation.html#imbalance'],
+ ['imbalance','validation','Class imbalance','I get 95% accuracy but miss every rare case.','When only one gem in twenty has a crack, calling every gem good gives 95% accuracy and zero recall for cracks.','Turn on detection, then lower the number of votes required to raise an alarm.','Count missed cracks and false alarms separately. Choose a rule on validation examples, lock it and check it on the final test.','Catching more cracks can send more good gems for inspection.','classification only predicting one class always predicts same class all negative zero recall high accuracy low recall bad precision low f1 minority class rare positives too many mistakes false negative imbalanced data','validation.html#imbalance'],
  ['scaling','validation','Feature scaling','Changing units changes my predictions.','The same measurement can look a thousand times larger in different units. It can dominate a distance calculation and change which examples count as neighbors.','Change the cloudiness scale in the gem lab. Switch to standard units and try the same change.','The same examples should now keep their neighbors. Learn scale factors from the training subset alone.','Equalizing units does not tell you which features are useful. Check that irrelevant measurements are not adding noise.','normalization standardization standardize distance k nearest neighbors knn scaling features units','validation.html#scaling']
  ]
  const keywords={
@@ -206,7 +206,7 @@ module.exports=function reference({read,ids,names,terms,issues,search,ic,page,ct
   'On the eight NCI60 samples, compare the last step for starts 1 & 2 and 1 & 8. The number of groups stays at two.',
   'The first fit costs 217.8 in squared distance, the second 1,246.5. For a fixed K and scaling, run multiple starts and keep the lowest cost. Record the seed and number of starts to reproduce the fit.',
   'A fixed seed repeats a result. It cannot guarantee a good grouping. Check stability on resampled data and whether the groups serve your intended use.',
-  'random seeds clusters changing every time different results initialization local minima random_state n_init kmeans','learn-k-means.html'],
+  'k means random seeds clusters changing every time different results initialization local minima random_state n_init kmeans','learn-k-means.html'],
  ['cluster-count','clustering','Choosing K','How many clusters should I use?',
   'Adding centers can reduce the best possible training cost all the way to zero. That alone does not tell you that the groups are useful.',
   'Change Centers from two to three to four. Three centers separate the visible clouds. A fourth splits one cloud into smaller groups.',
@@ -244,8 +244,9 @@ module.exports=function reference({read,ids,names,terms,issues,search,ic,page,ct
  ['Feature scaling','Changing the units or range of inputs. This can stop one large numerical scale from dominating a distance calculation.','validation','scaling'],
  ['Log loss','A penalty based on the probability assigned to the correct class. It rises sharply for a confident wrong guess.','classification','read-logistic'],
  ['Logistic regression','A classifier that turns a weighted sum of measurements into an estimated probability with a sigmoid.','classification','read-logistic'],
- ['KNN','K-nearest neighbors. Find the closest labeled examples and let them vote on the answer.','classification','read-knn'],
- ['SVM','Support vector machine. It fits a separating boundary by balancing room between classes against violations of that margin.','classification','read-svm'],
+ ['KNN','K-nearest neighbors uses labeled examples. For classification, K is the number of neighbors that vote. K-means groups unlabeled examples instead. Its K is the number of groups.','classification','read-knn'],
+ ['Autoencoder','A neural network learns to reconstruct its input. A narrow middle layer can compress many features into a few numbers. For dimensionality reduction, start with PCA. Try a nonlinear autoencoder if you have enough examples and PCA misses curved patterns. Compare reconstruction on unseen data and check whether the features help your actual task.','pca','guide-1'],
+ ['SVM','A support vector machine balances a wide gap between classes against violations of that gap. A linear SVM can suit many scaled features, such as word counts. Try a shallow decision tree when you need readable rules or sharp cutoffs. Compare both on the same validation folds.','classification','read-svm'],
  ['Gaussian naive Bayes','A classifier that models each measurement with a bell curve for each class and assumes the measurements are independent within each class.','classification','read-bayes'],
  ['Ridge regression','A regression method that charges extra for large squared weights. Increasing the penalty pulls the weights toward zero.','regression','read-ridge'],
  ['Lasso regression','A regression method that penalizes absolute weight sizes. Some terms can drop out entirely.','regression','read-lasso'],

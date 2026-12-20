@@ -5,6 +5,7 @@ module.exports=({read,put,has,ic,page,lesson,search,esc,names})=>{
  const proofs=Object.assign({},...['whiteboard','theory-foundations','theory-models','theory-inference'].map(name=>require('./'+name+'.cjs')))
  if(has('course-decisions.cjs'))applied.lessons.push(...modules('decisions'))
  const tasksByChapter=require('./milestones.cjs')
+ const chapterNames=require('./curriculum.cjs').modules
  const groups=[data,...modules('math'),...modules('supervised'),evaluation,unsup,...modules('inference'),applied]
  const pages=[],lessons=groups.flatMap((g,i)=>g.lessons.map(l=>({...l,m:i})))
  const fmt=n=>String(n).padStart(2,'0'),path=l=>'learn-'+l.id+'.html'
@@ -103,6 +104,7 @@ module.exports=({read,put,has,ic,page,lesson,search,esc,names})=>{
   <p class="upNext">Up next · ${esc(checkpoint?tasksByChapter[l.m][0]:after.title)}</p>
   </article>${guided}`)
   search(proof[0],l.title+' · Step-by-step reasoning',path(l)+'#derive','theory derive derivation whiteboard assumptions '+l.title+' '+proof[1].slice(0,100),'Theory')
+  search(l.interview[0],l.title+' · Practice your answer, then compare your reasoning.','interview.html#'+l.id,'interview question practice '+g.title+' '+chapterNames[l.m]+' '+l.id,'Interview question')
   search(l.title,l.intro,path(l),g.title+' '+l.interview[0]+' '+l.math.slice(0,110),'Lesson '+fmt(n+1))
  }
  const sets=groups.map((g,i)=>`<option value="${i}">${fmt(i+1)} · ${esc(g.title)}</option>`).join('')
