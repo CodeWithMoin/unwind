@@ -31,9 +31,15 @@ The three interactive tracks contain 50, 54 and 21 original worked examples resp
 
 curriculum.cjs keeps stable keys. routes.cjs generates scoped section IDs, portable and hosted links, and backwards-compatible bookmarks. chapter.js manages navigation, progress and the active notebook entry. path.cjs and path.js render and operate the book lessons. Keep the serialized run functions self-contained.
 
-## Workers Builds
+## Cloudflare Pages and the custom domain
 
-Use main as the production branch on the existing unwind-ml Worker. The tracked wrangler.jsonc identifies the static directory, Worker and domains. The build command is `UNWIND_CLEAN_URLS=1 UNWIND_URL=https://unwind.moinuddin.app/ node build.cjs cloudflare-site`. The deploy command is `npx wrangler deploy`. Git integration requires authorization in Cloudflare and GitHub. Keep credentials out of the repository.
+The [Unwind Pages project](https://unwind-ml.pages.dev/) is connected to [CodeWithMoin/unwind](https://github.com/CodeWithMoin/unwind). Each push to main triggers a production build. Branch previews and PR comments are disabled. Pages runs this command at the repository root and serves the cloudflare-site directory.
+
+```sh
+UNWIND_CLEAN_URLS=1 UNWIND_URL=https://unwind.moinuddin.app/ node build.cjs cloudflare-site
+```
+
+The canonical URLs point to unwind.moinuddin.app. This address uses the original unwind-ml Worker, which is deployed separately. Its configuration is in wrangler.jsonc. Build from the same commit before deploying that Worker. The pages.dev address has its own browser storage. Use Notebook → Export backup and Import backup to move notes and progress between origins. Keep credentials and personal backups out of the repository.
 
 ## Study and persistence
 
