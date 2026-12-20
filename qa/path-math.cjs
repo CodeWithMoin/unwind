@@ -285,15 +285,64 @@ const checks = {
       close(point[1], x === 0 ? 1 : -1)
     }
   },
-  'isl-principal-components'([trial, best], angle, scale) {
-    const trace = 5.6 * (1 + scale ** 2)
-    const determinant = 12 * scale ** 2
-    close(best, (trace + Math.sqrt(trace ** 2 - 4 * determinant)) / 2)
-    assert(trial <= best + 1e-10)
+  'isl-principal-components'([trial,best],angle,scale,{dots,scores,shadow,u,v,kept}) {
+    close(best/(1+scale**2)*100,scale===1?90.093665586:93.918120325)
+    close(trial/(1+scale**2)*100,kept)
+    assert(trial<=best+1e-10)
+    close(u*u+v*v,1)
+    dots.forEach(([x,y],i)=>{
+      const [a,b]=shadow[i]
+      close((x-a)*u+(y-b)*v,0)
+      close(a*a+b*b,scores[i]**2)
+    })
   },
-  'isl-pca-reconstruction'([saved, lost], row, kept) {
-    close(saved + lost, 100)
-    close(saved, [0, 5000 / 56, 100][kept])
+  'isl-pca-reconstruction'([saved,lost],row,k,{scores,error,original,rebuilt}) {
+    close(saved+lost,100)
+    close(saved,[0,62.00603948,86.75016829,95.66424781,100][k],1e-7)
+    close(sum(scores.slice(k).map(x=>x*x)),error)
+    if(k===0)rebuilt.forEach(v=>close(v,0))
+    if(k===4)close(error,0)
+    if(row===0)close(original[0],(9-7.788)/4.355510,1e-6)
+  },
+  'isl-k-means'(errors,start,limit,{points,rounds}) {
+    assert(rounds.length<=limit)
+    for(const [j,{groups,before,after,next}] of rounds.entries()){
+      if(j>0)assert(before<=rounds[j-1].after+1e-9)
+      assert(after<=before+1e-9)
+      // Pairwise identity: within-group SSE = sum of unordered pair distances² / n.
+      let total=0
+      for(const c of [0,1]){
+        const members=points.filter((p,i)=>groups[i]===c)
+        next[c].forEach((v,i)=>close(v,sum(members.map(p=>p[i]))/members.length))
+        members.forEach(([x,y],i)=>members.slice(i+1).forEach(([a,b])=>{
+          total+=((x-a)**2+(y-b)**2)/members.length
+        }))
+      }
+      close(total,after)
+    }
+    if(limit===4){
+      assert(rounds.at(-1).stable)
+      close(errors[start],[217.8208,1246.4903466667,217.8208][start])
+    }
+  },
+  'isl-hierarchical-clustering'(counts,rule,cut,{groups,joins}) {
+    const expected=[
+      [77.05,87.31,95.8,100.65,101.04,108.04,108.06],
+      [77.05,88.1,101.88,105.18,109.17,111.97,114.35],
+      [77.05,88.9,106.11,107.06,111.71,116.3,125.55]
+    ]
+    assert.equal(joins.length,7)
+    joins.forEach((j,i)=>close(j.height,expected[rule][i],.0051))
+    counts.forEach((n,i)=>assert.equal(n,8-expected[i].filter(v=>v<=cut).length))
+    assert.equal(counts[rule],groups.length)
+    assert.equal(Array.from(groups.flat()).sort().join(''),'01234567')
+  },
+  'isl-choosing-a-distance'(bars,id,mode,{order,winners}) {
+    const nearest=[[2,8,7,5,4,2,3,2],[2,1,1,3,3,3,2,3],[2,1,4,5,4,7,5,5]]
+    winners.forEach((winner,i)=>assert.equal(winner,nearest[i][id-1]))
+    assert.equal(order[0].id,winners[mode])
+    assert(order.every(({dist,id:other},i)=>other!==id && dist[0]<dist[1] &&
+      dist[2]>=0 && dist[2]<=2 && (i===0||order[i-1].dist[mode]<=dist[mode])))
   },
   'prml-bayes-rule'([before, warning, quiet], prior, falseAlarm) {
     const warnings = (90 * prior + falseAlarm * (100 - prior)) / 10000

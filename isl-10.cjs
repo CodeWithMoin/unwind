@@ -1,254 +1,252 @@
-module.exports = {
-  title: 'Finding structure without labels',
-  intro: 'Explore recordings with no class labels, first by compressing each sound and then by grouping sounds that resemble each other.',
-  lessons: [
-    {
-      title: 'Find the most informative direction',
-      summary: 'Principal component analysis finds the direction along which your observations spread out the most.',
-      prompt: 'A sound archive can store just one number per recording. Rotate a line through six recordings. Which angle preserves the most variation, and what happens if you double the treble scale?',
-      controls: [['Your angle', 0, 180, 3, 30, '°'], ['Treble multiplier', 0.5, 3, 0.1, 1, '×']],
-      run: function run(angle, multiplier) {
-        const sounds = [[7,9], [8,7], [9,8], [11,12], [12,13], [13,11]]
-        const n = sounds.length
-        const mean = j => sounds.reduce((s, row) => s + row[j], 0) / n
-        const bass = mean(0)
-        const treble = mean(1)
-        const rows = sounds.map(([x, y]) => [x - bass, (y - treble) * multiplier])
-        // Compute the sample covariance matrix, then diagonalize it in 2D.
-        const cov = (j, k) => rows.reduce((s, r) => s + r[j] * r[k], 0) / (n - 1)
-        const a = cov(0, 0)
-        const b = cov(0, 1)
-        const d = cov(1, 1)
-        const best = Math.atan2(2 * b, a - d) / 2
-        const trial = angle * Math.PI / 180
-        function variance(theta) {
-          const scores = rows.map(([x, y]) => x * Math.cos(theta) + y * Math.sin(theta))
-          return scores.reduce((s, z) => s + z * z, 0) / (n - 1)
-        }
-        const length = Math.max(...rows.map(([x, y]) => Math.hypot(x, y)))
-        const axis = t => [-length, length].map(r => [r * Math.cos(t), r * Math.sin(t)])
-        return {
-          plot: { x: 'Centered bass', y: 'Scaled treble', series: [
-            { name: 'Recordings', type: 'dots', points: rows },
-            { name: 'Your axis', type: 'line', points: axis(trial) },
-            { name: 'First PC', type: 'line', points: axis(best) }
-          ] },
-          bars: [['Your variance', variance(trial)], ['Maximum variance', variance(best)]],
-          result: `Your scores have variance ${variance(trial).toFixed(2)} in squared sound units. The first principal component at ${(best * 180 / Math.PI).toFixed(1)}° captures ${(100 * variance(best) / (a + d)).toFixed(1)}% of the total variation.`
-        }
-      },
-      idea: 'Unsupervised learning looks for structure without an outcome to predict. Principal component analysis (PCA) starts by subtracting each feature mean. The first principal component is a weighted combination of features with maximum variance. The weights, called loadings, form a direction of length one. Each row gets a score by projecting it onto that direction. Plotting scores reveals relationships among recordings. Loadings show which measurements move together.',
-      derive: [
-        'The feature means are both 10. At multiplier 1 the centered bass values are −3, −2, −1, 1, 2, 3. Divide sums of squares and products by 6 − 1. Bass variance a and treble variance d both equal 28/5. Covariance b is 22/5.',
-        'For a direction (cos θ, sin θ), expand the variance of x cos θ + y sin θ. It equals (a + d)/2 + (a − d) cos(2θ)/2 + b sin(2θ). The last two terms peak when (cos 2θ, sin 2θ) points along (a − d, 2b).',
-        'Here a = d and b > 0, so 2θ = 90°. At 45° both loadings are 1/√2. Variance is 5.6 + 4.4 = 10. The first recording scores (−3 − 1)/√2 ≈ −2.83.'
-      ],
-      pitfall: 'Large measurement units can dominate PCA. Try a treble multiplier of 3. To give features equal starting variance, divide each centered column by its sample standard deviation, skipping constant columns. The displayed angle is in data coordinates.',
-      quiz: ['Flip the signs of both loadings. What changes?', 'The variance doubles', 'Every score reverses sign but the axis is unchanged', 'The two features become uncorrelated', 1, 'Projection onto the opposite direction negates every score. Squaring removes that sign, so both directions explain the same variance.'],
-      related: 'pca-svd'
-    },
-    {
-      title: 'Rebuild a recording from scores',
-      summary: 'Keeping fewer components saves space but loses details that lie away from the retained directions.',
-      prompt: 'Return to the original sound units. Keep zero, one or two scores for each recording. Which details disappear if you keep only the first score?',
-      controls: [['Recording', 1, 6, 1, 1], ['Scores kept', 0, 2, 1, 1]],
-      run: function run(recording, kept) {
-        const sounds = [[7,9], [8,7], [9,8], [11,12], [12,13], [13,11]]
-        const center = [10, 10]
-        // These are the fitted directions at multiplier 1 in the previous experiment.
-        const u = Math.SQRT1_2
-        const axes = [[u, u], [-u, u]]
-        const scores = sounds.map(([x, y]) => axes.map(([a, b]) =>
-          a * (x - center[0]) + b * (y - center[1])))
-        const sums = axes.map((_, j) => scores.reduce((s, z) => s + z[j] ** 2, 0))
-        const total = sums[0] + sums[1]
-        const saved = sums.slice(0, kept).reduce((s, v) => s + v, 0)
-        const rebuilt = scores.map(row => center.map((value, j) =>
-          axes.slice(0, kept).reduce((sum, axis, k) => sum + row[k] * axis[j], value)))
-        const point = rebuilt[recording - 1]
-        const original = sounds[recording - 1]
-        const error = original.reduce((s, x, j) => s + (x - point[j]) ** 2, 0)
-        return {
-          plot: { x: 'Bass', y: 'Treble', series: [
-            { name: 'Originals', type: 'dots', points: sounds },
-            { name: 'Rebuilt', type: 'dots', points: rebuilt },
-            { name: 'Selected', type: 'both', points: [original, point] }
-          ] },
-          bars: [['Explained (%)', 100 * saved / total], ['Lost (%)', 100 * (total - saved) / total]],
-          result: `Recording ${recording} moves from (${original.join(', ')}) to (${point.map(v => v.toFixed(1)).join(', ')}), with squared error ${error.toFixed(2)}. Across all recordings the total squared error is ${(total - saved).toFixed(1)} sound units squared.`
-        }
-      },
-      idea: 'The second principal component captures the largest remaining variance along a direction perpendicular to the first. Their scores have zero sample correlation. To reconstruct a row, multiply each retained score by its direction, add those vectors and restore the feature means. Keeping the first few components minimizes total squared reconstruction error for that many linear dimensions. The proportion of variance explained (PVE) measures how much variation survives.',
-      derive: [
-        'With centered coordinates x and y, use z₁ = (x + y)/√2 and z₂ = (y − x)/√2. Expand their squares to see z₁² + z₂² = x² + y². Thus each omitted score adds its square to the error.',
-        'Recording 1 has centered values (−3, −1). The first score is −4/√2. Multiply by (1, 1)/√2 and restore (10, 10) to obtain (8, 8). Its squared error is (7 − 8)² + (9 − 8)² = 2.',
-        'Across all six recordings, the squared scores sum to 50 for the first axis and 6 for the second. PVE for the first is 50/56 ≈ 89.3%. Keeping both recovers the whole cloud.'
-      ],
-      pitfall: 'High variance need not preserve a subtle signal of interest. Inspect the PVE plot for a bend and check what changes when adding another component. With n rows and p features, centering leaves at most min(n − 1, p) components with positive variance.',
-      quiz: ['With zero scores stored, what constant reconstruction minimizes total squared error?', 'The mean recording (10, 10)', 'The first recording (7, 9)', 'The origin (0, 0)', 0, 'Each coordinate minimizes its squared errors at its own mean. All variation around the mean is lost, giving total squared error 56.'],
-      related: 'pca-svd'
-    },
-    {
-      title: 'Run k-means from different starts',
-      summary: 'Moving each center to the average of its group improves the fit but can miss a better grouping.',
-      prompt: 'An editor needs two sound presets for eight recordings. Start the two centers in different places and run one round at a time. Which starting pair leads to the smallest error?',
-      controls: [['Starting pair', 0, 3, 1, 0, '', ['Neighbors', 'Vertical', 'Horizontal', 'Diagonal']], ['Rounds', 1, 4, 1, 2]],
-      run: function run(start, rounds) {
-        const sounds = [[1,1], [2,2], [1,5], [2,6], [7,1], [8,2], [7,5], [8,6]]
-        const starts = [[0,1], [0,2], [0,4], [1,7]]
-        const dist2 = ([x, y], [a, b]) => (x - a) ** 2 + (y - b) ** 2
-        function fit(pair) {
-          let centers = pair.map(i => sounds[i])
-          let groups
-          for (let step = 0; step < rounds; step++) {
-            groups = [[], []]
-            for (const p of sounds) {
-              const nearest = dist2(p, centers[0]) <= dist2(p, centers[1]) ? 0 : 1
-              groups[nearest].push(p)
-            }
-            centers = groups.map((group, i) => {
-              if (!group.length) return centers[i]
-              return [0, 1].map(j => group.reduce((s, p) => s + p[j], 0) / group.length)
-            })
-          }
-          const error = groups.reduce((sum, group, i) =>
-            sum + group.reduce((s, p) => s + dist2(p, centers[i]), 0), 0)
-          return { centers, groups, error }
-        }
-        const fits = starts.map(fit)
-        const { centers, groups, error } = fits[start]
-        const best = Math.min(...fits.map(f => f.error))
-        return {
-          plot: { x: 'Bass', y: 'Treble', series: [
-            { name: 'Group A', type: 'dots', points: groups[0] },
-            { name: 'Group B', type: 'dots', points: groups[1] },
-            { name: 'Centers', type: 'dots', points: centers }
-          ] },
-          bars: [['Selected start', error], ['Best of four', best]],
-          result: `After round ${rounds}, the groups contain ${groups[0].length} and ${groups[1].length} recordings with total squared error ${error.toFixed(2)}. ` +
-            (error > best ? `Another start saves ${(error - best).toFixed(2)} squared sound units.` : 'This matches the best of the four starts at this round.')
-        }
-      },
-      idea: 'K-means partitions observations into K groups, choosing a center for each. First assign every recording to the closest center by straight-line distance. Then replace each center with the average of its assigned recordings. Repeat until assignments stop changing. Each step can only lower or preserve the total within-group sum of squared distances. Different starts can reach different stable answers, called local optima.',
-      derive: [
-        'For a group with mean m and candidate center c, expand Σ‖x − c‖² as Σ‖x − m‖² + n‖m − c‖². The cross term vanishes because Σ(x − m) = 0. Choosing c = m removes the entire extra term.',
-        'Start horizontally at (1, 1) and (7, 1). Their boundary is bass 4. The left four recordings average (1.5, 3.5). Their squared distances to that center are 6.5, 2.5, 2.5 and 6.5.',
-        'That gives 18 on each side, or 36 in all. With vertical starts the two groups instead split by treble, contributing 38 each. Both fits stay put on another round, yet their errors differ by 40.'
-      ],
-      pitfall: 'Restart several times and compare final errors at the same K. More centers usually lower error, even for noise. Inspect whether groups persist on new samples and whether each preset makes sense. An extreme recording can pull a mean far from typical sounds.',
-      quiz: ['Why can a completed k-means run miss the best partition?', 'The mean fails to minimize squared distance', 'The algorithm checks every possible partition', 'Individual steps can be optimal while a different grouping is better', 2, 'Moving a center or reassigning one group at a time may yield no gain from the current fit. Starting elsewhere can uncover a better solution.'],
-      related: 'k-means'
-    },
-    {
-      title: 'Read a clustering tree',
-      summary: 'The way you measure distance between groups determines which branches join first.',
-      prompt: 'Five clips have loudness readings of 0, 4, 10, 19 and 33. Which clips belong together? Change how distances are measured between groups, then move the cut through the tree.',
-      controls: [['Linkage', 0, 2, 1, 0, '', ['Single', 'Average', 'Complete']], ['Cut height', 0, 34, 0.5, 9.5]],
-      run: function run(linkage, cut) {
-        const levels = [0, 4, 10, 19, 33]
-        const groups = levels.map((v, i) => ({ values: [v], x: i + 1, height: 0 }))
-        function distance(a, b) {
-          const gaps = a.values.flatMap(x => b.values.map(y => Math.abs(x - y)))
-          if (linkage === 0) return Math.min(...gaps)
-          if (linkage === 2) return Math.max(...gaps)
-          return gaps.reduce((s, x) => s + x, 0) / gaps.length
-        }
-        const heights = []
-        while (groups.length > 1) {
-          let best = Infinity
-          let pair
-          for (let i = 0; i < groups.length; i++) {
-            for (let j = i + 1; j < groups.length; j++) {
-              const gap = distance(groups[i], groups[j])
-              if (gap < best) {
-                best = gap
-                pair = [i, j]
-              }
-            }
-          }
-          const [i, j] = pair
-          const left = groups[i]
-          const right = groups[j]
-          heights.push(best)
-          groups.splice(j, 1)
-          groups[i] = { left, right, height: best, x: (left.x + right.x) / 2,
-            values: left.values.concat(right.values) }
-        }
-        // Trace each branch out and back to draw a continuous dendrogram.
-        const path = []
-        function trace(node) {
-          path.push([node.x, node.height])
-          if (!node.left) return
-          for (const child of [node.left, node.right]) {
-            path.push([child.x, node.height])
-            trace(child)
-            path.push([child.x, node.height], [node.x, node.height])
-          }
-        }
-        trace(groups[0])
-        function partition(node) {
-          return node.height <= cut ? [node.values] :
-            partition(node.left).concat(partition(node.right))
-        }
-        const clusters = partition(groups[0])
-        return {
-          plot: { x: 'Clip number', y: 'Merge height', series: [
-            { name: 'Tree', type: 'line', points: path },
-            { name: 'Cut', type: 'line', points: [[1, cut], [5, cut]] }
-          ] },
-          bars: heights.map((h, i) => ['Merge ' + (i + 1), h]),
-          result: `At height ${cut}, ${clusters.length} ${clusters.length === 1 ? 'group remains' : 'groups remain'}. Grouped loudness readings are ${clusters.map(g => '[' + g.join(', ') + ']').join(' ')}.`
-        }
-      },
-      idea: 'Agglomerative hierarchical clustering begins with one group per observation. Merge the closest pair of groups, update distances, and repeat until one group remains. The resulting tree is a dendrogram. The height of a join records the distance at that merge. Cutting across the tree gives a partition. Here a join exactly on the cut counts as merged. Follow the branches to compare two leaves, since horizontal spacing alone says little.',
-      derive: [
-        'Single linkage takes the smallest cross-group distance. Complete linkage takes the largest. Average linkage uses the mean of all cross-group distances. All three begin by joining 0 and 4 at height 4.',
-        'The distances from those two clips to 10 are 10 and 6. The three rules give 6, 10 and 8 respectively. The competing pair 10 and 19 is 9 units apart, so only complete linkage joins that pair next.',
-        'Cut at 9.5. Single linkage has already connected 0, 4, 10 and 19 in a chain. Average linkage keeps 19 apart from the first three. Complete linkage gives [0, 4], [10, 19] and [33].'
-      ],
-      pitfall: 'Single linkage can form long chains. Complete linkage favors small diameters. Another rule, centroid linkage, measures distances between means but can place a later merge below an earlier one. Compare several rules and check which branches persist.',
-      quiz: ['Two clips sit side by side on the chart. Which quantity records when they become part of the same group?', 'Their horizontal spacing', 'The height of their first shared branch', 'The height of the last merge in every case', 1, 'Trace both paths upward to their first meeting. Rotating a branch can change horizontal order while preserving every merge height.'],
-      related: 'hierarchical-clustering'
-    },
-    {
-      title: 'Match patterns or levels',
-      summary: 'Recordings can follow the same pattern over time while having very different volumes.',
-      prompt: 'A librarian needs a clip like A. Clip B follows the same rhythm more loudly. Clip C has similar volume but different timing. Which neighbor survives a change of distance or a missing beat?',
-      controls: [['Distance', 0, 1, 1, 0, '', ['Euclidean', 'Correlation']], ['Omit beat', 0, 4, 1, 0, '', ['None', 'First', 'Second', 'Third', 'Fourth']]],
-      run: function run(metric, omit) {
-        const clips = [[1, 4, 2, 5], [6, 9, 7, 10], [1, 2, 4, 5]]
-        const points = clips.map(row => row.map((v, i) => [i + 1, v]).filter(([i]) => i !== omit))
-        const rows = points.map(series => series.map(([, value]) => value))
-        const dot = (a, b) => a.reduce((sum, x, j) => sum + x * b[j], 0)
-        function center(row) {
-          const mean = row.reduce((s, v) => s + v, 0) / row.length
-          return row.map(v => v - mean)
-        }
-        function distance(x, y) {
-          if (!metric) return Math.hypot(...x.map((v, i) => v - y[i]))
-          const a = center(x)
-          const b = center(y)
-          const correlation = dot(a, b) / Math.sqrt(dot(a, a) * dot(b, b))
-          return Math.max(0, 1 - correlation)
-        }
-        const b = distance(rows[0], rows[1])
-        const c = distance(rows[0], rows[2])
-        return {
-          plot: { x: 'Beat', y: 'Volume', series: points.map((p, i) =>
-            ({ name: ['Clip A', 'Clip B', 'Clip C'][i], type: 'both', points: p })) },
-          bars: [['A to B', b], ['A to C', c]],
-          result: `Across ${rows[0].length} beats, clip ${b < c ? 'B' : 'C'} is closer to A. The ${metric ? 'correlation dissimilarities' : 'distances in volume units'} are ${b.toFixed(3)} for B and ${c.toFixed(3)} for C.`
-        }
-      },
-      idea: 'Decide what resemblance means before clustering. Euclidean distance measures absolute differences across a profile. Correlation compares how the entries rise and fall relative to each profile’s own mean. Subtracting correlation from one turns stronger positive association into smaller dissimilarity. Each row here is a clip. Transpose the table and the same method would group beats according to how their volumes vary across clips.',
-      derive: [
-        'For A = (1, 4, 2, 5), B adds 5 to every beat. Their Euclidean distance is √(4 × 5²) = 10. C swaps the middle beats, giving distance √(2² + 2²) ≈ 2.83.',
-        'Subtract each row mean. A and B both become (−2, 1, −1, 2). Their correlation is the dot product divided by the product of their lengths, or 10/10 = 1. Dissimilarity is zero.',
-        'Centered C is (−2, −1, 1, 2). Its dot product with centered A is 4 − 1 − 1 + 4 = 6. Correlation is 6/10, so dissimilarity is 0.4. Removing one beat changes the calculation but preserves the winner here.'
-      ],
-      pitfall: 'Correlation is undefined for a constant profile. Flag flat rows first. Repeat clustering after leaving out observations or features, and compare which pairs stay together. Use known categories afterward as a check if the goal is to explore without labels.',
-      quiz: ['A producer wants the same rhythmic pattern even if volume doubles. Which comparison fits?', 'Raw Euclidean distance', 'Difference between the largest values', 'One minus correlation', 2, 'Multiplying all measurements by a positive constant scales the centered dot product and the corresponding length equally. The ratio is unchanged.'],
-      related: 'hierarchical-clustering'
+// Original interactive lessons based on ISL 10. See qa/unsupervised-data.py.
+// Keep each calculation self-contained for editing in the isolated Code tab.
+module.exports={
+ title:'PCA and clustering without labels',
+ intro:'Compress a table into a picture. Follow eight cell samples through two clustering algorithms and see what the picture leaves out.',
+ lessons:[
+ {
+  concept:'Principal components',topic:'Turn the line',
+  title:'Can one number stand in for two?',
+  summary:'A dot holds two measurements. Drop it onto a line and keep just its position along that line. That number is its score.',
+  prompt:'Follow California’s blue dot. Rotate the line toward 45°. The shadow slides along it. Can you keep the shadows of all 50 states as spread out as possible?',
+  controls:[['Line angle',0,180,3,0,'°'],['Vertical scale',1,2,1,1,'',['Equal spread','Double height']]],
+  run:function run(degrees,scale){
+    // Standardized murder and assault arrest rates. 16 state dots for display.
+    const rows=/*rateDots*/[[0.2782682316,1.2628144219],[1.2425640839,0.7828393471],[-1.305932097,-1.0530653142],[1.7476714351,1.9707776574],[2.2068599361,0.4828549253],[-0.5712304953,-1.4970422585],[0.438984207,-0.7410815156],[-0.433473945,0.8068381008],[0.0257145561,0.3988592872],[-0.6630681955,-0.141112672],[-1.1911349718,-0.60908837],[0.1634711064,-0.1771108026],[1.5180771845,1.2988125526],[0.7604161578,0.9988281308],[-1.282972672,-1.3770484898],[1.2425640839,0.2068692573]]
+    // Correlation calculated on all 50 states.
+    const r=/*r*/0.8018733117
+    const t=degrees*Math.PI/180
+    const u=Math.cos(t), v=Math.sin(t)
+    const dots=rows.map(([x,y])=>[x,y*scale])
+    const scores=dots.map(([x,y])=>x*u+y*v)
+    const shadow=scores.map(s=>[s*u,s*v])
+    // Variance of uX + vY from both variances and their covariance.
+    const variance=u*u+2*r*scale*u*v+scale*scale*v*v
+    const total=1+scale*scale
+    const angle=Math.atan2(2*r*scale,1-scale*scale)*90/Math.PI
+    const best=(total+Math.hypot(1-scale*scale,2*r*scale))/2
+    const kept=100*variance/total
+    return {
+      u,v,dots,scores,shadow,r,variance,angle,best,total,kept,
+      bars:[['Your variance',variance],['Maximum',best]],
+      result:'California scores '+scores[0].toFixed(2)+'. This line keeps '+kept.toFixed(1)+
+        '% of total variation. The best direction is '+angle.toFixed(1)+'° and keeps '+
+        (100*best/total).toFixed(1)+'%.'
     }
-  ]
+  },
+  idea:'Each state has two 1973 arrest rates, for murder and assault. We subtract the average of each column and divide by its standard deviation. Zero now means average. One means one typical spread above average. The plot shows 16 states for clarity. All 50 determine the best line.',
+  terms:[['Principal component analysis (PCA)','Find the direction that gives the most spread in the scores. That direction captures the most variation a single straight axis can keep.'],['Loading','A weight on a column. The two weights point along the line. They have squared lengths adding to one, so stretching the ruler cannot win.'],['Projection','Follow the shortest path from a dot to the line. Its landing point is the shadow. Its signed distance along the line from zero is the score.']],
+  derive:['Draw a unit arrow along your line. At 0° it points right. At 90° it points up. Its horizontal and vertical parts are the two weights u and v.',
+   'Multiply each coordinate by its weight and add. That is the dot product. Multiply this one score by the unit arrow to put its shadow back on the chart.',
+   'Square the scores of all 50 states and divide their sum by 49 to get the sample variance. The scores already average zero. Divide by total variance to find the share kept.'],
+  deeper:['Why the best direction is an eigenvector','Let S be the sample covariance matrix and w the unit arrow. Score variance is wᵀSw. Differentiating wᵀSw − λ(wᵀw − 1) gives Sw = λw. Multiply by wᵀ to see that λ is the variance. Take the largest eigenvalue. Equivalently, minimizing squared perpendicular gaps leaves the most variance on the line.'],
+  pitfall:'Double the vertical scale. The best direction tilts upward even though no state changed. Units matter. These historical rates describe recorded arrests. They cannot tell us how many crimes actually occurred or why states differ.',
+  edit:'Replace the angle with degrees + 180 in the expression for t. Check the score sign and the variance. The line should stay put.',
+  quiz:['You reverse the arrow along the same line. What happens?', 'The kept variance doubles.','Scores reverse sign. The shadows stay put.','The two inputs become independent.',1,'Both weights change sign, so every score changes sign. Multiplying that score by the reversed arrow puts the shadow back at the same location.'],
+  hints:['Squaring the scores removes the sign.','','The original measurements have not changed.'],
+  interview:['Why scale before PCA?', 'A variable measured in large units can dominate the covariance matrix. Standardizing gives each nonconstant feature equal starting variance. If physical magnitude matters and units match, keeping the original scales can be more appropriate. Learn the scaling and PCA inside each training fold.'],
+  related:'pca-svd'
+ },
+ {
+  concept:'PCA reconstruction',topic:'Rebuild a state',
+  title:'What did the line leave out?',
+  summary:'Now keep all four measurements in the book’s state data. Save fewer scores, rebuild the row and compare it with the original.',
+  prompt:'Keep one score for California. Find the longest gap. Add the second score and watch the urban population estimate. Try zero scores, then all four.',
+  controls:[['State',0,3,1,0,'',['CA','AL','ME','FL']],['Scores kept',0,4,1,1]],
+  run:function run(row,k){
+    // Four standardized columns. Directions learned on all 50 states.
+    const axes=/*directions*/[[0.5358994749,0.5831836349,0.2781908746,0.5434320914],[-0.4181808654,-0.1879856042,0.8728061931,0.1673186354],[0.341232728,0.2681484278,0.3780157931,-0.8177779076],[0.6492278043,-0.7434074799,0.1338777308,0.0890243227]]
+    const variance=/*eigen*/[2.4802415791,0.9897651525,0.3565631806,0.1734300877]
+    // Projected scores for the four selectable states.
+    const scores=/*scores*/[[2.4986128483,1.5274267208,-0.5925409998,-0.33855924],[0.9756604483,-1.1220012104,0.4398036613,0.154696581],[-2.3727401381,-0.37260865,0.0650222452,-0.3271385287],[2.9827596699,-0.0388342469,0.5710320634,-0.0953170415]]
+    const names=['California','Alabama','Maine','Florida']
+    function rebuild(count){
+      return [0,1,2,3].map(j=>axes.slice(0,count).reduce(
+        (s,axis,i)=>s+axis[j]*scores[row][i],0))
+    }
+    const original=rebuild(4), rebuilt=rebuild(k)
+    const error=original.reduce((s,v,j)=>s+(v-rebuilt[j])**2,0)
+    const kept=variance.slice(0,k).reduce((s,n)=>s+n,0)*25
+    return {
+      axes,variance,scores:scores[row],name:names[row],original,rebuilt,error,kept,
+      bars:[['Kept %',kept],['Lost %',100-kept]],
+      result:'Across all 50 states, '+k+' of 4 scores keep '+kept.toFixed(1)+'% of variation. '+
+        'For '+names[row]+', the sum of squared gaps is '+error.toFixed(3)+'.'
+    }
+  },
+  idea:'The columns are three arrest rates per 100,000 people plus the percent living in urban areas. Each is centered and scaled. With zero scores the best constant guess for each column is its average. Every retained score adds a correction in a different direction.',
+  terms:[['PC1','The first principal component. Here the three arrest rates have large weights of the same sign.'],['PC2','The second direction is perpendicular to the first. It keeps as much of the leftover variation as possible. Urban population has a large weight here.'],['Variance explained','The fraction of the whole table’s variation kept by the selected components. A single state may be reconstructed much better or worse.']],
+  derive:['Calculate the four directions once from all 50 standardized rows. Each row has four scores, one per direction. Start your reconstruction with four zeros.',
+   'For one column, multiply each saved score by its weight for that column. Add the contributions. To undo standardization, multiply by that column’s original standard deviation and add its mean.',
+   'For a row, square each gap and add. The same number comes from squaring and adding the omitted scores, because the directions are perpendicular unit vectors.'],
+  deeper:['How many scores should I keep?', 'The variances of the four components add to 4. Each equals the squared singular value of the centered, scaled table divided by 49. Inspect the extra share gained with each component. For prediction, tune the count inside validation folds. A low-variance direction can be very informative about a target.'],
+  pitfall:'Two scores here keep about 87% of the variation. For the cell samples in the next lesson, two keep only about 18%. A two-dimensional chart can hide most of what distinguishes the samples.',
+  edit:'Change rebuild(k) to rebuild(0) for the rebuilt row. Check why every output coordinate is zero even though the original measurements have nonzero means.',
+  quiz:['You store no scores. What does the reconstructed row represent?', 'Zero recorded arrests in every state.','The first row of the original table.','The average of each original column.',2,'Zero on a centered, standardized axis stands for that column’s mean. Restoring the units brings back the original averages.'],
+  hints:['Read zero in standardized units.','No individual state is given priority.',''],
+  interview:['Are different principal component scores independent?', 'Their sample covariance is zero, up to rounding. Independence is stronger. For example, a symmetric input and its square can have zero covariance even though one determines the other. With jointly Gaussian variables, zero covariance does imply independence.'],
+  related:'pca-svd'
+ },
+ {
+  concept:'K-means',topic:'Follow the diamonds',
+  title:'Can a different start change the groups?',
+  summary:'Each dot is a lab-grown cell sample from Chapter 1. K-means sends each dot to the closer diamond, then moves each diamond to the middle of its group.',
+  prompt:'Watch samples 1 and 2 start as centers. Try 1 and 8. Once the diamonds stop moving, compare the squared distances left over.',
+  controls:[['Start at samples',0,2,1,0,'',['1 & 2','1 & 8','1 & 4']],['Rounds to run',1,4,1,4]],
+  run:function run(start,limit){
+    // First eight NCI60 cell lines, on the rounded Chapter 1 map.
+    const points=/*map*/[[19.68,3.53],[22.91,6.39],[27.24,2.45],[42.48,-9.69],[54.98,-5.16],[26.96,6.73],[31.2,3.83],[22.16,10.31]]
+    const seeds=[[0,1],[0,7],[0,3]]
+    const d2=([x,y],[u,v])=>(x-u)**2+(y-v)**2
+    function fit(pair){
+      let centers=pair.map(i=>points[i])
+      const rounds=[]
+      for(let t=0;t<limit;t++){
+        const groups=points.map(p=>d2(p,centers[0])<=d2(p,centers[1])?0:1)
+        const next=centers.map((old,j)=>{
+          const set=points.filter((p,i)=>groups[i]===j)
+          if(!set.length)return old
+          return [0,1].map(k=>set.reduce((s,p)=>s+p[k],0)/set.length)
+        })
+        const loss=c=>points.reduce((s,p,i)=>s+d2(p,c[groups[i]]),0)
+        // Check if assigning again would move any point.
+        const stable=points.every((p,i)=>
+          groups[i]===(d2(p,next[0])<=d2(p,next[1])?0:1))
+        rounds.push({centers,groups,next,before:loss(centers),after:loss(next),stable})
+        if(stable)break
+        centers=next
+      }
+      return rounds
+    }
+    const runs=seeds.map(fit)
+    const rounds=runs[start], last=rounds.at(-1)
+    const errors=runs.map(r=>r.at(-1).after)
+    return {
+      points,rounds,errors,
+      bars:errors.map((v,i)=>['Start '+['1 & 2','1 & 8','1 & 4'][i],v]),
+      result:(last.stable?'Stable after ':'Still changing after ')+rounds.length+
+        (rounds.length===1?' round. ':' rounds. ')+'Squared distances add to '+last.after.toFixed(1)+
+        '. The best of these starts within your limit gives '+Math.min(...errors).toFixed(1)+'.'
+    }
+  },
+  idea:'The map compresses 6,830 measurements per sample into two PCA scores. Here we use only those two scores for the first eight of 64 cell lines. We ask for two groups. The recorded cell types never enter the calculation.',
+  terms:[['Assignment','Measure the distance to each center and take the shorter one. A tie goes to the first center here.'],['Update','Average the horizontal positions within each group, then the vertical ones. The new center can be between samples.'],['Convergence','If another assignment changes nothing, the same averages will return. The process has settled. A round limit can also stop a run early.']],
+  derive:['Start at two samples. For dot 3, subtract each center’s coordinates. Square both differences and add. The smaller sum wins.',
+   'Move the first diamond to the average of its assigned coordinates. This is the point that minimizes the sum of squared distances for that group.',
+   'Add the squared distances to the updated centers. Try another start with the same data and the same number of groups. Lower is better for this particular objective.'],
+  deeper:['Why does every update help?', 'For a fixed group with mean m and any proposed center c, the squared distances to c sum to the squared distances to m plus n times the squared distance from m to c. The cross terms vanish because deviations from the mean sum to zero. Nearest-center assignment also cannot increase the objective. Neither step guarantees the globally best partition.'],
+  pitfall:'K-means favors compact groups. Uneven scales, outliers and elongated clusters can dominate its result. Try multiple starts, look for stability and check whether the distances make sense in the original measurements.',
+  edit:'Change the second starting pair to [3,4]. The indices start at zero. Compare its error at one round and four rounds.',
+  quiz:['The centers stop after one update. What can you conclude?', 'This is the best possible grouping.','Another assignment with those centers would keep these groups.','There are exactly two natural groups.',1,'We check whether a new assignment changes any membership. Another start can still give a smaller total squared distance.'],
+  hints:['Compare 1 & 8 with 1 & 4.','','We chose two centers before fitting.'],
+  interview:['Why not choose K by taking the smallest training error?', 'More centers can only improve or match the best achievable fit. One per dot gives zero error. Compare separation, stability under resampling and the usefulness of groups for the task. Check different initializations at each K.'],
+  companion:['isl-finding-similar-stations','See the full 64-sample map in Chapter 1'],
+  related:'k-means'
+ },
+ {
+  concept:'Hierarchical clustering',topic:'Cut the tree',
+  title:'When do two samples join?',
+  summary:'Start with eight separate samples. Join the closest groups one pair at a time. The tree records each join. A horizontal cut turns the tree into groups.',
+  prompt:'This time use all 6,830 measurements. Start at the bottom and follow samples 1 and 2 up. Move the cut down past their first join. Then compare the three rules at height 105.',
+  controls:[['Distance between groups',0,2,1,2,'',['Single','Average','Complete']],['Cut height',70,130,1,105]],
+  run:function run(rule,cut){
+    // Pairwise Euclidean distances between the eight standardized profiles.
+    // Upper triangle, in order (1,2), (1,3), ..., (7,8).
+    const distances=/*distances*/[77.0459356415,87.3056095865,103.1832232457,113.722950428,108.2936926088,110.3838637324,102.992369464,88.8953074103,106.6431785157,116.1609671654,111.7083740058,108.0612145013,106.1089836279,95.7998379276,101.0442935653,108.0419252745,113.6874096726,100.6514025886,107.0625260862,120.0284502882,125.5472966738,110.9495005625,114.3239406282,113.7342417651,107.8625598003,112.705899698,109.4207976614,116.2994528445]
+    const d=Array.from({length:8},()=>Array(8).fill(0))
+    let k=0
+    for(let i=0;i<8;i++)for(let j=i+1;j<8;j++)d[i][j]=d[j][i]=distances[k++]
+    function tree(method){
+      const active=d.map((_,i)=>[i])
+      const joins=[]
+      let groups=active.slice()
+      while(active.length>1){
+        let height=Infinity,a,b
+        for(let i=0;i<active.length;i++)for(let j=i+1;j<active.length;j++){
+          const pairs=active[i].flatMap(u=>active[j].map(v=>d[u][v]))
+          const h=[Math.min(...pairs),pairs.reduce((s,x)=>s+x,0)/pairs.length,
+                   Math.max(...pairs)][method]
+          if(h<height){height=h;a=i;b=j}
+        }
+        const left=active[a],right=active[b]
+        joins.push({left,right,height})
+        active[a]=left.concat(right)
+        active.splice(b,1)
+        if(height<=cut)groups=active.slice()
+      }
+      return {groups,joins}
+    }
+    const trees=[0,1,2].map(tree)
+    const {groups,joins}=trees[rule]
+    const counts=trees.map(t=>t.groups.length)
+    const members=groups.map(g=>g.map(i=>i+1).join(', ')).join(' · ')
+    return {
+      joins,groups,counts,d,members,
+      bars:counts.map((n,i)=>[['Single','Average','Complete'][i],n]),
+      result:'At '+cut+', '+groups.length+(groups.length===1?' group remains. ':' groups remain. ')+
+        'Members by group → '+members+'.'
+    }
+  },
+  idea:'Each leaf is one cell sample. Follow two branches until they meet. The height of that meeting tells you the distance between the two groups when they joined. The leaves can change horizontal order without changing the tree.',
+  terms:[['Single linkage','Use the closest pair across two groups. A single bridge can join otherwise distant groups.'],['Average linkage','Average every cross-group pair distance. Each pair gets equal weight.'],['Complete linkage','Use the farthest pair. Every cross-group pair must fit below the cut for a join to count.']],
+  derive:['Compute Euclidean distances using all standardized columns. Eight samples give 8 × 7 / 2 = 28 distinct pairs. The shortest pair forms the first group.',
+   'Now compare group {1, 2} with sample 3. There are two cross-group distances. Take their minimum, mean or maximum according to your linkage rule.',
+   'Repeat until there is one group. Each join at or below the cut reduces the count by one. The cut changes the partition without recalculating the tree.'],
+  deeper:['Why linkage can change the tree','Single linkage makes the same groups as connecting all pairs within the cut and taking connected components. A distant pair can therefore belong to the same group. Complete linkage limits each group’s largest pair distance at a cut. Average linkage sits between these definitions. It weights pairs by the number of samples in each group.'],
+  pitfall:'There are no targets here to tell us the right cut. Check several rules and repeat the analysis under small changes to the data. Similarity in a recorded profile alone cannot establish a biological category.',
+  edit:'Replace height<=cut with height<cut. To expose the difference, set cut to distances[0], the first join height, before building the trees.',
+  quiz:['Two leaves look close from left to right. How can you tell when they first joined?', 'Follow the branches up to their first common join.','Count the leaves between them.','Read the height of the topmost join.',0,'Horizontal order can change when branches rotate. Their first shared join has the height you need.'],
+  hints:['','Rotating branches can change this count.','Some samples are already together much earlier.'],
+  interview:['Must the two-group cut match K-means with K = 2?', 'No. Hierarchical merges cannot be undone and depend on the linkage. K-means can reassign points to reduce squared error. Here even the inputs differ. Compare methods on the same representation first.'],
+  related:'hierarchical-clustering'
+ },
+ {
+  concept:'Choosing a distance',topic:'Check the closest match',
+  title:'Can the map hide a neighbor?',
+  summary:'The nearest dot on a flat map can be far away in the original measurements. Test the same eight samples three ways.',
+  prompt:'Select sample 3. Find its closest dot on the map. Switch to all genes, then to pattern. Which sample wins each time?',
+  controls:[['Sample',1,8,1,3],['Compare by',0,2,1,0,'',['Map','All genes','Pattern']]],
+  run:function run(sample,mode){
+    const points=/*map*/[[19.68,3.53],[22.91,6.39],[27.24,2.45],[42.48,-9.69],[54.98,-5.16],[26.96,6.73],[31.2,3.83],[22.16,10.31]]
+    // Full-profile Euclidean distances and 1 minus Pearson correlation,
+    // computed on all 6,830 standardized measurements of each pair.
+    const distances=/*distances*/[77.0459356415,87.3056095865,103.1832232457,113.722950428,108.2936926088,110.3838637324,102.992369464,88.8953074103,106.6431785157,116.1609671654,111.7083740058,108.0612145013,106.1089836279,95.7998379276,101.0442935653,108.0419252745,113.6874096726,100.6514025886,107.0625260862,120.0284502882,125.5472966738,110.9495005625,114.3239406282,113.7342417651,107.8625598003,112.705899698,109.4207976614,116.2994528445]
+    const dissimilarity=/*correlations*/[0.538918206,0.7603978917,0.7828083585,0.8956483878,0.8720185421,0.8630716255,0.8934926222,0.7459156248,0.8056658603,0.9013389689,0.8926419152,0.795419553,0.9063773102,0.6920826993,0.7164846888,0.8960232124,0.9469431443,0.8859001657,0.6552117699,0.8752448661,0.9219092492,0.8259062982,0.7539733076,0.7196006752,0.7318540557,0.7472097437,0.80681882,0.8737447942]
+    const index=sample-1
+    const pairs=[]
+    let k=0
+    for(let i=0;i<8;i++)for(let j=i+1;j<8;j++){
+      if(i===index||j===index){
+        const xy=Math.hypot(points[i][0]-points[j][0],points[i][1]-points[j][1])
+        pairs.push({id:(i===index?j:i)+1,dist:[xy,distances[k],dissimilarity[k]]})
+      }
+      k++
+    }
+    const ranked=[0,1,2].map(m=>pairs.slice().sort((a,b)=>a.dist[m]-b.dist[m]))
+    const winners=ranked.map(list=>list[0].id)
+    const order=ranked[mode]
+    const winner=order[0].id
+    const lead=['On the map','Using all genes','By pattern'][mode]
+    return {
+      points,order,winners,
+      bars:order.slice(0,3).map(p=>['Sample '+p.id,p.dist[mode]]),
+      result:lead+', sample '+winner+' is closest to '+sample+'. '+
+        (winners[0]===winners[1]?'The map and full Euclidean distance agree here.':
+         'The map picks '+winners[0]+' while full Euclidean distance picks '+winners[1]+'.')
+    }
+  },
+  idea:'The map keeps only two directions, about 18% of variation across the 64 original cell lines. A gap in one of the other directions disappears on screen. The map always shows the same positions. Only the rule for picking a neighbor changes.',
+  terms:[['Map','Use straight-line distance on the first two PCA scores, rounded to match Chapter 1.'],['All genes','Use straight-line distance on all 6,830 measurements. Each gene was standardized across the 64 cell lines first.'],['Pattern','Compare the shape of the two standardized profiles across genes. Pearson correlation is high when their relative highs and lows line up. Use 1 minus correlation so smaller means closer.']],
+  derive:['On the two-dimensional map, square the horizontal and vertical gaps, add them and take the square root. Search only the other seven samples.',
+   'Repeat in 6,830 dimensions using the same recipe. Here we look up the full distances computed from the original standardized table. Projection drops terms and can change the ranking.',
+   'For pattern, subtract each profile’s own mean and divide it by its length after centering. The dot product is correlation r. Sort by 1 − r. A perfect positive match gets zero.'],
+  deeper:['How much distance did projection remove?', 'With orthonormal PCA directions, squared full distance equals squared map distance plus squared distance in all omitted directions, up to rounding in this display. A large total variance share still cannot guarantee correct local rankings. Measure neighbor overlap across many samples before trusting a map.'],
+  pitfall:'A constant profile has no defined correlation. A positive rescaling or uniform shift of one whole profile preserves its pattern but can change its Euclidean neighbors. Decide whether magnitude matters before clustering.',
+  edit:'Replace dissimilarity[k] with 1 - dissimilarity[k]. Sorting now puts the lowest correlation first. Reverse the sort for that mode to recover the original winner.',
+  quiz:['The nearest sample on the map changes when you include all genes. What happened?', 'PCA must have used the known cell labels.','Two scores always keep the nearest neighbor.','The omitted directions contain differences between the samples.',2,'The two largest directions capture global variation. A pair can be separated mainly along other directions.'],
+  hints:['PCA used only the measurements.','Compare the winners for sample 3.',''],
+  interview:['Can you feed 1 − correlation to ordinary K-means?', 'Ordinary K-means minimizes squared Euclidean distances to arithmetic means. For centered, unit-length profiles, squared Euclidean distance between two rows is 2(1 − r). You can cluster these transformed rows, or explicitly choose a method with normalized centers if you want angular comparisons.'],
+  related:'hierarchical-clustering'
+ }
+ ]
 }

@@ -1,0 +1,90 @@
+"""Check or rebuild the derived summaries in isl-10.cjs.
+python qa/unsupervised-data.py path/to/input [--write]
+
+Inputs in that directory, downloaded separately:
+  USArrests.csv (R's original 1973 table as in the book, via
+    https://raw.githubusercontent.com/vincentarelbundock/Rdatasets/master/csv/datasets/USArrests.csv)
+  ISLR/data/NCI60.rda extracted from
+    https://cran.r-project.org/src/contrib/ISLR_1.4.tar.gz (GPL-2)
+Requires pandas, numpy and rdata. No raw tables are bundled with the site.
+"""
+import json
+from pathlib import Path
+import re
+import sys
+import numpy as np
+import pandas as pd
+import rdata
+
+root = Path(sys.argv[1])
+states = pd.read_csv(root/'USArrests.csv', index_col=0)
+assert states.shape == (50, 4) and states.loc['Maryland', 'UrbanPop'] == 67
+z = (states - states.mean()) / states.std(ddof=1)
+show = ['California', 'Alabama', 'Maine', 'Florida']
+dots = show + ['Georgia', 'Hawaii', 'Kentucky', 'Delaware', 'Colorado', 'Oregon',
+               'Idaho', 'Virginia', 'South Carolina', 'New York', 'Iowa', 'Tennessee']
+_, sigma, axes = np.linalg.svd(z, full_matrices=False)
+# Fix arbitrary signs for reproducible scores across LAPACK implementations.
+axes *= np.sign(axes[:, :1]) * np.array([1, -1, 1, 1])[:, None]
+variances = sigma**2/(len(z)-1)
+scores = z.loc[show].to_numpy() @ axes.T
+np.testing.assert_allclose(scores @ axes, z.loc[show], atol=1e-12)
+np.testing.assert_allclose(variances/4, [.620060,.247441,.089141,.043358], atol=1e-6)
+print('PCA on 4 columns, cumulative %', np.cumsum(variances)*25)
+for scale in [1, 2]:
+    c = np.cov(z.iloc[:, :2].to_numpy().T * [[1], [scale]])
+    eig, vectors = np.linalg.eigh(c)
+    print('Scale', scale, 'best angle', np.rad2deg(np.arctan2(*vectors[::-1,-1]))%180,
+          'variance %', eig[-1]/eig.sum()*100)
+
+data = np.asarray(rdata.read_rda(root/'ISLR/data/NCI60.rda')['NCI60']['data'])
+assert data.shape == (64,6830)
+x = (data-data.mean(axis=0))/data.std(axis=0, ddof=1)
+v, u = np.linalg.eigh(x @ x.T)
+pc = u[:, -1:-3:-1] * np.sqrt(v[-1:-3:-1])
+pc *= np.sign(pc[0])
+p = pc[:8].round(2)  # Same teaching map as in chapter 1.
+sample = x[:8]
+euclidean = np.linalg.norm(sample[:,None,:] - sample[None,:,:], axis=2)
+correlation = 1-np.corrcoef(sample)
+for matrix in [np.linalg.norm(p[:,None,:] - p[None,:,:], axis=2), euclidean, correlation]:
+    print('Nearest IDs', np.argsort(matrix, axis=1)[:, 1]+1)
+
+# Independent K-means reference. All 28 starts, and all unlabeled two-way splits.
+def sse(groups):
+    return sum(np.sum((a-a.mean(axis=0))**2) for a in groups)
+
+best = min(sse([p[b], p[~b]]) for mask in range(1,128)
+           for b in [np.array([bool(mask & (1 << i)) for i in range(8)])])
+print('Best error among 127 partitions', best)
+for a,b in [(1,2),(1,8),(1,4)]:
+    centers = p[[a-1,b-1]]
+    for k in range(4):
+        labels = np.argmin(np.linalg.norm(p[:,None,:]-centers,axis=2),axis=1)
+        groups = [p[labels==i] for i in range(2)]
+        centers = np.stack([g.mean(axis=0) for g in groups])
+    print('Start',a,b,'error after four rounds',sse(groups))
+
+facts = {
+    'rateDots': z.loc[dots].to_numpy()[:,:2],
+    'r': z.corr().iloc[0,1],
+    'directions': axes, 'eigen': variances, 'scores': scores,
+    'map': p,
+    'distances': euclidean[np.triu_indices(8,1)],
+    'correlations': correlation[np.triu_indices(8,1)]
+}
+path = Path(__file__).resolve().parents[1]/'isl-10.cjs'
+source = path.read_text()
+for key, values in facts.items():
+    marker = '/*'+key+'*/'
+    text = json.dumps(np.asarray(values).round(10).tolist(), separators=(',', ':'))
+    if '--inspect' in sys.argv:
+        print(key, text[:100])
+        continue
+    source, count = re.subn(re.escape(marker)+r'[\d.,\[\]e+-]+', marker+text, source)
+    assert count == (2 if key in ['map','distances'] else 1), key
+if '--write' in sys.argv:
+    path.write_text(source)
+else:
+    assert path.read_text()==source, 'Unexpected summary drift. Check inputs.'
+

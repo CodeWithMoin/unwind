@@ -124,6 +124,7 @@ module.exports={
   quiz:['Suppose you use the recorded types to train a model that names the type of a new sample. What kind of task is that?','Regression','Clustering','Classification',2,'Now the task has known answers and they are categories. The same measurements can support different questions.'],
   hints:['The requested output is a name, even if we store it as a number.','Clustering was the earlier task, when the names were hidden.',''],
   interview:['How do we know there should be four groups?', 'We don’t. K-means will split the dots even when there are no natural groups. Compare several values of K, repeat with different starting dots and resample the observations. Look for groups that stay together and serve a purpose. Check the original measurements too. Selecting K just to match known labels would use that answer key.'],
+  companion:['isl-choosing-a-distance','Check the map against all 6,830 genes in Chapter 10'],
   lab:'clustering',labTitle:'Experiment with K-means'
  },
  {
