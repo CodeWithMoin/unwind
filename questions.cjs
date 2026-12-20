@@ -1,0 +1,16 @@
+const data={
+ regression:['A straight line misses the middle of a wave. Which fit will make smaller errors on new dots from the same wave?',['The straight line','A curve with bends'],1,'On this split the curved fit lowers test RMSE from 0.308 to 0.086. The curve can follow the turns. More bends can also fit the noise.','regression.html#fix-linear'],
+ descent:['After 12 steps, which learning rate gets closer to the target on this sample?',['0.95','0.20'],1,'The larger steps jump back and forth. The smaller steps have lower training loss here. Very small steps need more time.','descent.html#fix-descent'],
+ classification:['On two noisy rings, should one dot or seven dots vote on the color of a new point?',['One nearest dot','Seven nearest dots'],1,'With seven votes, test accuracy rises from 76.0% to 85.4%. An isolated noisy point has less influence. Too many votes can blur the border.','classification.html#fix-knn'],
+ trees:['A tree gets every training dot right. What happens to its test score on the example if each leaf must contain at least five dots?',['It improves','It gets worse'],0,'The score rises from 86.5% to 92.7%. The tree gives up some perfect answers on familiar points. Try another seed to see the result reverse.','trees.html#fix-cart'],
+ clustering:['Two crescents touch only through a few scattered points. How can you stop DBSCAN joining them?',['Shrink the radius','Expand the radius'],0,'On these crescents, a smaller radius breaks the bridge. If you shrink it too far, one group may fragment into several.','clustering.html#fix-dbscan'],
+ pca:['A long, thin cloud is tilted. Which line keeps more of the spread when you drop every point onto it?',['Along the cloud','Across the cloud'],0,'The first principal component follows the largest spread. On this sample it keeps about 96%. That spread may or may not predict a label.','pca.html#fix-pca'],
+ embeddings:['Squash is closer to tennis than badminton is on this 3D map. Which word has a higher similarity to tennis using all 100 numbers?',['Squash','Badminton'],1,'Badminton scores 0.774, compared with 0.636 for squash. Projecting 100 numbers down to three can change the order.','embeddings.html#words/tennis/badminton'],
+ learning:['Can a network made only of linear layers draw a spiral decision boundary?',['Yes','No'],1,'Stacking linear transformations still gives a linear transformation. Try zero hidden layers, then add three layers with nonlinear activations.','learning.html'],
+ attention:['You turn on a causal mask. Can “shine” still draw information from the later word “sky”?',['Yes','No'],1,'Later positions receive a weight of zero. The earlier words and the query itself can still contribute.','attention.html']
+}
+module.exports=id=>{
+ const h=["learning","attention"].includes(id)?"h2":"h3"
+ const [prompt,options,correct,why,path]=data[id]
+ return `<section class="checkin" data-answer="${correct}"><div class="eyebrow">Make a prediction</div><${h}>${prompt}</${h}><div class="trail">${options.map(o=>'<button type="button" class="action" aria-pressed="false">'+o+'</button>').join('')}</div><div class="reveal" role="status"><p hidden><strong></strong> ${why} <a href="${path}">See it in the lab ↗</a></p></div></section>`
+}

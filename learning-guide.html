@@ -1,0 +1,24 @@
+<h2>How does a neural network learn a curved boundary?</h2>
+<p>Imagine covering the colors of two dots on opposite arms of the spiral. Can you tell which color belongs to each dot from its position? A network learns that rule from examples. Its only inputs here are the two coordinates. The colors tell it how well its guesses match the labels during training.</p>
+
+<h3>Run a controlled experiment</h3>
+<p>Choose <strong>Spiral</strong>, set noise to 9% and the learning rate to 0.012. Remove all hidden layers. At epoch 136 the boundary cuts across both arms, and test accuracy is 57.4%. Add three hidden layers and return to epoch 136. The line now winds between the arms, and the model classifies all 256 test dots correctly on this split.</p>
+<p>Switch to <strong>Learned space</strong>. Each dot now sits at the two coordinates the network computes just before the final prediction. The straight line here and the spiral boundary in input space describe the same decision. The animated path between views illustrates the change of coordinates.</p>
+
+<h3>What happens during one epoch?</h3>
+<p><strong>Predict.</strong> Each hidden layer has 16 units. A unit takes a weighted sum of its inputs, adds a bias and applies <code>tanh</code>. This nonlinear step lets the network bend the boundary. Without it, stacking weighted sums and biases still gives a straight boundary.</p>
+<p><strong>Measure the miss.</strong> The final score <code>s</code> becomes a class B probability through <code>p = 1 / (1 + exp(−s))</code>. On the boundary, <code>s = 0</code> and both classes get 50%. Click near the line in Input space to check. Binary cross-entropy charges <code>−log(p)</code> for a B dot and <code>−log(1 − p)</code> for an A dot. A confident mistake costs more.</p>
+<p><strong>Update.</strong> Backpropagation computes how each parameter affects the average loss over 384 training dots. The Adam optimizer uses recent gradients and their squared magnitudes to scale one update per parameter. The learning rate sets the overall step size.</p>
+
+<h3>When should you trust the score?</h3>
+<p>Binary classifiers can flag defective parts from sensor readings. The score is useful if future parts resemble the evaluation sample and the labels are reliable. When defects are rare, also count missed defects and false alarms. Use a validation set to choose settings and save a fresh test set for the final check.</p>
+
+<details>
+<summary>Why does loss fall while accuracy stays flat?</summary>
+<p>A B dot moving from 60% to 95% confidence costs less but still counts as one correct prediction. Pause at epoch 136 and advance to 200. Loss keeps falling even though accuracy has reached 100%. Check probabilities near the boundary before changing the model.</p>
+</details>
+<details>
+<summary>Why does a deeper network still make mistakes?</summary>
+<p>Raise noise to 40% and inspect spots where opposite colors overlap. Compare epochs 150 and 200. On this run, training loss falls while test accuracy slips slightly. Try an earlier stopping point on validation data. If the coordinates leave genuine ambiguity, look for an additional informative measurement.</p>
+</details>
+<p>Explore how a transformer learns from sequences in <a href="attention.html">How attention works</a>.</p>

@@ -1,0 +1,325 @@
+{
+  "linear": {
+    "before": {
+      "method": "linear",
+      "shape": 0,
+      "noise": 10,
+      "params": {}
+    },
+    "after": {
+      "method": "polynomial",
+      "shape": 0,
+      "noise": 10,
+      "params": {
+        "degree": 5
+      }
+    },
+    "change": "A fifth-degree curve can turn where the straight line misses. Test error falls on these points. Predictions beyond the edges can still be unstable."
+  },
+  "polynomial": {
+    "before": {
+      "method": "polynomial",
+      "shape": 0,
+      "noise": 35,
+      "params": {
+        "degree": 12
+      }
+    },
+    "after": {
+      "method": "polynomial",
+      "shape": 0,
+      "noise": 35,
+      "params": {
+        "degree": 5
+      }
+    },
+    "change": "Reducing the degree from 12 to 5 smooths the wiggles near both ends. Enough flexibility remains to follow the main bend."
+  },
+  "ridge": {
+    "before": {
+      "method": "ridge",
+      "shape": 0,
+      "noise": 10,
+      "params": {
+        "degree": 5,
+        "lambda": 1
+      }
+    },
+    "after": {
+      "method": "ridge",
+      "shape": 0,
+      "noise": 10,
+      "params": {
+        "degree": 5,
+        "lambda": 0.005
+      }
+    },
+    "change": "A smaller L2 penalty lets the same five powers fit the peaks again. Too little shrinkage can make predictions sensitive to noise."
+  },
+  "lasso": {
+    "before": {
+      "method": "lasso",
+      "shape": 0,
+      "noise": 10,
+      "params": {
+        "degree": 5,
+        "lambda": 0.2
+      }
+    },
+    "after": {
+      "method": "lasso",
+      "shape": 0,
+      "noise": 10,
+      "params": {
+        "degree": 5,
+        "lambda": 0.01
+      }
+    },
+    "change": "Reducing the L1 penalty brings back terms that capture the bend. The new curve uses more inputs from the same five powers."
+  },
+  "logistic": {
+    "before": {
+      "method": "logistic",
+      "shape": 1,
+      "noise": 10,
+      "params": {
+        "lambda": 0.01
+      }
+    },
+    "after": {
+      "method": "svm",
+      "shape": 1,
+      "noise": 10,
+      "params": {
+        "gamma": 5,
+        "cost": 2
+      }
+    },
+    "change": "An RBF support vector machine can draw a closed boundary around the inner ring. One straight cut cannot separate these groups."
+  },
+  "knn": {
+    "before": {
+      "method": "knn",
+      "shape": 1,
+      "noise": 40,
+      "params": {
+        "k": 1
+      }
+    },
+    "after": {
+      "method": "knn",
+      "shape": 1,
+      "noise": 40,
+      "params": {
+        "k": 7
+      }
+    },
+    "change": "Seven neighbors vote instead of one. Isolated votes carry less weight, but a larger neighborhood could blur the inner ring."
+  },
+  "svm": {
+    "before": {
+      "method": "svm",
+      "shape": 1,
+      "noise": 35,
+      "params": {
+        "gamma": 20,
+        "cost": 10
+      }
+    },
+    "after": {
+      "method": "svm",
+      "shape": 1,
+      "noise": 35,
+      "params": {
+        "gamma": 5,
+        "cost": 2
+      }
+    },
+    "change": "Lower gamma broadens each dot’s influence. A lower cost also lets the boundary leave a few unusual dots on the other side."
+  },
+  "bayes": {
+    "before": {
+      "method": "bayes",
+      "shape": 0,
+      "noise": 35,
+      "params": {
+        "smoothing": 0
+      }
+    },
+    "after": {
+      "method": "bayes",
+      "shape": 0,
+      "noise": 35,
+      "params": {
+        "smoothing": 0.08
+      }
+    },
+    "change": "Raising the variance floor broadens a narrow bell curve. A few test decisions improve, though the model still misses part of a crescent."
+  },
+  "cart": {
+    "before": {
+      "method": "cart",
+      "shape": 1,
+      "noise": 30,
+      "params": {
+        "leaf": 1,
+        "depth": 10
+      }
+    },
+    "after": {
+      "method": "cart",
+      "shape": 1,
+      "noise": 30,
+      "params": {
+        "leaf": 5,
+        "depth": 10
+      }
+    },
+    "change": "Requiring five training dots per leaf blocks boxes that isolate a single dot. The maximum depth stays the same."
+  },
+  "forest": {
+    "before": {
+      "method": "forest",
+      "shape": 0,
+      "noise": 10,
+      "params": {
+        "trees": 17,
+        "depth": 1
+      }
+    },
+    "after": {
+      "method": "forest",
+      "shape": 0,
+      "noise": 10,
+      "params": {
+        "trees": 17,
+        "depth": 6
+      }
+    },
+    "change": "Each tree can now split on both coordinates along a path. The same 17 trees can capture opposite corners of the pattern."
+  },
+  "boosting": {
+    "before": {
+      "method": "boosting",
+      "shape": 2,
+      "noise": 34,
+      "params": {
+        "trees": 20,
+        "depth": 2,
+        "rate": 1
+      }
+    },
+    "after": {
+      "method": "boosting",
+      "shape": 2,
+      "noise": 34,
+      "params": {
+        "trees": 20,
+        "depth": 2,
+        "rate": 0.2
+      }
+    },
+    "change": "Every new tree now contributes a fifth of its correction. The smaller updates leave a smoother boundary after the same 20 trees."
+  },
+  "kmeans": {
+    "before": {
+      "method": "kmeans",
+      "shape": 1,
+      "noise": 4,
+      "params": {
+        "k": 2,
+        "steps": 25
+      }
+    },
+    "after": {
+      "method": "dbscan",
+      "shape": 1,
+      "noise": 4,
+      "params": {
+        "eps": 0.15,
+        "minPts": 4
+      }
+    },
+    "change": "DBSCAN links crowded neighborhoods along each crescent. Both fits report two clusters, but only the new colors follow both curves."
+  },
+  "dbscan": {
+    "before": {
+      "method": "dbscan",
+      "shape": 1,
+      "noise": 4,
+      "params": {
+        "eps": 0.3,
+        "minPts": 4
+      }
+    },
+    "after": {
+      "method": "dbscan",
+      "shape": 1,
+      "noise": 4,
+      "params": {
+        "eps": 0.15,
+        "minPts": 4
+      }
+    },
+    "change": "Halving the radius breaks the bridge between the two crescents. Each still has enough nearby dots to stay connected."
+  },
+  "hierarchical": {
+    "before": {
+      "method": "hierarchical",
+      "shape": 0,
+      "noise": 10,
+      "params": {
+        "k": 5
+      }
+    },
+    "after": {
+      "method": "hierarchical",
+      "shape": 0,
+      "noise": 10,
+      "params": {
+        "k": 3
+      }
+    },
+    "change": "Cutting the hierarchy at three groups joins the isolated dot to a larger group. Check whether a rare point is meaningful before merging it."
+  },
+  "pca": {
+    "before": {
+      "method": "pca",
+      "shape": 0,
+      "noise": 10,
+      "params": {
+        "angle": 75
+      }
+    },
+    "after": {
+      "method": "pca",
+      "shape": 0,
+      "noise": 10,
+      "params": {
+        "angle": 0
+      }
+    },
+    "change": "Aligning the projection with the first principal component retains the most spread along a line. A single direction can still hide a ring."
+  },
+  "descent": {
+    "before": {
+      "method": "descent",
+      "shape": 0,
+      "noise": 10,
+      "params": {
+        "steps": 12,
+        "rate": 0.95
+      }
+    },
+    "after": {
+      "method": "descent",
+      "shape": 0,
+      "noise": 10,
+      "params": {
+        "steps": 12,
+        "rate": 0.2
+      }
+    },
+    "change": "A smaller learning rate keeps the intercept from jumping across its target. The slope moves more slowly, but total error is lower at step 12."
+  }
+}

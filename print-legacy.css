@@ -1,0 +1,101 @@
+/* Figure controls use the same paper and ink as the surrounding text. */
+html{color-scheme:light}
+body{--paper:#f8f6ef;--panel:#fffef9;--ink:#23241f;--muted:#616158;--dim:#616158;--hair:#d8d5c9;--ice:#2659a0;--heat:#b63920;--sheet:#fffef9;background:var(--paper);color:var(--ink)}
+#app{font:15px/1.42 -apple-system,BlinkMacSystemFont,'Helvetica Neue',Arial,sans-serif;border-bottom:1px solid var(--hair)}
+#app header,#app footer{background:var(--paper);color:var(--ink)}
+#app #field{background:var(--panel)}
+#app aside{background:var(--paper)}
+#app :is(button,.icon,select,textarea,.pill,.tool,.pair),#app #views,#app #probe,:is(#about,#math) :is(select,button){border-color:var(--hair);border-radius:4px;color:var(--ink);text-shadow:none;box-shadow:none}
+#app .logo>a,#app .home,#app .logo h1{font:400 29px/1 Georgia,serif;letter-spacing:-.045em;color:var(--ink)!important}
+#app .logo svg{width:34px}
+#app .navlab{color:var(--ink);border-color:#c9c5b9}
+#app .navlab summary{font:19px Georgia,serif}
+#app .navlab summary:hover{color:var(--heat)}
+#app .navlab nav{box-shadow:0 7px 18px #47361916;background:var(--panel);border:1px solid var(--hair);border-radius:5px;font-size:14px}
+#app .navlab nav a{color:var(--ink);border-radius:3px}
+#app .navlab nav a[aria-current],#app .navlab nav a:hover{background:#efebe1;color:var(--heat)}
+#app :is(.mono,.axis,#archLabel,#epochText,#nextExample,#modelInfo,#details){color:var(--muted)}
+#app .cap,#app .stepIntro{font:500 11px/1.5 Menlo,ui-monospace,monospace;letter-spacing:.105em;text-transform:uppercase;color:var(--heat)}
+#app #epoch,#app output{color:var(--ink)}
+#app .white,#app #filmBar .white,#app #guided,:is(#about,#math) .white{background:var(--ink);color:var(--panel);border-color:var(--ink)}
+#app button:hover,#app .icon:hover,#app #reset:hover,#app #filmBar button:hover{background:#ebe7db;color:var(--ink);filter:none}
+#app .white:hover,#app #guided:hover,#app #filmBar .white:hover,:is(#about,#math) .white:hover{background:var(--heat);border-color:var(--heat);color:white}
+#app #go{border-radius:50%;color:var(--panel)}
+#app .white svg[fill=currentColor]{fill:currentColor}
+#app select,#app #sentence,#math select{background:var(--panel);border-color:#c8c5ba}
+#app :is(.legend,.hint,#reset,#tip,#storyTitle){color:var(--muted)}
+#app .legend i{box-shadow:none}
+#app .legend span:last-child i{background:var(--ink);color:var(--ink)}
+#app #views,#app .pair,#app .picks{background:var(--panel);padding:3px;backdrop-filter:none;border:1px solid #d1cfc3}
+#app #views button,#app .pair button,#app #filmList button,#app #stages button{color:var(--muted)}
+#app #views button.selected,#app .pair button.selected,#app #filmList button.selected,#app #stages button.selected{background:#ebe8dd;color:var(--ink);box-shadow:none}
+#app #views button.selected,#app .pair button.selected{background:#e6ebef;color:#193f76}
+#app #data button{background:var(--panel);border-color:var(--hair);color:var(--muted)}
+#app #data button:hover{border-color:#88877d}
+#app #data button.selected{color:var(--ice);background:#f5f7fa;border-color:var(--ice)}
+#app input[type=range]{--rail:#d8d5c9;--progress:var(--ink)}
+#app input[type=range]::-webkit-slider-thumb{background:var(--ink);box-shadow:none}
+#app input[type=range]::-moz-range-thumb{background:var(--ink)}
+#app #results strong{font-size:clamp(24px,2vw,36px);font-weight:450;letter-spacing:-.04em}
+#app #probe{background:var(--panel);border-color:#aaa69b;box-shadow:0 3px 13px #34291f15}
+#app #clearProbe,#app #probe button{color:var(--ink)}
+@media(max-width:520px),(max-height:530px){
+ #app #probe{width:145px;padding:7px 9px;font-size:13px}
+ #app #probe #prob{margin:5px 0}
+ #app #probe .tiny{font-size:11px}
+}
+#app #filmList .mono{color:var(--heat)}
+#app #storyProgress button:before{background:linear-gradient(to right,var(--heat) var(--fill),#d8d5c9 var(--fill));border-radius:0}
+#app #chapter{text-shadow:none;color:var(--ink)}
+#app #chapter p{background:var(--paper);border-radius:2px}
+#app #stages em{border-color:#b4b1a4;border-radius:50%;color:var(--muted)}
+#app #stages .selected em{background:var(--heat);color:white;border-color:var(--heat)}
+#app #stages i,#app #weightbar{background:var(--hair)}
+#app #mask{background:#918f85;border-radius:99px}
+#app #mask[aria-checked=true]{background:var(--ice)}
+#app #mask:after,#app #mask[aria-checked=true]:after{background:white}
+#app .route select{color:var(--heat)}
+#app .route span{background:var(--heat)}
+#app #query{color:var(--ice);font:400 clamp(31px,5.8vh,62px)/1.07 Georgia,serif;letter-spacing:-.035em;text-shadow:none}
+#app #queryLabel{color:var(--muted)}
+#app #takeaway{color:var(--ink);font:400 clamp(18px,1.8vw,28px)/1.22 Georgia,serif;letter-spacing:-.017em}
+#app #takeaway b,#app #takeaway i{font-style:italic;font-weight:400}
+#app #words button{color:var(--ink)}
+#app #words b{color:var(--muted)}
+#app #words span{background:var(--panel);color:var(--ink);border-color:var(--hair);border-radius:4px;box-shadow:none}
+#app #words .chosen span{border-color:var(--ice);color:var(--ice);background:#ebf1fa}
+#app #words .hot:not(.chosen) span{border-color:var(--heat);color:var(--heat);background:#faeee7}
+#app #words .hot b{color:var(--heat)}
+#app #words button.marked,#app #words button:hover{background:#eeece4}
+#app #words button.blocked{opacity:1}
+#app #words button.blocked span{border-style:dashed;color:var(--muted);background:#efede7}
+#app #words button.blocked b{color:var(--muted)}
+#app #matrix .key,#app #matrix .rowlabel{color:var(--ink)}
+#app #matrix .chosen{color:var(--ice)}
+#app #matrix .hot{color:var(--heat)}
+#app #matrix .active{box-shadow:inset 0 0 0 1.5px var(--ice)}
+#app #matrix button{border-radius:2px}
+#app #matrix .marked,#app #matrix button:hover{outline:2px solid var(--ink)}
+#app [tabindex="0"]:focus-visible,#app button:focus-visible,#app #matrix button:focus-visible,#app #sentence:focus-visible,#app .navlab summary:focus-visible{outline:2px solid var(--ice)}
+:is(dialog#about,dialog#math){background:var(--panel);color:var(--ink);border:1px solid #bbb7aa;border-radius:7px;box-shadow:0 8px 30px #2a291c24}
+:is(dialog#about,dialog#math)::backdrop{background:#332e234f;backdrop-filter:none}
+:is(dialog#about,dialog#math) h2{font:400 29px Georgia,serif}
+:is(dialog#about,dialog#math) p{color:#54544d}
+:is(dialog#about,dialog#math) b{color:var(--ink)}
+#app #notice,#about a,#math a{color:var(--heat)}
+#math #calc code{background:#efede4;color:#193f76;border-radius:3px}
+#modelLoading{color:var(--ink)!important;background:var(--paper)!important;border-radius:4px!important;border:1px solid var(--hair)}
+#notes strong{color:var(--ink)}
+#end{color:var(--muted)}
+#end a:hover{color:var(--heat)}
+@media(max-width:800px){#app .logo>a,#app .home,#app .logo h1{font-size:23px}#app .logo svg{width:26px}#app #query{font-size:34px}#app #tip{font-size:12px}#app .navlab summary{font-size:16px}}
+@media(max-width:480px){#app .logo>a,#app .home,#app .logo h1{font-size:21px}#app .logo svg{width:24px}#app #takeaway{font-size:17px}#app #tip{font-size:12px}#app #stages button{font-size:12px}}
+
+#app .logo>a,#app .home,#app .logo h1{font-weight:700;letter-spacing:-.06em}
+#app .logo svg{fill:none;stroke-linecap:round}
+#app #guided{background:#ba381d;border-color:#ba381d;color:white}
+#app #guided:hover{background:#922e18;border-color:#922e18}
+
+#app header,#app .navlab,#app header .navlab{border:0;box-shadow:none}
+#app header .navlab{padding-left:6px}
+

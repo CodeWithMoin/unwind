@@ -1,0 +1,27 @@
+// Original comparisons. Printed pages for ISLR (2013) and PRML (2006).
+module.exports=[
+ ['prior','ridge-and-lasso','Why does a prior shrink a slope?','ISL pp. 226–227 · Bishop pp. 152–156',
+ 'A noisy sensor produced the pairs (1, 2) and (2, 4). A line through zero fits them exactly with slope 2. Before seeing the pairs, we believed slopes close to zero were more plausible. How much should we move?',
+ 'Prior standard deviation',1,40,5,'Least squares','Posterior mean',
+ 'Use y = wx + noise with independent Gaussian noise of variance 1 and a normal prior on w with mean 0 and variance τ². The negative log posterior, ignoring constants, is half the squared residual sum plus w²/(2τ²). The same objective produces ridge with penalty λ = 1/τ² in this sum convention.',
+ 'Here Σx² = 5 and Σxy = 10. Completing the square gives posterior mean 10/(5 + λ) and variance 1/(5 + λ). For this Gaussian posterior the mode equals the mean. Raising τ weakens the penalty. It is the same fit with a different explanation.',
+ 'If the loss is averaged over n observations, divide that penalty coefficient by n. A Laplace prior gives lasso at the posterior mode. Its posterior mean generally does not reproduce the same zeros.'],
+ ['discriminant','gaussian-naive-bayes','When does the boundary curve?','ISL pp. 139–150 · Bishop pp. 198–200',
+ 'Two equally common classes have bell-shaped readings. Class A is centered at −1 with standard deviation 1. Class B is centered at +1. Compare their probabilities at x = −3, far on the A side. Can B still win?',
+ 'Class B standard deviation',5,40,10,'Shared spread · P(B)','Separate spreads · P(B)',
+ 'Compare the two models using known parameters. Linear discriminant analysis (LDA) uses the same covariance in both classes. With both standard deviations fixed at one, log odds for B are 2x. The squared terms cancel. At −3 the probability is about 0.25%.',
+ 'Quadratic discriminant analysis (QDA) allows different spreads. With standard deviation s for class B, the log odds are −ln s − (x − 1)²/(2s²) + (x + 1)²/2. Convert log odds z to 1/(1 + exp(−z)). At s = 4 and x = −3 the wider tail makes B more likely. In one dimension a quadratic can place two cutoffs.',
+ 'This comparison holds the shared-spread model fixed to isolate the tail effect. A fitted LDA model estimates a pooled covariance. In many dimensions QDA must estimate a covariance per class. Sparse classes can make those estimates unstable.'],
+ ['slack','kernel-svm','Why can a larger C mean opposite things?','ISL pp. 346–347, eq. 9.15 · Bishop p. 332, eq. 7.21',
+ 'Two labeled examples sit at x = −1 and x = +1 with matching labels −1 and +1. Use the score wx with no intercept. Compare the total margin violation for two meanings of C. Predict which bar will shrink as you raise the number.',
+ 'Same number for C',1,39,5,'ISL · slack budget','Bishop · slack penalty',
+ 'Both points have signed score w. Total slack is 2 max(0, 1 − w). With a budget C, minimize w²/2 subject to slack ≤ C. For 0 < C < 2, the smallest feasible weight is 1 − C/2. A larger allowance permits more margin violations.',
+ 'With a penalty C, minimize w²/2 + 2C max(0, 1 − w). Below w = 1 the derivative is w − 2C. Above it the derivative is w. The optimum is min(2C, 1), so higher C discourages violations. Unwind’s SVM uses the penalty convention.',
+ 'The two Cs have different units. For this example a budget of 1 matches a penalty of 0.25. There is no universal numerical conversion. Both points can stay correctly classified even when both violate the margin.'],
+ ['pcr','pca-svd','Can 99% of the variance carry no signal?','ISL pp. 231–234, 375 · Bishop pp. 561–563',
+ 'Use four equally likely points, every pairing of x₁ = ±a and x₂ = ±1. The target is y = x₂. Retain one principal component, then fit a linear regression on that component. Increase the spread a of the irrelevant feature.',
+ 'Spread of first feature',2,120,20,'Variance kept','Target R²',
+ 'Both features have mean zero and their cross products cancel. Their covariance matrix is diagonal with variances a² and 1. The first component follows the larger variance, so it keeps max(a², 1)/(a² + 1) of the total.',
+ 'For a below 1, the retained component equals the target up to sign. Above 1, the first component is independent of the target. Its best linear predictor here is zero. At a = 10 we keep 100/101 of the variance while explaining none of the target variation.',
+ 'At a = 1 every direction ties. The display picks the second feature for that tie. Standardizing both columns produces this tie too. Choose the component count with validation on your actual task, fitting the transform separately inside each fold.']
+]

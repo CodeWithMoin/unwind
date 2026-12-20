@@ -1,0 +1,701 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Model checks · Unwind</title>
+<meta name="description" content="Find three ways a machine learning score can fool you. Inspect synthetic data, catch leakage, understand imbalanced classes and scale features.">
+<!--GLOBAL-->
+<style>
+#checks{--icy:var(--ice,#2659a0);--warm:#c54629;--quiet:#616158;--hair:#d8d5c9;--card:#fffef9;--pad:clamp(20px,2.3vw,36px);font-family:system-ui,-apple-system,BlinkMacSystemFont,"Helvetica Neue",sans-serif;color:#23241f;line-height:1.48;width:min(1180px,91vw);margin:0 auto;padding:clamp(24px,4vh,58px) 0 56px;font-size:15px;-webkit-font-smoothing:antialiased}
+#checks *{box-sizing:border-box}
+#checks [hidden]{display:none!important}
+#checks :is(h1,h2,h3,p,ol){margin:0}
+#checks :is(button,a,input){font:inherit;cursor:pointer;color:inherit;outline-offset:4px;touch-action:manipulation}
+#checks button{border:0;background:none;padding:0}
+#checks button:active{transform:scale(.97)}
+#checks .line{display:flex;align-items:center;justify-content:space-between;gap:12px}
+#checks h1{font:400 clamp(35px,4.2vw,62px)/1.09 Georgia,serif;letter-spacing:-.035em;text-wrap:balance}
+#checks .lead{font-size:clamp(16px,1.32vw,19px);color:#616158;margin-top:10px;letter-spacing:-.012em;max-width:65ch}
+#checks .choices,#checks .change{display:flex;gap:4px;background:#efede4;border:1px solid var(--hair);border-radius:7px;padding:4px;align-items:stretch}
+#checks .choices{margin:25px 0 18px;width:max-content;max-width:100%}
+#checks .choices a,#checks .change button{flex:1;display:flex;align-items:center;justify-content:center;gap:9px;text-decoration:none;border-radius:4px;font-size:14px;letter-spacing:-.01em;font-weight:550;line-height:1.26;padding:11px 17px;color:#52534c;white-space:nowrap;transition:background .16s,color .16s}
+#checks .choices a:hover,#checks .change button:hover{background:#e5e3d9;color:#23241f}
+#checks .choices a[aria-current],#checks .change button[aria-pressed=true]{background:#fffef9;color:#b63920;outline:1px solid #d8d5c9}
+#checks .choices b{font:500 12px/1.4 ui-monospace,Menlo,monospace;color:inherit;font-variant-numeric:tabular-nums}
+#checks .sandbox{display:grid;grid-template-columns:1.46fr 1fr;overflow:hidden;border-radius:7px;border:1px solid var(--hair);background:var(--card)}
+#checks .board{display:flex;flex-direction:column;justify-content:space-between;padding:var(--pad);gap:20px;min-width:0;background:#fffef9}
+#checks .eyebrow{font:500 11px/1.5 ui-monospace,Menlo,monospace;letter-spacing:.1em;text-transform:uppercase;color:#616158}
+#checks .tag{color:#616158;font:12px/1.45 ui-monospace,Menlo,monospace;font-variant-numeric:tabular-nums}
+#checks .board h2{font:400 25px/1.2 Georgia,serif;letter-spacing:-.022em}
+#checks .key{display:flex;align-items:center;gap:18px;color:#4d4e45;font-size:12px;flex-wrap:wrap}
+#checks .key span{display:flex;gap:8px;align-items:center}
+#checks .key i{display:inline-block;color:var(--icy);width:8px;height:8px;border-radius:50%;background:currentColor}
+#checks .key .wrong{color:var(--warm)}
+#checks .key .ring{color:#23241f;width:11px;height:11px;border:1px solid #23241f;background:none}
+#checks .cells{display:grid;grid-template-columns:repeat(20,1fr);place-items:stretch;line-height:1;width:100%;max-height:365px;aspect-ratio:2.05;align-self:center}
+#checks .cells button{position:relative;isolation:isolate;display:grid;place-items:center;min-width:0;border-radius:4px;outline-offset:-1px;scroll-margin-block:110px}
+#checks .cells button::before{content:"";display:block;position:absolute;width:34%;max-width:12px;aspect-ratio:1;border-radius:50%;background:var(--icy);transition:transform .2s}
+#checks .cells button.miss::before{width:39%;background:var(--warm)}
+#checks .cells button.flaw::after{content:"";display:block;position:absolute;width:60%;aspect-ratio:1;border-radius:50%;border:1px solid #23241f}
+#checks .cells button:is(:hover,[aria-pressed=true]){background:#efede4;outline:1px solid #23241f}
+#checks .cells button:focus-visible{outline:2px solid #2659a0;outline-offset:0}
+#checks .cells button:is(:hover,[aria-pressed=true])::before{transform:scale(1.26)}
+/* A guess changes color just once. Keep the actual crack ring fixed. */
+@media(prefers-reduced-motion:no-preference){
+ #checks .cells button.corrected::before{animation:gem-corrected .78s ease-out}
+ #checks .cells button.newMiss::before{animation:gem-missed .78s ease-out}
+ @keyframes gem-corrected{
+  0%{background:var(--warm)}
+  22%,42%{background:var(--icy);transform:scale(1.5);box-shadow:0 0 0 3px #2659a03d}
+  100%{box-shadow:0 0 0 4px #2659a000}
+ }
+ @keyframes gem-missed{
+  0%{background:var(--icy)}
+  22%,42%{background:var(--warm);transform:scale(1.42);box-shadow:0 0 0 3px #c546293d}
+  100%{box-shadow:0 0 0 4px #c5462900}
+ }
+}
+#checks .readout{display:flex;align-items:center;gap:12px;padding:14px 15px;border-radius:7px;background:#f8f6ef;border:1px solid #d8d5c9;font-size:14px}
+#checks .readout svg{color:#616158;width:27px;height:27px;flex:none}
+#checks .readout strong{font-weight:560;letter-spacing:-.01em}
+#checks .readout small{display:block;font-size:12px;color:#616158;margin-top:3px}
+#checks .stepGem{display:flex;margin-left:auto;gap:5px}
+#checks .stepGem button{width:33px;height:33px;font-size:23px;line-height:1.3;border-radius:4px;background:#fffef9;color:#23241f;border:1px solid #d8d5c9}
+#checks .stepGem button:hover{background:#efede4}
+#checks .panel{background:#fbfaf4;border-left:1px solid var(--hair);padding:var(--pad);display:flex;flex-direction:column;justify-content:space-between;gap:20px}
+#checks .panel .change{background:#efede4;margin:0 0 12px;border-radius:7px}
+#checks .panel .change button{padding:10px 4px;border-radius:4px}
+#checks .panel .change button[aria-pressed=true]{color:#b63920}
+#checks .panel h2{font:400 clamp(23px,2vw,29px)/1.19 Georgia,serif;letter-spacing:-.02em;margin-bottom:8px}
+#checks .panel p{font-size:15px;line-height:1.46;color:#505148}
+#checks .panel .grid{display:grid;grid-template-columns:1fr 1fr 1fr;gap:12px}
+#checks .metric{padding:0;display:grid;gap:3px;color:var(--quiet);font-size:13px}
+#checks .metric b{font:400 clamp(24px,2.45vw,39px)/1.15 Georgia,serif;letter-spacing:-.03em;color:#23241f;font-variant-numeric:tabular-nums}
+#checks .metric small{font:400 12px/1.25 system-ui,sans-serif;color:#56574d}
+#checks .metric:first-child b{color:var(--icy)}
+#checks .metric:nth-child(2) b{color:var(--warm)}
+#checks .metric{font-family:ui-monospace,Menlo,monospace;font-size:12px}
+#checks .control label,#checks .control output{font-size:14px;font-weight:520}
+#checks .control output{font-variant-numeric:tabular-nums;color:var(--icy)}
+#checks .control input{display:block;width:100%;accent-color:#b63920;margin:9px 0 0;height:20px}
+#checks .control small{display:block;color:#616158;font-size:12px;margin-top:4px}
+#checks .actionsV{display:flex;align-items:center;gap:10px}
+#checks button.cta{font-size:14px;line-height:1.3;background:#b63920;border-radius:7px;color:#fffef9;font-weight:600;min-height:43px;padding:11px 19px;text-align:center}
+#checks button.cta:hover{background:#952b14}
+#checks.walkMode:not([data-step="3"]) #vAction,#checks.walkMode #vAction:not(.walkFocus){background:transparent;color:#56574d;border:1px solid var(--hair);font-weight:500}
+#checks.walkMode:not([data-step="3"]) #vAction:disabled{opacity:1;color:var(--quiet);border-color:transparent;padding-inline:0;font-size:13px}
+#checks .walkNav #vWalkForward{min-width:62px}
+#checks button.text{color:var(--icy);font-weight:540;font-size:14px}
+#checks button:disabled,#checks input:disabled{opacity:.55;cursor:default}
+#checks .summary{padding:19px 0;color:#616158;letter-spacing:-.005em;font-size:14px}
+#checks .summary strong{font-weight:560;color:#23241f}
+#checks .confusion{border:1px solid var(--hair);border-radius:7px;padding:14px 19px;background:#fffef9;margin-bottom:26px}
+#checks .confusion table{width:100%;font-variant-numeric:tabular-nums;text-align:right;border-collapse:collapse;margin:16px 0}
+#checks .confusion th{color:#4b4c45;font-weight:530;font-size:14px}
+#checks .confusion td{color:var(--icy);font-size:19px}
+#checks .confusion .fault{color:var(--warm)}
+#checks .confusion :is(th,td){padding:8px 5px;border-bottom:1px solid var(--hair)}
+#checks .confusion th:first-child{text-align:left}
+#checks .confusion p{color:#616158;font-size:14px}
+#checks .lesson{border-top:1px solid var(--hair);padding-top:27px;margin-top:7px;display:grid;grid-template-columns:1fr 1fr;column-gap:48px;row-gap:24px}
+#checks .lesson h2{font:400 26px/1.16 Georgia,serif;letter-spacing:-.02em;margin-bottom:9px}
+#checks .lesson p,#checks .lesson li,#checks .note{color:#505148;font-size:15px}
+#checks .lesson ol{padding-left:20px}
+#checks .lesson li+li{margin-top:7px}
+#checks .lesson li::marker{color:var(--icy)}
+#checks details{grid-column:1/-1;line-height:1.6}
+#checks summary{cursor:pointer;font-size:15px;color:var(--icy);font-weight:550;width:max-content;max-width:100%}
+#checks details p{margin-top:12px;max-width:84ch}
+#checks .note{font-size:13px;padding-top:22px;margin-top:27px;border-top:1px solid var(--hair);color:#616158}
+@media(max-width:925px){
+ #checks{width:94vw;--pad:19px}
+ #checks .sandbox{grid-template-columns:1.19fr 1fr}
+ #checks .panel{gap:16px}
+ #checks .board{gap:13px}
+ #checks .cells{aspect-ratio:1.52}
+ #checks .panel p{font-size:14px}
+}
+@media(max-width:750px){
+ #checks{width:92vw;font-size:14px;--pad:18px}
+ #checks .sandbox,#checks .lesson{grid-template-columns:1fr}
+ #checks .sandbox{border-radius:7px}
+ #checks .choices{width:100%;margin:18px 0 14px}
+ #checks .choices a{font-size:13px;white-space:normal;text-align:center;padding:10px 6px}
+ #checks .choices b{display:none}
+ #checks .board{gap:14px}
+ #checks .board h2{font-size:20px}
+ #checks .cells{aspect-ratio:1.8}
+ #checks .readout{font-size:13px;padding:10px 12px}
+ #checks .panel{border-left:0;border-top:1px solid var(--hair);gap:15px}
+ #checks .metric b{font-size:28px}
+ #checks .lesson h2{font-size:21px}
+}
+@media(max-width:440px){
+ #checks{--pad:14px}
+ #checks .choices a{font-size:12px;padding:10px 3px}
+ #checks .board h2{font-size:19px}
+ #checks .cells{aspect-ratio:1.48}
+ #checks .cells button.flaw::after{width:70%;border-color:#23241f}
+ #checks .key{gap:10px;font-size:11px}#checks .key span{gap:5px}
+ #checks .panel .change button{font-size:13px}
+ #checks .readout svg{display:none}#checks .readout small{font-size:11px}#checks .stepGem button{width:29px;height:29px}#checks .stepGem{gap:3px}
+ #checks .readout{gap:8px}
+ #checks .panel .grid{gap:6px}
+ #checks .metric b{font-size:24px}#checks .metric small{font-size:11px}
+ #checks button.cta{font-size:13px;padding-inline:14px}
+}
+@media(prefers-reduced-motion:reduce){#checks *{transition:none!important}}
+@media(prefers-contrast:more){#checks .cells button.miss::before{border-radius:0;transform:rotate(45deg)}#checks .cells button.flaw::after{border-color:#23241f}}
+#checks .vIntro{display:flex;align-items:center;justify-content:space-between;gap:18px}
+#checks #vGuide{display:inline-flex;align-items:center;justify-content:center;gap:8px;flex:none;border-radius:5px}
+#checks #vGuide svg{width:18px;height:18px}
+#checks .walk{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;border:1px solid var(--hair);border-left:3px solid #b63920;background:#fffef9;border-radius:5px;padding:16px 20px;gap:15px;margin:0 0 15px;scroll-margin-top:9px}
+#checks .walk .eyebrow{color:#a2331b;letter-spacing:.075em}
+#checks .walk h2{font:400 clamp(20px,1.85vw,24px)/1.2 Georgia,serif;letter-spacing:-.02em;margin:4px 0}
+#checks .walk p{font-size:14px;line-height:1.45;color:#505148;max-width:78ch}
+#checks .walk[data-done=true] p{color:var(--icy);font-weight:510}
+@media(min-width:751px) and (max-width:812px){
+ #checks .readout svg{display:none}
+}
+@media(min-width:876px) and (max-width:1120px){
+ #checks.walkMode[data-step="1"] .walk p{min-height:2.9em}
+}
+@media(max-width:750px),(min-width:876px) and (max-width:1120px){
+ #checks.walkMode[data-step="2"] .walk p{min-height:2.9em}
+}
+#checks .walkNav button:active:not(:disabled){background:#efede4}
+#checks .walkNav{display:flex;align-items:center;gap:8px}
+#checks .walkNav button{transition:none;user-select:none;-webkit-tap-highlight-color:transparent;font-size:14px;font-weight:520;min-height:39px;padding:8px 13px;line-height:1.3;border-radius:5px;border:1px solid #c9c6bc}
+#checks .walkNav button:not(:disabled):hover{border-color:#a2381e;color:#a2381e}
+#checks .walkNav #vWalkExit,#checks .walkNav #vWalkShow{border:none;min-width:40px;padding-inline:7px;color:var(--icy)}
+#checks #vWalkForward:not(:disabled){background:#b63920;color:#fffef9;border-color:#b63920}
+#checks #vWalkForward:not(:disabled):hover{background:#952b14}
+#checks #vWalkForward:disabled{opacity:.65}
+#checks .walkFocus{outline:2px solid #b63920!important;outline-offset:3px!important}
+#checks .walkFocus:focus-visible{outline-color:#2659a0!important}
+#checks #vControl.walkFocus{border-radius:4px;outline-offset:8px!important}
+#checks .cells button.walkGem{background:#f8e4bf;outline:2px solid #b63920;outline-offset:0;z-index:1}
+#checks .cells button.walkGem::after{border-width:1.4px}
+#checks .cells button.walkGem:focus-visible{outline-color:#b63920!important;box-shadow:inset 0 0 0 2px var(--icy)}
+@media(max-width:875px){
+ #checks .walk{grid-template-columns:1fr;gap:12px;padding:14px 17px}
+ #checks .walkNav{justify-content:flex-start}
+ #checks .walkNav #vWalkExit{margin-left:auto}
+}
+@media(max-width:750px){
+ #checks .vIntro{align-items:start;flex-direction:column;gap:15px}
+ #checks #vGuide{min-height:40px}
+ #checks.walkMode .board,#checks.walkMode .panel{gap:13px}
+ #checks.walkMode[data-step="1"] .board,#checks.walkMode[data-step="2"] .board,#checks.walkMode[data-step="3"] .board{order:2;border-top:1px solid var(--hair)}
+ #checks.walkMode:not([data-step="0"]) .panel{border-top:0}
+ #checks.walkMode .panel .change{margin-bottom:8px}
+ #checks.walkMode .panel #vCause{display:none}
+ #checks.walkMode[data-step="1"] #vControl:not(.walkFocus){display:none}
+ #checks.walkMode:not([data-step="3"]) .actionsV{justify-content:space-between;gap:4px}
+ #checks.walkMode:not([data-step="3"]) #vAction{min-height:32px;padding-block:4px}
+ #checks.walkMode:not([data-step="3"]) #vReset{min-height:32px}
+ #checks.walkMode .panel h2{margin-bottom:0;font-size:20px}
+ #checks.walkMode #vControl.walkFocus{outline-offset:5px!important}
+ #checks .walk p{font-size:14px}
+ #checks.walkMode .panel .change button{min-height:40px;-webkit-tap-highlight-color:transparent}
+ #checks.walkMode .control input{height:26px;margin-top:4px}
+ #checks.walkMode .cells button.walkGem::before{transform:scale(1.35)}
+ #checks.walkMode .cells button.walkGem::after{width:78%}
+ #checks.walkMode .cells button.walkGem{outline-offset:2px!important}
+ #checks.walkMode .walkNav button{min-height:42px}
+}
+@media(max-width:415px){
+ #checks .walk{padding:12px;gap:10px}
+ #checks .walkNav{gap:5px;flex-wrap:wrap}
+ #checks .walkNav button{font-size:13px;padding:8px 11px}
+ #checks .walkNav #vWalkShow,#checks .walkNav #vWalkExit{padding-inline:4px}
+}
+@media(min-width:751px) and (max-height:850px){
+ #checks.walkMode{--pad:16px}
+ #checks.walkMode .board,#checks.walkMode .panel{gap:13px}
+ #checks.walkMode .cells{max-height:clamp(215px,35vh,300px)}
+ #checks.walkMode .readout{padding-block:10px}
+ #checks.walkMode .panel p{font-size:14px}
+ #checks.walkMode .panel .change{margin-bottom:9px}
+ #checks.walkMode .walk{padding:12px 16px;margin-bottom:12px}
+}
+@media(max-height:680px){
+ #checks.walkMode .panel{gap:10px;padding:12px 14px}
+ #checks.walkMode .panel h2{font-size:18px}
+ #checks.walkMode .panel #vCause{display:none}
+ #checks.walkMode .walk{margin-bottom:10px}
+ #checks.walkMode .change{margin-bottom:5px}
+ #checks.walkMode[data-step="3"] .actionsV{order:-1}
+ #checks.walkMode[data-step="1"] #vProblem{display:none}
+ #checks.walkMode[data-step="1"] .panel .change{margin:0}
+ #checks.walkMode[data-step="1"] .panel{gap:7px}
+ #checks.walkMode[data-step="1"] .board{gap:10px}
+}
+@media(max-height:625px) and (max-width:750px){
+ #checks.walkMode[data-step="1"] .walk{padding:9px 11px;gap:6px}
+ #checks.walkMode[data-step="1"] .panel{padding-block:8px}
+ #checks.walkMode[data-step="1"] .board{padding-block:9px;gap:8px}
+}
+</style></head>
+<body>
+<!--HEADER-->
+<main id="checks">
+<span id="leakage"></span><span id="imbalance"></span><span id="scaling"></span><div class="vIntro"><div><h1>Would you trust this score?</h1>
+<p class="lead">Can a machine spot a crack? Each dot is a gem. Choose one to check the machine’s guess, then change the rule.</p></div>
+<button id="vGuide" class="cta" aria-controls="vWalk" aria-expanded="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 5c3-1 6-1 9 1 3-2 6-2 9-1v14c-3-1-6-1-9 1-3-2-6-2-9-1zM12 6v14"/></svg>Guide me</button></div>
+<div class="choices" aria-label="Model checks" role="group">
+<a href="#leakage"><b>01</b> Data leakage</a><a href="#imbalance"><b>02</b> Class imbalance</a><a href="#scaling"><b>03</b> Feature scaling</a>
+</div>
+<section id="vWalk" class="walk" hidden aria-label="Guided experiment">
+<div aria-live="polite" aria-atomic="true"><div id="vWalkStep" class="eyebrow"></div><h2 id="vWalkPrompt" tabindex="-1"></h2><p id="vWalkNote"></p></div>
+<div class="walkNav">
+<button id="vWalkBack">Back</button><button id="vWalkForward">Next</button><button id="vWalkShow">Show me</button><button id="vWalkExit">Exit</button>
+</div>
+</section>
+<div class="sandbox">
+<div class="board">
+<div class="line"><h2 id="vTitle">Validation gems</h2><span class="tag" id="vCount"></span></div>
+<div class="key" id="vKey"><span><i></i>Right guess</span><span><i class="wrong"></i>Wrong guess</span><span><i class="ring"></i>Real crack</span></div>
+<div class="cells" id="vDots" role="group" aria-label="One dot per gem. Use the arrow keys to move between gems." aria-describedby="vKey"></div>
+<div class="readout">
+<svg viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round" aria-hidden="true"><path d="M2 10 8 4h12l6 6-12 14zM2 10h24M8 4l2.5 6L14 24l3.5-14L20 4M10.5 10 14 4l3.5 6"/></svg>
+<div aria-live="polite"><strong id="vItem"></strong><small id="vWhy"></small><small id="vMeasures"></small></div><div class="stepGem"><button id="vPrev" aria-label="Previous gem">‹</button><button id="vNext" aria-label="Next gem">›</button></div>
+</div>
+</div>
+<div class="panel">
+<div><div class="change" role="group" aria-label="Compare rules"><button id="vBefore">Before</button><button id="vAfter">After</button></div>
+<div aria-live="polite"><h2 id="vProblem"></h2><p id="vCause"></p></div></div>
+<div>
+<div class="grid"><div class="metric">Accuracy<b id="vAcc"></b><small>Right guesses</small></div><div class="metric">Recall<b id="vRecall"></b><small>Cracks found</small></div><div class="metric">Precision<b id="vPrecision"></b><small id="vPrecHint">True alarms</small></div></div>
+</div>
+<div class="control" id="vControl"><div class="line"><label for="vSetting" id="vLabel"></label><output id="vValue" for="vSetting"></output></div>
+<input id="vSetting" type="range">
+<small id="vHint"></small></div>
+<div class="actionsV"><button class="cta" id="vAction"></button><button class="text" id="vReset">Reset</button></div>
+</div>
+</div>
+<div class="summary" id="vSummary" aria-live="polite"></div>
+<details class="confusion">
+<summary>See which guesses went wrong (confusion matrix)</summary>
+<table aria-label="Actual conditions and machine predictions">
+<thead><tr><th scope="col">Actual condition</th><th scope="col">Flagged</th><th scope="col">Passed</th></tr></thead>
+<tbody>
+<tr><th scope="row">Cracked</th><td id="vTP"></td><td id="vFN" class="fault"></td></tr>
+<tr><th scope="row">Good</th><td id="vFP" class="fault"></td><td id="vTN"></td></tr>
+</tbody></table>
+<p id="vFormula"></p>
+</details>
+<section class="lesson" data-case="leakage">
+<div><h2>The answer slipped in</h2><p>Suppose every cracked gem gets a red stamp after inspection. Our machine sees that stamp while it learns. It looks perfect on fresh examples with stamps. But it must sort gems <em>before</em> inspection, when no stamp exists. This is data leakage.</p></div>
+<div><h2>Check it yourself</h2><ol><li>Choose “Without report”. Watch which blue dots turn red.</li><li>Pick a dot. How many similar gems had a crack?</li><li>Try more neighbors. Lock a rule and run the final test.</li></ol></div>
+<details><summary>What the machine computes</summary><p>Each dot stands for a gem. Its location in the grid is just its number. The machine measures closeness using roughness and cloudiness, both between 0 and 1. We simulate hidden cracks using those measurements and random variation. The model takes a majority vote among the nearest training examples using straight-line distance.</p><p>With leakage, the machine gets a third measurement, 2 for a red stamp and 0 otherwise. That difference exceeds the greatest possible distance across the two original measurements. Neighbors always share the leaked answer in this example. We exclude the stamp before testing. A lower honest score can be more useful than an impossible perfect one.</p></details>
+</section>
+<section class="lesson" data-case="imbalance">
+<div><h2>The rare cases matter</h2><p>Only 1 in 20 gems has a crack. A machine that calls every gem good gets 95% right and misses every crack. Accuracy counts all the correct answers, even when the mistakes are the ones you care about most.</p></div>
+<div><h2>Check it yourself</h2><ol><li>Switch on crack detection and watch the ringed dots.</li><li>Lower the vote threshold. How many good gems get flagged too?</li><li>Decide whether missed cracks or false alarms cost more. Then test that rule on fresh gems.</li></ol></div>
+<details><summary>How the threshold works</summary><p>We generate 5% cracked gems in each split. They tend to be rougher and cloudier. Each gem receives 25 votes, one per nearest training neighbor. The threshold is the minimum number of cracked neighbors needed to flag the gem. Lower thresholds can increase recall at the expense of more false alarms.</p><p>There are only ten actual cracks among these 200 gems, so each missed crack changes recall by ten percentage points. Evaluate more examples before relying on any result. The “Pass every gem” rule flags nothing, so its precision is undefined.</p></details>
+</section>
+<section class="lesson" data-case="scaling">
+<div><h2>Units can change the vote</h2><p>Roughness is a number between 0 and 1. We can write the same cloudiness measurement on a scale from 0 to 1 or from 0 to 1,000. Larger numbers can drown out roughness when the machine looks for nearby gems.</p></div>
+<div><h2>Check it yourself</h2><ol><li>Use raw measurements and change the cloudiness scale.</li><li>Switch to standard units. Try the same scale changes.</li><li>See how the same nine neighbors now keep their votes. Lock the rule and test it.</li></ol></div>
+<details><summary>How standard units work</summary><p>We give roughness a larger role in simulating cracks than cloudiness. The machine still uses straight-line distance and a majority vote among nine neighbors. With raw inputs, multiplying cloudiness by 1,000 multiplies its squared distance contribution by one million.</p><p>Standardization subtracts the training mean for each measurement and divides by its training standard deviation. Use those same numbers for validation and test gems. Fitting this transformation on the whole dataset leaks information across the split. Standardization removes dependence on these units. It cannot guarantee better results on every dataset.</p></details>
+</section>
+<section class="lesson">
+<div><h2>Three ways to keep score</h2><p><b>Accuracy</b> asks how often the machine is right. <b>Recall</b> asks what share of all real cracks it finds. <b>Precision</b> asks what share of its warnings are real cracks. A dash means there were no warnings to check. A false alarm is a good gem that the machine called cracked.</p></div>
+<div><h2>Keep the last check separate</h2><p>Each example starts with 1,000 made-up gems. The machine learns from 600, then you use 200 for validation to choose a rule. Lock the settings before seeing the last 200. Tuning on the final test would give an overly optimistic picture of future results.</p></div>
+</section>
+<p class="note">Synthetic examples only. All calculations run in your browser. No personal data is needed. Each dot represents one gem. Grid positions are for counting. Neighbors are determined by measurements, independent of the grid layout. Starting a fresh batch after a test generates a new split.</p>
+</main>
+<!--AFTER-->
+<script>
+(()=>{
+ const $=id=>document.getElementById('v'+id)
+ const scenarios={
+  leakage:{
+   names:['With report','Without report'], action:'Remove the report', label:'Similar gems to compare',
+   titles:['The report gives it away','Using measurements alone'],
+   descriptions:['The machine sees the inspection report before it guesses. The report already lists every crack. Can the machine spot them without it?', 'The machine looks up gems with similar roughness and cloudiness. If most of those had a crack, it predicts a crack here too.'],
+   initial:7,min:1,max:31,step:2
+  },
+  imbalance:{
+   names:['Pass every gem','Check for cracks'],action:'Start checking',label:'Cracks needed for an alarm',
+   titles:['High accuracy, zero cracks found','Set the alarm'],
+   descriptions:['The machine calls all 200 gems good. The ten with cracks have red dots inside rings. Can you turn those dots blue?', 'The machine checks 25 similar gems from its training examples. You decide how many must have cracks before the alarm goes off.'],
+   initial:7,min:1,max:25,step:1
+  },
+  scaling:{
+   names:['Raw units','Standard units'],action:'Use standard units',label:'Cloudiness scale',
+   titles:['The bigger numbers take over','Both measurements count'],
+   descriptions:['Roughness runs from 0 to 1. If cloudiness runs up to 1,000, even a tiny change can outweigh a big difference in roughness.', 'The machine now compares each measurement with its usual range. Change the cloudiness scale. It still picks the same nine similar gems.'],
+   initial:3,min:0,max:3,step:1
+  }
+ }
+ const sessions={},guideTests={leakage:0,imbalance:0,scaling:0}
+ let key,session,spec,rows,walk=null
+ function make(id,batch=0,testRound=0){
+  let seed=187171+batch*9721
+  const rnd=()=>((seed=(Math.imul(seed,1664525)+1013904223)>>>0)+.5)/4294967296
+  function sample(n){
+   const points=Array.from({length:n},(_,i)=>{
+    if(id==='imbalance'){
+     const crack=i<n/20
+     const val=()=>crack?.75+.25*rnd():.95*rnd()
+     return {x:val(),y:val(),crack}
+    }
+    const x=rnd(),y=rnd(),noise=rnd()-.5
+    const crack=id==='scaling'?x+.19*y+.2*noise>.615:x+y+.79*noise>1.10
+    return {x,y,crack}
+   })
+   for(let i=n-1;i>0;i--){
+    const j=Math.floor(rnd()*(i+1));[points[i],points[j]]=[points[j],points[i]]
+   }
+   return points
+  }
+  const train=sample(600),val=sample(200)
+  // Keep guided tests separate from free exploration, including on a replay.
+  if(testRound)seed=919883+testRound*4937
+  const test=sample(200)
+  function sd(name){
+   const mean=train.reduce((s,p)=>s+p[name],0)/train.length
+   return Math.sqrt(train.reduce((s,p)=>s+(p[name]-mean)**2,0)/train.length)
+  }
+  return {train,val,test,sx:sd('x'),sy:sd('y'),fixed:false,locked:false,ix:-1,value:scenarios[id].initial,batch}
+ }
+ function predict(gem){
+  const {fixed,value,train,sx,sy}=session
+  const scale=key==='scaling',balanced=key==='imbalance',leak=key==='leakage'&&!fixed
+  if(balanced&&!fixed)return {gem,pred:false,votes:0,k:0}
+  const k=balanced?25:scale?9:value
+  // Distances depend only on differences. Training means cancel.
+  const kx=scale&&fixed?1/sx:1,ky=scale?(fixed?1/sy:10**value):1
+  const candidates=train.map(p=>({
+   dist:((gem.x-p.x)*kx)**2+((gem.y-p.y)*ky)**2+(leak&&gem.crack!==p.crack?4:0),
+   hit:p.crack
+  }))
+  candidates.sort((a,b)=>a.dist-b.dist)
+  const votes=candidates.slice(0,k).reduce((n,p)=>n+Number(p.hit),0)
+  return {gem,pred:votes>=(balanced?value:(k+1)/2),votes,k}
+ }
+ const buttons=Array.from({length:200},(_,i)=>{
+  const b=document.createElement('button');b.type='button';b.tabIndex=-1
+  b.onclick=()=>inspect(i)
+  b.onkeydown=e=>{
+   const offset={ArrowUp:-20,ArrowDown:20,ArrowLeft:-1,ArrowRight:1}[e.key]
+   if(!offset)return
+   e.preventDefault()
+   const next=Math.max(0,Math.min(199,i+offset));inspect(next);buttons[next].focus()
+  }
+  $('Dots').append(b);return b
+ })
+ $('Prev').onclick=()=>inspect((session.ix+199)%200)
+ $('Next').onclick=()=>inspect((session.ix+1)%200)
+ function inspect(i,manual=true){
+  if(session.ix>=0){
+   buttons[session.ix].setAttribute('aria-pressed','false')
+   buttons[session.ix].tabIndex=-1
+  }
+  session.ix=i
+  buttons[i].setAttribute('aria-pressed','true');buttons[i].tabIndex=0
+  const row=rows[i],good=row.pred===row.gem.crack
+  const result=row.gem.crack?(row.pred?'Crack found':'Crack missed'):(row.pred?'False alarm':'No crack, guessed right')
+  $('Item').textContent='Gem '+(i+1)+' · '+result
+  $('Item').style.color=good?'var(--icy)':'var(--warm)'
+  const comparison=row.k===1?(row.votes?'The closest match had a crack.':'The closest match had no crack.'):row.votes+' of '+row.k+' similar gems had cracks.'
+  $('Why').textContent=!row.k?'The machine calls every gem good.':key==='leakage'&&!session.fixed?'The report says “'+(row.gem.crack?'cracked':'good')+'”.':comparison
+  $('Measures').textContent='Roughness '+row.gem.x.toFixed(2)+' · Cloudiness '+(row.gem.y*(key==='scaling'?10**session.value:1)).toFixed(2)
+  if(walk&&manual){walk.picked=i;refreshWalk()}
+  if(walk&&walk.step===0&&walk.picked<0){
+   buttons[i].setAttribute('aria-pressed','false')
+   $('Item').textContent='Each dot is one gem.'
+   $('Item').style.color='inherit'
+   $('Why').textContent='Pick the outlined dot to see the machine’s guess.'
+   $('Measures').textContent=''
+  }
+ }
+ function percent(n,d){return d?(100*n/d).toFixed(1).replace(/\.0$/,'')+'%':'—'}
+ function run(){
+  const {locked,fixed,value}=session
+  const set=locked?session.test:session.val
+  // Object identity distinguishes an edited rule from a new batch, a
+  // different scenario, a guide reset or the first look at final test gems.
+  const previous=rows?.[0]?.gem===set[0]?rows:null
+  rows=set.map(predict)
+  let tp=0,fp=0,fn=0,corrected=0,newMisses=0
+  rows.forEach(({gem,pred},i)=>{
+   const b=buttons[i]
+   const miss=gem.crack!==pred
+   if(pred){if(gem.crack)tp++;else fp++}
+   else if(gem.crack)fn++
+   b.className=(miss?'miss ':'')+(gem.crack?'flaw':'')
+   if(previous&&previous[i].pred!==pred){
+    b.classList.add(miss?'newMiss':'corrected')
+    if(miss)newMisses++
+    else corrected++
+   }
+   b.setAttribute('aria-pressed','false');b.tabIndex=-1
+   b.setAttribute('aria-label','Gem '+(i+1)+', '+(gem.crack?'cracked':'good')+', '+(pred?'flagged':'passed')+', '+(miss?'incorrect':'correct'))
+  })
+  const wrong=fp+fn,n=rows.length
+  if(session.ix<0)session.ix=Math.max(0,rows.findIndex(row=>row.gem.crack!==row.pred))
+  inspect(session.ix,false)
+  $('TP').textContent=tp;$('FP').textContent=fp;$('FN').textContent=fn;$('TN').textContent=n-wrong-tp
+  $('Formula').textContent='Accuracy = '+(n-wrong)+' / '+n+'. Recall = '+tp+' / '+(tp+fn)+'. Precision '+(tp+fp?'= '+tp+' / '+(tp+fp)+'.':'is undefined because the machine flagged no gems.')
+  $('Title').textContent=locked?'Final test gems':'Validation gems'
+  $('Count').textContent=(n-wrong)+' / '+n+' correct'
+  $('Acc').textContent=percent(n-wrong,n)
+  $('Recall').textContent=percent(tp,tp+fn)
+  $('Precision').textContent=percent(tp,tp+fp)
+  $('PrecHint').textContent=tp+fp?'True alarms':'No alarms'
+  $('Before').textContent=spec.names[0];$('After').textContent=spec.names[1]
+  $('Before').setAttribute('aria-pressed',String(!fixed));$('After').setAttribute('aria-pressed',String(fixed))
+  $('Before').disabled=$('After').disabled=locked
+  $('Problem').textContent=locked?'The final check':spec.titles[+fixed]
+  $('Cause').textContent=locked?'The rule is locked. These 200 new gems were set aside before you made any choices. To try again, start with a fresh batch.':spec.descriptions[+fixed]
+  $('Setting').disabled=locked||(key==='imbalance'&&!fixed)
+  $('Setting').min=spec.min;$('Setting').max=spec.max;$('Setting').step=spec.step;$('Setting').value=value
+  $('Value').textContent=key==='scaling'?'0 – '+(10**value).toLocaleString('en-US'):key==='imbalance'?(fixed?value+' / 25':'Off'):value
+  $('Setting').setAttribute('aria-valuetext',$('Value').textContent)
+  $('Label').textContent=spec.label
+  $('Hint').textContent=locked?'The rule stays fixed for this test.':key==='imbalance'&&!fixed?'Choose “Check for cracks” to set an alarm.':key==='leakage'?(value===1?'Use the single most similar gem.':'Go with the majority of these '+value+' examples.'):key==='scaling'?'Same gems, different units.':'Sound the alarm if at least '+value+' of 25 similar gems have cracks.'
+  $('Action').textContent=locked?(walk?'Restart guide':'Try a fresh batch'):fixed?'Lock rule and test':spec.action
+  $('Action').disabled=!!(walk&&fixed&&walk.step<3)
+  if($('Action').disabled)$('Action').textContent='Final test in step 4'
+  $('Reset').textContent=walk?'Reset step':'Reset'
+  $('Reset').hidden=locked
+  let comparison=locked?'This test set stayed hidden while you chose a rule.':'Compare rules on these same 200 gems before the final test.'
+  if(previous){
+   const changes=[]
+   if(corrected)changes.push(corrected+' mistake'+(corrected===1?'':'s')+' fixed')
+   if(newMisses)changes.push(newMisses+' new mistake'+(newMisses===1?'':'s'))
+   comparison=changes.length?changes.join(' · ')+'.':'All 200 guesses stayed the same.'
+  }
+  $('Summary').innerHTML='<strong>'+tp+' of '+(tp+fn)+' cracks caught.</strong> '+fn+' missed · '+fp+' false alarm'+(fp===1?'':'s')+'. '+comparison
+  if(walk)refreshWalk()
+ }
+ function open(){
+  const id=location.hash.slice(1)
+  const stayGuided=walk&&Object.hasOwn(scenarios,id)
+  if(walk)endWalk(false)
+  key=Object.hasOwn(scenarios,id)?id:'leakage';spec=scenarios[key]
+  document.querySelectorAll('#checks .choices a').forEach(a=>{
+   if(a.hash==='#'+key)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')
+  })
+  document.querySelectorAll('#checks [data-case]').forEach(el=>el.hidden=el.dataset.case!==key)
+  session=sessions[key]??=make(key);run()
+  if(id==='guide'||stayGuided)$('Guide').click()
+ }
+ $('Before').onclick=()=>{if(!session.locked&&session.fixed){session.fixed=false;run()}}
+ $('After').onclick=()=>{if(!session.locked&&!session.fixed){session.fixed=true;run()}}
+ $('Setting').oninput=e=>{if(!session.locked){session.value=+e.target.value;run()}}
+ $('Action').onclick=()=>{
+  if(walk&&session.locked){walkStep(0);return}
+  if(session.locked){session=sessions[key]=make(key,session.batch+1)}
+  else if(!session.fixed)session.fixed=true
+  else{
+   if(walk){walk.previous=$('Acc').textContent;guideTests[key]++}
+   session.locked=true;session.ix=-1
+  }
+  run()
+  if(walk&&session.locked){
+   alignGuide()
+   $('WalkForward').focus({preventScroll:true})
+  }
+ }
+ $('Reset').onclick=()=>{if(walk){walkStep(walk.step);return}if(!session.locked){session=sessions[key]=make(key,session.batch);run()}}
+ // The walk uses its own repeatable sample. The reader's session stays intact.
+ const scene=document.getElementById('checks')
+ const walks={
+  leakage:{
+   tag:'Data leakage',value:1,
+   start:'Can a machine spot a crack? A ring marks a real crack. Blue means it guessed right.',
+   found:'It saw the inspection report before guessing. That explains why every dot is blue.',
+   change:'Watch the outlined gem. Can the machine still spot its crack using only roughness and cloudiness?',
+   outcome:'Only 3 of 7 similar gems had cracks. The machine guessed “good”. Accuracy fell from 100% to 83%.',
+   tune:'Slide left to 1 gem.',
+   reason:'What if the machine uses only the closest match it can find?',
+   result:'The dot turns blue again.',
+   lesson:'One match caught this crack, but accuracy fell from 83% to 80%.',
+   takeaway:'For a fair test, hide the report until after the guess.'
+  },
+  imbalance:{
+   tag:'Class imbalance',value:4,
+   start:'A ring marks a real crack. A red dot means the machine guessed wrong.',
+   found:'It called every gem good. Only 10 of 200 have cracks, so it got 95% right while missing every crack.',
+   change:'The machine will check 25 gems with similar measurements. Watch the red dot in the square.',
+   outcome:'It caught 8 of 10 cracks but flagged 8 good gems too. Accuracy stayed at 95%.',
+   tune:'Slide left to 4 out of 25.',
+   reason:'The alarm needs 7 cracks among 25 similar gems. What if it needs 4?',
+   result:'All 10 cracks found.',
+   lesson:'Two more cracks found. False alarms rose from 8 to 11.',
+   takeaway:'Count missed cracks as well as correct guesses.'
+  },
+  scaling:{
+   tag:'Feature scaling',value:0,
+   start:'The machine compares roughness and cloudiness. A red dot inside a ring means it missed a crack.',
+   found:'Roughness goes up to 1. Cloudiness goes up to 1,000. Its bigger numbers made roughness barely count.',
+   change:'Compare roughness and cloudiness on similar scales. Watch the red dot in the square.',
+   outcome:'All 9 matches had cracks. The machine spotted this one too. Accuracy rose from 56% to 93.5%.',
+   tune:'Slide left from 0–1,000 to 0–1.',
+   reason:'Now that both scales are similar, will changing units affect the guesses?',
+   result:'The dots stayed the same.',
+   lesson:'The same 9 gems still match. Accuracy stayed at 93.5%.',
+   takeaway:'The same measurements in different units gave the same guesses.'
+  }
+ }
+ function clearMarks(){
+  $('Setting').removeAttribute('aria-describedby')
+  scene.querySelectorAll('.walkFocus,.walkGem').forEach(el=>{
+   el.classList.remove('walkFocus','walkGem');el.removeAttribute('aria-describedby')
+  })
+ }
+ function refreshWalk(){
+  const {step,ix,picked}=walk,t=walks[key],n=ix+1,r=rows[ix]
+  const cracked=+$('TP').textContent,wrong=+$('FP').textContent
+  const data=cracked+' of '+(cracked+Number($('FN').textContent))+' cracks caught, '+wrong+' false alarm'+(wrong===1?'':'s')+'.'
+  const pickedResult=r.pred?'Crack found':'Crack missed'
+  const settings=session.fixed&&session.value===t.value
+  let done=false,title,note,target
+  clearMarks()
+  scene.dataset.step=step
+  if(!session.locked)buttons[ix].classList.add('walkGem')
+  if(step===0){
+   done=picked===ix
+   title=done?'Gem '+n+' · '+pickedResult:'Select the dot in the red square.'
+   note=done?(session.fixed||session.value!==spec.initial?'The ring marks a real crack. Next, compare the two rules on this gem.':t.found):picked<0?t.start:'You chose gem '+(picked+1)+'. Find the red square around gem '+n+', or choose Show me.'
+   target=buttons[ix]
+  }else if(step===1){
+   done=session.fixed&&session.value===spec.initial
+   title=done?'Gem '+n+' turned '+(r.pred?'blue.':'red.'):'Choose “'+spec.names[1]+'”.'
+   note=done?t.outcome:t.change
+   target=$('After')
+   if(session.fixed&&!done){
+    title=key==='scaling'?'Move Cloudiness scale all the way right.':'Return the slider to '+spec.initial+'.'
+    note='Keep the slider at its starting value to compare only the two rules.'
+    target=$('Control')
+   }
+  }else if(step===2){
+   done=settings
+   title=done?t.result:session.fixed?t.tune:'Choose “'+spec.names[1]+'” first.'
+   if(session.fixed&&!done&&key==='imbalance'&&session.value<4)title='Slide right to 4 out of 25.'
+   note=done?t.lesson:session.fixed?(session.value===spec.initial?t.reason:key==='scaling'?'Keep sliding to the left. Do any dots change color?':data):'Then try changing the slider.'
+   target=session.fixed?$('Control'):$('After')
+  }else{
+   done=session.locked
+   title=done?'Final test · '+$('Acc').textContent+' correct':session.fixed?'Choose “Lock rule and test”.':'Choose “'+spec.names[1]+'” first.'
+   note=done?'On the first 200 gems, the score was '+walk.previous+'. '+t.takeaway:session.fixed?'Your rule scores '+$('Acc').textContent+'. Keep it fixed and try 200 gems the machine has never seen.':'Then lock the settings to test your rule.'
+   if(done&&key==='imbalance')note='On the new gems, '+data+' '+t.takeaway
+   target=session.fixed?$('Action'):$('After')
+  }
+  const justDone=done&&!walk.done
+  walk.done=done
+  if(!done){
+   target.classList.add('walkFocus');(target===$('Control')?$('Setting'):target).setAttribute('aria-describedby','vWalkPrompt vWalkNote')
+  }
+  $('Walk').dataset.done=done
+  $('WalkStep').textContent=t.tag+' · Step '+(step+1)+' of 4'
+  $('WalkPrompt').textContent=title
+  $('WalkNote').textContent=note
+  $('WalkBack').disabled=step===0
+  $('WalkForward').disabled=!done
+  $('WalkForward').textContent=step===3?'Finish':'Next'
+  $('WalkShow').hidden=done
+  $('WalkExit').title='Return to your saved experiment'
+  if(justDone&&step<3&&!$('Setting').matches(':active')){
+   if(document.activeElement.matches(':focus-visible'))$('WalkForward').focus({preventScroll:true})
+   if((step===1&&buttons[ix].getBoundingClientRect().bottom>innerHeight-8)||$('Walk').getBoundingClientRect().top<(document.getElementById('mast')?.offsetHeight||0))alignGuide()
+  }
+ }
+ function alignGuide(){
+  // Keep the current task and its input together. On short screens the
+  // scenario tabs can scroll out of view, while the step stays on screen.
+  const mast=document.getElementById('mast')?.offsetHeight||0
+  const tabs=scene.querySelector('.choices').getBoundingClientRect()
+  const task=$('Walk').getBoundingClientRect()
+  // Comparing rules is only clear if the learner can also see the gem change color.
+  const compare=walk.step===1&&innerWidth<=750
+  const target=(compare?buttons[walk.ix]:scene.querySelector('.walkFocus')||$('Walk')).getBoundingClientRect()
+  const room=innerHeight-mast-22
+  const anchor=target.bottom-tabs.top+(compare?32:0)<=room?tabs:task
+  const offset=!compare&&target.bottom-anchor.top>room?target.bottom-room:anchor.top
+  window.scrollBy(0,Math.round(offset-mast-10))
+ }
+ function walkStep(step){
+  guideCue.cancel()
+  walk.done=false
+  walk.step=step;walk.picked=-1
+  session=make(key,0,guideTests[key]+1)
+  session.fixed=step>=2
+  if(step===3)session.value=walks[key].value
+  session.ix=walk.ix
+  run()
+  if(step===3)walk.previous=$('Acc').textContent
+  const target=[buttons[walk.ix],$('After'),$('Setting'),$('Action')][step]
+  target.focus({preventScroll:true})
+  alignGuide()
+  const manual=()=>{$('WalkShow').textContent='Show me'}
+  const from=spec.initial,to=walks[key].value
+  const active=guideCue.start(t=>{
+   if(!walk||step!==walk.step)return
+   if(step===2){
+    const v=from+spec.step*Math.round((to-from)*t/spec.step)
+    if(v!==session.value){session.value=v;run()}
+   }else if(!walk.done)demonstrateStep()
+   if(t===1)manual()
+  },{delay:step===3?2000:1400,duration:step===2?1550:0,cancelled:manual})
+  $('WalkShow').textContent=active?'Skip ahead':'Show me'
+ }
+ function endWalk(restore=true){
+  guideCue.cancel()
+  walk=null;clearMarks()
+  scene.classList.remove('walkMode');delete scene.dataset.step
+  $('Walk').hidden=true;$('Guide').hidden=false
+  $('Guide').setAttribute('aria-expanded','false')
+  session=sessions[key]
+  if(restore){
+   if(location.hash==='#guide')history.replaceState(null,'','#'+key)
+   run();$('Guide').focus({preventScroll:true});scene.scrollIntoView({block:'start'})
+  }
+ }
+ $('Guide').onclick=()=>{
+  session=make(key)
+  // Select a cracked gem with a visible change under the second rule.
+  const ix=session.val.findIndex(gem=>{
+   if(!gem.crack)return false
+   session.fixed=false
+   const before=predict(gem).pred
+   session.fixed=true
+   const after=predict(gem).pred
+   if(key==='leakage'){
+    session.value=walks[key].value;const closest=predict(gem).pred;session.value=spec.initial
+    return before&&!after&&closest
+   }
+   return !before&&after
+  })
+  walk={step:0,ix:Math.max(0,ix),picked:-1}
+  scene.classList.add('walkMode')
+  $('Walk').hidden=false;$('Guide').hidden=true;$('Guide').setAttribute('aria-expanded','true')
+  walkStep(0)
+ }
+ $('WalkBack').onclick=()=>{if(walk.step>0)walkStep(walk.step-1)}
+ $('WalkForward').onclick=()=>{if(walk.done)walk.step===3?endWalk():walkStep(walk.step+1)}
+ $('WalkShow').onclick=demonstrateStep
+ function demonstrateStep(){
+  if(!walk.step)inspect(walk.ix)
+  else if(walk.step===3){
+   if(!session.fixed){session.fixed=true;run()}
+   $('Action').click()
+  }else{
+   session.fixed=true
+   session.value=walk.step===2?walks[key].value:spec.initial
+   run()
+  }
+  if(walk.done&&$('Walk').contains(document.activeElement))$('WalkForward').focus({preventScroll:true})
+ }
+ $('WalkExit').onclick=()=>endWalk()
+ document.addEventListener('keydown',e=>{
+  if(walk&&e.key==='Escape'&&!e.defaultPrevented&&!e.target.closest('#mast,dialog')&&!document.querySelector('dialog[open]')){e.preventDefault();endWalk()}
+ })
+ addEventListener('hashchange',open);open()
+})()
+</script>
+</body></html>

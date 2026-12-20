@@ -1,0 +1,24 @@
+<h2>What does self-attention do in a transformer?</h2>
+<p>In “The stars shine in the night sky”, what information reaches <strong>shine</strong> from <strong>stars</strong>? Self-attention gives each position a way to gather information from the sequence, including itself. Every position gets its own mixture. Change one word and you can change the mixture at several positions.</p>
+
+<h3>Read a row of the attention matrix</h3>
+<p>Reset the lab and choose <strong>Matrix</strong>. Use layer 2, head 1, temperature 1 and the causal mask off. In the <strong>Weigh</strong> view, follow the <strong>shine</strong> row to the <strong>stars</strong> column. The connection carries 62.6% of that row’s weight. Reverse the direction and the weight is only 1.2%. Each row answers a different question, so the matrix need not be symmetric.</p>
+<p>Switch to head 2. Now <strong>shine</strong> gives its largest weight to <strong>in</strong>, about 42.5%. Each head uses different learned transformations of the same inputs.</p>
+
+<h3>How do queries, keys and values work?</h3>
+<p><strong>Compare.</strong> Each position supplies a query for gathering information, a key for matching queries and a value to contribute. In this model, each has 64 numbers per head. Multiply corresponding query and key entries and add the products. The model divides by <code>√64 = 8</code> to keep scores from growing too large with the number of entries.</p>
+<p><strong>Weigh.</strong> Divide each available score by temperature, exponentiate it and divide by the sum across the row. This is softmax. The weights sum to one before rounding. In head 1, lowering temperature to 0.5 raises the weight from <strong>shine</strong> to <strong>stars</strong> to 88.2%.</p>
+<p><strong>Mix.</strong> Restore temperature 1. Open <strong>See math</strong> for that connection. In dimension 1, the contribution is <code>0.62633 × 1.45686 ≈ 0.91248</code>. Adding contributions from every position gives about <code>1.12553</code>. Repeat for the other 63 dimensions to get the head output for <strong>shine</strong>.</p>
+
+<h3>What can the weights explain?</h3>
+<p>This lab uses Google’s pretrained BERT Tiny encoder. It stops at attention outputs. To evaluate a system that uses those representations for routing support messages, check its predictions on held-out messages. Inspect errors by topic. A bright connection alone cannot tell you whether the system chose the right topic or which word caused its decision.</p>
+
+<details>
+<summary>Why is part of my sentence missing?</summary>
+<p>The tokenizer may split a word into pieces. A <code>##</code> prefix marks a continuation. The lab keeps the first 12 text tokens, then surrounds them with <code>[CLS]</code> and <code>[SEP]</code>. Shorten the sentence until the words you want to compare are visible.</p>
+</details>
+<details>
+<summary>Why do some connections disappear?</summary>
+<p>Check the causal mask. It blocks later positions in both layers. Turn it off to restore BERT’s usual two-way attention. Temperature affects only the selected layer. Set it back to 1 before comparing heads.</p>
+</details>
+<p>Compare these context-dependent representations with the fixed word vectors in <a href="embeddings.html">3D semantic space</a>.</p>

@@ -1,0 +1,17 @@
+<div id="scene"><canvas tabindex="0" id="chart" role="img" aria-label="Interactive plot. Use arrows and Enter to inspect points or add a training example."></canvas><!--CAPTION-->
+<div id="plotBar">
+ <div id="edit" role="radiogroup" aria-label="Plot tool">
+  <label><input type="radio" name="tool" value="probe" checked><span>Inspect</span></label>
+  <!--EXTRA-->
+ </div>
+ <button id="undo" aria-label="Undo last added point" title="Undo last added point">Undo</button>
+ <label id="testing"><input type="checkbox" id="showTest"><span>Test dots</span></label>
+</div></div>
+<aside id="inspector" aria-label="Experiment controls">
+<div><div class="across"><span class="eyebrow" id="methodLabel">Method</span><a id="detailsLink" href="#notes">How it works ↓</a></div>
+<!--METHODS--><p class="soft" id="intuition" style="margin-top:10px"></p></div>
+<div><div class="across" style="margin-bottom:9px"><span class="eyebrow">Dataset</span><button id="shuffle" class="minor">New sample</button></div><div id="shapes"></div></div>
+<div id="controls"></div>
+<div class="section"><div class="across" style="margin-bottom:11px"><span class="eyebrow">Results</span><span id="sampleCount" style="font-size:12px;color:var(--dim)"></span></div><div id="metricsGrid"></div>
+</div>
+</aside>

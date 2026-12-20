@@ -1,0 +1,17 @@
+<article class="wrap notebook">
+ <div class="folio">Your learning plan</div><h1>Notebook<span>.</span></h1>
+ <p>Keep a question, a derivation or a detail you want to remember. Notes stay in this browser. Back them up before clearing site data or moving to another device.</p>
+ <div class="bookActions">
+ <button type="button" class="action primary" data-notes>New note</button>
+ <button type="button" class="action" id="backup">Export backup</button>
+ <button type="button" class="action" id="markdown">Save as Markdown</button>
+ <button type="button" class="action" id="restoreBackup">Import backup</button>
+ <input id="readBackup" type="file" accept=".json,application/json" aria-label="Open a backup file" hidden>
+ </div>
+ <small>The JSON backup includes notes, saved topics, lesson checks, reading progress, checkpoints and interview self-assessments. Import adds to your notebook and keeps existing work.</small>
+ <p id="bookMessage" role="status"></p>
+ <div class="bookFilters"><input type="search" id="bookFind" aria-label="Search notes and topics" placeholder="Search notes and topics">
+ <div id="noteFilters" role="group" aria-label="Show entries"><button aria-pressed="true">All</button><button aria-pressed="false">Saved</button><button aria-pressed="false">Review</button></div></div>
+ <section aria-label="Notes and saved topics" id="noteList"></section>
+ <p><a href="course.html" class="textLink">Back to the learning plan →</a></p>
+</article>

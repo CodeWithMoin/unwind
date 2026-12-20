@@ -1,0 +1,9 @@
+[
+ ["A map of words", "Imagine every word has an address. Here, each dot is a word. Words used in similar ways often end up close together.", {"word":"moon","world":true}],
+ ["Find the moon", "Let's fly to the moon. Look around. Mars, Earth, and lunar are some of its closest neighbors. These words often show up in similar contexts.", {"word":"moon"}],
+ ["A hundred numbers", "A word's address is actually a list of a hundred numbers. We call it an embedding. The colored bars show those numbers for ocean.", {"word":"ocean"}],
+ ["Compare directions", "Sea and ocean have vectors pointing in similar directions. A score near one means their directions are close. This score uses all one hundred numbers.", {"word":"ocean","compare":"sea"}],
+ ["A flat map can fool you", "Now compare ocean with guitar. Rotate the map. Dots can look closer from one angle, but the score stays the same.", {"word":"ocean","compare":"guitar"}],
+ ["Word arithmetic", "Take Paris, subtract France, and add Italy. Which city appears? Rome is the closest match here. Other word puzzles may give surprising answers.", {"math":["paris","france","italy"]}],
+ ["Where meaning gets lost", "Think of an apple. A fruit or a computer? This model gives the word one address for both meanings. Look which neighbors won.", {"word":"apple"}]
+]

@@ -1,0 +1,761 @@
+{
+  "regression": {
+    "title": "Regression",
+    "description": "Fit a line to scattered dots and see how it predicts a missing number.",
+    "intro": "A bike shop can use past trips to guess the price of a ride from its length.",
+    "story": [
+      [
+        "Guess a number",
+        "Pick a spot along the bottom and look up to the black line. Its height is the model’s guess.",
+        {
+          "method": "linear",
+          "shape": 1
+        }
+      ],
+      [
+        "Find the miss",
+        "Now the dots follow a curve. Where does the straight line guess too high, and where does it guess too low?",
+        {
+          "method": "linear",
+          "shape": 0
+        }
+      ],
+      [
+        "Bend the line",
+        "Give the line room to bend. It can follow the main pattern without passing through every dot.",
+        {
+          "method": "polynomial",
+          "shape": 0,
+          "params": {
+            "degree": 5
+          }
+        }
+      ],
+      [
+        "Test the fit",
+        "The hollow circles are examples the model never saw during fitting. Change the degree and see which curve predicts them best.",
+        {
+          "method": "polynomial",
+          "shape": 0,
+          "params": {
+            "degree": 5
+          },
+          "showTest": true
+        }
+      ]
+    ],
+    "methods": {
+      "linear": {
+        "simple": "A single straight line predicts a number from the position of a dot.",
+        "detail": "The slope says how much the prediction changes when the input rises by one unit. The intercept sets the height at zero. Least squares chooses both to minimize the sum of squared vertical gaps.",
+        "debug": {
+          "symptom": "The line misses a whole stretch of dots.",
+          "why": "A straight line has one slope. If the trend changes direction, the model will tend to miss several points in a row.",
+          "try": "On Curve, fit a degree-five polynomial. Compare test error with the straight line on the very same dots.",
+          "check": "Look for misses scattered above and below the line. A long run on one side suggests a shape the line cannot capture.",
+          "tradeoff": "A more flexible fit can follow a curve, but its slope becomes harder to explain and its predictions outside the observed range can be unstable."
+        },
+        "use": "Start here for a numeric target when equal changes in the input have roughly equal effects on the average outcome. You can explain the slope in everyday units. If the effect reverses direction, try a polynomial or a separate line for each region.",
+        "math": "Predict ŷ = b + wx. For each pair (x, y), the residual is y − ŷ. Choose w and b to minimize the average squared residual. For varying x, w = Σ[(x − x̄)(y − ȳ)] / Σ(x − x̄)² and b = ȳ − wx̄. A bar marks an average, and Σ means add over all training points.",
+        "evaluate": "Lower test RMSE means smaller errors in the target’s units. Test R² above zero beats a constant guess equal to the test mean. A single large miss can dominate both scores, so inspect the biggest residuals as well."
+      },
+      "polynomial": {
+        "simple": "Extra powers of the input let the line bend to follow a curve.",
+        "detail": "Degree two adds the squared input. A higher degree adds more powers, giving the curve more freedom. Try degree one, five and twelve on the same dots and compare the error on unseen examples.",
+        "debug": {
+          "symptom": "The curve wiggles near the edges.",
+          "why": "A flexible curve can chase random bumps, especially where examples are scarce.",
+          "try": "On Curve, lower the degree from twelve to five. Check the predictions near each end of the plot.",
+          "check": "On Curve, raise the noise and compare degrees five and twelve. Look for a bend near an edge that follows one training dot but misses nearby test points.",
+          "tradeoff": "A lower degree gives steadier predictions but may erase real bends. Ridge can keep the available powers while limiting their influence."
+        },
+        "use": "Use this for a smooth, curved relationship over a limited input range. The model still combines weights linearly, which makes fitting simple. For abrupt jumps, a tree or separate fits on either side of the jump may be more useful.",
+        "math": "For degree d, predict ŷ = b + w₁x + w₂x² + … + w₍d₎xᵈ. Create one input column per power, center and scale each column, then choose weights to minimize mean squared error. At degree one this gives the straight-line fit.",
+        "evaluate": "Compare RMSE for the same held-out points at several degrees. If training error falls while validation error rises, extra bends are fitting details that do not repeat. Test points near the edges are particularly informative."
+      },
+      "ridge": {
+        "simple": "Ridge charges a cost for large weights, which can calm a wobbly curve.",
+        "detail": "The model fits a polynomial and adds a penalty based on the sum of squared weights. The lab puts each input power on a common scale first. With a large penalty the model can miss real bends.",
+        "debug": {
+          "symptom": "The fitted curve is nearly flat.",
+          "why": "The L2 penalty may be so strong that even useful weights shrink too much.",
+          "try": "Keep degree five and reduce the L2 penalty from 1 to 0.005. Check whether the curve reaches the peaks again.",
+          "check": "Look for lower error on unseen points without a long stretch of systematic misses. If both ends flatten into the middle, reduce the penalty.",
+          "tradeoff": "Shrinking weights reduces sensitivity to noise at the cost of some bias. A penalty chosen for one feature scale may behave differently after changing units."
+        },
+        "use": "Use ridge when several inputs carry nearly the same information and large opposing weights make the fit unstable. It keeps all powers available. Try lasso when dropping some inputs would make the result easier to use.",
+        "math": "Let z be the centered and scaled powers of x. Predict ŷ = b + w · z, where the dot means multiply matching entries and add. Minimize ½ × mean((y − ŷ)²) + ½λΣwⱼ². The L2 penalty λ controls shrinkage. The intercept b is exempt.",
+        "evaluate": "Compare test RMSE and R² at a fixed degree. A good penalty can reduce test error even if training error increases. Compare penalties only after scaling features consistently using training data."
+      },
+      "lasso": {
+        "simple": "Lasso can turn off parts of a curve by setting their weights to zero.",
+        "detail": "The L1 penalty grows with the sum of the absolute weights. The lab scales the input powers first, then adjusts their weights one at a time. Similar powers can substitute for each other, so a zero weight alone does not prove an input is useless.",
+        "debug": {
+          "symptom": "The curve suddenly loses a bend.",
+          "why": "An increase in the L1 penalty can push a useful weight all the way to zero.",
+          "try": "Keep degree five and lower the L1 penalty from 0.2 to 0.01. Compare with ridge to see whether smoother shrinkage works better.",
+          "check": "Compare the same curve at zero penalty and at a small positive value. A useful reduction should restore a missed bend and improve held-out error.",
+          "tradeoff": "A smaller penalty retains more terms and may recover detail, but the model may become harder to interpret and more sensitive to noise."
+        },
+        "use": "Use lasso when a small subset of inputs might explain the target and you want to see which survive. Standardize the inputs first. Ridge is often more stable when several useful features are strongly correlated.",
+        "math": "With standardized powers z, predict ŷ = b + w · z. Minimize ½ × mean((y − ŷ)²) + λΣ|wⱼ|. Update one weight at a time using the errors left by the other weights. The absolute-value penalty can shrink a small coefficient exactly to zero. The intercept is exempt.",
+        "evaluate": "Check validation RMSE alongside the number of nonzero terms in a real model. Refit on other samples to see whether the same terms survive. A good score alone cannot establish that one chosen feature is essential."
+      }
+    },
+    "terms": [
+      [
+        "Regression",
+        "Predicting a number, such as tomorrow’s temperature or a delivery time."
+      ],
+      [
+        "Residual",
+        "The observed number minus the model’s prediction. On a regression plot it is the signed vertical gap."
+      ],
+      [
+        "Degree",
+        "The largest power available to a polynomial. Degree one gives a straight line."
+      ],
+      [
+        "Regularization",
+        "An extra cost that discourages a model from fitting random details too closely. Ridge and lasso use different costs."
+      ],
+      [
+        "RMSE",
+        "Root mean squared error. Square each miss, average the squares, then take the square root. The result uses the same units as the target."
+      ],
+      [
+        "R²",
+        "A score that compares squared error with always guessing the average target in the evaluated set. One is perfect, zero matches that baseline, and negative scores are worse."
+      ],
+      [
+        "Underfitting",
+        "When the model misses a real pattern even in the examples it learned from."
+      ]
+    ]
+  },
+  "classification": {
+    "title": "Classification",
+    "description": "Draw a border between two groups and see which side a new dot joins.",
+    "intro": "A fruit sorter could use weight and width to decide whether a fruit is a plum or a peach.",
+    "story": [
+      [
+        "Two groups",
+        "Imagine sorting fruit by weight and width. Each color marks one kind of fruit, and the black line divides the guesses.",
+        {
+          "method": "logistic",
+          "shape": 2
+        }
+      ],
+      [
+        "A tricky shape",
+        "One group now surrounds the other. Can any straight line put the whole middle group on one side and the ring on the other?",
+        {
+          "method": "logistic",
+          "shape": 1
+        }
+      ],
+      [
+        "Ask the neighbors",
+        "Try a vote instead. At each spot, the seven closest dots vote for a color, so the border can bend.",
+        {
+          "method": "knn",
+          "shape": 1,
+          "params": {
+            "k": 7
+          }
+        }
+      ],
+      [
+        "One vote or many?",
+        "With just one neighbor, a single unusual dot can change the answer. Try more neighbors and check the hollow test points.",
+        {
+          "method": "knn",
+          "shape": 1,
+          "params": {
+            "k": 1
+          },
+          "noise": 23,
+          "showTest": true
+        }
+      ]
+    ],
+    "methods": {
+      "logistic": {
+        "simple": "The model guesses the chance of each color and draws a straight dividing line.",
+        "detail": "It combines the two inputs into one score, then uses a sigmoid curve to turn that score into a probability. At the boundary each class gets half. Increasing the L2 penalty discourages large weights.",
+        "debug": {
+          "symptom": "Accuracy stays low on Rings.",
+          "why": "An inner group surrounded by an outer group cannot be separated by one straight cut.",
+          "try": "On Rings, replace the straight border with an RBF support vector machine. Start with gamma 5 and cost 2.",
+          "check": "On Rings, check whether both sides of the line contain both colors. Compare the curved alternative on the same examples and look at both accuracy and F1.",
+          "tradeoff": "Curved boundaries can capture more complex patterns but add tuning choices and reduce the simplicity of one weight per feature."
+        },
+        "use": "Use this as a baseline for two classes when a straight border is plausible. It gives a smooth score and a weight for each input. If combinations of inputs create a curved border, try extra features or an RBF support vector machine.",
+        "math": "Compute s = b + w₁x + w₂y. Convert it to p = 1 / (1 + exp(−s)), the estimated chance of class B. Fit by minimizing average log loss plus λ(w₁² + w₂²)/2. A positive example contributes −ln(p) and a negative one contributes −ln(1 − p). Predict B when p ≥ 0.5.",
+        "evaluate": "Test accuracy counts all correct guesses. F1 balances precision and recall for class B here. Both depend on the decision threshold. If you use the probability itself, check whether events given a 70% chance actually happen about seven times in ten."
+      },
+      "knn": {
+        "simple": "The closest examples vote on the color of a new dot.",
+        "detail": "The model finds the chosen number of neighbors by straight-line distance. Small neighborhoods can track fine detail, while larger ones smooth the border. In a real project, put measurements on similar scales before comparing distances.",
+        "debug": {
+          "symptom": "The border has tiny islands.",
+          "why": "With just one voter, a mislabeled or unusual example can decide a whole neighborhood.",
+          "try": "Increase the number of voters from one to seven on the same noisy rings. Look for fewer small islands.",
+          "check": "Keep the dots fixed and increase k. Tiny isolated regions should shrink. Check that points in the smaller group still land on the right side.",
+          "tradeoff": "More voters reduce sensitivity to stray dots but can erase small groups or blur a narrow gap between classes."
+        },
+        "use": "Try this when similar examples should share a label and distance is meaningful. It is easy to update by adding labeled examples. Prediction gets slower as the collection grows, and irrelevant inputs can distort distance.",
+        "math": "For a new point (x, y), compute dᵢ² = (x − xᵢ)² + (y − yᵢ)² to every training point. Keep the k smallest distances. The score is the count of class B neighbors divided by k. With seven voters, four B votes are enough for B.",
+        "evaluate": "Compare accuracy and F1 on unseen examples. A point can be its own closest neighbor in the training set, so even perfect training accuracy at k = 1 says little about a new point."
+      },
+      "svm": {
+        "simple": "The model can bend a border around a group while trying to keep the two colors apart.",
+        "detail": "A support vector machine balances a wide margin against mistakes. The radial basis function, or RBF, gives nearby points more influence than distant ones. Higher gamma shortens that reach, and higher C makes training mistakes more costly. The displayed score indicates a side of the boundary and is not a calibrated probability.",
+        "debug": {
+          "symptom": "The model traces individual dots.",
+          "why": "High gamma makes each example matter only very close by. A high cost can make the model defend even unusual examples.",
+          "try": "On Rings, lower gamma from 20 to 5 and cost from 10 to 2. Then vary each separately to see which change helped.",
+          "check": "Hold C steady and sweep gamma. Check whether narrow islands disappear while the main curve remains. Then vary C at the chosen gamma and compare validation results.",
+          "tradeoff": "Smaller gamma gives broader, smoother influence. Too little can miss an inner ring. Lower C tolerates more mistakes and may overlook a small group."
+        },
+        "use": "Try a support vector machine when a clear but curved separator might exist and the dataset is small enough for pairwise comparisons. Scale the inputs first. A linear model is cheaper when a straight boundary already works.",
+        "math": "For two points a and b, K(a, b) = exp(−γ‖a − b‖²), using squared distance. Learn a signed weight zᵢ for each support point, with |zᵢ| ≤ C. The decision score is f(x) = b + ΣzᵢK(xᵢ, x). Predict B when f(x) ≥ 0. The lab applies a sigmoid to color the plot.",
+        "evaluate": "Use held-out accuracy and F1 to compare combinations of C and gamma. A score close to one on this plot expresses a large positive decision value. Reliable probabilities require a separate calibration check."
+      },
+      "bayes": {
+        "simple": "The model checks how typical each measurement is for each color.",
+        "detail": "Within each class it fits one bell curve per input and treats those inputs as independent. It combines their likelihoods with how common each class is. Two inputs that carry the same clue can make the model too confident.",
+        "debug": {
+          "symptom": "The model is confident in the wrong color.",
+          "why": "A nearly constant input can make its bell curve too narrow. Curved groups can also break the model’s assumptions.",
+          "try": "Increase the variance floor from 0 to 0.08 on Moons. Check which class gains or loses territory.",
+          "check": "Raise the floor while keeping the data fixed. A change only after the floor exceeds a fitted variance is expected. Compare test accuracy before and after.",
+          "tradeoff": "A higher floor protects against tiny estimated variances but can blur a genuinely tight group. It cannot remove dependence between inputs."
+        },
+        "use": "Try this fast baseline with continuous inputs that form roughly bell-shaped distributions inside each class. The model assumes the inputs vary independently once the class is known. Strongly linked measurements may favor logistic regression or a model that estimates their joint spread.",
+        "math": "For each class c, estimate its share π, a mean μ and variance v for each input. Clamp v to the variance floor. For inputs z = (x, y), compute s_c = ln(π) − ½Σ[ln(vⱼ) + (zⱼ − μⱼ)²/vⱼ]. Sum over the two inputs. The higher score wins, with ties going to B.",
+        "evaluate": "Compare class B precision and recall through F1, then examine mistakes near dense groups. Strongly linked features can inflate confidence even when overall accuracy looks fine. Check calibration before using the scores to make decisions."
+      }
+    },
+    "terms": [
+      [
+        "Classification",
+        "Choosing a category for an example, such as fruit type or message topic."
+      ],
+      [
+        "Feature",
+        "An input measurement the model uses. Each dot here has two features, its horizontal and vertical positions."
+      ],
+      [
+        "Label",
+        "The answer supplied for an example. A dot’s color tells the model which class it belongs to."
+      ],
+      [
+        "Test set",
+        "Examples set aside before fitting to check how well a model works on unseen data. In a real project, use a separate validation set to tune settings."
+      ],
+      [
+        "F1 score",
+        "A score balancing how often positive predictions are right with how many actual positives the model finds. It is the harmonic mean of precision and recall."
+      ],
+      [
+        "Margin",
+        "The space between a separating boundary and the closest supporting examples in the model’s feature space."
+      ],
+      [
+        "Kernel",
+        "A function that compares two examples. The RBF kernel gives a high score to nearby points."
+      ],
+      [
+        "Precision",
+        "Of the examples predicted as class B, the fraction that actually belong to B."
+      ],
+      [
+        "Recall",
+        "Of all examples that actually belong to class B, the fraction the model finds."
+      ],
+      [
+        "Calibration",
+        "How well predicted chances match observed frequencies over many examples."
+      ],
+      [
+        "Threshold",
+        "The cutoff used to choose a class from a score. The classification lab assigns scores of 0.5 or higher to class B."
+      ],
+      [
+        "Sigmoid",
+        "An S-shaped function that maps any real number to a value between zero and one. It maps zero to one half."
+      ]
+    ]
+  },
+  "trees": {
+    "title": "Decision trees",
+    "description": "Split a map with simple questions and discover how a forest combines many answers.",
+    "intro": "A decision tree works like a guessing game where each yes or no leads to the next question.",
+    "story": [
+      [
+        "One question",
+        "A tree can ask if a dot lies to the left of a line, or below it. One question makes two regions.",
+        {
+          "method": "cart",
+          "shape": 2,
+          "params": {
+            "depth": 1,
+            "leaf": 2
+          }
+        }
+      ],
+      [
+        "Ask another",
+        "Let the tree ask more questions. Each new cut divides a smaller region, building a staircase around the middle group.",
+        {
+          "method": "cart",
+          "shape": 2,
+          "params": {
+            "depth": 6,
+            "leaf": 2
+          }
+        }
+      ],
+      [
+        "Tiny exceptions",
+        "With enough cuts, a tree can make tiny boxes for unusual examples. Look at the hollow circles to see where those rules fail.",
+        {
+          "method": "cart",
+          "shape": 2,
+          "params": {
+            "depth": 10,
+            "leaf": 1
+          },
+          "noise": 25,
+          "showTest": true
+        }
+      ],
+      [
+        "A forest decides",
+        "Now several trees learn from different samples. Combining their answers can make one unusual example matter less.",
+        {
+          "method": "forest",
+          "shape": 2,
+          "params": {
+            "depth": 6,
+            "trees": 25
+          },
+          "noise": 25,
+          "showTest": true
+        }
+      ]
+    ],
+    "methods": {
+      "cart": {
+        "simple": "Each question cuts a region in two until the tree can make a guess.",
+        "detail": "Each question compares one input with a cutoff. The tree looks for the biggest drop in Gini impurity, a measure of how mixed the colors are. Maximum depth limits questions per path, and minimum leaf size sets how many examples a final answer must cover.",
+        "debug": {
+          "symptom": "Tiny boxes surround single examples.",
+          "why": "Deep trees with small leaves can memorize unusual dots and miss new examples nearby.",
+          "try": "On Moons, raise the minimum leaf size from one to five without changing depth. If tiny boxes persist, reduce depth too.",
+          "check": "Count tiny boxes before and after changing leaf size. Check whether fewer hollow circles now fall on the wrong side of the boundary.",
+          "tradeoff": "Larger leaves resist isolated mistakes but can overlook small groups. A shallower tree also reduces the number of questions needed for each prediction."
+        },
+        "use": "Choose a small decision tree when people need to follow the individual questions behind a prediction. Trees handle abrupt thresholds and interactions between inputs. If small data changes produce very different trees, compare with a forest.",
+        "math": "Let p be the fraction of class B dots in a region. Gini impurity is G = 2p(1 − p). For each valid split, compute gain = G(parent) − (n₁G₁ + n₂G₂)/(n₁ + n₂), where n counts dots in each child. Choose the greatest gain. At a leaf, predict the fraction p.",
+        "evaluate": "Read a few paths and compare training accuracy with accuracy on the hollow test points. Check F1 for class B as well. A long path ending in a leaf with very few examples deserves extra scrutiny."
+      },
+      "forest": {
+        "simple": "A forest combines the guesses of trees that practiced on different samples.",
+        "detail": "Each tree learns from a random sample that can include the same dot more than once. At each split it gets one randomly chosen input to consider. Try adding trees while keeping depth fixed to see how the combined boundary changes.",
+        "debug": {
+          "symptom": "More trees stop improving accuracy.",
+          "why": "Many shallow trees can make the same mistake. Combining similar guesses cannot recover a pattern they all missed.",
+          "try": "On XOR, keep 17 trees and raise maximum depth from one to six. A deeper path can combine both coordinates.",
+          "check": "If deeper trees begin to follow the main shape and test accuracy rises, the old trees were probably too shallow. If only training fit improves, dial depth back.",
+          "tradeoff": "Extra depth can recover structure but raises training and prediction costs. Highly similar trees can still repeat the same errors."
+        },
+        "use": "Use a random forest for tabular data with thresholds or interactions, especially when one tree changes too much between samples. Trees train independently. A single small tree may be a better choice when every decision needs a short explanation.",
+        "math": "For each of T trees, draw n times with replacement from n training examples. Consider one randomly chosen feature per split in this two-feature lab. Each leaf returns its class B fraction pₜ. Average those fractions to get p = Σpₜ / T. Predict B at p ≥ 0.5.",
+        "evaluate": "Check accuracy and F1 on a fixed held-out set as the number of trees increases. Small changes may reflect only one or two examples. On real data, repeat the comparison on several validation splits."
+      },
+      "boosting": {
+        "simple": "Each new tree tries to correct mistakes that earlier trees left behind.",
+        "detail": "Each new tree learns from gaps between labels and current probability estimates. It adjusts the combined score, with the learning rate scaling each correction. Smaller updates often need more trees to reach a useful fit.",
+        "debug": {
+          "symptom": "Extra trees start hurting test results.",
+          "why": "Large corrections or deep trees can chase random variations in the training examples.",
+          "try": "Keep 20 trees and depth two. Drop the learning rate from 1 to 0.2 so each correction contributes less.",
+          "check": "Check a small, medium and large number of trees at the new rate. Look for a broad range that works well, then confirm the choice on untouched examples.",
+          "tradeoff": "A lower rate often needs more trees. Training takes longer, and stopping too early can leave the model underfit."
+        },
+        "use": "Try gradient boosting when small trees miss a complex pattern and you can validate carefully. Later trees focus on mistakes from earlier ones. A random forest is simpler to tune when you have little time for a search.",
+        "math": "Start with F = ln(π/(1 − π)), where π is the class B share. Set p = 1/(1 + exp(−F)). Fit a tree to residuals c − p, with c equal to 0 or 1. For each leaf, compute v = Σ(c − p)/(Σp(1 − p) + 0.000001), limited to ±5. Update F by adding learning rate × v and repeat.",
+        "evaluate": "Plot validation error against the number of trees in a real project. Here, compare accuracy and F1 at a few tree counts with the same depth and learning rate. Classification accuracy can stay unchanged while confidence changes substantially."
+      }
+    },
+    "terms": [
+      [
+        "Split",
+        "A question that sends an example down one of two branches."
+      ],
+      [
+        "Leaf",
+        "The end of a path through a decision tree, where the tree gives an answer."
+      ],
+      [
+        "Depth",
+        "The most questions a tree can ask along a single path."
+      ],
+      [
+        "Ensemble",
+        "A model made by combining several models. Random forests and boosted trees are two examples."
+      ],
+      [
+        "Overfitting",
+        "Learning details of the training examples that lead to worse guesses on new ones."
+      ],
+      [
+        "Validation set",
+        "A separate group of examples used to choose model settings before a final check on the test set."
+      ],
+      [
+        "Gini impurity",
+        "How mixed the classes are inside a region. With two classes it runs from zero for a pure group to one half for an even split."
+      ],
+      [
+        "Bootstrap sample",
+        "A sample drawn with replacement. Some original examples can appear several times and others may be absent."
+      ],
+      [
+        "Boosting",
+        "Training models one after another, with each new model helping correct mistakes left by the earlier ones."
+      ]
+    ]
+  },
+  "clustering": {
+    "title": "Clustering",
+    "description": "Find groups in a crowd of points without giving the computer any labels.",
+    "intro": "A delivery team can group nearby homes into routes before deciding which driver takes each group.",
+    "story": [
+      [
+        "No answer key",
+        "These dots came without labels. We asked the computer to find three groups, and it assigned each dot to a nearby center.",
+        {
+          "method": "kmeans",
+          "shape": 0,
+          "params": {
+            "k": 3,
+            "steps": 10
+          }
+        }
+      ],
+      [
+        "Who picks the number?",
+        "Ask for five groups instead. The dots stayed put, but the computer split them differently because we changed the question.",
+        {
+          "method": "kmeans",
+          "shape": 0,
+          "params": {
+            "k": 5,
+            "steps": 10
+          }
+        }
+      ],
+      [
+        "A bend in the crowd",
+        "These two crescents curve around each other. Assigning each dot to the closest center cuts across the curves.",
+        {
+          "method": "kmeans",
+          "shape": 1,
+          "params": {
+            "k": 2,
+            "steps": 15
+          },
+          "noise": 4
+        }
+      ],
+      [
+        "Follow the crowd",
+        "Try connecting crowded neighborhoods instead. This method can follow a bend and leave isolated dots outside every group.",
+        {
+          "method": "dbscan",
+          "shape": 1,
+          "params": {
+            "eps": 0.15,
+            "minPts": 4
+          },
+          "noise": 4
+        }
+      ]
+    ],
+    "methods": {
+      "kmeans": {
+        "simple": "Each dot joins the nearest center, then the centers move to the average positions of their groups.",
+        "detail": "The algorithm repeats the assignment and update steps until the groups settle or the iteration limit is reached. It aims to reduce squared distances to the centers. Try two centers on Moons, then switch to DBSCAN.",
+        "debug": {
+          "symptom": "The model cuts a crescent in half.",
+          "why": "Closest-center regions have straight edges. A curved group can wrap around another group and cross those edges.",
+          "try": "Give two centers 25 iterations on Moons, then compare with DBSCAN at radius 0.15 and four minimum points.",
+          "check": "Use two centers on Moons and increase iterations. If the cuts stop moving but the curves remain split, the problem is the shape the model can represent.",
+          "tradeoff": "More centers can approximate a curve with several pieces, but then one natural group gets several labels. DBSCAN can follow the curve if the points are dense enough."
+        },
+        "use": "Use this when you need a fixed number of compact groups and averaging their coordinates makes sense. Comparable feature scales matter because distance drives every assignment. For winding groups or isolated points, try DBSCAN.",
+        "math": "Start with k centers using k-means++ seeding, which favors points far from existing centers. Assign each point x to its nearest center μ, then replace each center by the mean of its assigned points. Repeat to reduce Σ‖x − μ‖², the sum of squared distances within groups.",
+        "evaluate": "The cluster count reflects your requested k. Zero noise points is expected because every dot gets a group. Check whether the groups remain useful across samples. More clusters usually reduce within-group error even when the extra splits have no practical meaning."
+      },
+      "dbscan": {
+        "simple": "Dots in crowded areas join up, while isolated dots can stay outside every group.",
+        "detail": "The radius sets how far a dot looks for company. A core dot needs at least the minimum number of points in that radius, counting itself. Chains of core dots connect groups, and nearby border dots can join them.",
+        "debug": {
+          "symptom": "Two groups merge into one.",
+          "why": "A large radius can connect distinct groups through a thin chain of crowded points.",
+          "try": "On Moons, lower the radius from 0.30 to 0.15 with Min points at four. Watch whether the crescents separate.",
+          "check": "Vary the radius by one or two increments around your choice. Look for a range where the main groups stay separate and most points remain assigned.",
+          "tradeoff": "A smaller radius can split a sparse group into fragments. A larger minimum count can erase a small but real group."
+        },
+        "use": "Use DBSCAN when groups may curve and some points might belong to no group. It works best when a single neighborhood radius suits the different groups. Widely varying densities may require another method or separate analyses.",
+        "math": "Let N(x) contain every dot within distance ε of x, including x itself. A core dot has |N(x)| ≥ Min points. Connect neighboring core dots, add reachable border dots, and mark the rest as noise. The lab assigns a new probe to its nearest core within ε, if one exists.",
+        "evaluate": "Read the number of clusters together with the number of noise points. Very few noise points can mean several groups have merged. Check whether small radius changes preserve the same groups and whether the unassigned dots are meaningful exceptions."
+      },
+      "hierarchical": {
+        "simple": "Each dot starts alone, and the closest groups merge until the requested number remains.",
+        "detail": "This version uses average linkage. It compares groups by averaging the distances between every pair of dots across the two groups. A merge cannot be undone later in that run.",
+        "debug": {
+          "symptom": "One dot gets an entire group.",
+          "why": "A distant outlier can remain separate while larger groups merge first.",
+          "try": "On Blobs, reduce the count from five groups to three. Check whether the isolated dot belongs with its new neighbors or needs separate attention.",
+          "check": "Move through five, four and three clusters and follow the dots rather than the color names. See which group absorbs the lone point.",
+          "tradeoff": "Keeping a separate outlier can preserve a rare case but use up one of the requested groups. Merging it can hide an important exception."
+        },
+        "use": "Use this on a modest number of examples when you want to compare coarse and fine groupings of the same data. A complete distance table grows quickly as the sample grows. K-means is often easier to scale when compact groups suffice.",
+        "math": "For groups A and B, compute D(A, B) = Σ‖a − b‖ / (|A| × |B|), adding the distances across all pairs with a in A and b in B. Merge the closest groups and update their distances until k remain. A new probe inherits the label of its nearest training point.",
+        "evaluate": "The requested count controls when merging stops. Compare neighboring counts and look for large groups that remain intact. All points receive labels, so a zero noise count tells you nothing about outliers."
+      }
+    },
+    "terms": [
+      [
+        "Clustering",
+        "Finding groups of similar examples without being given the correct group for each one."
+      ],
+      [
+        "Centroid",
+        "The average position of all the dots in one group. It can sit between dots."
+      ],
+      [
+        "Density",
+        "How many examples occupy a neighborhood of a given size."
+      ],
+      [
+        "Outlier",
+        "An example far from the usual pattern. It could be a recording mistake or a valuable exception."
+      ],
+      [
+        "Average linkage",
+        "A way to measure how far apart two groups are by averaging all distances from one group to the other."
+      ],
+      [
+        "Core point",
+        "In DBSCAN, a point whose neighborhood reaches the minimum count, including the point itself."
+      ],
+      [
+        "Noise point",
+        "In DBSCAN, a point that no cluster reaches under the chosen settings."
+      ]
+    ]
+  },
+  "pca": {
+    "title": "Principal components",
+    "description": "Turn a line through a cloud of points and see what survives in one dimension.",
+    "intro": "Imagine keeping just one measurement for each dot by marking its closest spot on a ruler.",
+    "story": [
+      [
+        "From two numbers to one",
+        "A dot needs two numbers to locate it on the page. On the black line, its red mark needs just one.",
+        {
+          "method": "pca",
+          "shape": 0,
+          "params": {
+            "angle": 45
+          }
+        }
+      ],
+      [
+        "Turn the ruler",
+        "Turn the line across the narrow part of the cloud. The marks bunch together, so different dots can look almost identical.",
+        {
+          "method": "pca",
+          "shape": 0,
+          "params": {
+            "angle": 90
+          }
+        }
+      ],
+      [
+        "Keep the most spread",
+        "Now the marks spread out as far as possible. This direction is called the first principal component.",
+        {
+          "method": "pca",
+          "shape": 0,
+          "params": {
+            "angle": 0
+          }
+        }
+      ],
+      [
+        "A limit of the line",
+        "Try a ring. Even the best line loses the hole in the middle when every dot moves onto that line.",
+        {
+          "method": "pca",
+          "shape": 2,
+          "params": {
+            "angle": 0
+          }
+        }
+      ]
+    ],
+    "methods": {
+      "pca": {
+        "simple": "Find the direction that keeps the dots as spread out as possible when they move onto a line.",
+        "detail": "Principal component analysis centers the points and chooses the axis with the greatest projected variance. At zero degrees, the black line follows the first principal component. Turn it by ninety degrees to see how much spread lies in the other direction.",
+        "debug": {
+          "symptom": "Different dots land almost on top of one another.",
+          "why": "The chosen line may run across the narrow part of the cloud. Projecting onto it throws away most of the variation along the longer direction.",
+          "try": "On Cloud, turn the axis from 75 degrees back to zero. Then try Ring to see what even the best line leaves out.",
+          "check": "At zero degrees, Variance kept should match PC1 maximum. On Ring, inspect the shape as well. Even the best line cannot preserve the hole.",
+          "tradeoff": "Keeping another dimension preserves more detail but saves less space. A curved embedding can reveal neighborhoods while distorting distances elsewhere."
+        },
+        "use": "Use PCA to compress correlated numeric inputs or to inspect their strongest directions of variation. It looks for straight directions and ignores labels. Standardize measurements first when their units should have equal influence.",
+        "math": "Subtract the average point μ. A unit direction u gives each point x one coordinate, t = (x − μ) · u. Project it back to μ + tu. The fraction kept is variance(t) / (variance(x₁) + variance(x₂)). The first principal component is the direction u that maximizes this fraction.",
+        "evaluate": "Compare Variance kept with PC1 maximum. At zero rotation they should match. High retained variance does not guarantee a feature useful for classification. On real data, compare downstream accuracy before and after compression."
+      }
+    },
+    "terms": [
+      [
+        "Dimension",
+        "One number needed to describe a position. A point on a page takes two numbers, and a point on a line takes one."
+      ],
+      [
+        "Projection",
+        "Moving each point to its closest position on a chosen line or plane."
+      ],
+      [
+        "Variance",
+        "A measure of spread based on the squared distances from the average."
+      ],
+      [
+        "Principal component",
+        "A direction that captures variation in the data. The first captures the most, and each later one is perpendicular to earlier directions."
+      ],
+      [
+        "Explained variance ratio",
+        "The share of the original spread preserved by a projection. Keeping 80% means the other 20% lies outside the chosen direction."
+      ],
+      [
+        "PCA",
+        "Principal component analysis. A way to compress data by keeping directions that preserve the most variation."
+      ],
+      [
+        "Standardization",
+        "Subtracting the training mean and dividing by the training standard deviation so features have comparable scales."
+      ]
+    ]
+  },
+  "descent": {
+    "title": "Gradient descent",
+    "description": "Watch a bad first guess improve one step at a time and change the step size.",
+    "intro": "Like adjusting your aim after a practice throw, the model uses its last miss to improve the next try.",
+    "story": [
+      [
+        "Start with a guess",
+        "The black line starts far from the dots. Each vertical gap is a mistake, and bigger gaps cost more.",
+        {
+          "method": "descent",
+          "shape": 0,
+          "params": {
+            "steps": 0,
+            "rate": 0.2
+          }
+        }
+      ],
+      [
+        "Make a correction",
+        "The model checks how tilting or lifting the line would change its errors. It takes a step that reduces them overall.",
+        {
+          "method": "descent",
+          "shape": 0,
+          "params": {
+            "steps": 1,
+            "rate": 0.2
+          }
+        }
+      ],
+      [
+        "Repeat the step",
+        "After more steps, the black line approaches the dashed target. Each correction starts from the last guess.",
+        {
+          "method": "descent",
+          "shape": 0,
+          "params": {
+            "steps": 12,
+            "rate": 0.2
+          }
+        }
+      ],
+      [
+        "Change the step size",
+        "Keep the same number of steps but shrink the learning rate. The line travels less, so it needs more steps to catch up.",
+        {
+          "method": "descent",
+          "shape": 0,
+          "params": {
+            "steps": 12,
+            "rate": 0.03
+          }
+        }
+      ]
+    ],
+    "methods": {
+      "descent": {
+        "simple": "The model adjusts the line again and again to make its guesses closer to the dots.",
+        "detail": "This lab averages squared errors over all training dots. The gradient measures how that loss changes with slope and intercept. Each step subtracts the learning rate times the gradient from the two current settings.",
+        "debug": {
+          "symptom": "The line keeps jumping past the target.",
+          "why": "A large learning rate can move the intercept too far in one correction, so the next step sends it back across the target.",
+          "try": "With 12 steps, lower the learning rate from 0.95 to 0.2. Compare the loss and how often the line crosses its target.",
+          "check": "Step forward one update at a time. At the lower rate, the line should cross the target less often. Check the loss too, since oscillation can occur even while error shrinks.",
+          "tradeoff": "A smaller step can steady training but require more iterations. If input scales differ greatly, rescale them before relying on a smaller rate alone."
+        },
+        "use": "Use gradient descent when you can compute how the loss changes with each parameter and a direct solution is expensive. Linear regression has a direct fit, so this lab gives you a target for checking the updates. More complex losses may have several local minima.",
+        "math": "Let e = wx + b − y for each training point and L = mean(e²). The slope gradient is 2 × mean(ex). The intercept gradient is 2 × mean(e). Using the same old errors for both, update w ← w − η × 2 × mean(ex) and b ← b − η × 2 × mean(e). The learning rate is η.",
+        "evaluate": "Monitor training MSE and the gap to the dashed least-squares fit. An almost unchanged loss can signal convergence or a learning rate that is too small. You still need unseen data to evaluate predictions."
+      }
+    },
+    "terms": [
+      [
+        "Gradient",
+        "A list of rates of change, one per adjustable number. It points toward the steepest local increase in loss."
+      ],
+      [
+        "Mean squared error",
+        "The average of the squared prediction errors. A miss twice as large counts four times as much."
+      ],
+      [
+        "Slope",
+        "How far a line rises or falls when the input moves one unit to the right."
+      ],
+      [
+        "Intercept",
+        "The height of the line where the input is zero."
+      ],
+      [
+        "Convergence",
+        "When further steps change the model or its loss by very little. A tiny learning rate can also make progress look slow."
+      ],
+      [
+        "Iteration",
+        "One round of updates. In the gradient descent lab, one round uses every training dot to adjust slope and intercept together."
+      ],
+      [
+        "Optimizer",
+        "A rule for changing model parameters to reduce a loss. Gradient descent is one example."
+      ]
+    ]
+  }
+}

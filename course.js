@@ -1,0 +1,314 @@
+;(()=>{
+ const q=s=>document.querySelector(s),all=s=>[...document.querySelectorAll(s)]
+ const ids=COURSEIDS,key='unwind.course.v1',here=q('[data-current]')?.dataset.current
+ let session={},persistent=true
+ function restore(){
+  try{
+   const x=JSON.parse(localStorage.getItem(key)||'{}')
+   if(x&&typeof x==='object'&&!Array.isArray(x))session=x
+  }catch{persistent=false}
+  if(!Array.isArray(session.reading))session.reading=[]
+  if(!Array.isArray(session.done))session.done=[]
+  if(!Array.isArray(session.applied))session.applied=[]
+  if(!session.ratings||typeof session.ratings!=='object')session.ratings={}
+ }
+ function write(){
+  try{localStorage.setItem(key,JSON.stringify(session))}catch{persistent=false}
+  paint()
+ }
+ function paint(){
+  if(!persistent)for(const el of all('[data-storage]'))el.textContent='Storage unavailable. Progress lasts on this page only.'
+  if(q('#readNext')){
+   const boxes=all('[data-read]')
+   for(const box of boxes){
+    box.checked=session.reading.includes(box.dataset.read)
+    box.closest('.chapterRead').classList.toggle('worked',box.checked)
+   }
+   const next=boxes.find(b=>!b.checked),count=boxes.filter(b=>b.checked).length
+   q('#readScore').textContent=count+' of '+boxes.length+' questions worked'
+   q('#readNext').textContent=next?(count?'Continue':'Start reading'):'Compare models'
+   q('#readNext').href=next?'#'+next.dataset.read:'book-lab.html'
+  }
+  const done=ids.filter(x=>session.done.includes(x))
+  for(const a of all('[data-lesson]')){
+   const passed=done.includes(a.dataset.lesson)
+   a.classList.toggle('isDone',passed)
+   const n=a.firstElementChild
+   n.textContent=passed?'✓':String(ids.indexOf(a.dataset.lesson)+1).padStart(2,'0')
+   if(passed)n.title='Check passed'
+   else n.removeAttribute('title')
+  }
+  if(here){
+   const link=q('.quizReminder')
+   link.textContent=done.includes(here)?'✓ Knowledge check passed':'Try this lesson’s check ↑'
+  }
+  if(!q('#resume'))return
+  q('[data-count]').textContent=done.length;q('.progressBox progress').value=done.length
+  const units=all('.unit')
+  let cleared=0
+  for(const unit of units){
+   const box=unit.querySelector('[data-pass]'),links=[...unit.querySelectorAll('.unitLink')]
+   box.checked=session.applied.includes(box.dataset.pass)
+   const number=links.filter(el=>el.classList.contains('isDone')).length
+   unit.querySelector('.unitN').textContent=number+' / '+links.length
+   const complete=box.checked&&number===links.length
+   unit.classList.toggle('cleared',complete)
+   if(box.checked)cleared++
+  }
+  const reviewCount=ids.filter(id=>session.ratings[id]==='again').length
+  q('#reviewLink').hidden=!reviewCount
+  if(reviewCount){
+   q('#reviewLink').href='interview.html#review'
+   q('#reviewLink').textContent='Review '+reviewCount+' question'+(reviewCount===1?'':'s')+' →'
+  }
+  q('#extraCount').textContent=cleared+' of '+units.length+' practical checkpoints'
+  for(const item of all('.nextStudy'))item.classList.remove('nextStudy')
+  const next=all('.unitLink,.milestone').find(el=>el.matches('.milestone')?!el.querySelector('input').checked:!el.classList.contains('isDone'))
+  const link=q('#resume'),label=q('#taskNo'),heading=q('#nextName')
+  if(next){
+   next.classList.add('nextStudy')
+   const isLab=next.matches('.unitLink')
+   const idx=ids.indexOf(next.dataset.lesson)+1
+   const chapter=next.closest('.unit').id.split('-')[1]
+   label.textContent=isLab?'Up next · Lesson '+idx:'Checkpoint · Chapter '+chapter
+   heading.textContent=isLab?next.childNodes[1].textContent:next.querySelector('h3').textContent
+   link.href=isLab?next.getAttribute('href'):'#'+next.id
+   link.firstChild.data=!isLab?'Try checkpoint ':done.length||session.last?'Continue · Lesson '+idx+' ':'Start learning '
+  }else{
+   label.textContent='Learning path complete'
+   heading.textContent='Defend a system design'
+   link.href='design.html';link.firstChild.data='Start an interview '
+  }
+
+ }
+ restore()
+ if(here){session.last=here;write()}else paint()
+ addEventListener('storage',e=>{if(e.key===key){restore();paint()}})
+ addEventListener('pageshow',e=>{if(e.persisted){restore();paint()}})
+ if(q('#expandUnits')){
+  const units=all('.unit'),toggle=q('#expandUnits')
+  const sync=()=>toggle.textContent=units.every(el=>el.open)?'Collapse all':'Expand all'
+  const anchor=()=>{
+   const dest=document.getElementById(location.hash.slice(1))
+   const unit=dest?.closest('.unit')||q('.unitLink.nextStudy,.milestone.nextStudy')?.closest('.unit')
+   if(unit){units.forEach(u=>u.open=u===unit);if(dest)requestAnimationFrame(()=>dest.scrollIntoView({block:'start'}))}
+  }
+  all('[data-pass]').forEach(b=>b.onchange=()=>{
+   const checked=new Set(session.applied)
+   if(b.checked)checked.add(b.dataset.pass)
+   else checked.delete(b.dataset.pass)
+   session.applied=[...checked];write()
+  })
+  for(const unit of units)unit.ontoggle=sync
+  toggle.onclick=()=>{const open=!units.every(el=>el.open);units.forEach(el=>el.open=open);sync()}
+  anchor();addEventListener('hashchange',anchor)
+  q('#resume').addEventListener('click',e=>{if(location.hash&&e.currentTarget.hash===location.hash)anchor()})
+ }
+ if(q('#readNext')){
+  function reveal(id){
+   const target=document.getElementById(id)
+   if(!target)return
+   if(target.matches('.chapterRead'))target.open=true
+   requestAnimationFrame(()=>target.scrollIntoView({block:'start'}))
+  }
+  const show=()=>reveal(location.hash.slice(1))
+  all('[data-read]').forEach(b=>b.onchange=()=>{
+   const keys=new Set(session.reading)
+   b.checked?keys.add(b.dataset.read):keys.delete(b.dataset.read)
+   session.reading=[...keys];write()
+  })
+  all('.chapterRead').forEach(d=>d.querySelector('summary').addEventListener('click',()=>{
+   history.replaceState(null,'',d.open?location.pathname+location.search:'#'+d.id)
+  }))
+  all('.readingNav a,#readNext').forEach(el=>el.onclick=()=>{if(location.hash&&location.hash===el.hash)show()})
+  addEventListener('hashchange',show)
+  show()
+ }
+ if(q('#riskDemo')){
+  const n=q('#nRisk'),m=q('#mRisk')
+  function update(){
+   const rules=10**m.valueAsNumber,count=n.valueAsNumber
+   const gap=100*Math.min(1,Math.sqrt(Math.log(2*rules/.05)/(2*count)))
+   q('#nVal').textContent=count.toLocaleString('en-US')
+   m.setAttribute('aria-valuetext',rules.toLocaleString('en-US')+' rules')
+   q('#mVal').textContent=rules.toLocaleString('en-US')
+   q('#riskResult').textContent=gap===100?'No useful guarantee at this sample size.':'At most '+gap.toFixed(2)+' percentage points.'
+   q('.riskBar i').style.width=gap+'%'
+  }
+  n.oninput=m.oninput=update
+  q('#resetRisk').onclick=()=>{n.value=n.defaultValue;m.value=m.defaultValue;update()}
+  update()
+ }
+ if(here){
+  const parts=all('.proofPart'),nextProof=q('#proofNext'),prevProof=q('#proofPrev')
+  let stage=0
+  q('.boardNav').hidden=false
+  function showProof(move){
+   const full=stage===parts.length
+   parts.forEach((p,i)=>p.hidden=!full&&stage!==i)
+   q('#proofCount').textContent=full?'All steps':(stage+1)+' of '+parts.length
+   prevProof.disabled=stage===0
+   nextProof.textContent=full?'Start over':stage===parts.length-1?'Read all':'Next step →'
+   if(move){
+    const part=parts[full?0:stage]
+    part.tabIndex=-1;part.focus({preventScroll:true})
+    if(full||part.getBoundingClientRect().top<83||part.getBoundingClientRect().bottom>innerHeight)part.scrollIntoView({block:'start'})
+   }
+  }
+  nextProof.onclick=()=>{stage=(stage+1)%(parts.length+1);showProof(true)}
+  prevProof.onclick=()=>{stage=Math.max(0,stage-1);showProof(true)}
+  showProof(false)
+  const answer=+q('#check fieldset').dataset.correct,buttons=all('#check fieldset button')
+  const response=q('#check .response')
+  if(session.done.includes(here))response.textContent='You passed this check earlier. Try it again from memory.'
+  buttons.forEach((b,i)=>b.onclick=()=>{
+   const correct=i===answer
+   buttons.forEach(e=>e.setAttribute('aria-pressed',e===b))
+   q('#check').dataset.result=correct?'right':'wrong'
+   response.textContent=correct?'Correct. '+q('.explanation p').textContent:'Try again. Revisit the example above or open the reasoning below.'
+   q('.explanation').open=false;q('.explanation').hidden=correct
+   if(!correct)session.ratings[here]='again'
+   if(correct&&!session.done.includes(here))session.done.push(here)
+   write()
+  })
+  const dia=q('#experimentDialog'),link=q('#taskLink'),frame=q('#experimentDialog iframe')
+  link.onclick=e=>{
+   if(e.ctrlKey||e.shiftKey||e.metaKey||!dia.showModal)return
+   e.preventDefault()
+   q('#openFull').href=link.href;frame.src=link.href
+   dia.showModal()
+  }
+  q('#leaveLab').onclick=()=>dia.close()
+  frame.addEventListener('load',()=>{
+   const doc=frame.contentDocument
+   doc?.addEventListener('keydown',e=>{
+    if(e.key==='Escape'&&!e.defaultPrevented&&!doc.querySelector('dialog[open], details[open].jump'))dia.close()
+   })
+  })
+  dia.onclose=()=>{frame.src='about:blank';link.focus({preventScroll:true})}
+ }
+ if(!q('#deck'))return
+ const deck=JSON.parse(q('#deck').textContent),select=q('#focusSet'),out=q('#currentQ'),review=id=>session.ratings[id]==='again'
+ let cards=[],pos=0
+ function draw(focus=true){
+  const item=cards[pos],end=pos===cards.length
+  q('.setCount').textContent=deck.filter(x=>review(x[0])).length+' marked for review'
+  select.querySelector('[value=review]').textContent='Needs review ('+deck.filter(x=>review(x[0])).length+')'
+  q('#previousQ').disabled=pos===0;q('#skipQ').disabled=end
+  q('#randomize').disabled=cards.length<2
+  out.replaceChildren()
+  function add(tag,text,cl=''){
+   const el=document.createElement(tag);el.textContent=text;el.className=cl;out.append(el);return el
+  }
+  if(end){
+   add('h2',cards.length?'End of this set':'Nothing marked yet')
+   add('p',cards.length?'Try the questions you marked again, or pick a new chapter.':'Choose a chapter and mark a question for review after reading the answer.')
+   add('button','Practice all questions','action').onclick=()=>{select.value='all';load()}
+   history.replaceState(null,'',location.pathname+location.search)
+  }else{
+   const [id,title,unit,question,answer]=item
+   history.replaceState(null,'','#'+id)
+   add('div','Question '+(pos+1)+' of '+cards.length+'  /  '+title,'folio')
+   add('h2',question)
+   const notes=add('textarea','')
+   notes.rows=4;notes.placeholder='Outline your answer here or say it aloud. Save a copy before moving on.'
+   notes.setAttribute('aria-label','Your answer, optional and unsaved')
+   const reveal=add('button','Reveal answer','action primary')
+   const keep=add('button','Save to notebook','textLink')
+   keep.dataset.keepAnswer=''
+   keep.style.margin='12px'
+   reveal.onclick=()=>{
+    reveal.remove()
+    const heading=add('h3','One strong answer')
+    heading.tabIndex=-1
+    add('p',answer)
+    add('a','Review the lesson ↗','textLink').href='learn-'+id+'.html'
+    add('p','Did you explain the reasoning and a way to check your answer?','self')
+    const row=add('div','','selfRow')
+    const mark=(label,value)=>{
+     const b=document.createElement('button')
+     b.className='action';b.textContent=label
+     b.onclick=()=>{session.ratings[id]=value;write();pos++;draw()}
+     row.append(b)
+    }
+    mark('Review again','again');mark('I explained it','ready')
+    heading.focus({preventScroll:true})
+   }
+   q('#skipQ').textContent=pos+1===cards.length?'Finish':'Next →'
+  }
+  window.dispatchEvent(new Event('unwind-question'))
+  if(focus){q('#promptCard').focus({preventScroll:true});q('#promptCard').scrollIntoView({block:'nearest'})}
+ }
+ function load(initial=false){
+  cards=deck.filter(([id,t,i])=>select.value==='all'||(select.value==='review'?review(id):i===+select.value))
+  pos=initial?Math.max(0,cards.findIndex(c=>'#'+c[0]===location.hash)):0
+  draw(!initial)
+ }
+ select.onchange=()=>load()
+ q('#skipQ').onclick=()=>{pos++;draw()}
+ q('#previousQ').onclick=()=>{pos--;draw()}
+ q('#randomize').onclick=()=>{
+  for(let i=cards.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[cards[i],cards[j]]=[cards[j],cards[i]]}
+  pos=0;draw()
+ }
+ function openQuestion(id){
+  select.value='all'
+  cards=deck.slice()
+  pos=Math.max(0,cards.findIndex(c=>c[0]===id))
+  q('.questionIndex').open=false
+  draw()
+  q('#promptCard').scrollIntoView({block:'start'})
+ }
+ for(const a of all('.questionIndex a'))a.onclick=e=>{
+  if(e.metaKey||e.ctrlKey||e.shiftKey)return
+  e.preventDefault();openQuestion(a.id)
+ }
+ function fromHash(){
+  if(location.hash==='#review'){select.value='review';load(true)}
+  else openQuestion(location.hash.slice(1))
+ }
+ addEventListener('hashchange',fromHash)
+ if(location.hash)addEventListener('pageshow',()=>{
+  q('.questionIndex').open=false
+  q('#promptCard').scrollIntoView({block:'nearest'})
+ },{once:true})
+ if(location.hash==='#review')select.value='review'
+ load(true)
+}
+)()
+;(()=>{
+ const root=document.querySelector('#designLab')
+ if(!root)return
+ const q=id=>document.getElementById(id),rounds=[...root.querySelectorAll('.round')],last=rounds.length-1
+ const checklist=[...root.querySelectorAll('.rubric input')]
+ let index=0
+ function update(){
+  const score=checklist.filter(el=>el.checked).length
+  q('caseProgress').value=score
+  q('selfScore').textContent=score+' of '+last
+  q('gaps').replaceChildren()
+  checklist.forEach((el,i)=>{
+   if(el.checked)return
+   const b=document.createElement('button')
+   b.className='textLink'
+   b.textContent='Revisit '+(i===last-1?'the final constraint':'round '+(i+1))+' →'
+   b.onclick=()=>show(i)
+   q('gaps').append(b)
+  })
+ }
+ function show(n,focus=true){
+  index=n
+  rounds.forEach((r,i)=>r.hidden=i!==index)
+  q('backRound').disabled=n===0
+  q('nextRound').textContent=n===last?'Return to first round':n===last-1?'See debrief →':'Next round →'
+  if(focus){
+   const target=rounds[index].querySelector('h2')
+   target.tabIndex=-1;target.focus({preventScroll:true})
+   rounds[index].scrollIntoView({block:'start'})
+  }
+ }
+ q('backRound').onclick=()=>show(Math.max(0,index-1))
+ q('nextRound').onclick=()=>show(index===last?0:index+1)
+ checklist.forEach(el=>el.onchange=update)
+ update();show(0,false)
+})()

@@ -1,0 +1,315 @@
+<article class="cap wrap" id="paymentCase">
+<h1>Should the new fraud detector launch?</h1>
+<p class="leadcase">A shop can review 90 of every 1,000 payments. Choose which ones to check, then defend your decision on a fresh batch.</p>
+<div class="rules">
+ <p><strong>Capacity</strong>Each review costs $3. Above 90 reviews the team cannot run the plan.</p>
+ <p><strong>Protection</strong>Catch at least 65% of fraudulent payments in <em>each</em> customer group.</p>
+ <p><strong>Cost</strong>Beat the current rule’s total cost. Each missed fraud costs $60.</p>
+</div>
+<div class="plan">
+ <div><div class="folio" id="capStage"></div>
+ <h2 id="capHeading" tabindex="-1">Choose a threshold</h2></div>
+ <p id="capBrief"></p>
+</div>
+<div class="station">
+ <section class="distribution" aria-label="Review threshold">
+  <div class="thresholdline"><label for="capSlider">Review scores of <strong id="capValue">55</strong> or more</label></div>
+  <p class="fine" id="capHint">Move the cutoff right to review fewer payments. Taller bars mean more payments at that score.</p>
+  <div class="plot" aria-hidden="true"><div id="capBars"></div><i id="capLine"></i></div>
+  <input id="capSlider" type="range" min="0" max="100" step="1" value="55" aria-describedby="capHint">
+  <div class="axis" aria-hidden="true"><span>0</span><span>25</span><span>50</span><span>75</span><span>100</span></div>
+  <div class="key"><span id="capPass"></span><span id="capFlag"></span></div>
+ </section>
+ <section class="ledger" aria-label="Costs and capacity">
+  <table><caption>Same 1,000 payments</caption><thead><tr><th scope="col">Outcome</th><th scope="col">Current</th><th scope="col">Proposed</th></tr></thead>
+   <tbody id="capLedger"></tbody></table>
+  <p id="capCost" class="formula"></p>
+  <p id="capVerdict" role="status" aria-atomic="true"></p>
+ </section>
+</div>
+<section class="breakdown" aria-labelledby="capGroupLabel">
+ <h2 id="capGroupLabel">Who gets missed?</h2>
+ <p class="fine">Recall is the share of fraud caught. The false alarm rate is the share of honest payments sent for review.</p>
+ <table><thead><tr><th scope="col">Customers</th><th scope="col">Payments</th><th scope="col">Caught / fraud</th><th scope="col">Missed</th><th scope="col">Recall</th><th scope="col">False alarms / honest</th></tr></thead>
+ <tbody id="capGroups"></tbody></table>
+ <p id="capMix"></p>
+</section>
+<details id="capAssumptions"><summary>How the simulation works</summary>
+ <p>All payments are synthetic. A fixed model gives a risk score from 0 to 100. Higher scores suggest more risk. A score of 70 need not mean a 70% chance of fraud. The current rule’s simulated track record catches 58% of fraud and flags 2.8% of honest payments in each group, rounded to whole payments. Neither system is trained during this exercise.</p>
+ <p>The validation batch contains 200 new and 800 returning customers. The separate test batch contains 450 new and 550 returning customers. Each person makes one payment. Fraud affects 8% of new customers’ payments and 4% of returning customers’ payments in each batch. The same score generator runs separately for both batches.</p>
+ <p>Every review catches fraud if present. Honest payments sent to review cost $3 too. The exercise assumes we eventually learn the true outcome of every payment. A cost above capacity is hypothetical because the team could not perform all those checks. We do not silently discard overflow.</p>
+ <p>Estimate the next queue by multiplying each group’s observed review rate by its expected size and adding the two counts. This assumes review rates carry over within each group. Sampling variation can change the actual queue.</p>
+</details>
+<section id="capLockPanel">
+ <div><h2>Commit to one rule</h2>
+ <p>All three requirements must pass on both batches to justify a small pilot. You can test any threshold, including one that fails. Once opened, this test cannot be used to adjust your rule.</p></div>
+ <button type="button" class="action primary" id="capLock">Lock 55 and open test</button>
+</section>
+<section id="capDebate" hidden>
+ <h2>Defend your decision</h2>
+ <p id="capHistory"></p>
+ <form id="capDecision">
+  <fieldset><legend>What would you recommend?</legend>
+   <label><input type="radio" name="decision" value="pilot" required> Run a small monitored pilot</label>
+   <label><input type="radio" name="decision" value="hold"> Keep the current rule for now</label>
+  </fieldset>
+  <label for="capReason">Choose one finding that supports your decision.</label>
+  <select id="capReason" required>
+   <option value="">Choose evidence</option>
+   <option value="all">Both batches passed all checks.</option>
+   <option value="capacity">Reviews exceeded 90.</option>
+   <option value="recall">Recall fell below 65%.</option>
+   <option value="cost">Costs failed to improve.</option>
+  </select>
+  <button class="action primary" type="submit">Check my reasoning</button>
+  <p id="capFeedback" role="status"></p>
+ </form>
+ <details id="capCoach"><summary>Read a sample interview answer</summary><div id="capAnswer"></div></details>
+ <div class="retry"><button class="action" type="button" id="capReplay">Try fresh batches</button><p class="fine">Start over with new scores and a new sealed test. Your previous results will be replaced.</p></div>
+</section>
+<noscript>Enable JavaScript to move the threshold and compare batches.</noscript>
+</article>
+<style>
+.cap{margin:clamp(20px,4vw,55px) auto 80px;max-width:1110px;line-height:1.5;font-variant-numeric:tabular-nums}
+.cap h1{max-width:980px;font-size:clamp(38px,5.2vw,72px);letter-spacing:-.046em;line-height:1.03;text-wrap:balance}
+.cap .leadcase{max-width:67ch;margin-top:14px;font:clamp(20px,2.1vw,26px)/1.33 var(--serif);color:#48483e;letter-spacing:-.012em}
+.cap h2{font-size:clamp(25px,2.65vw,36px)}
+.cap h2:focus{outline:none}
+.cap .rules{display:grid;grid-template-columns:repeat(3,1fr);gap:22px;margin:25px 0 36px;border-block:1px solid var(--hair);padding:17px 0;font-size:15px}
+.cap .rules strong{display:block;margin-bottom:3px;font-weight:600}
+.cap .rules p+p{padding-left:22px;border-left:1px solid var(--hair)}
+.cap .plan,.cap #capLockPanel,.cap .retry{display:flex;align-items:center;justify-content:space-between;gap:18px}
+.cap .plan{margin-bottom:17px;align-items:end}
+.cap .plan p{color:var(--dim);max-width:50ch;font-size:15px}
+.cap .folio{margin-bottom:6px}
+.cap .station{display:grid;grid-template-columns:1.08fr 1fr;background:var(--surface);border:1px solid var(--hair);border-radius:6px}
+.cap .station section{min-width:0;padding:clamp(16px,2.2vw,29px)}
+.cap .ledger{border-left:1px solid var(--hair)}
+.cap .thresholdline{font:clamp(21px,2.35vw,28px)/1.22 var(--serif);letter-spacing:-.025em}
+.cap .thresholdline strong{color:var(--heat)}
+.cap .fine{font-size:14px;color:var(--dim);margin-top:8px}
+.cap .plot{position:relative;height:118px;margin:22px 9px 0;border-bottom:1px solid var(--dim);background:repeating-linear-gradient(0deg,transparent 0 28px,var(--wash) 28px 29px)}
+.cap #capBars{display:flex;position:absolute;inset:0 -.5%;align-items:flex-end}
+.cap #capBars i{flex:1;background:#a5a396;border-right:1px solid var(--surface)}
+.cap #capBars .review{background:var(--ice)}
+.cap #capLine{position:absolute;inset-block:-6px -7px;border-left:2px dashed var(--heat);pointer-events:none}
+.cap #capSlider{display:block;margin:0;width:100%;height:32px;accent-color:var(--rust);cursor:pointer}
+.cap #capSlider:disabled{opacity:.7;cursor:default}
+.cap .axis,.cap .key{display:flex;justify-content:space-between;font:12px/1.45 var(--mono);color:var(--dim)}
+.cap .axis{padding-inline:4px}
+.cap .key{gap:8px;justify-content:start;flex-wrap:wrap;margin-top:15px;font:14px/1.35 var(--sans);color:var(--fg)}
+.cap .key span{display:flex;align-items:center;gap:6px;margin-right:10px}
+.cap .key span:before{content:"";width:10px;height:10px;background:#a5a396}
+.cap .key span+span:before{background:var(--ice)}
+.cap table{border-collapse:collapse;width:100%;font-size:15px}
+.cap caption{font:23px/1.32 var(--serif);text-align:left;margin-bottom:13px;letter-spacing:-.025em}
+.cap th,.cap td{text-align:right;padding:9px 3px;border-bottom:1px solid var(--hair);font-weight:400}
+.cap tr>:first-child{text-align:left;padding-left:0}
+.cap thead th{font-size:13px;color:var(--dim)}
+.cap .ledger td:last-child,.cap .ledger th:last-child{color:var(--ice);font-weight:600}
+.cap .ledger tbody tr:last-child{font-size:17px}
+.cap .ledger .formula{font:13px/1.5 var(--mono);margin-top:12px;color:var(--dim)}
+.cap #capVerdict,.cap #capFeedback{margin-top:14px;font-weight:500}
+.cap .fail{color:var(--heat)!important}
+.cap .pass{color:var(--ice)}
+.cap .breakdown,.cap #capDebate{margin-top:36px}
+.cap .breakdown table,.cap #capDebate p{margin-block:14px}
+.cap #capMix{padding:15px 19px;background:var(--wash);border-left:3px solid var(--ice);line-height:1.55}
+.cap details{margin:18px 0}
+.cap summary{font-weight:500;color:var(--ice);cursor:pointer}
+.cap details p{margin:11px 0;max-width:80ch}
+.cap #capLockPanel,.cap #capDebate,.cap .retry{border-top:1px solid var(--hair);padding-top:24px}
+.cap #capLockPanel p{max-width:73ch;margin-top:9px}
+.cap form{margin:18px 0 28px}
+.cap fieldset{margin:0 0 14px;padding:0;border:0}
+.cap form label{display:block;margin:6px 0;cursor:pointer}
+.cap input[type=radio]{width:17px;height:17px;accent-color:var(--ice);vertical-align:middle;margin:5px 6px 5px 0}
+.cap select{display:block;width:min(100%,680px);padding:10px;border:1px solid #aca998;background:var(--surface);border-radius:4px;margin:7px 0 14px}
+.cap .retry{justify-content:flex-start;margin-top:24px}
+@media(max-width:850px){
+ .cap .rules{gap:14px}.cap .rules p+p{padding-left:14px}
+ .cap .station{grid-template-columns:1fr 1fr}
+ .cap .plan p{max-width:42ch}
+ .cap .ledger table{font-size:14px}
+ .cap #capBars i{border:0}
+}
+@media(max-width:700px){
+ .cap .rules,.cap .plan,.cap #capLockPanel,.cap .retry{display:block}
+ .cap .rules{font-size:14px;padding:12px 0;margin:18px 0 24px}
+ .cap .rules p+p{padding-left:0;margin-top:7px;border:0}
+ .cap .rules strong{display:inline;margin-right:6px}
+ .cap .plan p,.cap #capLockPanel p{margin:9px 0 15px}
+ .cap .station{grid-template-columns:1fr}
+ .cap .ledger{border-left:0;border-top:1px solid var(--hair)}
+ .cap .plot{height:80px;margin-top:15px}
+ .cap .breakdown table,.cap .breakdown tbody{display:block}
+ .cap .breakdown thead{position:absolute;width:1px;height:1px;clip-path:inset(50%);overflow:hidden}
+ .cap .breakdown tr{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));border-top:1px solid var(--hair)}
+ .cap .breakdown td,.cap .breakdown tbody th{display:block;width:100%;text-align:left;border:none;padding:4px 0}
+ .cap .breakdown td:before{content:attr(data-name);display:block;color:var(--dim);font-size:12px}
+ .cap .breakdown tr>*:last-child{grid-column:1/-1;padding-bottom:12px}
+ .cap .breakdown tbody th{font-weight:600;align-self:center}
+ .cap select{white-space:normal;max-width:100%}
+ .cap .ledger tbody tr:last-child{font-size:15px}
+}
+</style>
+<script>
+;(()=>{
+ const root=document.getElementById('paymentCase')
+ const el=id=>root.querySelector('#cap'+id)
+ const money=n=>'$'+n.toLocaleString('en-US')
+ const pct=n=>(100*n).toFixed(1)+'%'
+ const groupNames=['New','Returning']
+ const slider=el('Slider')
+ let run=0,valid,test=null,lockedAt=null
+ const key='unwindPaymentCase1'
+ function persist(){
+  try{sessionStorage.setItem(key,JSON.stringify([run,lockedAt]))}catch{}
+ }
+function sample(run,test){
+ let state=(5749+run*7109+(test?2173:0))>>>0
+ const random=()=>((state=(1664525*state+1013904223)>>>0)+.5)/4294967296
+ const normal=()=>Math.sqrt(-2*Math.log(random()))*Math.cos(2*Math.PI*random())
+ return [test?450:200,test?550:800].map((size,g)=>{
+  const count=size*(g===0?.08:.04)
+  return Array.from({length:size},(_,i)=>{
+   const bad=i<count
+   const mean=bad?[72,78][g]:[34,24][g]
+   const sd=bad?[16,14][g]:[17,16][g]
+   const score=Math.min(100,Math.max(0,Math.round(mean+sd*normal())))
+   return {bad,score}
+  })
+ })
+}
+function measure(batch,t){
+ const groups=batch.map(rows=>{
+  let correctlyFlagged=0, falseAlarms=0, fraud=0
+  for(const p of rows){
+   const review=t!==null&&p.score>=t
+   if(p.bad)fraud++
+   if(review)p.bad?correctlyFlagged++:falseAlarms++
+  }
+  if(t===null){correctlyFlagged=Math.round(fraud*.58);falseAlarms=Math.round((rows.length-fraud)*.028)}
+  return {n:rows.length, fraud, correctlyFlagged, falseAlarms, recall:correctlyFlagged/fraud}
+ })
+ const reviews=groups.reduce((s,g)=>s+g.correctlyFlagged+g.falseAlarms,0)
+ const missed=groups.reduce((s,g)=>s+g.fraud-g.correctlyFlagged,0)
+ const cost=3*reviews+60*missed
+ return {t,groups,reviews,missed,cost}
+}
+ function evaluate(batch,t){
+  const proposed=measure(batch,t),current=measure(batch,null)
+  const issues=[]
+  if(proposed.reviews>90)issues.push('capacity')
+  if(proposed.groups.some(g=>g.recall<.65))issues.push('recall')
+  if(proposed.cost>=current.cost)issues.push('cost')
+  const forecast=proposed.groups.reduce((s,g,i)=>s+(g.correctlyFlagged+g.falseAlarms)/g.n*[450,550][i],0)
+  return {proposed,current,issues,forecast}
+ }
+ function failures(result){
+  const m=result.proposed,notes=[]
+  if(result.issues.includes('capacity'))notes.push(m.reviews+' reviews exceed the limit of 90.')
+  m.groups.forEach((g,i)=>{
+   if(g.recall<.65)notes.push(groupNames[i]+' customer recall is '+pct(g.recall)+', below 65%.')
+  })
+  if(result.issues.includes('cost'))notes.push('Cost must be below '+money(result.current.cost)+'.')
+  return notes.join(' ')
+ }
+ function verdict(result){
+  return failures(result)||'All three checks pass on this batch. Estimated savings are '+money(result.current.cost-result.proposed.cost)+'.'
+ }
+ const bins=Array.from({length:101},()=>{
+  const i=document.createElement('i')
+  el('Bars').append(i)
+  return i
+ })
+ const names=['Payments','Caught / fraud','Missed','Recall','False alarms / honest']
+ function draw(){
+  const locked=test!==null,t=lockedAt??Number(slider.value)
+  const validation=evaluate(valid,t),batch=locked?test:valid
+  const result=locked?evaluate(batch,t):validation
+  const m=result.proposed,old=result.current
+  el('Stage').textContent='Batch pair '+(run+1)+' · '+(locked?'2 / 2   Sealed test opened':'1 / 2   Validation')
+  el('Heading').textContent=locked?'Your rule on new payments':'Choose a threshold'
+  el('Brief').textContent=locked?'The threshold is fixed. New customers now make up 45% of payments. Compare these results with your validation batch below.':'Start at 55. Move the slider to see how many frauds you miss and how many payments need review. The test batch stays hidden.'
+  el('Value').textContent=t
+  el('Hint').textContent=locked?'The same cutoff now applies to a new mix of payments.':'Move the cutoff right to review fewer payments. Taller bars mean more payments at that score.'
+  slider.disabled=locked
+  slider.setAttribute('aria-valuetext','Review scores of '+t+' or higher')
+  const counts=Array(101).fill(0)
+  for(const rows of batch)for(const p of rows)counts[p.score]++
+  const peak=Math.max(...counts)
+  bins.forEach((b,i)=>{
+   b.style.height=(100*counts[i]/peak)+'%'
+   b.classList.toggle('review',i>=t)
+  })
+  el('Line').style.left=t+'%'
+  el('Pass').textContent=(1000-m.reviews)+' pass'
+  el('Flag').textContent=m.reviews+' to review'
+  el('Ledger').innerHTML=[['Reviews',old.reviews,m.reviews],['Frauds missed',old.missed,m.missed],['Total cost',money(old.cost),money(m.cost)]].map(([label,b,c])=>'<tr><th scope="row">'+label+'</th><td>'+b+'</td><td>'+c+'</td></tr>').join('')
+  el('Cost').textContent=m.reviews+' × $3 + '+m.missed+' × $60 = '+money(m.cost)
+  el('Verdict').textContent=verdict(result)
+  el('Verdict').className=result.issues.length?'fail':'pass'
+  el('Groups').innerHTML=m.groups.map((g,i)=>{
+   const honest=g.n-g.fraud
+   const values=[g.n,g.correctlyFlagged+' / '+g.fraud,g.fraud-g.correctlyFlagged,pct(g.recall),g.falseAlarms+' / '+honest+' ('+pct(g.falseAlarms/honest)+')']
+   return '<tr><th scope="row">'+groupNames[i]+'</th>'+values.map((v,j)=>'<td data-name="'+names[j]+'" class="'+(j===3&&g.recall<.65?'fail':'')+'">'+v+'</td>').join('')+'</tr>'
+  }).join('')
+  const f=validation.forecast.toFixed(1)
+  el('Mix').textContent=locked?'The forecast was '+f+' reviews. The actual queue has '+m.reviews+'. Both the mix and the sample changed, so this difference alone cannot prove that the model deteriorated.':'Plan for a shift. The share of new customers will rise from 20% to 45%. At these group review rates, expect about '+f+' reviews per 1,000 payments. '+(validation.forecast>90?'That is over capacity. Try a higher threshold.':'Leave room for sampling variation.')
+  el('LockPanel').hidden=locked
+  el('Lock').textContent='Lock '+t+' and open test'
+  el('Debate').hidden=!locked
+  if(!locked)return
+  const v=validation.proposed
+  el('History').textContent='At '+t+', validation needed '+v.reviews+' reviews and missed '+v.missed+' frauds. The proposed cost was '+money(v.cost)+' against '+money(validation.current.cost)+'. '+verdict(validation)
+  const pass=!result.issues.length&&!validation.issues.length
+  const decision=pass?'I would run a limited pilot.':'I would keep the current rule for now.'
+  const first=failures(validation)
+  const next=pass?'I would cap the rollout, track queue size and audit a random sample of passed payments. I would stop if capacity or either group’s recall breached its limit.':'I would use validation data to revise the rule or staffing plan, then collect another untouched batch. I would keep this test out of tuning.'
+  const details=m.groups.map((g,i)=>groupNames[i]+' customer recall was '+pct(g.recall)+' ('+g.correctlyFlagged+' of '+g.fraud+').').join(' ')
+  el('Answer').innerHTML='<p>'+decision+' At a cutoff of '+t+', the proposal costs '+money(m.cost)+' on the test batch versus '+money(old.cost)+' for the current rule, assuming every alert can be handled. The queue needs '+m.reviews+' checks against a limit of 90. '+details+'</p><p>'+(first?'Validation did not pass every check. '+first:'Validation passed all three checks.')+'</p><p>The share of new customers increased by 25 percentage points. The forecast of '+f+' reviews assumed unchanged rates within groups. With only '+m.groups[1].fraud+' returning-customer frauds in the test, a single extra miss changes that recall by '+(100/m.groups[1].fraud).toFixed(1)+' percentage points.</p><p>'+next+'</p>'
+ }
+ function begin(){
+  valid=sample(run,false)
+  test=lockedAt===null?null:sample(run,true)
+  slider.value=lockedAt??55
+  el('Coach').open=false
+  el('Decision').reset()
+  el('Feedback').textContent=''
+  draw()
+ }
+ function focusBatch(){
+  el('Heading').focus({preventScroll:true})
+  el('Stage').scrollIntoView({block:'start'})
+ }
+ slider.oninput=()=>{if(!test)draw()}
+ el('Lock').onclick=()=>{
+  if(test)return
+  lockedAt=Number(slider.value)
+  persist()
+  test=sample(run,true)
+  draw()
+  focusBatch()
+ }
+ el('Decision').onsubmit=event=>{
+  event.preventDefault()
+  if(!test)return
+  const t=lockedAt
+  const failures=[...evaluate(valid,t).issues,...evaluate(test,t).issues]
+  const hold=failures.length>0
+  const agrees=el('Decision').elements.decision.value===(hold?'hold':'pilot')
+  const evidence=hold?failures.includes(el('Reason').value):el('Reason').value==='all'
+  el('Feedback').textContent=agrees&&evidence?'Your recommendation follows the launch rules. Compare your reasoning with the sample answer below.':!agrees?'Check the requirements again. A pilot needs all three checks on both batches.':'Your decision fits the rules. Check which numbers support it and revise the evidence.'
+  el('Feedback').className=agrees&&evidence?'pass':'fail'
+ }
+ el('Decision').onchange=()=>{el('Feedback').textContent=''}
+ el('Replay').onclick=()=>{run++;lockedAt=null;persist();begin();focusBatch()}
+ try{
+  const [pair,limit]=JSON.parse(sessionStorage.getItem(key)||'[]')
+  if(Number.isSafeInteger(pair)&&pair>=0)run=pair
+  if(Number.isInteger(limit)&&limit>=0&&limit<=100)lockedAt=limit
+ }catch{}
+ begin()
+})()
+</script>

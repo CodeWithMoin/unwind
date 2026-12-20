@@ -1,0 +1,30 @@
+<h1 style="font-size:clamp(36px,5vw,63px);line-height:1.06;letter-spacing:-.055em;color:var(--fg);text-wrap:balance;margin-bottom:24px">Why is training accuracy high but test accuracy low?</h1>
+<p><strong>Overfitting is one common cause.</strong> A model can learn exceptions that help it answer familiar questions but hurt it on new ones. The gap between the two scores is a clue. To find the cause, check whether the examples are comparable and see what happens when you simplify the model.</p>
+
+<h2 style="font-size:clamp(26px,3vw,36px);margin-top:1.3em">Can a tree improve by making more mistakes?</h2>
+<p>Open the <a href="trees.html#fix-cart">decision tree experiment</a>. The solid dots are training examples. The hollow dots are fresh examples from the same pattern. Look for tiny boxes around single dots. Each box lets the tree make an exception for a small patch of the map.</p>
+<p>Choose <strong>Try fix</strong>. The tree now needs at least five training dots in each final region, called a leaf. The dots stay in place. Only the rule for making a leaf changes.</p>
+
+<div style="padding:clamp(12px,3vw,25px);margin-block:22px;border-radius:6px;background:var(--surface);border:1px solid var(--hair)">
+<table style="width:100%;table-layout:fixed;border-collapse:collapse;font-variant-numeric:tabular-nums;font-size:clamp(13px,1.8vw,16px);line-height:1.45;text-align:left" aria-describedby="tree-result">
+<caption style="text-align:left;padding-bottom:15px;color:var(--dim);font-size:14px">Moons · Seed 47 · Noise 30 · Maximum depth 10</caption>
+<thead><tr style="color:var(--fg);border-bottom:1px solid var(--hair)"><th scope="col" style="padding-bottom:10px;width:31%">Minimum leaf size</th><th scope="col" style="padding-bottom:10px;text-align:right">Training accuracy</th><th scope="col" style="padding-bottom:10px;text-align:right">Test accuracy</th></tr></thead>
+<tbody>
+<tr style="border-bottom:1px solid var(--hair)"><th scope="row" style="padding:14px 0;font-weight:500">1 dot</th><td style="text-align:right">144 of 144<br><strong>100%</strong></td><td style="text-align:right">83 of 96<br><strong style="color:var(--heat)">86.5%</strong></td></tr>
+<tr><th scope="row" style="padding:14px 0;font-weight:500">5 dots</th><td style="text-align:right">139 of 144<br><strong>96.5%</strong></td><td style="text-align:right">89 of 96<br><strong style="color:var(--ice)">92.7%</strong></td></tr>
+</tbody>
+</table>
+<p id="tree-result" style="font-size:15px;margin:3px 0 0;color:var(--fg)">The second tree misses five training dots but gets six more test dots right. Test mistakes fall from 13 to 7.</p>
+</div>
+
+<p>Now choose <strong>Resample</strong> once to get seed 48. Move Min leaf size between five and one by hand. This time, five gives 85.4% test accuracy and one gives 94.8%. The better setting changed. A single split can make a weak rule look convincing.</p>
+
+<h2 style="font-size:clamp(26px,3vw,36px);margin-top:1.3em">What else can cause the gap?</h2>
+<p><strong>High variance.</strong> If boundaries change dramatically when you replace a few examples, the model may be sensitive to sampling. Fit the same settings across several validation folds. Compare the score range as well as the average. Try larger leaves or a <a href="trees.html#try-forest">random forest</a> and repeat.</p>
+<p><strong>A change in the data.</strong> Suppose you trained on summer sales and tested in winter. Compare input ranges, class proportions and errors by month. If failures concentrate in winter, add representative winter examples and test on a later period. A simpler model alone may still miss the seasonal change.</p>
+<p><strong>A split that answers the wrong question.</strong> If one customer appears in both sets, the model may recognize that customer. A random split can hide the problem until you test on new people. Keep each customer entirely in one group when evaluating predictions for new customers.</p>
+<p><strong>Inconsistent inputs.</strong> Check column order, units, missing values and label definitions. Fit transformations on training data and reuse them unchanged. Look for <a href="validation.html#leakage">features that reveal the answer</a> during training but disappear in use.</p>
+
+<h2 style="font-size:clamp(26px,3vw,36px);margin-top:1.3em">What if both scores are poor?</h2>
+<p>Check for <strong>underfitting</strong>. In the <a href="regression.html#fix-linear">curved regression example</a>, the straight line misses a bend even in the training dots. Here the score is RMSE, so lower is better. A degree-five curve cuts training error from 0.331 to 0.080 and test error from 0.308 to 0.086. Both improve because the model can finally follow the shape.</p>
+<p><strong>Before you trust a fix,</strong> compare it with a simple baseline on the same validation splits. Check that the score that matters improves. Shrinking the gap by making training worse accomplishes little by itself. Once you have used test results to choose a setting, treat those examples as validation data and reserve a <a href="primer.html#splits">fresh final test</a>.</p>

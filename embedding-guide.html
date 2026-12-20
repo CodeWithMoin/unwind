@@ -1,0 +1,28 @@
+<h2>How can two words be close?</h2>
+<p>Imagine a page with one word missing. You can read “waves,” “coast” and “sail.” Would you expect the missing word to be <strong>ocean</strong> or <strong>guitar</strong>? The words around the gap give you a clue.</p>
+<p>GloVe learns from counts of words appearing near each other in text. The idea is that words used in similar surroundings often have related meanings. Here, each word gets a list of 100 numbers called an <strong>embedding</strong>. Together, the numbers describe how the word relates to others.</p>
+
+<h3>Measure a connection</h3>
+<p>Compare <strong>ocean</strong> with <strong>sea</strong>. Their similarity is about 0.839. Replace sea with <strong>guitar</strong> and the score drops to 0.198. These numbers measure how closely two vectors point in the same direction. A score of 1 means identical directions, 0 means a right angle, and −1 means opposite directions.</p>
+<p>To calculate <strong>cosine similarity</strong>, multiply matching entries and add all 100 products. Divide that sum by the product of the two vector lengths. Each length is the square root of the sum of squared entries. For ocean and sea, the calculation is <code>30.1425 ÷ (5.7225 × 6.2807) ≈ 0.839</code>.</p>
+
+<h3>Try a word puzzle</h3>
+<p>Enter <strong>Paris − France + Italy</strong>. Subtract France’s vector from Paris’s to get a direction that might capture a country’s relationship to its capital. Add that difference to Italy. The lab uses the original vectors for this arithmetic, excludes the three inputs and ranks the remaining words by cosine similarity. Rome comes first at 0.808, followed by Milan at 0.732. Try another country to test whether the pattern holds.</p>
+
+<h3>When would you use this?</h3>
+<p>Suppose a sports library wants to suggest related topics. For <strong>tennis</strong>, the closest match here is <strong>badminton</strong> at 0.774. Ask readers to judge the top five suggestions for several searches you kept aside. If four of five suggestions are useful, precision at five is 80% for that search. Average the results and check which topics do poorly.</p>
+<p>Fixed vectors make these lookups quick. They can also repeat biases in the training text. Check for stereotypes before showing suggestions to readers.</p>
+
+<details>
+<summary>Why does the closest dot have a lower score?</summary>
+<p>The 3D map uses t-SNE with straight-line distances between vectors scaled to unit length. It tries to preserve local neighborhoods while reducing 100 dimensions to three. Some distances change. On this map, squash sits closer to tennis than badminton does, yet its full similarity is only 0.636. Rotating the view can also make distant dots overlap. Use the scores for rankings. For a linear projection, try <a href="pca.html">principal components</a>.</p>
+</details>
+<details>
+<summary>Why does apple lead to computers?</summary>
+<p>One word can have several meanings. Here both the fruit and the company share a single vector, and Microsoft scores 0.745. For a model that uses the surrounding sentence, explore <a href="attention.html">self-attention</a>.</p>
+</details>
+<details>
+<summary>Why is my word missing?</summary>
+<p>This lab includes 6,000 selected English words and names. Try a simpler form or a related word. A missing word has no score here. It may still exist in the full vocabulary.</p>
+</details>
+<p>Vectors from Jeffrey Pennington, Richard Socher and Christopher Manning’s <a href="https://nlp.stanford.edu/projects/glove/" target="_blank" rel="noopener">Stanford GloVe 6B</a>, 100 dimensions, under <a href="https://opendatacommons.org/licenses/pddl/1-0/" target="_blank" rel="noopener">PDDL 1.0</a>.</p>
