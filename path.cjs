@@ -62,6 +62,7 @@ module.exports=({page,lesson,put,read,search,esc,ic,has})=>{
      <section id="explain" class="stepPanel"><h2>The idea</h2><p>${esc(l.idea)}</p>${explain}
       <h3>Watch out for this</h3><p>${esc(l.pitfall)}</p>
       ${l.transfer?`<h3>Take it further</h3><p>${esc(l.transfer)}</p>`:''}
+      ${l.companion?`<p>${link(l.companion[0]+'.html',l.companion[1],'pathBack')}</p>`:''}
       ${l.lab?link(l.lab+'.html'+(l.lab==='validation'?'':'#guide'),l.labTitle,'pathBack'):''}
       ${l.related&&!l.lab?link('learn-'+l.related+'.html','Another example','pathBack'):''}</section>
      <section id="derive" class="stepPanel"><h2>Step by step</h2>

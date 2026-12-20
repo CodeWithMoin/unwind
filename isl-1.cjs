@@ -201,6 +201,7 @@ module.exports={
   quiz:['You try 30 rules and keep the one that does best on 2005. How can you fairly estimate its performance?','Test it on a later, untouched period.','Report the best 2005 result.','Use the days it learned from.',0,'Using 2005 to choose the winner makes it part of model selection. A later period tests whether the choice holds up.'],
   hints:['','Picking the best of 30 gives lucky guesses a chance to win.','The rule has already learned from those days.'],
   interview:['Is 151 correct versus 141 convincing evidence?', 'That is ten extra correct days out of 252, about four percentage points. The two rules see the same days. Compare the days only one got right, check whether wins bunch together in time and repeat on other untouched periods. A single year cannot establish a lasting advantage.'],
+  companion:['isl-quadratic-discriminant-analysis','See how QDA draws its boundary in Chapter 4'],
   lab:'validation',labTitle:'Explore model evaluation'
  }
  ]
