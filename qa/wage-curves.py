@@ -1,0 +1,119 @@
+"""Reproduce Chapter 7 Wage fits and cross-check the browser code on original rows.
+
+python qa/wage-curves.py /path/to/ISLR/data [--write]
+Requires numpy, rdata and node. Source: Wage, ISLR 1.4 (GPL-2).
+https://cran.r-project.org/src/contrib/ISLR_1.4.tar.gz
+"""
+from pathlib import Path
+import sys
+import json
+import re
+import subprocess
+
+import numpy as np
+import rdata
+
+
+def fit(A):
+    return np.linalg.lstsq(A, wage, rcond=None)[0]
+
+
+w = rdata.read_rda(Path(sys.argv[1])/'Wage.rda')['Wage']
+age = w.age.to_numpy(dtype=float)
+wage = w.wage.to_numpy(dtype=float)
+x,idx,n = np.unique(age,return_inverse=True,return_counts=True)
+m = np.bincount(idx,weights=wage)/n
+assert len(x)==61 and len(age)==3000
+basis = np.vander((age-40)/10,5,increasing=True)
+polys = [fit(basis[:,:k+1]).tolist() for k in (1,2,4)]
+bins = np.searchsorted([30,45,60],age,side='right')
+steps = [wage[bins==i].mean() for i in range(4)]
+
+
+def spline(k,d):
+    # Fit two cubics with independent coefficients above order d-1.
+    z=(age-k)/10
+    V=np.vander(z,4,increasing=True)
+    return fit(np.column_stack((V,(z>=0)[:,None]*V[:,d:])))
+
+
+knots=[35,45,50,55]
+joins=[[spline(k,d).tolist() for d in [0,1,3]] for k in knots]
+
+# Natural cubic roughness matrix on the actual ages, including a gap at 78–79.
+h=np.diff(x)
+Q=np.diff(np.diff(np.eye(len(x)),axis=1)/h,axis=1)
+R=np.diag((h[1:]+h[:-1])/3)+np.diag(h[1:-1]/6,1)+np.diag(h[1:-1]/6,-1)
+K=Q@np.linalg.solve(R,Q.T)
+penalties=[0,10,100,5000,1000000]
+smoothers=[np.linalg.solve(np.diag(n)+l*K,np.diag(n)) for l in penalties]
+dfs=[np.trace(S) for S in smoothers]
+edu=w.education.cat.codes.to_numpy()
+assert list(w.education.cat.categories)[1:4:2]==['2. HS Grad','4. College Grad']
+D=np.eye(5)[edu,1:]
+A=np.column_stack((basis[:,:4],w.year.to_numpy()-2006,D))
+gam=[fit(A).tolist(),fit(np.column_stack((A,D*basis[:,1:2]))).tolist()]
+src=Path(__file__).resolve().parents[1]/'isl-7.cjs'
+text=src.read_text()
+groups=[[int(a),int(b),round(c,9)] for a,b,c in zip(x,n,m)]
+def clean(obj):
+    if isinstance(obj,list):
+        return [clean(i) for i in obj]
+    if isinstance(obj,int):
+        return obj
+    return round(float(obj),11)
+
+
+for name,data in dict(ages=groups,polys=polys+[steps],joins=joins,edf=dfs,gam=gam).items():
+    marker='/*'+name+'*/'
+    text,count=re.subn(re.escape(marker)+r'[^\n]+',marker+json.dumps(clean(data),separators=(',',':')),text)
+    assert count==(3 if name=='ages' else 1),name
+if '--write' in sys.argv:
+    src.write_text(text)
+else:
+    assert src.read_text()==text, 'Wage summaries drifted'
+print('Effective df',np.round(dfs,2))
+
+cases=json.loads(subprocess.check_output(['node','-e',"""
+const [basis,join,smooth,local,gam]=require('./isl-7.cjs').lessons.map(l=>l.run)
+const seq=(n,f)=>Array.from({length:n},(_,i)=>f(i))
+console.log(JSON.stringify([
+ seq(4,i=>basis(40,i).curve),
+ seq(4,i=>seq(3,d=>join(i,d).curve)),
+ seq(5,i=>smooth(72,i).curve),
+ [4,8,15,25].map(r=>seq(60,i=>local(i+18,r).prediction)),
+ seq(2,i=>seq(41,j=>gam(j+25,i).pair))
+]))
+"""],cwd=src.parent))
+for i,curve in enumerate(cases[0]):
+    grid,y=np.array(curve)[:,:2].T
+    ref=(np.polynomial.polynomial.polyval((grid-40)/10,polys[i]) if i<3 else
+         np.array(steps)[np.searchsorted([30,45,60],grid,side='right')])
+    np.testing.assert_allclose(y,ref,atol=1e-6)
+for k,curves in zip(knots,cases[1]):
+    for d,curve in zip([0,1,3],curves):
+        grid,y=np.array(curve)[:,:2].T
+        a=spline(k,d)
+        t=(grid-k)/10
+        expected=np.polynomial.polynomial.polyval(t,a[:4])
+        expected+=(t>=0)*t**d*np.polynomial.polynomial.polyval(t,a[4:])
+        np.testing.assert_allclose(y,expected,atol=1e-6)
+for S,curve in zip(smoothers,cases[2]):
+    pred=dict(curve)
+    np.testing.assert_allclose([pred[a] for a in x],S@m,atol=1e-5)
+for radius,case in zip([4,8,15,25],cases[3]):
+    for target,val in enumerate(case,18):
+        t=age-target
+        root=np.maximum(0,1-(abs(t)/radius)**3)**1.5
+        coef=np.linalg.lstsq(np.column_stack((root,t*root)),wage*root,rcond=None)[0]
+        np.testing.assert_allclose(coef[0],val,atol=1e-6)
+for i,case in enumerate(cases[4]):
+    for a,pair in enumerate(case,25):
+        t=(a-40)/10
+        for ed,j in [(1,0),(3,1)]:
+            flags=np.eye(5)[ed,1:]
+            row=np.r_[1,t,t*t,t**3,0,flags]
+            if i:
+                row=np.r_[row,flags*t]
+            np.testing.assert_allclose(row@gam[i],pair[j],atol=1e-6)
+print('PASS 4 basis curves, 12 joins, 5 smoothing splines, 240 local regressions and 164 additive/interaction predictions')

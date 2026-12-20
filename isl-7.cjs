@@ -1,222 +1,259 @@
-module.exports = {
-  title: 'Fitting curves beyond straight lines',
-  intro: 'Build a curve from simple pieces, control its bends and combine several curves to predict one outcome.',
-  lessons: [
-    {
-      title: 'Choose the building blocks of a curve',
-      summary: 'Changing the columns you give a linear model lets it draw bends or sudden jumps.',
-      prompt: 'A bakery measures loaf rise after seven different proofing times. Compare a smooth curve with a rule that changes at a fixed time. Which can find a peak?',
-      controls: [['Time to predict', 20, 80, 1, 50, ' min'], ['Step starts at', 30, 70, 10, 50, ' min']],
-      run: function run(time, cut) {
-        const observations = [11, 16, 19, 22, 19, 16, 11].map((y, i) => [20 + 10 * i, y])
-        const mean = pairs => pairs.reduce((s, [, y]) => s + y, 0) / pairs.length
-        const low = mean(observations.filter(([t]) => t < cut))
-        const high = mean(observations.filter(([t]) => t >= cut))
-        // Symmetry makes the linear slope zero. Center the squared column.
-        const q = t => ((t - 50) / 10) ** 2 - 4
-        const slope = observations.reduce((s, [t, y]) => s + q(t) * y, 0) /
-          observations.reduce((s, [t]) => s + q(t) ** 2, 0)
-        const curve = t => mean(observations) + slope * q(t)
-        const step = time < cut ? low : high
-        const grid = Array.from({length: 61}, (_, i) => [20 + i, curve(20 + i)])
-        return {
-          bars: [['Quadratic', curve(time)], ['Two groups', step]],
-          result: 'At ' + time + ' minutes the quadratic predicts ' + curve(time).toFixed(2) +
-            ' mm of rise. Splitting at ' + cut + ' minutes gives ' + step.toFixed(2) + ' mm.',
-          plot: {x: 'Proofing minutes', y: 'Rise in mm', series: [
-            {name: 'Quadratic', points: grid, type: 'line'},
-            {name: 'Step', points: [[20, low], [cut, low], [cut, high], [80, high]], type: 'line'},
-            {name: 'Loaves', points: observations, type: 'dots'}
-          ]}
-        }
-      },
-      idea: 'A basis function transforms an input into a column for regression. A polynomial uses powers such as x and x². A step function uses indicators that switch from zero to one. The prediction can curve or jump as x changes, yet least squares still works because each unknown coefficient multiplies a known column. The step fit here uses an intercept and one indicator. Its two predicted levels are the two group means.',
-      derive: [
-        'Measure time in ten-minute units from 50, so x runs from −3 to 3. The rise values are 11, 16, 19, 22, 19, 16 and 11 mm. Symmetry cancels the linear term. Since the mean of x² is 4, the column q = x² − 4 sums to zero.',
-        'This makes the intercept the mean rise, 114/7. The slope on q is Σ(qy)/Σq² = −92/84. At 50 minutes q = −4, so the fitted peak is 114/7 + 368/84 ≈ 20.67 mm.',
-        'Splitting at 50 puts three loaves below the cut and four at or above it. Their means are 46/3 and 68/4. The step adds 17 − 15.33 ≈ 1.67 mm as soon as time reaches 50.'
-      ],
-      pitfall: 'With an intercept, including a separate indicator for every group duplicates a column combination. Leave one group as the reference. Validate the degree or cuts, especially where few observations constrain the ends.',
-      quiz: ['Why does changing the step cut leave the quadratic unchanged?', 'Quadratic predictions are constant', 'The cut only changes the indicator column', 'Both methods always fit the same line', 1, 'The polynomial still uses exactly the same times, squared times and outcomes. Only the grouping changes.'],
-      related: 'polynomial-regression'
-    },
-    {
-      title: 'Join polynomial pieces at a knot',
-      summary: 'A cubic term that starts at the join can change the curve without introducing a corner.',
-      prompt: 'A machine speeds up after warming for a few minutes. Move the change point, called a knot. Can you change how the speed grows without a sudden jump or corner?',
-      controls: [['Knot', 2, 6, 1, 4, ' min'], ['Added shape', 0, 2, 1, 2, '', ['Step', 'Linear hinge', 'Cubic spline']]],
-      run: function run(knot, shape) {
-        const base = x => 10 + 2 * x
-        function extra(x) {
-          const t = (x - knot) / 2
-          if (t < 0) return 0
-          if (shape === 0) return 4
-          if (shape === 1) return 4 * t
-          return 4 * t ** 3
-        }
-        const speed = x => base(x) + extra(x)
-        const grid = Array.from({length: 81}, (_, i) => i / 10)
-        const joined = grid.map(x => [x, speed(x)])
-        if (shape === 0) joined.splice(10 * knot, 0, [knot, base(knot)])
-        const changes = ['Speed jumps by 4 rpm', 'The slope jumps by 2 rpm per minute',
-          'Speed, slope and second derivative all match']
-        return {
-          bars: [['One minute before', speed(knot - 1)], ['At knot', speed(knot)],
-            ['One minute after', speed(knot + 1)]],
-          result: changes[shape] + ' at minute ' + knot + '. One minute later the machine runs at ' +
-            speed(knot + 1).toFixed(1) + ' rpm.',
-          plot: {x: 'Minutes', y: 'Speed in rpm', series: [
-            {name: 'Original line', points: [[0, base(0)], [8, base(8)]], type: 'line'},
-            {name: 'Joined curve', points: joined, type: 'line'},
-            {name: 'Knot', points: [[knot, speed(knot)]], type: 'dots'}
-          ]}
-        }
-      },
-      idea: 'A regression spline joins low-degree polynomials at chosen inputs called knots. A cubic spline matches value, first derivative (slope) and second derivative (rate of slope change) at each knot. This lab fixes the coefficients to isolate the join. To fit a cubic spline, give least squares the columns 1, x, x², x³ and one extra column max(0, x − k)³ for each knot k.',
-      derive: [
-        'Write u = x − k and start at speed 10 + 2x. The cubic addition on the right is 4(u/2)³ = u³/2. On the left it is zero. At u = 0 the two added values agree.',
-        'Differentiate the right addition to obtain 3u²/2 and then 3u. Both vanish at zero. The third derivative equals 3 on the right and zero on the left, so the pieces can still differ.',
-        'Two unrestricted cubics have eight coefficients. Three matching conditions leave five, including the intercept. Each extra fixed knot adds four coefficients and three constraints, giving 4 + K free coefficients for K interior knots.'
-      ],
-      pitfall: 'A cubic can climb rapidly beyond the final observations. Natural cubic splines constrain the tails to be linear. Put knots near input quantiles to spread support and use validation to compare knot counts.',
-      quiz: ['Which derivative first fails to match for a linear hinge max(0, x − k)?', 'The first derivative', 'The second derivative only', 'The third derivative only', 0, 'The value is zero on both sides at the join, but the slope switches immediately from zero to one.'],
-      related: 'polynomial-regression'
-    },
-    {
-      title: 'Trade fit for smoothness',
-      summary: 'A stronger penalty on bending reduces the influence of a spike and brings the fit closer to a line.',
-      prompt: 'Three hourly readings show a short temperature spike. How much of it should a smooth curve follow? Raise the bending penalty and watch the fitted peak.',
-      controls: [['Bending penalty', 0, 2, 0.02, 0.1], ['Middle reading', 3, 14, 1, 8, ' °C']],
-      run: function run(lambda, peak) {
-        const average = (4 + peak) / 3
-        // For three equally spaced observations, only one direction can bend.
-        const keep = 1 / (1 + 9 * lambda)
-        const end = average + keep * (2 - average)
-        const middle = average + keep * (peak - average)
-        function predict(x) {
-          const t = Math.min(x, 2 - x)
-          // Linear extension outside the endpoints, cubic between readings.
-          const shape = t < 0 ? 1.5 * t : (3 * t - t ** 3) / 2
-          return end + (middle - end) * shape
-        }
-        const grid = Array.from({length: 61}, (_, i) => {
-          const x = (i - 10) / 20
-          return [x, predict(x)]
-        })
-        return {
-          bars: [['Observed peak', peak], ['Fitted peak', middle], ['Straight line', average]],
-          result: 'The fitted peak reaches ' + middle.toFixed(2) + ' °C with ' +
-            (2 + keep).toFixed(2) + ' effective degrees of freedom. The fit keeps ' +
-            (100 * keep).toFixed(1) + '% of the bend above the straight line.',
-          plot: {x: 'Hours', y: 'Temperature °C', series: [
-            {name: 'Natural spline', points: grid, type: 'line'},
-            {name: 'Readings', points: [[0, 2], [1, peak], [2, 2]], type: 'dots'},
-            {name: 'Linear fit', points: [[-0.5, average], [2.5, average]], type: 'line'}
-          ]}
-        }
-      },
-      idea: 'A smoothing spline puts a knot at each distinct observed input. It minimizes the sum of squared errors plus a penalty λ times the integral of squared second derivative. This integral adds up bending along the curve. The solution for positive λ is a natural cubic spline. Effective degrees of freedom measure how strongly fitted values respond to the data. They can be fractional because the penalty allows part of a bend.',
-      derive: [
-        'At hours 0, 1 and 2, readings 2, 8 and 2 have mean 4. By symmetry the best straight line is constant. Write a fitted curve’s values as (4 − 2r, 4 + 4r, 4 − 2r), keeping a fraction r of the bend. The squared errors sum to 24(1 − r)².',
-        'On the first hour the natural cubic rises by 6r × (3t − t³)/2 at time t. Its second derivative is −18rt. Squaring and integrating over both mirrored hours gives 2 × 324r²/3 = 216r². Differentiate 24(1 − r)² + 216λr² and set it to zero to get r = 1/(1 + 9λ).',
-        'At λ = 0.1 the fit keeps 1/1.9 ≈ 0.526, giving a peak of 4 + 4/1.9 ≈ 6.11 °C. The intercept and slope directions pass through unchanged. The bend contributes r more, giving 2.53 effective degrees of freedom.'
-      ],
-      pitfall: 'This shortcut assumes three equally spaced readings with matching endpoints. For more points, use a spline solver. For a fixed linear smoother, the effective degrees of freedom equal the sum of its diagonal weights. Use leave-one-out error to compare penalties.',
-      quiz: ['As the bending penalty grows without bound, what survives?', 'A curve through all three readings', 'A curve forced to zero', 'The least-squares straight line', 2, 'A straight line pays no curvature penalty. Among those lines, least squares selects the one with the smallest residual sum of squares.']
-    },
-    {
-      title: 'Fit a fresh line at each location',
-      summary: 'Local regression follows nearby observations more closely when you narrow the neighborhood around a prediction.',
-      prompt: 'A path climbs past a rocky outcrop at kilometer six. Can a line fitted to nearby elevations capture the peak without following every bump?',
-      controls: [['Location', 0, 12, 1, 6, ' km'], ['Neighborhood radius', 2, 9, 1, 2, ' km']],
-      run: function run(location, radius) {
-        const points = [2, 3, 5, 7, 9, 10, 16, 12, 11, 10, 7, 5, 4].map((y, x) => [x, y])
-        function fit(target) {
-          let weight = 0, first = 0, second = 0, height = 0, cross = 0, count = 0
-          for (const [x, y] of points) {
-            const u = x - target
-            const w = Math.max(0, 1 - Math.abs(u) / radius)
-            if (w === 0) continue
-            count++
-            weight += w
-            first += w * u
-            second += w * u * u
-            height += w * y
-            cross += w * u * y
-          }
-          // Solve the two weighted least-squares equations for intercept and slope.
-          const slope = (weight * cross - first * height) / (weight * second - first ** 2)
-          const intercept = (height - slope * first) / weight
-          return {slope, intercept, count}
-        }
-        const local = fit(location)
-        const left = Math.max(0, location - radius)
-        const right = Math.min(12, location + radius)
-        const segment = [left, right].map(x => [x, local.intercept + local.slope * (x - location)])
-        const curve = Array.from({length: 61}, (_, i) => [i / 5, fit(i / 5).intercept])
-        return {
-          bars: [['Measured height', points[location][1]], ['Local prediction', local.intercept]],
-          result: 'At kilometer ' + location + ', ' + local.count + ' points have positive weight. The fitted line predicts ' +
-            local.intercept.toFixed(2) + ' m with a slope of ' + local.slope.toFixed(2) + ' m per km.',
-          plot: {x: 'Distance in km', y: 'Height in m', series: [
-            {name: 'Local curve', points: curve, type: 'line'},
-            {name: 'One line', points: segment, type: 'line'},
-            {name: 'Measured', points, type: 'dots'}
-          ]}
-        }
-      },
-      idea: 'Local regression builds a whole curve by repeating a small fit at each target. Nearby observations get large weights. Distant ones get little or none. Fit a weighted straight line, read its value at the target and move the neighborhood along. Here the radius is fixed in kilometers. Another common choice is a span, the fraction of the nearest observations to include, so that the radius adapts to data density.',
-      derive: [
-        'At target x₀ define u = x − x₀ and weight w = max(0, 1 − |u|/radius). Minimize Σw(y − a − bu)². At u = 0 the line predicts its intercept a.',
-        'Setting both derivatives to zero gives aΣw + bΣwu = Σwy and aΣwu + bΣwu² = Σwuy. At kilometer six with radius two the offsets are −1, 0, 1 and weights are 0.5, 1, 0.5. Symmetry gives Σwu = 0.',
-        'The height estimate is (0.5 × 10 + 16 + 0.5 × 12)/2 = 13.5 m. The slope is (−5 + 6)/(0.5 + 0.5) = 1 m per km. Near the route ends, symmetry disappears and both equations matter.'
-      ],
-      pitfall: 'A tiny radius can leave too few distinct locations for a slope. Check the number of positive weights and the spread of their inputs. A wider span helps in sparse areas but may flatten real peaks.',
-      quiz: ['Why can the blue curve bend when every individual fit is a line?', 'Each target uses different weights and a different line', 'The same line changes slope by itself', 'Every line is forced through the nearest point', 0, 'Each prediction comes from its own weighted regression. Collecting those predictions traces a flexible curve.'],
-      related: 'linear-regression'
-    },
-    {
-      title: 'Combine effects in an additive model',
-      summary: 'Adding separate curves keeps each effect easy to read but misses changes that depend on another input.',
-      prompt: 'Two ovens bake the same loaf at five temperatures. Can a temperature curve plus a fixed oven adjustment explain a gap that widens as the ovens heat up?',
-      controls: [['Temperature', 160, 200, 10, 200, ' °C'], ['Interaction strength', 0, 3, 0.5, 2]],
-      run: function run(temperature, interaction) {
-        const levels = [-2, -1, 0, 1, 2]
-        const ovens = [-1, 1]
-        const mean = values => values.reduce((s, v) => s + v, 0) / values.length
-        const rise = (x, z) => 25 - x * x + 3 * z + interaction * x * z
-        const rows = levels.flatMap(x => ovens.map(z => ({x, z, y: rise(x, z)})))
-        const intercept = mean(rows.map(row => row.y))
-        // One backfitting sweep suffices because the design is balanced.
-        const tempEffect = levels.map(x => mean(rows.filter(r => r.x === x).map(r => r.y - intercept)))
-        const ovenEffect = ovens.map(z => mean(rows.filter(r => r.z === z)
-          .map(r => r.y - intercept - tempEffect[r.x + 2])))
-        const fit = (x, z) => intercept + tempEffect[x + 2] + ovenEffect[ovens.indexOf(z)]
-        const curve = z => levels.map(x => [180 + 10 * x, fit(x, z)])
-        const observed = rows.map(r => [180 + 10 * r.x, r.y])
-        const x = (temperature - 180) / 10
-        const gap = rise(x, 1) - rise(x, -1)
-        const fittedGap = fit(x, 1) - fit(x, -1)
-        return {
-          bars: [['Actual B minus A', gap], ['Additive B minus A', fittedGap]],
-          result: 'At ' + temperature + ' °C the measured difference is ' + gap +
-            ' mm of rise. The additive model predicts ' + fittedGap + ' mm at every temperature.',
-          plot: {x: 'Temperature °C', y: 'Rise in mm', series: [
-            {name: 'Fit A', points: curve(-1), type: 'line'},
-            {name: 'Fit B', points: curve(1), type: 'line'},
-            {name: 'Observed', points: observed, type: 'dots'}
-          ]}
-        }
-      },
-      idea: 'A generalized additive model (GAM) adds a separate function of each predictor. A regression GAM can sum a temperature curve and an oven adjustment to predict mean rise. Backfitting updates one function at a time using the residuals left after subtracting the others. Here we use group means at five measured temperatures. Spline smoothers can share information across temperatures. For a binary outcome, a logistic GAM applies the sum to log odds.',
-      derive: [
-        'Let x = (temperature − 180)/10 and z be −1 for A or +1 for B. The observed rise is 25 − x² + 3z + c x z. Both ovens run at every temperature. The mean of x² is 2 and the z terms cancel, so the overall mean is 23.',
-        'Average rise minus 23 at each temperature to get f(x) = 2 − x². After subtracting 23 + f(x), the residual is 3z + c x z. Its mean in each oven is g(z) = 3z because the average x is zero. Both fitted functions average to zero.',
-        'Subtract A from B. The additive fit gives 3 − (−3) = 6 mm everywhere. Actual differences equal 6 + 2cx. At 200 °C and c = 2 the gap is 14 mm. The missing 8 mm comes from the interaction.'
-      ],
-      pitfall: 'Inspect residuals by oven across temperatures. Opposite trends suggest an interaction. Try an oven-specific curve and validate the improvement. With unbalanced groups, repeat centered backfitting updates until the fits stabilize.',
-      quiz: ['A logistic GAM predicts log odds of zero for a loaf passing inspection. What is the probability?', '0%', '50%', '100%', 1, 'Exponentiating zero gives odds of one, so pass and fail are equally likely. In general, a sum s on the log-odds scale gives probability 1/(1 + exp(−s)).'],
-      related: 'logistic-regression'
+// Wage · Chapter 7. All five functions also run in an isolated editor.
+// Rebuild the grouped observations and fitted coefficients with qa/wage-curves.py.
+module.exports={
+ title:'Fitting curves beyond straight lines',
+ intro:'Return to the 3,000 workers from Chapter 1. Does average pay rise by the same amount at every age? Try five ways of letting a regression bend.',
+ lessons:[
+ {
+  concept:'Basis functions',topic:'Give the line a bend',
+  title:'Does pay keep climbing with age?',
+  summary:'A straight line adds the same amount for every extra year. Real averages rise fast, level off and get noisy. Let a model bend or take steps instead.',
+  prompt:'At 65, compare Line with Quadratic. Squaring age lets the curve turn. Then try Steps and move from 29 to 30. Why the sudden jump?',
+  controls:[['Age',18,77,1,65,' years'],['Shape',0,3,1,0,'',['Line','Quadratic','Degree 4','Steps']]],
+  run:function run(age,shape){
+   // Least squares coefficients fitted to 3,000 workers. Last row holds group means.
+   const models=
+    /*polys*/[[109.99577259254,7.07275928715],[116.527867394,10.53624548011,-5.30050685847],[117.35769752344,6.26270795551,-5.41445028519,1.68455911429,-0.32038303749],[86.72816524616,114.50743957556,118.31853066418,113.93378001139]]
+   const weights=models[shape]
+   const term=a=>(a-40)/10
+   const band=a=>Number(a>=30)+Number(a>=45)+Number(a>=60)
+   const contributions=a=>weights.map((b,j)=>b*term(a)**j)
+   const predict=a=>shape===3?weights[band(a)]:contributions(a).reduce((s,v)=>s+v,0)
+   const baseline=a=>models[0][0]+models[0][1]*term(a)
+   const prediction=predict(age),line=baseline(age),next=predict(age+1)
+   const curve=Array.from({length:125},(_,i)=>{
+    const a=18+i/2
+    return [a,predict(a),baseline(a)]
+   })
+   const parts=shape===3?[prediction]:contributions(age)
+   const name=['Line','Quadratic','Degree 4','Steps'][shape]
+   const delta=next-prediction
+   const change=Math.abs(delta)<1e-9?'stays flat':(delta>0?'rises':'falls')+' by $'+Math.round(1000*Math.abs(delta)).toLocaleString('en-US')
+   const rows=observations()
+   const [_,count,observed]=rows.find(row=>row[0]===age)
+   return {rows,count,observed,curve,weights,parts,band:band(age),x:term(age),name,line,prediction,next,
+    bars:[['Line',line],['Chosen model',prediction],['One year older',next]],
+    result:'From age '+age+' to '+(age+1)+', the prediction '+change+'. '+(shape===3?'Everyone in the same age band gets one value.':shape===0?'The line makes this same change at every age.':'The change now depends on age.')}
+   function observations(){return (
+    /*ages*/[[18,11,64.493062936],[19,14,53.990486416],[20,20,69.033341251],[21,15,75.906952313],[22,38,72.25166745],[23,45,74.730470905],[24,32,85.696151173],[25,56,85.460934596],[26,47,98.653447407],[27,53,93.722908535],[28,59,98.703740415],[29,58,100.096307324],[30,74,106.542350013],[31,63,104.384695036],[32,78,101.22044276],[33,87,108.14956059],[34,76,110.990058661],[35,75,111.425469146],[36,66,117.228780164],[37,77,110.237089952],[38,83,132.210792377],[39,89,116.12739296],[40,113,117.279514926],[41,92,115.190873176],[42,88,117.830289401],[43,98,125.181109153],[44,93,115.972417942],[45,95,122.519771353],[46,80,123.117385581],[47,98,119.200829838],[48,93,114.400859047],[49,83,120.119954247],[50,95,112.70631041],[51,82,119.965482882],[52,69,108.382467914],[53,62,122.800265656],[54,68,119.153464135],[55,65,117.435450786],[56,62,115.903689019],[57,42,123.218807444],[58,57,115.157765496],[59,39,125.39192081],[60,37,119.4037183],[61,33,124.074556288],[62,30,116.942409766],[63,27,127.635681862],[64,11,102.703030528],[65,8,95.759702982],[66,13,119.255953292],[67,7,112.678429065],[68,4,100.953951138],[69,5,92.451777454],[70,6,90.847078457],[71,8,99.498470425],[72,3,123.373680169],[73,5,83.562433464],[74,3,106.192880816],[75,2,69.389643635],[76,3,109.219665427],[77,1,99.689463698],[80,4,86.147071284]]
+   )}
+  },
+  idea:'Start with one number, age. Hand the model another number made from it, such as age squared. Regression can now bend because the squared number changes faster at some ages than others. The weights are still learned by least squares.',
+  terms:[['Basis function','A recipe for turning one input into a model column. Squaring and checking membership in an age band are both recipes.'],['Polynomial','Combine powers of age using fitted weights. Degree four includes the first four powers.'],['Step function','Split ages into bands. Each prediction is the average pay of the workers in that band.']],
+  derive:['Measure age in decades from 40. This gives smaller numbers for the powers and makes the constant term of a polynomial the prediction at age 40.',
+   'For each shape, fit the weights to all 3,000 individual observations by minimizing squared errors. Multiply each column value by its weight, then add. For steps, exactly one band is active.',
+   'Evaluate the same fit one year later. A line always changes by its slope. A polynomial can even reverse direction. A step is flat until a boundary.'],
+  deeper:['How can a curve be a linear model?', 'The coefficients enter as a weighted sum. For fixed inputs, each power is just another known column. Linear least squares works even though the shape in age is curved. Orthogonal polynomial columns can improve conditioning without changing the fitted values when they span the same space.'],
+  pitfall:'These are different workers observed in 2003–2009. The curve does not trace one person through time or tell you what a birthday will do to their pay. Choose degree and cut points inside validation. High powers can behave wildly beyond observed ages.',
+  edit:'For Steps, change a>=30 to a>=31. You moved a boundary but kept the original band means. What would you have to recompute to refit the model?',
+  quiz:['Steps jumps at age 30. Why?', 'Every worker gets a raise.','The age band changes.','The curve has a large constant slope.',1,'The fitted rule switches between two group averages. The observations do not establish a sudden change at a birthday.'],
+  hints:['Each person contributes one row.','','Check two ages inside the same band.'],
+  interview:['Would you use age and age squared without standardizing them?', 'For full-rank unpenalized least squares with an intercept, a change of basis that preserves the column span preserves the predictions. Centering helps numerical stability. Penalties depend on scale, so fit scaling and basis construction inside each fold.'],
+  related:'polynomial-regression',companion:['isl-how-many-bikes-will-we-need','Return to the original Wage averages →']
+ },
+ {
+  concept:'Regression splines',topic:'Inspect the join',
+  title:'How can two curves meet smoothly?',
+  summary:'Fit a separate curve on each side of an age called the knot. The two pieces can jump apart, meet with a corner or flow smoothly into each other.',
+  prompt:'At 50, Joined removes the jump. Look at the slope, how fast pay changes per year. What happens to the corner when you switch to Smooth?',
+  controls:[['Knot age',0,3,1,2,'',['35','45','50','55']],['Join',0,2,1,0,'',['Free','Joined','Smooth']]],
+  run:function run(index,join){
+   // Cubic on the left plus extra terms on the right. Fitted to all 3,000 rows.
+   const fits=
+    /*joins*/[[[108.49946379273,-3.06589082551,-30.36669238494,-6.33249851793,8.31144878051,4.61642404032,31.44031310884,5.6561023515],[115.43236143963,29.9182780713,10.7680370576,8.42761854886,-25.5734318195,-11.19480660297,-8.87564220211],[111.96199142252,13.54058508131,-6.0485752869,3.7039872715,-3.22653525277]],[[118.47987934414,-6.35644863597,-11.88027682806,-0.42428880002,2.37987085155,-4.55604996511,23.06483645857,-3.06062455017],[120.05891793649,-1.56993349969,-8.0661928253,0.45243042002,-7.10939961119,17.66152280301,-3.62594341312],[119.05614102566,2.06416863559,-1.69137986515,2.47976511976,-2.96955278934]],[[116.94936071516,-10.57314408913,-8.3313942639,0.26138507934,-4.02278913379,32.44336038031,-9.87704813417,2.29364183522],[114.6216433892,-16.3938101828,-12.21114306894,-0.48888924378,32.79460560771,-1.51429700702,2.03610638907],[119.01683363813,-0.44162423331,0.29218973761,2.1639245165,-3.72127469585]],[[114.6787848319,-8.30184395849,-2.11081866762,1.21891527445,1.15285035169,35.84405146438,-37.46611217227,8.62274521657],[115.21696884017,-7.17572018702,-1.47156445204,1.32497772827,37.066739121,-40.32561706618,9.09333160124],[118.01982820917,-1.66311214745,1.49599585913,1.79671359109,-4.92881706244]]]
+   const knot=[35,45,50,55][index],b=fits[index][join]
+   const d=[0,1,3][join]
+   const left=b.slice(0,4)
+   const right=left.map((v,j)=>j<d?v:v+b[4+j-d])
+   const evaluate=(a,coefs)=>coefs.reduce((sum,c,j)=>sum+c*((a-knot)/10)**j,0)
+   const curve=Array.from({length:125},(_,i)=>{
+    const a=18+i/2
+    return [a,evaluate(a,a<knot?left:right)]
+   })
+   // Value, slope per year, second derivative per year squared.
+   const at=c=>[c[0],c[1]/10,2*c[2]/100]
+   const [a,before,second]=at(left),[z,after,last]=at(right)
+   const difference=z-a
+   const result=join===0?'The two predictions at the join differ by $'+Math.abs(difference).toFixed(1)+'k. The right piece supplies the prediction at age '+knot+'.':
+    join===1?'Same height. The slope changes from '+before.toFixed(2)+' to '+after.toFixed(2)+' thousand dollars per year.':
+    'The pieces agree in height, slope and second derivative. The third derivative can still change.'
+   return {knot,curve,left,right,limits:[at(left),at(right)],difference,before,after,second,last,result,
+    bars:[['Left limit',a],['Right limit',z],['Next year',evaluate(knot+1,right)]]}
+  },
+  idea:'Draw one cubic on younger ages and another on older ages. Independent fits have no reason to agree at the meeting point. Each extra rule ties one more property together. A cubic spline has three ties.',
+  terms:[['Height','What wage does each side approach at the knot?'],['Slope','How fast does each prediction change per year?'],['Second derivative','How fast does that slope change? Matching this too makes the bend smooth.']],
+  derive:['Set t = (age − knot)/10. At the knot, t = 0. Each side has four coefficients. The constant term gives the height as you approach the knot.',
+   'Sharing the constant removes the jump. Sharing the linear coefficient also removes the corner. Divide this coefficient by 10 to express the slope per year.',
+   'A smooth cubic spline adds only a multiple of max(0,t)³ to the first cubic. This extra term, its slope and its second derivative are all zero at the knot.'],
+  deeper:['How many parameters did we save?', 'Two independent cubics have eight coefficients. Three matching conditions leave five. With K fixed interior knots a cubic spline has K + 4 coefficients including the intercept. A natural cubic spline also forces linear tails beyond its boundary knots, reducing erratic extrapolation.'],
+  pitfall:'A knot is a modeling choice. A visible corner at 50 is not evidence of a real change at that birthday. Compare knots inside training folds or place them at training quantiles. Check how much data supports each end.',
+  edit:'In the Smooth model, double b[4] after selecting the fit. The right piece bends differently. Which three properties still agree at the knot?',
+  quiz:['Two cubics agree in height and slope. What might still jump?', 'The second derivative','The fitted value','The first derivative',0,'Matching the first two properties does not constrain the quadratic coefficients. The second derivatives could differ.'],
+  hints:['','Height is the fitted value.','Slope is another name for first derivative.'],
+  interview:['Could I get the same fit by running separate regressions on either side?', 'Only for the unrestricted case. A shared join couples the two fits. Construct a single design matrix with a common cubic and right-side terms that vanish to the required order. Fit all coefficients together.'],
+  related:'polynomial-regression'
+ },
+ {
+  concept:'Smoothing splines',topic:'Follow the bump at 72',
+  title:'Should we follow every bump?',
+  summary:'Three workers aged 72 earn an average of $123.4k. Their neighbors earn less on average. Should the curve climb all the way up for just three observations?',
+  prompt:'Move from None to Max. Each step makes a change of direction more expensive. Watch the gap at 72, then tap age 40, where we have 113 workers.',
+  controls:[['Age',18,77,1,72,' years'],['Cost of bending',0,4,1,0,'',['None','Low','Mid','High','Max']]],
+  run:function run(age,level){
+   // One row per observed age: age, worker count, mean wage in thousands.
+   const rows=observations(),n=rows.length
+   const lambda=[0,10,100,5000,1000000][level]
+   const degrees=
+    /*edf*/[61.0,30.44769962525,17.88628669174,7.24684261066,2.50500503132]
+   const df=degrees[level]
+   const x=rows.map(v=>v[0]),w=rows.map(v=>v[1]),y=rows.map(v=>v[2])
+   const i=x.indexOf(age),m=n-2
+   // Q takes differences of neighboring slopes. R accounts for age spacing.
+   const h=x.slice(1).map((a,j)=>a-x[j])
+   const Q=Array.from({length:m},(_,j)=>{
+    const a=1/h[j],b=1/h[j+1]
+    return [a,-a-b,b]
+   })
+   // Solve (R + λ Qᵀ W⁻¹ Q) z = Qᵀy for the interior second derivatives.
+   // The matrix has only two nonzero bands on each side of the diagonal.
+   const A=Q.map((row,j)=>{
+    const a=Array(m+1).fill(0)
+    a[j]=(h[j]+h[j+1])/3
+    if(j>0)a[j-1]=h[j]/6
+    if(j<m-1)a[j+1]=h[j+1]/6
+    for(let k=0;k<3;k++){
+     const s=j+k
+     a[m]+=row[k]*y[s]
+     for(let l=Math.max(s-2,0);l<=Math.min(s,m-1);l++)
+      a[l]+=lambda*row[k]*Q[l][s-l]/w[s]
     }
-  ]
+    return a
+   })
+   for(let j=0;j<m;j++)for(let k=j+1;k<=Math.min(m-1,j+2);k++){
+    const ratio=A[k][j]/A[j][j]
+    for(let l=j;l<=Math.min(m-1,j+2);l++)A[k][l]-=ratio*A[j][l]
+    A[k][m]-=ratio*A[j][m]
+   }
+   const z=Array(n).fill(0),f=y.slice()
+   for(let j=m-1;j>=0;j--){
+    let value=A[j][m]
+    for(let k=j+1;k<=Math.min(m-1,j+2);k++)value-=A[j][k]*z[k+1]
+    z[j+1]=value/A[j][j]
+    for(let k=0;k<3;k++)f[j+k]-=lambda*Q[j][k]*z[j+1]/w[j+k]
+   }
+   // Evaluate the natural cubic between observed ages.
+   const curve=[]
+   let bend=0
+   for(let j=0;j<n-1;j++){
+    const s=h[j]
+    bend+=s*(z[j]**2+z[j]*z[j+1]+z[j+1]**2)/3
+    for(let k=0;k<4*s;k++){
+     const u=k/(4*s),v=1-u
+     const yhat=v*f[j]+u*f[j+1]+s*s*((v**3-v)*z[j]+(u**3-u)*z[j+1])/6
+     curve.push([x[j]+k/4,yhat])
+    }
+   }
+   curve.push([x[n-1],f[n-1]])
+   const miss=f[i]-y[i]
+   return {rows,curve,lambda,df,bend,observed:y[i],count:w[i],prediction:f[i],miss,
+    bars:[['Age mean',y[i]],['Fitted wage',f[i]]],
+    result:lambda===0?'The fit passes through all 61 age averages, even where just one worker supplies the average.':
+     'At '+age+', the fit is $'+Math.abs(miss).toFixed(1)+'k '+(miss>=0?'above':'below')+' the age average. '+(level===4?'A very high cost pushes the whole curve toward a straight line.':'The curve can now miss a dot to avoid a sharp bend.')}
+   function observations(){return (
+    /*ages*/[[18,11,64.493062936],[19,14,53.990486416],[20,20,69.033341251],[21,15,75.906952313],[22,38,72.25166745],[23,45,74.730470905],[24,32,85.696151173],[25,56,85.460934596],[26,47,98.653447407],[27,53,93.722908535],[28,59,98.703740415],[29,58,100.096307324],[30,74,106.542350013],[31,63,104.384695036],[32,78,101.22044276],[33,87,108.14956059],[34,76,110.990058661],[35,75,111.425469146],[36,66,117.228780164],[37,77,110.237089952],[38,83,132.210792377],[39,89,116.12739296],[40,113,117.279514926],[41,92,115.190873176],[42,88,117.830289401],[43,98,125.181109153],[44,93,115.972417942],[45,95,122.519771353],[46,80,123.117385581],[47,98,119.200829838],[48,93,114.400859047],[49,83,120.119954247],[50,95,112.70631041],[51,82,119.965482882],[52,69,108.382467914],[53,62,122.800265656],[54,68,119.153464135],[55,65,117.435450786],[56,62,115.903689019],[57,42,123.218807444],[58,57,115.157765496],[59,39,125.39192081],[60,37,119.4037183],[61,33,124.074556288],[62,30,116.942409766],[63,27,127.635681862],[64,11,102.703030528],[65,8,95.759702982],[66,13,119.255953292],[67,7,112.678429065],[68,4,100.953951138],[69,5,92.451777454],[70,6,90.847078457],[71,8,99.498470425],[72,3,123.373680169],[73,5,83.562433464],[74,3,106.192880816],[75,2,69.389643635],[76,3,109.219665427],[77,1,99.689463698],[80,4,86.147071284]]
+   )}
+  },
+  idea:'Put a knot at every observed age. The fit pays for missing wages and for bending. A sharp wiggle can reduce the first bill while increasing the second. When just three workers support a bump, there is little reward for chasing it.',
+  terms:[['Cost of bending','The multiplier λ sets how expensive a bend is. At zero we use the natural cubic passing through the age averages.'],['Flexibility','Effective degrees of freedom describe how strongly the fitted values can respond to the data. A line with a slope and intercept uses two.']],
+  derive:['At a single age, everyone gets the same prediction. The part of squared error we can change is the worker count times the squared gap from their mean. This is why a dot with more workers has more pull.',
+   'Add the cost of bending. The second derivative measures change in slope. Square it so opposite bends cannot cancel. Integrate along the age axis and multiply by λ.',
+   'The best curve balances these costs. As λ grows, the fit approaches a straight line. Choose λ using validation, never by picking the smallest training error.'],
+  deeper:['What are effective degrees of freedom?', 'At fixed ages and λ the predictions at the observed ages are a linear transformation of the age means, f = Sy. Each diagonal entry of S measures how much a fitted value responds to its own mean. Their sum, trace(S), is the effective degrees of freedom. We precompute this trace for the five settings. The curve itself is solved in the browser.'],
+  pitfall:'One dot is an average. A curve hitting every dot still misses individual salaries. The highest penalty shown is finite, so some bending remains. A flatter fit can miss the rise at young ages.',
+  edit:'Change the third penalty from 100 to 200. The predictions update. The degrees of freedom are a lookup for the original settings, so they would need a new calculation.',
+  quiz:['Which fit must win on training squared error here?', 'The smoothest line','The one passing through each age mean','Whichever has seven effective degrees of freedom',1,'The mean minimizes the sum of squared misses at a fixed age. The interpolating fit attains that minimum at every observed age.'],
+  hints:['A line must compromise across ages.','','Seven limits flexibility. It can help validation performance.'],
+  interview:['Can you get leave-one-out errors without thousands of refits?', 'For a fixed linear smoothing spline, divide each individual residual by one minus its individual leverage. With repeated ages the individual leverage is the grouped diagonal divided by the group count. Check for values near one and keep any tuning separate from a final performance estimate.'],
+  companion:['isl-leave-one-out','See the same leverage correction for cars →']
+ },
+ {
+  concept:'Local regression',topic:'Fit one age at a time',
+  title:'Which workers pull on this prediction?',
+  summary:'A local line listens most to the workers nearest your chosen age. Move one year and the weights change. A whole curve comes from repeating that small fit.',
+  prompt:'At 70, widen the radius from 4 to 15 years. More workers join the shaded band. Each worker farther away has less pull.',
+  controls:[['Age',18,77,1,70,' years'],['Radius in years',4,25,1,4]],
+  run:function run(age,radius){
+   const rows=observations()
+   function fit(target){
+    let total=0,x=0,xx=0,y=0,xy=0,count=0
+    for(const [a,n,mean] of rows){
+     const d=a-target
+     const w=n*Math.max(0,1-(Math.abs(d)/radius)**3)**3
+     if(w===0)continue
+     count+=n
+     total+=w;x+=w*d;xx+=w*d*d;y+=w*mean;xy+=w*d*mean
+    }
+    const slope=(total*xy-x*y)/(total*xx-x*x)
+    return {slope,prediction:(y-slope*x)/total,total,count,x,y,xx,xy}
+   }
+   const selected=fit(age)
+   const curve=Array.from({length:60},(_,i)=>[i+18,fit(i+18).prediction])
+   const {prediction,slope,count}=selected
+   return {...selected,rows,curve,
+    bars:[['Local prediction',prediction],['Age mean',rows.find(r=>r[0]===age)[2]]],
+    result:count+' workers have positive weight. The local line '+(slope>=0?'rises':'falls')+' by $'+Math.round(Math.abs(slope)*1000).toLocaleString('en-US')+' per year at this setting. Only its center prediction joins the curve.'}
+   function observations(){return (
+    /*ages*/[[18,11,64.493062936],[19,14,53.990486416],[20,20,69.033341251],[21,15,75.906952313],[22,38,72.25166745],[23,45,74.730470905],[24,32,85.696151173],[25,56,85.460934596],[26,47,98.653447407],[27,53,93.722908535],[28,59,98.703740415],[29,58,100.096307324],[30,74,106.542350013],[31,63,104.384695036],[32,78,101.22044276],[33,87,108.14956059],[34,76,110.990058661],[35,75,111.425469146],[36,66,117.228780164],[37,77,110.237089952],[38,83,132.210792377],[39,89,116.12739296],[40,113,117.279514926],[41,92,115.190873176],[42,88,117.830289401],[43,98,125.181109153],[44,93,115.972417942],[45,95,122.519771353],[46,80,123.117385581],[47,98,119.200829838],[48,93,114.400859047],[49,83,120.119954247],[50,95,112.70631041],[51,82,119.965482882],[52,69,108.382467914],[53,62,122.800265656],[54,68,119.153464135],[55,65,117.435450786],[56,62,115.903689019],[57,42,123.218807444],[58,57,115.157765496],[59,39,125.39192081],[60,37,119.4037183],[61,33,124.074556288],[62,30,116.942409766],[63,27,127.635681862],[64,11,102.703030528],[65,8,95.759702982],[66,13,119.255953292],[67,7,112.678429065],[68,4,100.953951138],[69,5,92.451777454],[70,6,90.847078457],[71,8,99.498470425],[72,3,123.373680169],[73,5,83.562433464],[74,3,106.192880816],[75,2,69.389643635],[76,3,109.219665427],[77,1,99.689463698],[80,4,86.147071284]]
+   )}
+  },
+  idea:'Draw a window around the age you care about. Workers exactly at that age get full weight. A worker near the edge has a tiny vote and anyone at or beyond the edge gets none. Fit a line to these weighted observations and keep its value at the center.',
+  terms:[['Radius','Maximum distance in years. A fixed radius can include very different numbers of workers at different ages.'],['Local linear regression','Fit a fresh intercept and slope at each target age. The center prediction is the local intercept.']],
+  derive:['For a worker d years from the target, divide the absolute distance by the radius to get u. Give them weight (1 − u³)³ if u < 1 and zero otherwise. Multiply by the number at that age when fitting to age means.',
+   'Minimize the weighted sum of squared misses for a line in signed distance d. Divide the weighted covariance of distance and wage by the weighted variance of distance to get the slope.',
+   'The line passes through the weighted averages of distance and pay. Subtract slope times average distance from average pay to get the prediction at distance zero. Then move and refit.'],
+  deeper:['Why fit a line instead of averaging?', 'Near a boundary most observations lie to one side. An average can be pulled toward the middle even for a perfectly straight trend. A local line reproduces that trend exactly if it has enough distinct ages. Its slope can be unstable when support is thin.'],
+  pitfall:'A very small radius may leave too few distinct ages to estimate a slope. A large radius can flatten real changes. Textbook span often keeps a fraction of observations and adapts its width. Here the control is a distance in years.',
+  edit:'Replace the fitted slope expression with 0 to get a weighted average instead. Compare the predictions near age 18.',
+  quiz:['With radius 4 and target 70, which age gets zero weight?', '70','72','74',2,'At age 74 the distance equals the radius, so the weight reaches zero.'],
+  hints:['The center gets full weight.','Halfway to the edge still gets positive weight.',''],
+  interview:['Why can local regression struggle with many features?', 'Nearby regions can become almost empty in high dimensions. Check support and distance scales, tune the neighborhood on validation data, and consider additive structure or dimension reduction when justified.'],
+  related:'linear-regression'
+ },
+ {
+  concept:'Additive models',topic:'Watch the gap',
+  title:'Must two groups follow the same curve?',
+  summary:'Predict pay from age, year and education. If each input adds its own effect, the two education curves can bend but their vertical gap stays fixed.',
+  prompt:'Move from 30 to 60. Watch the pay gap. Then allow an interaction so that education can change the slope with age. Try the same ages again.',
+  controls:[['Age',25,65,1,30,' years'],['Model',0,1,1,0,'',['Additive','Interaction']]],
+  run:function run(age,interaction){
+   // Both fits use all five education levels. Compare two at the same year.
+   const models=
+    /*gam*/[[90.58996352975,7.01436197123,-5.06186804082,0.52975161718,1.16327535968,10.81270929674,23.28400077987,37.88225270357,62.44018480257],[91.29485505144,4.20964911402,-5.27856434878,0.6473929098,1.2031881345,10.70705874891,22.5634845395,37.54332941651,60.71596388978,0.98589993632,5.46196711478,1.98553937727,4.9373060541]]
+   const b=models[interaction],year=2006
+   function predict(a){
+    const t=(a-40)/10
+    const base=b[0]+b[1]*t+b[2]*t*t+b[3]*t**3+b[4]*(year-2006)
+    return [1,3].map(k=>base+b[4+k]+(interaction?b[8+k]*t:0))
+   }
+   const pair=predict(age),gap=pair[1]-pair[0]
+   const curve=Array.from({length:41},(_,i)=>[i+25,...predict(i+25)])
+   const slope=interaction?b[11]-b[9]:0
+   return {pair,gap,slope,year,curve,baseGap:b[7]-b[5],t:(age-40)/10,
+    bars:[['High school',pair[0]],['College',pair[1]],['Gap',gap]],
+    result:'At age '+age+', the predicted gap is $'+gap.toFixed(1)+'k. '+(interaction?'Each additional decade changes the gap by about $'+Math.round(slope*1000).toLocaleString('en-US')+'.':'Every age gets the same gap by design.')}
+  },
+  idea:'Think of a shared age curve printed on a transparent sheet. Adding a fixed education effect slides the sheet up or down. To let the gap widen with age, also let the group change the slope. Here both fits use the same 3,000 rows and hold the prediction year at 2006.',
+  terms:[['Generalized additive model (GAM)','Combine separate functions of different inputs. For a numeric outcome with an identity link, these effects add directly to the predicted mean.'],['Interaction','An effect that depends on another input. Here the model includes age times education indicators.']],
+  derive:['Use a cubic for age, a linear year term and indicators for education. Include an intercept and leave one education category as the reference. All weights are fitted together.',
+   'At the same age and year, subtract the high school prediction from the college prediction. In the additive fit, the shared age and year effects cancel. Only the difference in education offsets remains.',
+   'With interactions, add the difference in age slopes multiplied by decades from 40. This model allows a changing gap. Check held-out predictions before deciding that extra flexibility helps.'],
+  deeper:['What about binary outcomes?', 'With a logistic GAM the additive sum gives log odds. A fixed gap on that scale implies a constant odds ratio, but the probability gap can change with age. Smooth GAMs can estimate one component at a time by fitting partial residuals, often centering each effect for identifiability.'],
+  pitfall:'The groups differ in ways beyond age, schooling and year. The fitted gap is an association. It cannot tell us the effect of sending a specific person to college. Crossing into ages with little group overlap also makes comparisons fragile.',
+  edit:'Set year to 2009. The predictions both change. Why does the gap at age 40 stay the same within each model?',
+  quiz:['In the additive dollar model, why is the gap constant?', 'The sample groups have identical ages.','The age curve is shared.','Neither prediction uses age.',1,'Both predictions include the very same function of age, so subtraction removes it.'],
+  hints:['The model imposes this structure even if the groups differ.','','Each prediction bends with age.'],
+  interview:['How would you decide whether to add an interaction?', 'Identify a plausible mechanism, inspect residuals by group and age, and check overlap. Compare both pipelines on the same validation folds and examine subgroup errors. If many interactions were searched, reserve a separate final test.'],
+  companion:['isl-interactions','Explore interacting advertising channels →'],related:'logistic-regression'
+ }
+ ]
 }

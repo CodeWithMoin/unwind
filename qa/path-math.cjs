@@ -346,10 +346,47 @@ const checks = {
     close(expected,m/2**n)
     close(fresh,50)
   },
-  'isl-regression-splines'([before, at, after], knot, shape) {
-    close(before, 8 + 2 * knot)
-    close(at - before, [6, 2, 2][shape])
-    close(after - before, [8, 6, 4.5][shape])
+  'isl-basis-functions'([baseline,fit,next],age,shape,{curve,parts}){
+    close(baseline,109.99577259+.707275929*(age-40),1e-6)
+    close(fit,sum(parts))
+    close(fit,curve[(age-18)*2][1])
+    close(next,curve[(age-17)*2][1])
+    if(shape===3)close(fit,age<30?86.72817:age<45?114.50744:age<60?118.31853:113.93378,1e-5)
+  },
+  'isl-regression-splines'([a,b,c],index,shape,{limits,curve,knot}){
+    assert.equal(knot,[35,45,50,55][index])
+    assert.equal(a===b,shape>0)
+    assert.equal(limits[0][1]===limits[1][1],shape===2)
+    assert.equal(limits[0][2]===limits[1][2],shape===2)
+    close(curve[(knot-18)*2][1],b)
+    close(curve[(knot-17)*2][1],c)
+  },
+  'isl-smoothing-splines'([mean,fitted],age,level,{df,bend,curve,rows}){
+    close(df,[61,30.4477,17.88629,7.24684,2.50501][level],1e-5)
+    close(bend,[82899.91356,939.44499,43.75091,1.46288,.05317][level],1e-4)
+    close(fitted,curve[(age-18)*4][1])
+    if(!level)close(fitted,mean)
+    // The curvature penalty leaves affine functions unpenalized.
+    for(const order of [0,1])close(sum(rows.map(([x,n,y])=>n*(curve[(x-18)*4][1]-y)*x**order)),0,1e-5)
+  },
+  'isl-local-regression'([prediction],age,radius,{rows,count,slope,curve}){
+    let n=0,total=0,weighted=0
+    for(const [a,m,y] of rows){
+      const d=a-age
+      if(Math.abs(d)>=radius)continue
+      n+=m
+      const residual=m*(1-Math.abs(d/radius)**3)**3*(y-prediction-slope*d)
+      total+=residual
+      weighted+=residual*d
+    }
+    close(n,count)
+    close(total,0,1e-6)
+    close(weighted,0,1e-6)
+    close(curve[age-18][1],prediction)
+  },
+  'isl-generalized-additive-models'([low,high,gap],age,interaction){
+    close(gap,high-low)
+    close(gap,interaction?26.836+(age-40)*.09994:27.06954,.001)
   },
   'isl-pruning'([error, charge, cost], alpha) {
     // Independent enumeration of the five possible rooted subtrees.

@@ -1,0 +1,172 @@
+// Render only trusted lesson output. Code edits use the isolated generic chart.
+window.lessonCharts=({blue,red,green,ink,fmt,label,line,svg,headline,key})=>{
+ const cash=v=>(v<0?'−':'')+'$'+Math.abs(v).toFixed(1)+'k'
+ const row=(title,data)=>`<div class="classPair"><span>${title}</span><b>${data}</b></div>`
+ const color=(s,c)=>`<span style="color:${c}">${s}</span>`
+ const dot=(x,y,c,r=4,stroke='#fffdf7')=>`<circle cx="${x}" cy="${y}" r="${r}" fill="${c}" stroke="${stroke}" stroke-width="1.3"/>`
+ const fade=(s,i=0)=>`<g class="unfold" style="--i:${i}">${s}</g>`
+ const dash='stroke-dasharray="4 4"'
+ const series=(points,c,dashed=false)=>`<polyline points="${points.map(p=>p.join(',')).join(' ')}" stroke="${c}" stroke-width="2.25" pathLength="1" ${dashed?'stroke-dasharray=".025 .016"':'class="sweep"'} fill="none"/>`
+ const area=(x,w)=>`<rect x="${x}" y="8" width="${w}" height="148" fill="#e1eee7"/>`
+ function axes(lo=18,hi=80,bottom=40,top=150){
+  const x=a=>36+(a-lo)*304/(hi-lo),y=v=>156-(v-bottom)*148/(top-bottom)
+  const ticks=lo===18?[20,30,40,50,60,70,80]:[25,35,45,55,65]
+  const grid=[0,1,2,3].map(i=>{
+   const v=bottom+i*30
+   return line(36,y(v),340,y(v))+label(16,y(v)+4,v)
+  }).join('')+ticks.map(a=>label(x(a),175,a)).join('')+label(188,195,'Age in years · pay in $1,000')
+  const guide=a=>line(x(a),7,x(a),157,ink,dash)
+  const taps=Array.from({length:(hi===80?77:hi)-lo+1},(_,i)=>{
+   const width=x(lo+1)-x(lo)
+   return `<rect fill="transparent" data-range="${i+lo}" x="${x(lo+i)-width/2}" y="5" width="${width+.01}" height="169"/>`
+  }).join('')
+  const dots=rows=>rows.map(([a,n,v])=>dot(x(a),y(v),blue,2+Math.sqrt(n)/6)).join('')
+  return {x,y,grid,guide,taps,dots}
+ }
+ function basis(out,[a,shape],step){
+  const {name,curve,rows,observed,count,prediction,next,line:straight,parts,x:t,band}=out
+  const {x,y,grid,guide,taps,dots}=axes()
+  const coords=[]
+  for(const [age,w] of curve){
+   if(shape===3&&coords.length&&y(w)!==coords.at(-1)[1])coords.push([x(age),coords.at(-1)[1]])
+   coords.push([x(age),y(w)])
+  }
+  const summary=`At ${a} · ${name} ${cash(prediction)} · Observed mean ${cash(observed)}`
+  const reference=shape!==0&&step!==1?series(curve.map(([u,,l])=>[x(u),y(l)]),ink,true):''
+  const marker=step===0?dot(x(a),y(observed),blue,6):step===2?dot(x(a+1),y(next),green,5):''
+  const bands=['Under 30','30–44','45–59','60 and up']
+  return {summary,caption:'Wage · 3,000 workers',
+   body:headline(step===0?'Observed average':name+' at '+a,cash(step===0?observed:prediction))+
+    svg(summary,grid+dots(rows)+reference+guide(a)+
+     (step===0?'':series(coords,red)+dot(x(a),y(prediction),red,5))+fade(marker)+taps,201)+
+     key(color('● Age mean',blue)+(step===0?'':color('　━ Fit',red))+(reference?'　┄ Straight line':''))+
+     row(count+' workers aged '+a,cash(observed)+' mean')+row('At '+(a+1)+' the fit gives',cash(next)),
+   math:[
+    'x = ('+a+' − 40) / 10 = '+fmt(t)+'. There are '+count+' workers at this age.',
+    shape===3?'Active band · '+bands[band]+'. Its mean is '+cash(prediction)+'.':
+     parts.map((v,j)=>(v<0?'− ':j?'+ ':'')+fmt(Math.abs(v),2)).join(' ')+' ≈ '+fmt(prediction,2)+' in $1,000.',
+    'From '+a+' to '+(a+1)+' the change is '+fmt(next-prediction,3)+' thousand dollars. The straight line changes by 0.707.'
+   ],
+   evidence:['Compare with the straight line',`<p>The line gives ${cash(straight)} at ${a}. The selected rule gives ${cash(prediction)}. Larger dots represent more workers.</p><p>${shape===3?'The four age bands are '+bands.join(', ')+'. A vertical jump marks the switch between means.':'Each choice refits all the weights. The blue dots and workers stay fixed.'}</p>`]
+  }
+ }
+ function join(out,[index,rule],step){
+  const {knot,left,right,limits}=out
+  const x=a=>184+(a-knot)*18,y=v=>150-(v-90)*3.75
+  const height=(a,coefs)=>coefs.reduce((s,c,j)=>s+c*((a-knot)/10)**j,0)
+  const interval=Array.from({length:49},(_,j)=>j/6)
+  const oneSide=(sign,b,c)=>{
+   const at=limits[sign===1?1:0]
+   const curve=series(interval.map(d=>[x(knot+sign*d),y(height(knot+sign*d,b))]),c)
+   const tangent=step===1?line(x(knot),y(at[0]),x(knot+sign*3),y(at[0]+sign*3*at[1]),ink,dash):''
+   return curve+tangent+dot(x(knot),y(at[0]),sign===1?c:'white',sign===1?4:6,c)
+  }
+  const labels=['Height','Slope','Second derivative']
+  const summary=['Free · jump of '+cash(Math.abs(out.difference)),'Joined · same height, new slope','Smooth · all three agree'][rule]
+  const grid=[90,100,110,120].map(v=>line(40,y(v),328,y(v))+label(20,y(v)+4,v)).join('')+
+   [-8,-4,0,4,8].map(i=>label(x(knot+i),169,knot+i)).join('')+label(180,188,'Close-up · age and pay in $1,000')
+  const compare=labels.map((s,i)=>{
+   const [a,b]=limits.map(v=>v[i])
+   return row(step===i?color(s,red):s,a===b?'Same · '+fmt(a,3):fmt(a,2)+' → '+fmt(b,2))
+  }).join('')
+  return {caption:'Wage · knot at '+knot,summary,
+   body:headline(step===0?'Height':step===1?'Slope':step===2?'Second derivative':'At the knot',step>=0&&step<3?(limits[0][step]===limits[1][step]?'Same':'Different'):['Jump','Corner','Smooth'][rule])+
+    svg(summary+'. Left and right heights '+limits.map(v=>cash(v[0])).join(' and '),grid+line(184,18,184,151,ink,dash)+
+     oneSide(-1,left,blue)+oneSide(1,right,red)+
+     (step===0?line(176,y(left[0]),176,y(right[0]),ink,'stroke-width="3"'):'')+
+     label(184,13,step===1?'Dashed guides · slopes':step===2?'Compare bending':'Knot at '+knot),194)+
+     key(color('Blue · younger',blue)+'　'+color('Red · older',red))+compare,
+   math:[
+    'At t = 0 only the constants survive. Left '+cash(left[0])+', right '+cash(right[0])+'.',
+    'Slopes at '+knot+' · '+fmt(left[1],3)+' / 10 and '+fmt(right[1],3)+' / 10 in $1,000 per year.',
+    'Second derivatives are 2 × the quadratic coefficients / 100. Left '+fmt(out.second,3)+', right '+fmt(out.last,3)+' in $1,000 per year².'
+   ],
+   evidence:['Read the two pieces',`<p>Read each row from the younger side to the older side. Values use thousands of dollars, slopes use thousands per year, and second derivatives use thousands per year squared.</p><p>${['The open circle is the left limit. The filled point is the prediction at the knot.','One shared height still allows two different slopes.','Both sides share the first three coefficients. Only the cubic coefficient can change.'][rule]}</p>`]
+  }
+ }
+ function smooth(out,[a,level],step){
+  const {count,rows,curve,observed,prediction,miss,df,lambda,bend}=out
+  const {x,y,grid,dots,guide,taps}=axes()
+  const summary=`Age ${a} · Mean ${cash(observed)} · Fit ${cash(prediction)}`
+  const gap=line(x(a),y(observed),x(a),y(prediction),ink,'stroke-width="3"')
+  const costs=step===1?row('Bend cost · λ × roughness',fmt(lambda*bend,1)):step===2?row('Flexibility · effective df',fmt(df,2)):row('Distance from the dot',cash(Math.abs(miss)))
+  const nearby=rows.filter(([age])=>Math.abs(age-a)<=2).map(([age,n,v])=>`<tr><th>${age}</th><td>${n}</td><td>${cash(v)}</td></tr>`).join('')
+  return {summary,caption:'Wage · each dot averages one age',
+   body:headline('Prediction at '+a,cash(prediction))+
+    svg(summary+'. '+count+' workers at this age.',grid+guide(a)+dots(rows)+
+     series(curve.map(([u,v])=>[x(u),y(v)]),red)+
+     fade(gap+dot(x(a),y(observed),blue,6)+dot(x(a),y(prediction),red,4))+
+     (step===0?label(178,13,count+' workers at age '+a):step===1?label(178,13,'λ = '+lambda.toLocaleString('en-US')):step===2?label(178,13,fmt(df,2)+' effective degrees of freedom'):'')+taps,201)+
+    key(color('● Age mean',blue)+'　'+color('━ Fitted curve',red)+'　·　Tap an age')+
+    row('Mean of '+count+' workers',cash(observed))+costs,
+   math:[
+    count+' × ('+fmt(prediction,2)+' − '+fmt(observed,2)+')² ≈ '+fmt(count*miss**2,2)+' in ($1,000)².',
+    'Roughness ≈ '+fmt(bend,5)+'. λ = '+lambda.toLocaleString('en-US')+'. Total bending cost ≈ '+fmt(lambda*bend,1)+'.',
+    'At this setting, effective degrees of freedom ≈ '+fmt(df,2)+'. The flexible end has 61. A straight line has 2.'
+   ],
+   evidence:['Who is behind the dots?',`<table class="wages"><thead><tr><th>Age</th><th>Workers</th><th>Mean pay</th></tr></thead><tbody>${nearby}</tbody></table><p>The fit uses all 61 observed ages. A larger dot means more workers at that age. Lower flexibility means less freedom to follow each dot.</p>`]
+  }
+ }
+ function local(out,[a,radius],step){
+  const {rows,curve,prediction,total,x:dx,y:pay,xx,xy,slope,count}=out
+  const {x,y,grid,dots,guide,taps}=axes()
+  const weight=u=>Math.max(0,1-(Math.abs(u-a)/radius)**3)**3
+  const lo=Math.max(18,a-radius),hi=Math.min(80,a+radius)
+  const band=(step===2?'':area(x(lo),x(hi)-x(lo)))
+  const active=rows.map(([u,n,v])=>`<g opacity="${.25+.75*weight(u)}">${dot(x(u),y(v),weight(u)>0?blue:'#aaa99f',2+Math.sqrt(n)/6)}</g>`).join('')
+  const piece=line(x(lo),y(prediction+slope*(lo-a)),x(hi),y(prediction+slope*(hi-a)),red,'stroke-width="2.8" pathLength="1" class="sweep"')
+  const shape=series(curve.map(([u,v])=>[x(u),y(v)]),green,true)
+  const summary=`Age ${a} · ${count} workers · ${cash(prediction)}`
+  const far=Math.floor(radius/2)
+  const included=rows.filter(([u])=>weight(u)>0)
+  const limits=included[0][0]+'–'+included.at(-1)[0]
+  return {summary,caption:count+' workers · ages '+limits,
+   body:headline('Prediction at '+a,cash(prediction))+
+    svg(summary+'. Radius '+radius+' years.',band+grid+guide(a)+
+     (step===0||step===1?'':shape)+active+(step===0?'':piece+fade(dot(x(a),y(prediction),red,5)))+
+     (step===0?label(182,15,'Darker dots have more weight'):step===1?label(182,15,'One weighted line'):step===2?label(182,15,'Repeat at every age'):'')+taps,201)+
+     key(step===0?'Dots outside the band get zero weight.':color('━ Local line',red)+(step===1?'':color('　┄ All center predictions',green)))+
+     row('Per worker at age '+a,'100% weight')+row(far+' years away',fmt(weight(a+far)*100)+'% weight'),
+   math:[
+    'At distance '+far+', u = '+far+' / '+radius+'. Weight ≈ '+fmt(weight(a+far),3)+'. At distance '+radius+' the weight is zero.',
+    'Weighted slope = '+fmt(xy-dx*pay/total,2)+' / '+fmt(xx-dx*dx/total,2)+' ≈ '+fmt(slope,3)+' in $1,000 per year.',
+    'Prediction ≈ '+fmt(pay/total,2)+' − ('+fmt(slope,3)+' × '+fmt(dx/total,3)+') ≈ '+cash(prediction)+'.'
+   ],
+   evidence:['Check each age’s contribution',`<p>Worker count and per-person weight both matter. A radius of ${radius} uses observed ages strictly between ${a-radius} and ${a+radius}.</p><table class="wages"><thead><tr><th>Age</th><th>People</th><th>Each</th><th>Total weight</th></tr></thead><tbody>${included.map(([u,n])=>`<tr><th>${u}</th><td>${n}</td><td>${fmt(weight(u),4)}</td><td>${fmt(n*weight(u),3)}</td></tr>`).join('')}</tbody></table>`]
+  }
+ }
+ function additive(out,[a,interaction],step){
+  const {curve,pair,baseGap,gap,t,slope,year}=out
+  const {x,y,grid,guide,taps}=axes(25,65,60,160)
+  const summary=`Age ${a} · ${interaction?'Changing':'Fixed'} gap · ${cash(gap)}`
+  const compare=(age,reference=false)=>{
+   const [u,low,high]=curve[age-25]
+   return line(x(u),y(low),x(u),y(high),ink,reference?dash:'stroke-width="2"')+
+    dot(x(u),y(low),blue,5)+dot(x(u),y(high),green,5)
+  }
+  const gapAt=u=>cash(curve[u-25][2]-curve[u-25][1])
+  const addition=(interaction?'Interaction':'Additive')+' gap · 30 yrs '+gapAt(30)+' · 60 yrs '+gapAt(60)
+  return {summary,caption:'Wage · year held at '+year,
+   body:headline('Pay gap at '+a,cash(gap))+
+    svg(summary+'. High school '+cash(pair[0])+', college '+cash(pair[1]),grid+guide(a)+
+     series(curve.map(([u,v])=>[x(u),y(v)]),blue)+
+     (step===0?'':series(curve.map(([u,,w])=>[x(u),y(w)]),green,true)+fade(compare(a)))+
+     (step===2||step===-1?fade(compare(a<45?60:30,true),3):'')+taps,201)+
+    key(step===0?'Start with the high school group.':addition)+
+    row(color('━ High school graduate',blue),cash(pair[0]))+row(color('┄ College graduate',green),cash(pair[1])),
+   math:[
+    'At age '+a+', t = '+fmt(t)+' decades from 40. At year '+year+' the year adjustment is zero.',
+    'At age 40 the education offsets differ by '+cash(baseGap)+'. The shared cubic cancels at every age.',
+    'Gap ≈ '+fmt(baseGap,3)+' + ('+fmt(slope,3)+' × '+fmt(t)+') ≈ '+fmt(gap,3)+' thousand dollars.'
+   ],
+   evidence:['Compare the same two groups across ages',`<table class="wages"><thead><tr><th>Age</th><th>High school</th><th>College</th><th>Gap</th></tr></thead><tbody>${[30,40,50,60].map(u=>{const [,l,h]=curve[u-25];return `<tr><th>${u}</th><td>${cash(l)}</td><td>${cash(h)}</td><td>${cash(h-l)}</td></tr>`}).join('')}</tbody></table><p>The gap uses unrounded predictions. The fitted groups describe associations in this sample.</p>`]
+  }
+ }
+ return {
+  'basis-functions':[basis,'At age 65, will the quadratic predict more or less pay than the line?',['More','Less'],1,[65,1],'The line keeps climbing to $127.7k. The quadratic bends down and gives $109.7k.'],
+  'regression-splines':[join,'If the pieces meet at 50, can the slope still change abruptly?',['Yes','No'],0,[2,1],'Both sides meet at $114.6k. One slopes down and the other slopes up.'],
+  'smoothing-splines':[smooth,'At 72, switch from High to Max. Will the fit move closer to the dot or farther away?',['Closer','Farther'],0,[72,4],'The gap drops from $22.3k to $1.9k. The nearly straight fit happens to pass close to this dot. Smoothing discourages bending across the entire curve. A single gap can shrink.'],
+  'local-regression':[local,'At 70, will a radius of 15 years include more than 300 workers?',['Yes','No'],0,[70,15],'The count grows from 38 to 410. Ages exactly 15 years away have zero weight. The extra workers have less weight individually as distance increases.'],
+  'generalized-additive-models':[additive,'With Interaction selected, is the gap wider or narrower at 60 than at 30?',['Wider','Narrower'],0,[60,1],'The fitted gap grows from $25.8k to $28.8k. The additive fit stays at $27.1k at both ages.']
+ }
+}
