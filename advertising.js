@@ -56,6 +56,46 @@ function fit(out,[start,gain],step){
    `Best R² = 1 − ${fmt(best,2)}/${fmt(total,2)} ≈ ${fmt(1-best/total,3)}. Your R² ≈ ${fmt(1-trial/total,3)}. The dashed line predicts the mean.`]
  }
 }
+// Exact sufficient-statistic simulation under the Gaussian linear model.
+// In an orthonormal basis, independent standard normal coordinates 1 and 2
+// determine the intercept at mean TV and the slope. The remaining 198
+// determine residual scatter. The last draw is for a fresh observation.
+let studies
+function modelStudies(){
+ if(studies)return studies
+ let state=47
+ const uniform=()=>((state=(Math.imul(state,1664525)+1013904223)>>>0)+.5)/4294967296
+ const normal=()=>Math.sqrt(-2*Math.log(uniform()))*Math.cos(2*Math.PI*uniform())
+ studies=Array.from({length:100},()=>{
+  const height=normal(),slope=normal()
+  let sum=0
+  for(let j=0;j<198;j++)sum+=normal()**2
+  return {height,slope,scale:Math.sqrt(sum/198),fresh:normal()}
+ })
+ return studies
+}
+function coverageDemo(tv,t,h,coverage){
+ const centered=(tv-147.0425)/Math.sqrt(1466819.02875)
+ const trials=modelStudies().map(({height,slope,scale,fresh})=>{
+  // All distances below are in units of the assumed noise standard deviation.
+  const shift=height/Math.sqrt(200)+slope*centered
+  const narrow=t*scale*Math.sqrt(h),wide=t*scale*Math.sqrt(1+h)
+  return [Math.abs(shift)<=narrow,Math.abs(fresh-shift)<=wide,Math.abs(fresh-shift)<=narrow]
+ })
+ const counts=[0,1,2].map(i=>trials.filter(row=>row[i]).length)
+ const strip=(i,title)=>`<div class="coverRow"><div>${title}<b>${counts[i]} / 100</b></div>
+  <div class="coverTiles" role="img" aria-label="${title}. ${counts[i]} hits out of 100 simulated studies.">
+   ${trials.map((row,j)=>`<i style="--i:${Math.floor(j/10)}" class="${row[i]?'contains':'outside'}"></i>`).join('')}
+  </div></div>`
+ return `<p>At a fixed $${tv}k budget, imagine collecting 200 markets and fitting the line again. Repeat that study 100 times. Each square is one simulated study. A cross means its interval missed.</p>
+  ${strip(0,'Confidence interval → mean')}
+  ${strip(1,'Prediction interval → new market')}
+  <p>We aim for ${coverage}% coverage in the long run. A batch of 100 can differ. Change the coverage above to compare on the same studies.</p>
+  <p><strong>What if we mix them up?</strong> Using the narrow range for a new market catches only ${counts[2]} of 100.</p>
+  ${strip(2,'Confidence interval → new market')}
+  <p>This simulation assumes the fitted line is the truth, keeps the TV budgets fixed and uses independent normal errors with constant spread. Each study gets a fresh market too. The actual Advertising dots vary in spread. Check coverage on new data before relying on these ranges.</p>`
+}
+
 function intervals({b,mean,s,t,h,average,single},[tv,level],step){
  const {x,y,grid,cloud,segment}=plot({xmax:320,ymin:-3,ymax:30,ticks:4})
  const fit=v=>14.0225+b*(v-147.0425)
@@ -73,14 +113,15 @@ function intervals({b,mean,s,t,h,average,single},[tv,level],step){
   caption:coverage+'% intervals · TV only',
   detail:step===0?'Vertical gaps from the fitted line show the scatter in sales.':step===1?'The blue band accounts for uncertainty in the average. The next step adds individual variation.':'',
   summary:'Mean ±'+units(average)+' · One market ±'+units(single),
-  evidence:['Why do both intervals move?',`<p>For a $${tv}k budget the mean prediction is ${units(mean)}. The blue interval extends ${units(average)} units either way. The orange one extends ${units(single)}. The extra width allows for the individual market’s variation around the line.</p>`],
-  body:headline('Predicted sales',units(mean))+
+  evidence:['Repeat 100 simulated studies',`<p>For a $${tv}k budget the mean prediction is ${units(mean)}. The blue interval extends ${units(average)} units either way. The orange one extends ${units(single)}. The mean uses information from 200 markets. If one sells 3,000 extra units and another at the same budget sells 3,000 fewer, those surprises cancel in their average. A single new market has no partner to balance its surprise. The prediction interval allows for that extra variation.</p>`+coverageDemo(tv,t,h,coverage)],
+  body:headline('Predicted units',units(mean))+
    interactive(320,svg('At a TV budget of '+tv+' thousand dollars the margin is '+units(average)+' units for the mean, '+units(single)+' for an individual market.',
     grid+(showSingle?band(1,red):'')+(showMean?band(0,blue):'')+cloud()+marks+segment(fit(0),b,blue)+
     (showSingle?trace(interval(single,red)):'')+(showMean?trace(interval(average,blue)):'')+point(x(tv),y(mean),'white',3,ink),214))+
-   `<div class="intervalReadout"><div class="blueText">Average sales <b>${units(mean-average)} – ${units(mean+average)}</b></div>
-    <div class="redText">One new market <b>${units(mean-single)} – ${units(mean+single)}</b></div></div>`+
-   (tv>296.4?key('Beyond the highest observed TV budget'):''),
+   `<div class="intervalReadout"><div class="blueText">Mean · confidence interval <b>${units(mean-average)} – ${units(mean+average)}</b></div>
+    <div class="redText">New market · prediction interval <b>${units(mean-single)} – ${units(mean+single)}</b></div></div>`+
+   (tv>296.4?key('Beyond the highest observed TV budget'):'')+
+   (mean<single?key('Sales cannot be negative. The lower endpoint shows where this model breaks down.') : ''),
   math:[`s = √(2102.53 ÷ 198) ≈ ${fmt(s,3)}k sales. Predicted mean = ${fmt(mean,3)}k.`,
    `h = 1/200 + (${tv} − 147.0425)² / 1466819.03 ≈ ${fmt(h,5)}. Mean margin ≈ ${fmt(t,3)} × ${fmt(s,3)} × √${fmt(h,5)} ≈ ${fmt(average,3)}k.`,
    `One-market margin ≈ ${fmt(t,3)} × ${fmt(s,3)} × √(1 + ${fmt(h,5)}) ≈ ${fmt(single,3)}k. That’s ${fmt(single/average)} times as wide.`]

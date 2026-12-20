@@ -51,8 +51,8 @@ module.exports={
  {
   concept:'Confidence and prediction',topic:'Compare the two ranges',
   title:'How much can one market surprise us?',
-  summary:'One forecast, two questions. What are average sales at this budget? What might one new market sell? The second question needs a wider range.',
-  prompt:'A single market can differ from the average even if we know the line. Tap a budget or use the slider. Ask for 99% coverage. Which range grows more?',
+  summary:'The blue confidence interval estimates average sales at one TV budget. The orange prediction interval is wider because one new market can differ from that average.',
+  prompt:'Tap a budget, then raise coverage to 99%. Watch both ranges widen. Open the simulation to see how often each catches its target across repeated studies.',
   controls:[['TV budget',10,310,5,150,'k dollars'],['Coverage',0,2,1,1,'',['90%','95%','99%']]],
   run:function run(tv,level){
     const n = 200, xx = 1466819.02875
@@ -72,9 +72,9 @@ module.exports={
         (tv>296.4?' This budget is outside the sample.':'')
     }
   },
-  idea:'Imagine repeating the survey. A different set of markets gives a slightly different fitted line. The narrow range accounts for this uncertainty. Even if we knew the line exactly, one market could still land above or below it.',
+  idea:'Imagine repeating the survey with the same budgets. Each new set of sales gives a slightly different line. At a fixed budget, about 95% of the 95% confidence intervals would cover the true average under our assumptions. This says how the method performs over repeated studies. It gives no guarantee for an entire line. Even if we knew the line exactly, one market could still land above or below it.',
   terms:[['Confidence interval','A range for the true mean sales at a fixed budget. It is tightest near average spending, where different plausible slopes agree most.'],['Prediction interval','A range for one independent new market. It includes the uncertainty in the mean plus the new market’s own variation.'],['95% coverage','Repeat the study many times under the model. About 95% of the intervals constructed this way should contain their respective targets.']],
-  derive:['Estimate the scatter around the line. We fitted two coefficients, so divide RSS by 200 − 2 before taking the square root. This gives the residual standard error s in thousands of units.',
+  derive:['Estimate the scatter around the line. We fitted two coefficients, so divide RSS by 200 − 2 before taking the square root. This gives the residual standard error s in thousands of units. We divide by 198 to estimate the noise variance, while training MSE divides by 200 to describe the fit.',
     'The uncertainty in the mean depends on h. It starts at 1/200 and grows with the squared distance from average TV spending. Multiply s by √h and the chosen t cutoff to get the mean margin.',
     'The next market has its own independent variation, estimated by s². Add it to the variance of the estimated mean, s²h. Taking the square root gives s√(1 + h). Apply the same t cutoff.'],
   deeper:['How uncertain is the slope?', 'Divide s by the square root of the sum of squared budget deviations. The slope standard error is about 0.00269 in thousands of units per $1,000. Testing a zero slope gives t ≈ 0.04754 / 0.00269 ≈ 17.7 on 198 degrees of freedom. That exceeds the two-sided 5% cutoff of 1.972. The 95% slope interval is about 42.2 to 52.8 units per $1,000. This tests linear association under the model, not causation.'],

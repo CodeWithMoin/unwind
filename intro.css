@@ -214,3 +214,13 @@
 .voteBand .voteShare{margin-top:4px}
 .voteBand .voteShare div{padding:5px 0}
 .voteBand b{font-weight:550}
+.coverRow{margin:14px 0;font-size:14px;line-height:1.5}
+.coverRow>div:first-child{display:flex;justify-content:space-between;align-items:baseline;flex-wrap:wrap;gap:2px 9px}
+.coverRow b{font:500 14px var(--mono)}
+.coverTiles{display:grid;grid-template-columns:repeat(25,minmax(0,1fr));gap:3px;margin-top:6px}
+.coverTiles i{aspect-ratio:1;background:#275b93;border-radius:1px}
+.coverTiles .outside{background:linear-gradient(45deg,transparent 42%,#ac3518 42% 58%,transparent 58%),linear-gradient(-45deg,transparent 42%,#ac3518 42% 58%,transparent 58%),#faece4}
+@media(max-width:500px){.coverTiles{grid-template-columns:repeat(20,minmax(0,1fr))}}
+@media(prefers-reduced-motion:no-preference){
+ .chartMath[open] .coverTiles i{animation:readData .24s ease-out both;animation-delay:calc(var(--i)*42ms)}
+}

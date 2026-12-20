@@ -91,3 +91,57 @@ for i,(miss,total,units) in enumerate(trials):
     assert abs(residuals@residuals-total)<1e-7
     assert units==round(1000*np.sqrt(np.mean(residuals**2)))
 print('PASS 6,561 trial lines checked against all 200 observations')
+
+# Recreate each simulated response vector using a complete orthonormal basis
+# for the actual Advertising design. Fit the resulting 100 datasets with QR.
+state = 47
+def uniform():
+    global state
+    state = (1664525*state+1013904223)%(2**32)
+    return (state+.5)/(2**32)
+
+import math
+def normal():
+    return math.sqrt(-2*math.log(uniform()))*math.cos(2*math.pi*uniform())
+
+z=np.array([[normal() for j in range(201)] for i in range(100)])
+X=np.column_stack([np.ones(200),tv])
+a,b=fit(tv)
+rss=np.sum((y-X@np.array([a,b]))**2)
+Q,R=np.linalg.qr(X, mode='complete')
+Q[:,:2]*=np.sign(np.diag(R[:2]))
+sigma=np.sqrt(rss/198)
+target=X@np.array([a,b])
+observations=target[:,None]+sigma*(Q@z[:,:200].T)
+coefficients=np.linalg.lstsq(X,observations,rcond=None)[0]
+scatter=np.sqrt(np.sum((observations-X@coefficients)**2,axis=0)/198)
+# Invoke the same chart code as the browser using the original chapter functions.
+events=json.loads(subprocess.check_output(['node','-e',r"""
+const fs=require('fs'),vm=require('vm')
+const scope={window:{},ADVERTISING_DOTS:[]}
+vm.runInNewContext(fs.readFileSync('advertising.js','utf8'),scope)
+const mock=()=>'',env={line:mock,svg:mock,key:mock,label:mock,headline:mock,fmt:mock}
+const render=scope.window.lessonCharts(env)['confidence-and-prediction-intervals'][0]
+const run=require('./isl-3.cjs').lessons[1].run
+const rows=[]
+for(let x=10;x<=310;x+=5)for(let i=0;i<3;i++){
+ const markup=render(run(x,i),[x,i],-1).evidence[1]
+ rows.push([x,i,...Array.from(markup.matchAll(/class="(contains|outside)"/g),m=>+(m[1]==='contains'))])
+}
+console.log(JSON.stringify(rows))
+"""],cwd=root))
+for at,level,*row in events:
+    point=np.array([1,at])
+    truth=point@np.array([a,b])
+    predicted=point@coefficients
+    new=truth+sigma*z[:,-1]
+    leverage=point@np.linalg.inv(X.T@X)@point
+    mult=t.ppf([.95,.975,.995][level],198)*scatter
+    narrow=mult*np.sqrt(leverage)
+    broad=mult*np.sqrt(1+leverage)
+    expected=np.array([abs(predicted-truth)<=narrow,abs(predicted-new)<=broad,abs(predicted-new)<=narrow])
+    np.testing.assert_array_equal(np.array(row).reshape(3,100),expected)
+    if at==150:
+        print('Coverage at $150k',level,expected.sum(axis=1))
+assert len(events)==183
+print('PASS 54,900 individual coverage outcomes against 100 full simulated least-squares fits')
