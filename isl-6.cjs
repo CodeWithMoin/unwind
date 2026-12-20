@@ -200,7 +200,7 @@ module.exports={
   concept:'High dimensions',topic:'Search through pure noise',
   title:'Can a useless clue look perfect?',
   summary:'ISL’s NCI60 data has 6,830 gene measurements per cell line. Imagine replacing each reading with a fair coin flip. How often could one column copy a hidden yes/no label just by luck?',
-  prompt:'Switch from one column to 6,830. Now double the training rows to 20. Can you explain why the chance drops?',
+  prompt:'Search 6,830 columns of coin flips. How well does the best one match 20 fresh labels? Try another draw. Then raise the training rows to 20 and watch the chance of a perfect copy.',
   controls:[['Training rows',5,25,1,10],['Columns searched',0,3,1,0,'',['1','100','1,000','6,830']]],
   run:function run(n,index){
    const columns=[1,100,1000,6830][index]
@@ -209,7 +209,29 @@ module.exports={
    const chance=-Math.expm1(columns*Math.log1p(-one))
    const expected=one*columns
    const percent=p=>p>.9999?'over 99.99%':p<.0001?'under 0.01%':(p*100).toFixed(2)+'%'
-   return {one,chance,columns,expected,
+   // Simulate match or miss against fixed labels. Each bit is one fair flip.
+   // Two words per column keep the same rows when we widen the search.
+   function draw(seed){
+    let best=-1,id=0,train,fresh,copies=0
+    function word(){
+     seed=(seed+0x6D2B79F5)>>>0
+     let z=Math.imul(seed^seed>>>15,seed|1)
+     z^=z+Math.imul(z^z>>>7,z|61)
+     return (z^z>>>14)>>>0
+    }
+    for(let j=1;j<=columns;j++){
+     const a=word(), b=word()
+     let right=0
+     for(let k=0;k<n;k++)right+=(a>>>k)&1
+     if(right===n)copies++
+     // Tie goes to the first column. Only training rows decide.
+     if(right>best){best=right;id=j;train=a;fresh=b}
+    }
+    const bits=(v,m)=>Array.from({length:m},(_,i)=>(v>>>i)&1)
+    return {id,copies,training:bits(train,n),test:bits(fresh,20)}
+   }
+   const trials=[1,2,3].map(draw)
+   return {one,chance,columns,expected,trials,
     bars:[['One column (%)',100*one],['At least one (%)',100*chance],['Fresh accuracy (%)',50]],
     result:'Across '+columns.toLocaleString('en-US')+' random '+(columns===1?'column':'columns')+', the chance of at least one perfect copy is '+percent(chance)+'. A chosen noise column still averages 50% accuracy on fresh rows.'}
   },

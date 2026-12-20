@@ -189,7 +189,7 @@ window.lessonCharts=({blue,red,green,ink,fmt,label,line,svg,headline,key})=>{
    evidence:['What did the second score recover?',`<p>The PCR contrast (standardized hits minus standardized at-bats) / √2 is ${fmt((h-t)/Math.SQRT2,3)} for this player. With two scores the fitted model can use this information too.</p><p>For this setting the effective PCR weights on the two standardized counts are ${fmt(pcr.a,3)} and ${fmt(pcr.b,3)}. PLS uses ${fmt(pls.a,3)} and ${fmt(pls.b,3)}. Multiply the weighted sum by the salary standard deviation, then add average pay.</p>`]
   }
  }
- function noise(out,[n,index],step){
+ function noise(out,[n,index],step,frame,seed=1){
   const {one,chance,columns,expected}=out
   const pct=p=>p>.9999?'over 99.99%':p<.0001?'under 0.01%':(100*p).toFixed(2)+'%'
   const x=i=>36+i*308/20,y=p=>145-p*118
@@ -202,23 +202,39 @@ window.lessonCharts=({blue,red,green,ink,fmt,label,line,svg,headline,key})=>{
    seq(4,i=>{const k=[1,2,3,n][i],y=47+38*i
     return show(label(45,y+4,k+' row'+(k===1?'':'s'))+box(89,y-6,126,12,'#ebe9df')+box(89,y-6,126*2**(1-k),12,blue)+label(286,y+4,'1 in '+(2**k).toLocaleString('en-US'),blue,13),i*2)
    })+label(180,191,'Each new row halves the chance')
-  const fresh=step===2
-  return {summary,caption:'Coin experiment · exact probability',
-   body:headline(step===0?'One random column':'Chance of a perfect copy',pct(step===0?one:chance))+
-    (step===0?svg(n+' fair flips match with probability 1 in '+2**n,first,200):svg(summary,grid+line(x(n-5),22,x(n-5),145,ink,'stroke-dasharray="3 3"')+
+  const {id,copies,training,test}=out.trials[seed-1]
+  const count=bits=>bits.reduce((a,b)=>a+b,0)+'/'+bits.length
+  const strip=(name,bits)=>`<div class="coinStrip"><span>${name}</span><span aria-hidden="true">${bits.map(v=>v?'<i></i>':'<i class="wrong"></i>').join('')}</span><b>${count(bits)}</b></div>`
+  const trial=`<div class="coinExample">
+    <div class="transport lambdaPicks" role="group" aria-label="Simulated coin flips">${seq(3,i=>`<button data-probe="${i+1}" aria-pressed="${seed===i+1}">Draw ${i+1}</button>`)}</div>
+    <div aria-live="polite" aria-atomic="true">
+    <div class="coinName">Simulation · Best column #${id} · ${copies} perfect ${copies===1?'copy':'copies'}</div>
+    ${strip('Training',training)}${strip('Fresh',test)}
+    </div></div>`+key('Each mark is one row. '+paint('● Match',blue)+'　'+paint('× Miss',red)+'. Only training matches choose the column. Fresh rows average 50% over many draws.')
+  const matches=test.reduce((a,b)=>a+b,0)
+  // Binomial mass for independent flips. Adjacent counts differ by (20-k)/(k+1).
+  const mass=[2**-20]
+  for(let k=0;k<20;k++)mass.push(mass[k]*(20-k)/(k+1))
+  const freshLabel='Chance of exactly '+matches+' matches on 20 fresh rows · '+pct(mass[matches])
+  const freshPlot=()=>svg(freshLabel,
+   [0,.1,.2].map(p=>line(36,y(5*p),344,y(5*p))+label(16,y(5*p)+4,100*p+'%')).join('')+
+   seq(21,i=>show(box(x(i)-5.8,y(5*mass[i]),11.6,590*mass[i],i===matches?red:blue),i*.36))+
+   seq(5,i=>label(x(5*i),164,5*i))+label(180,185,'Matches on 20 fresh rows'),192)+key(freshLabel)
+  return {summary:step===2?freshLabel:summary,caption:step===2?'20 fresh flips · exact probability':'Exact probability · '+columns.toLocaleString('en-US')+(columns===1?' column':' columns'),
+   body:(step===2?headline('Expected fresh matches','10 / 20'):headline(step===0?'One random column':'Chance of at least one copy',pct(step===0?one:chance)))+
+    (step===2?freshPlot():step===0?svg(n+' fair flips match with probability 1 in '+2**n,first,200):svg(summary,grid+line(x(n-5),22,x(n-5),145,ink,'stroke-dasharray="3 3"')+
      path(columns,blue)+circle(x(n-5),y(chance),blue,6)+
-     (fresh?line(36,y(.5),344,y(.5),red,'stroke-dasharray="5 3"')+label(241,y(.5)-8,'Fresh accuracy · 50%',red):'')+
      seq(21,i=>`<rect data-range="${i+5}" x="${x(i)-7.7}" y="20" width="15.4" height="130" fill="transparent"/>`)+
      label(180,185,'Training rows'),192))+
-     row('One column matches',pct(one))+row('Fresh accuracy on average','50%')+
-     key(step===0?'We follow one random column through the rows.':'Tap a row count. A copy must match every training label.'),
+     (step===0?key('We follow one random column through the rows.'):step===1?
+       row('One column matches',pct(one))+row('Columns searched',columns.toLocaleString('en-US'))+key('Tap a row count. A copy must match every training label.'):trial),
    math:[
     'q = (½)^'+n+' = 1 in '+(2**n).toLocaleString('en-US')+'.',
     'q = 1/'+(2**n)+'. Chance = 1 − (1 − q)^'+columns+' ≈ '+pct(chance)+'. Each column contributes q expected copies, so the total is '+columns+' × q ≈ '+fmt(expected,7)+'.',
-    'New row · P(match | selected on training rows) = ½. Expected correct on 100 new rows = 50.'
+    'Each fresh row has a ½ chance of matching. For exactly '+matches+' matches there are '+Math.round(mass[matches]*2**20).toLocaleString('en-US')+' ways to place them among 20 rows. Divide by 2²⁰ possible patterns to get '+pct(mass[matches])+'.'
    ],
    evidence:['Compare the number of chances',table(['Columns','Chance of a copy','Expected copies'],[1,100,1000,6830].map(m=>[m,pct(chanceAt(n-5,m)),fmt(one*m,7)]))+
-    '<p>The expected count can exceed one because several columns can match at once. The probability of at least one match can never exceed 100%.</p>']
+    '<p>The expected count can exceed one because several columns can match at once. The probability of at least one match can never exceed 100%.</p><p>Each draw uses a fixed set of simulated coin flips. If columns tie on training rows, the earliest wins. Widen the search to include more columns from that same draw. The curve gives the exact probability across all possible draws.</p>']
   }
  }
  return {
