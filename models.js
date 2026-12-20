@@ -312,7 +312,7 @@ const ML = (() => {
  function dbscan(train,{eps,minPts}){
   const n=train.length,R=eps**2,ids=range(n)
   const neighbors=train.map(p=>ids.filter(i=>d2(p,train[i])<=R))
-  const labels=ids.map(()=>-1),core=neighbors.map(a=>a.length>=minPts)
+  const labels=ids.map(()=>-1),core=neighbors.map(a=>a.length>=minPts),links=[]
   let k=0
   for(let start of ids){
    if(!core[start]||labels[start]!==-1)continue
@@ -320,6 +320,8 @@ const ML = (() => {
    for(let j=0;j<queue.length;j++){
     for(let i of neighbors[queue[j]])if(labels[i]<0){
      labels[i]=k
+     // Record the core point that first reached this neighbor.
+     links.push([queue[j],i])
      if(core[i])queue.push(i)
     }
    }
@@ -332,7 +334,7 @@ const ML = (() => {
    const i=nearest(points,x,y)
    return i>=0&&d2(points[i],{x,y})<=R?kept[i]:-1
   }
-  return {labels,centers,core,predict}
+  return {labels,centers,core,links,predict}
  }
  function hierarchical(train,{k}){
   const n=train.length,groups=range(n).map(i=>[i]),active=range(n)

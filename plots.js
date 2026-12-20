@@ -159,6 +159,15 @@ const Plots=(()=>{
  }
  function clusters(c,p,m){
   const {X,Y,rx,ry,r}=p
+  if(m.method==='dbscan'&&p.densityLinks){
+   c.save();c.globalAlpha=.55
+   for(const [i,j] of m.links){
+    const a=m.train[i],b=m.train[j]
+    line(c,X(a.x),Y(a.y),X(b.x),Y(b.y),color(m.labels[i]),1.4)
+   }
+   c.restore();guide(c,p)
+   return
+  }
   for(let i=0;i<m.centers.length;i++){
    const points=m.train.filter((_,k)=>m.labels[k]===i)
    if(!points.length)continue
@@ -255,7 +264,7 @@ const Plots=(()=>{
   else if(numbered){
    legendItems.push([m.centers.length===1?'1 group':m.centers.length+' groups',ink])
    if(m.method==='kmeans')legendItems.push(['Group centers',ink,'center'])
-   else if(m.method==='dbscan')legendItems.push(['Outside groups',gray])
+   else if(m.method==='dbscan'){if(p.densityLinks)legendItems.push(['Links',ink,'line']);legendItems.push(['Noise',gray])}
    else legendItems.push(['Nearby points',ink,'line'])
   }
   else if(m.lab==='pca'){
@@ -317,7 +326,7 @@ const Plots=(()=>{
   return result
  }
  function cursor(c,p,m,probe,label){
-  const {X,Y,r,w,h}=p,{x,y}=probe,s=m.predict(x,y)
+  const {X,Y,r,w,h}=p,{x,y}=probe,s=p.inspectRadius?m.labels[m.train.indexOf(probe)]:m.predict(x,y)
   let left=X(x),top=Y(y),a=left,b=top,t='',col=ink
   if(m.lab==='pca'){
    const q=m.project(x,y);a=X(q.x);b=Y(q.y);col=red;t='On the axis  '+s.toFixed(2)
@@ -386,6 +395,7 @@ const Plots=(()=>{
   p.cars=opts.overlay?.cars
   p.reference=opts.overlay?.reference
   p.inspectRadius=opts.overlay?.inspectRadius
+  p.densityLinks=opts.overlay?.densityLinks
   p.lossHorizon=opts.overlay?.lossHorizon
   p.visible=showTest?train.concat(test):train
   p.compact=compact

@@ -86,6 +86,23 @@ function forestAt(v,p){
   `Each tree reports the B share in its leaf. We average these red shares and pick B at 0.5 or higher. Here we pick ${mean>=.5?'B':'A'}.`
  return feedbackWith(stats+strip,note)
 }
+function centerRound(v){
+ const old=model.trace[v-1],now=model.centers
+ const distance2=(p,c)=>(p.x-c.x)**2+(p.y-c.y)**2
+ const cost=centers=>points.train.reduce((sum,p)=>sum+Math.min(...centers.map(c=>distance2(p,c))),0)
+ const moved=old.reduce((s,c,i)=>s+Math.sqrt(distance2(c,now[i])),0)
+ const from=cost(old),to=cost(now)
+ const change=moved<1e-7?'Stable means the centers stopped moving. K-means rewards short distances, even when it cuts a crescent in two.':
+   `Square each dot’s distance to its nearest cross. The sum fell from ${fmt(from)} to ${fmt(to)}.`
+ return pair('Total moved',fmt(moved),'Squared distance sum',fmt(to),change)
+}
+function inspectDot(v,p){
+ const i=points.train.indexOf(p),n=points.train.filter(t=>Math.hypot(t.x-p.x,t.y-p.y)<=v).length
+ const role=model.core[i]?'Core':model.labels[i]<0?'Noise':'Border'
+ const why=role==='Core'?'Only core dots can extend a group.':role==='Noise'?'No core dot reaches it.':'A core dot reaches it, but it can’t extend the group.'
+ const note=groupStats()[0]==='1'?'Try 0.15 to cut the bridge.':groupStats()[0]==='2'?'Try 0.06 to make gaps.':'Even a tiny group needs a core.'
+ return pair('Groups',groupStats()[0],'Noise dots',groupStats()[1],`${role} · ${n} in reach, including itself. ${why} ${note}`)
+}
 const lessons={
  regression:[
   step('Read one car','Each dot is a car in ISL’s Auto data. Right means more horsepower (hp). Up means more miles per gallon (mpg).',0,choices('Dots only','Fitted line'),()=>opt('linear',1),(v,p)=>{
@@ -127,13 +144,13 @@ const lessons={
   step('Watch it bounce','At rate 0.95, compare steps 1, 2 and 3. Watch the height at x = 0.',1,range('Training steps',0,15),v=>descent(v,.95),v=>pair('Height at x = 0',fmt(model.b),'Loss',fmt(best(),4),'The red ring jumps past the black target with each step. A smaller rate can settle sooner.'),'intercept')
  ],
  clustering:[
-  step('Find the groups','Group similar dots. Each joins its nearest cross. Try three centers.',2,range('Centers',1,6),v=>opt('kmeans',0,{k:v}),v=>pair('Groups',groupStats()[0],'Dots',points.train.length,v===3?'Three centers match the clouds here. K-means needs you to pick the count.':v<3?'At least one center has to cover multiple clouds. Try three centers.':'More centers divide a visible cloud into pieces. Smaller groups aren’t always more useful.'),'probe',{x:-.23,y:.03}),
-  step('Move the centers','Each round moves a cross to its group’s average position. Follow the arrows.',1,range('Iterations',1,3),v=>opt('kmeans',1,{k:2,steps:v},4),v=>{
-   const a=model.trace[v-1],dist=a.reduce((s,c,i)=>s+Math.hypot(c.x-model.centers[i].x,c.y-model.centers[i].y),0)
-   return pair('Iteration',v,'Total moved',fmt(dist),dist<1e-7?'The crosses stopped moving. The cut still divides both crescents.':dist<.02?'The moves are now tiny. Only a few dots changed sides last round.':'Arrows show this round’s moves. Add their lengths to get the total distance.')
-  },'centers'),
-  step('Follow a crescent','Can a group follow a bend? Try linking dense patches with DBSCAN.',0,choices('K-means','DBSCAN'),v=>v?opt('dbscan',1,{eps:.15,minPts:4},4):opt('kmeans',1,{k:2,steps:10},4),v=>pair('Groups',groupStats()[0],'Noise dots',groupStats()[1],v?'DBSCAN links nearby dense patches along each arm. It can leave isolated dots unassigned.':'Both centers are stable. The nearest-center rule draws a straight divide, splitting the arms.'),'probe',{x:.05,y:.36}),
-  step('Break the bridge','Tap a dot. Shrink its dashed circle to split the two arms.',.30,range('Radius',.06,.32,.01),v=>opt('dbscan',1,{eps:v,minPts:4},4),v=>pair('Groups',groupStats()[0],'Noise dots',groupStats()[1],groupStats()[0]==='1'?'Circles link the arms. Try 0.15. A dot needs 4 in reach, itself included, to extend a group.':groupStats()[0]==='2'?'Two groups remain. A dot can extend a group if its circle holds at least 4 dots.':'Small circles leave gaps. Gray dots could not join a group.'),'probe',{x:.05,y:.36})
+  step('Find the groups','No labels this time. K-means assigns each dot to the nearest cross. Try three centers or tap a spot.',2,range('Centers',1,6),v=>opt('kmeans',0,{k:v}),v=>{
+   const counts=model.centers.map((_,k)=>model.labels.filter(i=>i===k).length)
+   return pair('Groups',groupStats()[0],'Dots',points.train.length,`Group sizes are ${counts.join(' + ')}. `+(v===3?'One center per cloud. You chose k, the group count.':v<3?'One center covers multiple clouds. Try three.':'More centers split clouds into smaller groups.'))
+  },'probe',{x:-.23,y:.03}),
+  step('Move the centers','New data, two crescents. Each round assigns dots to the nearest center, then moves each center to its group average.',1,range('Iterations',1,3),v=>opt('kmeans',1,{k:2,steps:v},4),centerRound,'centers'),
+  step('Follow a crescent','Same crescents. Both methods find two groups. Do they put the same dots together?',0,choices('K-means','DBSCAN'),v=>v?opt('dbscan',1,{eps:.15,minPts:4},4):opt('kmeans',1,{k:2,steps:10},4),v=>pair('Groups',groupStats()[0],'Noise dots',groupStats()[1],v?'Lines show which nearby dot first reached each new dot. At radius 0.15 these chains follow the curves.':'Nearest-center distance draws a straight divide through both arms. Try DBSCAN to group by density.'),'probe',{x:.05,y:.36}),
+  step('Break the bridge','Start with a wider radius ε. A core dot needs 4 dots in its circle, itself included. Tap a dot to inspect it.',.30,range('Radius (ε)',.06,.32,.01),v=>opt('dbscan',1,{eps:v,minPts:4},4),inspectDot,'probe',{x:.30735,y:-.15396})
  ],
  pca:[
   step('Drop a shadow','Tap a blue dot. Its red shadow turns two coordinates into one number.',0,choices('Tilted axis','Best axis'),v=>cloud(v?0:45),(_,p)=>pair('Position on line',fmt(model.predict(p.x,p.y)),'Spread kept',pc(model.explained),'Each red mark below the scores is one shadow. The ring tracks your dot.'),'shadow',{x:.66,y:.55}),
@@ -170,6 +187,7 @@ function populate(){
  paint.cars=lab==='regression'?mark:null
  paint.reference=mark==='gap'&&v?baseline:null
  paint.inspectRadius=lab==='clustering'&&idx===3
+ paint.densityLinks=lab==='clustering'&&idx>=2
  window.walkDots=mark==='dot'&&!v
  // Fit once per change. Rebuild the free controls only when leaving the guide.
  current={seed:47,...make(v)}
@@ -241,7 +259,7 @@ function feedback(){
  let detail=''
  if(selected){
   const {x,y,c:actual}=selected
-  const predicted=model.predict(x,y)
+  const predicted=paint.inspectRadius?model.labels[points.train.indexOf(selected)]:model.predict(x,y)
   if(paint.cars&&here().mark!=='pull')detail=hp(x)+' hp. Actual '+mpg(y)+'. '+(window.walkDots?'':'Prediction '+mpg(predicted,2)+'. Miss '+gap(predicted,y)+'.')
   else if(here().mark==='miss')detail='Actual class '+(actual?'B':'A')+'. Predicted '+(predicted>=.5?'B':'A')+'.'
   else if(['test','gap'].includes(here().mark))detail='Selected dot at x '+fmt(x)+'. Actual '+fmt(y)+'. Predicted '+fmt(predicted)+'. Gap '+fmt(Math.abs(y-predicted))+'.'
@@ -249,8 +267,7 @@ function feedback(){
  }
  if(lab==='trees'&&model.method==='cart'&&idx>0)detail+=' Path: '+leafAt(selected).path.join(', then ')+'.'
  if(paint.inspectRadius){
-  const count=points.train.filter(t=>Math.hypot(t.x-selected.x,t.y-selected.y)<=v).length
-  detail+=' '+count+' dots in reach, including the selected dot.'
+  detail+=' Radius '+fmt(v,2)+'.'
  }
  $('walkResult').innerHTML=`${stats}${resultGraphic()}<p>${n}</p><span class="walkDescription">${detail}</span>`
  if(tool.labels)Array.from(tools.children).forEach((el,i)=>el.setAttribute('aria-pressed',i===v))
@@ -282,7 +299,7 @@ function stop(){
  labelDemo(false)
 }
 function traceGap(fit=false){
- if(reduced.matches||!['gap','dot','test','shadow'].includes(here().mark))return
+ if(reduced.matches||!['gap','dot','test','shadow','centers'].includes(here().mark))return
  cancelAnimationFrame(inkFrame)
  const started=performance.now()
  const traceLine=fit&&here().mark==='dot'&&!window.walkDots
@@ -312,7 +329,7 @@ function demonstrate(replay=false){
  // Let the first observation settle, then change one thing. Discrete fits
  // use whole model steps. Only continuous sliders ease in and out.
  const delay=replay?550:1150
- const interval=tool.labels?1250:tool.step<1||tool.max>=75?2200:2450
+ const interval=here().mark==='centers'?4100:tool.labels?1250:tool.step<1||tool.max>=75?2200:2450
  const moving=idx===0&&['classification','trees'].includes(lab)
  const duration=moving?1550:tool.labels?(seq.length-2)*interval:interval
  let last=seq[0]
@@ -357,7 +374,7 @@ function change(v,automatic=false){
  if(here().mark==='split')s.at={x:.32,y:v?.56:-.2}
  if(lab==='classification'&&idx===0)s.at={x:v?.45:-.45,y:0}
  populate()
- if(here().tool.labels)traceGap(true)
+ if(here().tool.labels||here().mark==='centers')traceGap(true)
 }
 function show(i,focus=true){
  stop()
@@ -566,8 +583,14 @@ function paint(c,p){
    const a=model.centers[i],x=X(a.x),y=Y(a.y),u=X(t.x),z=Y(t.y),theta=Math.atan2(y-z,x-u)
    const distance=Math.hypot(y-z,x-u)
    if(distance<1)return
-   ring(u,z,ink,5);line(u,z,x,y,ink,[4,3])
-   for(const angle of [theta-.5,theta+.5])line(x,y,x-Math.min(9,distance)*Math.cos(angle),y-Math.min(9,distance)*Math.sin(angle))
+   const endX=u+(x-u)*reveal,endY=z+(y-z)*reveal
+   line(u,z,endX,endY,'#fffef9',[],5)
+   line(u,z,endX,endY,ink,[],2)
+   if(distance>12){
+    ring(u,z,ink,6)
+    for(const angle of [theta-.5,theta+.5])line(endX,endY,endX-9*Math.cos(angle),endY-9*Math.sin(angle),ink,[],2)
+    if(i===1&&reveal===1)tag(u,z,'Old center')
+   }
   })
  }else if(mark==='split'){
   const y=Y(model.roots[0].cut)
