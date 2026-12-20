@@ -113,7 +113,7 @@ const Plots=(()=>{
     if(k!==f)v(x,y+a/(a-d))
    }
   }
-  if(level===.5)fitLine(c,p)
+  if(level===p.cutoff)fitLine(c,p)
   else stroke(c,level<.5?'#2659a036':'#c5462936',.8)
  }
  function classification(c,p,m){
@@ -127,7 +127,7 @@ const Plots=(()=>{
   for(let v=0,i=0;v<=ny;v++)for(let u=0;u<=nx;u++,i++){
    const x=(w*u/nx-cx)/rx,y=(cy-h*v/ny)/ry
    const score=field[i]=m.predict(x,y)
-   const a=score<.5,q=.22+.78*Math.abs(score*2-1)
+   const a=score<p.cutoff,q=.22+.78*Math.abs(score-p.cutoff)/(a?p.cutoff:1-p.cutoff)
    bytes[4*i]=255-q*(a?42:4)
    bytes[4*i+1]=254-q*(a?23:33)
    bytes[4*i+2]=249-q*(a?4:43)
@@ -138,7 +138,9 @@ const Plots=(()=>{
   c.drawImage(temp,-.5*w/nx,-.5*h/ny,w+w/nx,h+h/ny)
   c.imageSmoothingEnabled=true
   guide(c,p)
-  if(!blocky&&m.method!=='knn')for(const level of [.1,.27,.73,.9])contour(c,p,field,nx,ny,level,false)
+  if(!blocky&&m.method!=='knn')for(const level of [.1,.27,.73,.9]){
+   if(level!==p.cutoff)contour(c,p,field,nx,ny,level,false)
+  }
   if(m.method==='cart'&&m.roots){
    function split(t,x,y,u,v,depth){
     if(!t.feature)return
@@ -155,7 +157,17 @@ const Plots=(()=>{
    }
    split(m.roots[0],0,0,w,h,0)
   }
-  contour(c,p,field,nx,ny,.5,blocky)
+  // Draw the original logit = 0 as one continuous path. A segmented
+  // contour would restart the dash pattern at every sampled cell.
+  if(p.cutoff!==.5&&m.method==='logistic'){
+   const [b,u,v]=m.w
+   c.save();c.setLineDash([6,5])
+   const r=1.05
+   if(Math.abs(u)>Math.abs(v))line(c,p.X((-b+v*r)/u),p.Y(-r),p.X((-b-v*r)/u),p.Y(r),gray,1.5)
+   else if(v)line(c,p.X(-r),p.Y((-b+u*r)/v),p.X(r),p.Y((-b-u*r)/v),gray,1.5)
+   c.restore()
+  }
+  contour(c,p,field,nx,ny,p.cutoff,blocky)
  }
  function clusters(c,p,m){
   const {X,Y,rx,ry,r}=p
@@ -366,7 +378,7 @@ const Plots=(()=>{
     c.setLineDash([3,4]);circle(c,a,b,m.params.eps*p.rx);stroke(c,ink);c.setLineDash([])
    }
   }else{
-   t=s>=.5?'Class B':'Class A';col=s>=.5?red:blue
+   t=s>=p.cutoff?'Class B':'Class A';col=s>=p.cutoff?red:blue
    if(m.method==='knn'){
     const near=m.train.map(v=>({...v,d:Math.hypot(v.x-x,v.y-y)})).sort((u,v)=>u.d-v.d).slice(0,m.params.k)
     if(near.length){
@@ -410,6 +422,7 @@ const Plots=(()=>{
   const p={w,h,rx,ry,r,cx,cy,preview,story,X:x=>cx+x*rx,Y:y=>cy-y*ry}
   p.rates=opts.overlay?.rates
   p.cars=opts.overlay?.cars
+  p.cutoff=opts.overlay?.cutoff??.5
   p.reference=opts.overlay?.reference
   p.inspectRadius=opts.overlay?.inspectRadius
   p.densityLinks=opts.overlay?.densityLinks
@@ -422,7 +435,7 @@ const Plots=(()=>{
   if(canvas.width!==W||canvas.height!==H){canvas.width=W;canvas.height=H}
   const c=canvas.getContext('2d')
   let cache=fields.get(canvas)
-  if(!cache||cache.bottom!==bottom||cache.W!==W||cache.H!==H||cache.model!==m||cache.test!==showTest||cache.preview!==preview||cache.story!==story||cache.dotsOnly!==dotsOnly){
+  if(!cache||cache.bottom!==bottom||cache.W!==W||cache.H!==H||cache.model!==m||cache.cutoff!==p.cutoff||cache.test!==showTest||cache.preview!==preview||cache.story!==story||cache.dotsOnly!==dotsOnly){
    const tmp=cache?.tmp||document.createElement('canvas')
    tmp.width=W;tmp.height=H
    const bg=tmp.getContext('2d')
@@ -440,7 +453,7 @@ const Plots=(()=>{
     legend(bg,p,[[p.cars?'Auto · 10 training cars':'Training data',blue]])
    }else annotate(bg,p,m,train,test,showTest)
    if(m.lab==='descent')lossPlot(bg,p,m)
-   cache={W,H,bottom,model:m,tmp,test:showTest,preview,story,dotsOnly}
+   cache={W,H,bottom,model:m,cutoff:p.cutoff,tmp,test:showTest,preview,story,dotsOnly}
    fields.set(canvas,cache)
   }
   c.setTransform(1,0,0,1,0,0);c.drawImage(cache.tmp,0,0)

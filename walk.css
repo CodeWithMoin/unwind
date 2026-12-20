@@ -188,3 +188,24 @@ body.walkOpen #chart.readOnly{cursor:default}
  #walkPanel:has(.carChoices) :is(#walkTools,.carChoices){margin:6px 0}
  #walkPanel:has(.carChoices) .gradientWork{margin-top:3px}
 }
+
+.cutControl{margin:12px 0 8px}
+.cutControl label{display:flex;justify-content:space-between;font-size:15px}
+.cutControl output{color:var(--heat);font:16px var(--mono)}
+.cutControl input{display:block;width:100%;margin:6px 0 0;height:26px;accent-color:var(--heat);cursor:ew-resize}
+#walkPanel:has(.cutControl) .walkBody{margin-top:6px}
+#walkPanel:has(.cutControl) #walkTools{margin-bottom:8px}
+.cutCounts{display:grid;grid-template-columns:1fr 1fr;column-gap:11px;font-size:14px}
+.cutCounts span{grid-column:1 / -1;margin:11px 0 5px;color:var(--dim);font-size:13px}
+.cutCounts b{margin-left:6px;font:500 16px var(--mono)}
+@media(max-width:767px){
+ #walkPanel:has(.cutControl) .walkBody{margin-top:0}
+ .cutControl{margin:7px 0 5px}
+ .cutCounts span{margin:5px 0 2px}
+ #walkPanel:has(.cutControl) .gradientWork{margin-top:2px}
+}
+.cutCounts i{display:block;height:4px;border-radius:3px;margin-top:4px;background:linear-gradient(to right,var(--heat) var(--error),#e7e3d9 var(--error))}
+#walkPanel:has(.cutControl) #walkResult p{min-height:0}
+@media(max-width:767px) and (min-height:781px) and (max-height:890px){
+ body.walkOpen #experiment:has(.cutControl) #scene{height:33dvh}
+}

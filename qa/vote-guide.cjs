@@ -5,6 +5,9 @@ const local=require('node:path').resolve(process.argv[2]||'dist','classification
 const url=process.env.SITE_URL?new URL('classification',process.env.SITE_URL).href:require('node:url').pathToFileURL(local).href
 // Reference counts from scipy.spatial.distance.cdist and majority vote,
 // for odd k from 1 through 15 on the same ring sample (seed 47, noise 40).
+// Independent SciPy minimization of mean logistic loss + .005*(wx²+wy²).
+// Pairs are [false negatives, false positives] for cutoffs 0.10 ... 0.90.
+const expectedErrors=[[0,31],[0,25],[0,20],[0,11],[0,10],[0,7],[0,5],[0,3],[0,2],[3,1],[3,1],[3,0],[5,0],[8,0],[9,0],[20,0],[31,0]]
 const reference=[[144,73],[135,75],[125,79],[126,82],[127,82],[122,84],[121,84],[123,84]]
 ;(async()=>{
  const browser=await chromium.launch({channel:'chrome'})
@@ -24,6 +27,45 @@ const reference=[[144,73],[135,75],[125,79],[126,82],[127,82],[122,84],[121,84],
    await page.goto(url+'#guide-1')
    assert.match(await result(),/0.140/)
    assert.match(await result(),/Predicted class A/)
+   const cutoff=page.locator('#walkCutoff')
+   const actual=await page.evaluate(()=>{
+    const initial=model,slider=document.querySelector('#walkCutoff')
+    return Array.from({length:17},(_,i)=>{
+     slider.value=(10+i*5)/100
+     slider.dispatchEvent(new Event('input'))
+     if(model!==initial)throw Error('Cutoff refit the model')
+     const read=s=>Array.from(document.querySelectorAll(s),el=>el.textContent)
+     // Probe an area away from both extreme borders. Its fill must change
+     // from warm to cool even though the same cached model is in use.
+     const ctx=plots.getContext('2d'),sample=[]
+     for(let j=1;j<=8;j++)for(let k=1;k<=8;k++){
+      const pos=Plots.pixel(plots,j/100,k/100)
+      const [r,g,b]=ctx.getImageData(Math.round(pos.x*plots.width/plots.clientWidth),Math.round(pos.y*plots.height/plots.clientHeight),1,1).data
+      sample.push(r-b)
+     }
+     return [slider.getAttribute('aria-valuetext'),read('.walkStats strong'),read('.cutCounts b').map(Number),sample.sort((a,b)=>a-b)[32]]
+    })
+   })
+   actual.forEach(([cut,score,counts],i)=>{
+    assert.equal(cut,((10+5*i)/100).toFixed(2))
+    assert.deepEqual(score,['0.140',i===0?'B':'A'])
+    assert.deepEqual(counts,expectedErrors[i])
+   })
+   assert(actual[0][3]>0&&actual[16][3]<0)
+   await choose(1)
+   assert.match(await result(),/Predicted class A/)
+   await cutoff.press('Home')
+   assert.match(await result(),/Predicted class B/)
+   await page.locator('.gradientWork summary').press('Enter')
+   assert.match(await page.innerText('.gradientWork'),/catch 48.*100.0%.*31 of 48.*64.6%/)
+   await page.locator('.gradientWork summary').press('Enter')
+   await next()
+   assert.equal(await cutoff.count(),0)
+   assert.equal(await page.evaluate(()=>window.walkPaint.cutoff),.5)
+   await page.click('#walkPrev')
+   assert.equal(await cutoff.inputValue(),'0.1')
+   await page.click('#walkAgain')
+   assert.equal(await cutoff.inputValue(),'0.5')
    await choose(1)
    assert.match(await result(),/Predicted class B/)
    await next()
@@ -70,7 +112,7 @@ const reference=[[144,73],[135,75],[125,79],[126,82],[127,82],[122,84],[121,84],
    await page.click('#walkAgain')
    assert.match(await result(),/0.140/)
    assert.deepEqual(errors,[])
-   console.log(width,'classification comparison, same sample, 8 vote counts, 16 scores and reset passed')
+   console.log(width,'17 logistic cutoffs and error pairs, same sample, 8 vote counts, 16 scores and reset passed')
    await page.close()
   }
  }finally{await browser.close()}

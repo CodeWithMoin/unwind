@@ -27,6 +27,30 @@ const moons=(depth,leaf=1,test=false)=>opt('cart',1,{depth,leaf},30,test)
 const descent=(steps,rate=.2)=>opt('descent',0,{steps,rate})
 // One unseen ring point, held fixed while the learner changes the rule.
 const ringExample={x:.30221602849950197,y:.17059568712532244}
+function logisticDecision(_,p){
+ const score=model.predict(p.x,p.y),cut=paint.cutoff,guess=score>=cut?'B':'A'
+ const [a,b,c]=model.w,z=a+b*p.x+c*p.y
+ let missed=0,alarms=0,positives=0
+ for(const t of points.test){
+  const yes=model.predict(t.x,t.y)>=cut
+  positives+=t.c
+  if(!yes&&t.c)missed++
+  if(yes&&!t.c)alarms++
+ }
+ const caption=`On ${points.test.length} unseen simulated dots`
+ const counts=`<div class="cutCounts"><span>${caption}</span>
+  <div>Missed B <b>${missed}</b><i style="--error:${pc(missed/positives)}"></i></div><div>False alarms <b>${alarms}</b><i style="--error:${pc(alarms/(points.test.length-positives))}"></i></div></div>`
+ const value=fmt(score)===fmt(cut)&&score!==cut?(score<cut?'< ':'> ')+fmt(cut,2):fmt(score)
+ const stats=pair('Class B score',value,'Prediction',guess,'').stats+counts
+ const n=cut===.5?'Tap a spot, then try 0.90 and 0.10. Its score stays fixed.':
+  cut>.5?'Fewer spots qualify for B. Watch for misses. The dashed line marks 0.50.':
+   'More spots qualify for B. Watch for false alarms. The dashed line marks 0.50.'
+ const detail=`<p>Logistic regression estimates the chance of B from x and y. The fitted weights stay fixed. Only the decision changes.</p>
+  <p>At this spot z ≈ ${fmt(a)} + ${fmt(b)} × (${fmt(p.x)}) + ${fmt(c)} × (${fmt(p.y)}) ≈ ${fmt(z)}. The sigmoid 1 / (1 + exp(−z)) gives ${fmt(score)}. We compare the unrounded score to ${fmt(cut,2)}.</p>
+  <p>Of ${positives} actual B dots, we catch ${positives-missed}. Recall is ${pc(1-missed/positives)}. We incorrectly call ${alarms} of ${points.test.length-positives} A dots B. The false alarm rate is ${pc(alarms/(points.test.length-positives))}.</p>
+  <p>These validation dots are separate from the ${points.train.length} training dots drawn here. Choose a cutoff by comparing the costs of misses and false alarms. Estimate final performance on fresh data.</p>`
+ return {stats,n,detail}
+}
 const voteAt=p=>{
  const k=model.params.k,b=Math.round(model.predict(p.x,p.y)*k)
  const winner=b>k/2?'B':'A'
@@ -223,10 +247,7 @@ const lessons={
   step('Check ten new cars','Hollow dots are test cars. Shading lies beyond the training range. Tap a car to compare misses.',1,choices('Straight line','Curve'),v=>opt(v?'polynomial':'linear',0,v?{degree:2}:{},10,true),carComparison,'test',car(49,29))
  ],
  classification:[
-  step('Which side wins?','These simulated dots have two features, x and y. Tap either side of the line to predict A or B.',0,choices('Left example','Right example'),()=>opt('logistic',2),(_,p)=>{
-   const n=model.predict(p.x,p.y)
-   return pair('Class B score',fmt(n),'Prediction',n>=.5?'B':'A','Logistic regression estimates the chance of B. The line marks 0.5. At or above 0.5 we pick B.')
-  },'probe',{x:-.45,y:0}),
+  step('Which side wins?','Predict B if the score reaches the cutoff. Slide to move the border without retraining.',0,choices('Left example','Right example'),()=>opt('logistic',2),logisticDecision,'probe',{x:-.45,y:0}),
   step('Can a line do it?','A sits inside a ring of B. Accuracy is the fraction correct. Test both rules on the same 96 unseen dots.',0,choices('Straight cut','7 neighbors'),v=>v?knn(7):opt('logistic',1,{},40),v=>
    feedbackWith(classComparison(v),v?'The seven nearest training dots vote. The border can wrap around A because each location has different neighbors.':'Logistic regression draws a straight border. It cuts through the ring and gets about half right. Try 7 neighbors.'),'probe',ringExample),
   step('Let the dots vote','Same ring. Set k to choose how many nearest training dots vote. The majority wins. Tap a new spot to try it.',1,range('Neighbors (k)',1,15,2),v=>knn(v),(_,p)=>voteAt(p),'probe',ringExample),
@@ -287,6 +308,7 @@ function populate(){
  paint.cars=lab==='regression'?mark:null
  paint.rates=lab==='pca'&&idx<3
  paint.reference=mark==='gap'&&v?baseline:null
+ paint.cutoff=lab==='classification'&&idx===0?state().cutoff??.5:.5
  paint.inspectRadius=lab==='clustering'&&idx===3
  paint.densityLinks=lab==='clustering'&&idx>=2
  window.walkDots=mark==='dot'&&!v
@@ -391,7 +413,7 @@ function feedback(){
   else if(paint.cars&&here().mark!=='pull')detail=hp(x)+' hp. Actual '+mpg(y)+'. '+(window.walkDots?'':'Prediction '+mpg(predicted,2)+'. Miss '+gap(predicted,y)+'.')
   else if(here().mark==='miss')detail='Actual class '+(actual?'B':'A')+'. Predicted '+(predicted>=.5?'B':'A')+'.'
   else if(['test','gap'].includes(here().mark))detail='Selected dot at x '+fmt(x)+'. Actual '+fmt(y)+'. Predicted '+fmt(predicted)+'. Gap '+fmt(Math.abs(y-predicted))+'.'
-  else if(here().mark==='probe')detail=lab==='clustering'?(predicted<0?'Outside groups.':'Group '+(predicted+1)+'.'):'Predicted class '+(predicted>=.5?'B':'A')+'.'
+  else if(here().mark==='probe')detail=lab==='clustering'?(predicted<0?'Outside groups.':'Group '+(predicted+1)+'.'):'Predicted class '+(predicted>=paint.cutoff?'B':'A')+'.'
  }
  if(lab==='trees'&&model.method==='cart'&&idx>0)detail+=' Path: '+leafAt(selected).path.join(', then ')+'.'
  if(paint.inspectRadius){
@@ -406,6 +428,7 @@ function feedback(){
    b.setAttribute('aria-pressed',String(+b.dataset.power===value))
   }
  }
+ if(lab==='classification'&&idx===0)math.querySelector('summary').textContent='From coordinates to a decision'
  if(lab==='clustering')math.querySelector('summary').textContent='How do I read these scores?'
  math.hidden=!extraMath
  if(extraMath)math.lastElementChild.innerHTML=extraMath
@@ -530,6 +553,26 @@ function show(i,focus=true){
   if(j===i)b.setAttribute('aria-current','step')
   else b.removeAttribute('aria-current')
  })
+ panel.querySelector('.cutControl')?.remove()
+ if(lab==='classification'&&idx===0){
+  const wrap=document.createElement('div')
+  wrap.className='cutControl'
+  wrap.innerHTML='<label for="walkCutoff">Cutoff for B <output for="walkCutoff" aria-hidden="true"></output></label><input type="range" id="walkCutoff" min="0.1" max="0.9" step="0.05">'
+  tools.after(wrap)
+  const slider=$('walkCutoff'),value=wrap.querySelector('output')
+  slider.value=state().cutoff??.5
+  function update(){
+   const text=fmt(slider.valueAsNumber,2)
+   value.textContent=text
+   slider.setAttribute('aria-valuetext',text)
+  }
+  update()
+  slider.oninput=()=>{
+   stop();state().edited=true
+   paint.cutoff=state().cutoff=slider.valueAsNumber
+   update();draw();feedback()
+  }
+ }
  panel.querySelector('.carChoices')?.remove()
  if(lab==='regression'&&['pull','test'].includes(mark)){
   const pull=mark==='pull',row=document.createElement('div')
