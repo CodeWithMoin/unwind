@@ -153,3 +153,15 @@ body.walkOpen #chart.readOnly{cursor:default}
 .forestBars i{flex:1;max-width:31px;background:linear-gradient(to top,#bb4129 var(--share),#2659a0 var(--share));position:relative}
 .forestBars i:after{content:"";position:absolute;inset:50% 0 auto;border-top:1px solid #fffef99c}
 @media(max-width:490px){.forestBars{height:30px;margin-top:7px;gap:2px}}
+
+.heightTrace{display:block;width:100%;height:54px;margin-top:6px}
+@media(max-width:490px){.heightTrace{height:42px}}
+
+.walkScores .lossTrend{display:block;width:52px;height:22px;margin-left:auto}
+.gradientWork{margin-top:9px;line-height:1.4;font-size:14px;color:#45463f}
+.gradientWork summary{cursor:pointer;color:var(--ice);padding:6px 0;font-weight:500}
+.gradientWork p{margin:6px 0 10px}
+@media(max-width:380px){
+ .walkScores :is(th,td){padding-inline:3px}
+ .walkScores .lossTrend{width:42px}
+}

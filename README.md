@@ -167,6 +167,7 @@ node qa/vote-guide.cjs dist
 node qa/forest-guide.cjs dist
 node qa/cluster-guide.cjs dist
 node qa/pca-guide.cjs dist
+node qa/descent-guide.cjs dist
 python3 qa/cluster-guide.py  # optional independent check using NumPy and scikit-learn
 node qa/motion.cjs dist
 node qa/arrival.cjs dist

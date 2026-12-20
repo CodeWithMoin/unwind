@@ -5,7 +5,8 @@ const panel=document.createElement('aside')
 panel.id='walkPanel';panel.hidden=true;panel.setAttribute('aria-label','Guided experiment')
 panel.innerHTML=`<div id="walkHeader"><div class="across"><span class="folio" id="walkCount"></span><button id="walkAgain" class="minor">Restart</button></div><div id="walkSteps"></div></div>
 <div class="walkBody"><h2 id="walkTitle" tabindex="-1"></h2><p id="walkHint"></p><div id="walkTools"></div>
-<div id="walkResult" role="status" aria-atomic="true"></div></div>
+<div id="walkResult" role="status" aria-atomic="true"></div>
+<details class="gradientWork" hidden><summary>Where does the gradient come from?</summary><div></div></details></div>
 <div id="walkFoot"><button class="action" id="walkPrev">← Back</button><button class="action" id="walkDemo" aria-pressed="false">Show me</button><button class="action primary" id="walkNext">Next →</button></div>`
 $('experiment').append(panel)
 const fmt=(n,d=3)=>n.toFixed(d),pc=n=>fmt(100*n,1)+'%'
@@ -23,7 +24,6 @@ const step=(title,hint,initial,tool,make,read,mark,at)=>({title,hint,initial,too
 const cloud=v=>opt('pca',0,{angle:v})
 const knn=(k,test=false)=>opt('knn',1,{k},40,test)
 const moons=(depth,leaf=1,test=false)=>opt('cart',1,{depth,leaf},30,test)
-const best=(m=model)=>m.trace.at(-1).loss
 const descent=(steps,rate=.2)=>opt('descent',0,{steps,rate})
 // One unseen ring point, held fixed while the learner changes the rule.
 const ringExample={x:.30221602849950197,y:.17059568712532244}
@@ -127,6 +127,53 @@ function compareViews(v,p){
  return pair('Kept',pc(model.explained),'Lost',pc(1-model.explained),
   `Score variance ÷ total is ${fmt(stateVariance())} ÷ 2 ≈ ${pc(model.explained)}. The remaining ${pc(1-model.explained)} is spread across the line.`)
 }
+const rates=[.03,.50,.95]
+function firstStep(v,p){
+ const trace=v?model.trace:ML.fit('descent','descent',points.train,{steps:1,rate:.2}).trace
+ const rows=trace.map(({w,b,loss},i)=>[i?'Step 1':'Start',fmt(w),fmt(b),fmt(loss,4)])
+ const gap=Math.abs(p.y-model.predict(p.x))
+ return feedbackWith(scores('Slope, intercept and mean squared error',['Line','Slope','Height','Loss'],rows,v),
+  `This gap is ${fmt(gap)}. ${v?'Both numbers moved up. The line tilts and rises, lowering average squared error.':'Loss averages all 70 squared gaps. Can moving this line lower it?'}`)
+}
+function stepUpdate(v,p){
+ const now=model.trace[v],prev=model.trace[v-1]
+ const stats=pair('Slope',fmt(now.w),'Loss',fmt(now.loss,4),'').stats
+ if(!prev)return feedbackWith(stats,'Start at slope −0.800 and height −0.500. Add one step to see the first correction.')
+ const error=q=>prev.w*q.x+prev.b-q.y
+ const mean=f=>points.train.reduce((sum,q)=>sum+f(q),0)/points.train.length
+ const slopeGrad=mean(q=>2*error(q)*q.x),heightGrad=mean(q=>2*error(q))
+ const update=(before,grad,after)=>`${fmt(before)} − 0.20 × (${fmt(grad)}) ≈ ${fmt(after)}`
+ const note=v<10?'Subtracting a negative number raises the slope.':'Near the best fit, corrections get smaller.'
+ const detail=`<p>Start from the previous line. For each dot, let e = prediction − actual. We want to lower the average of e².</p>
+ <p>A small rise in slope changes the prediction in proportion to x. The derivative of e² is 2e × x for slope and 2e for height.</p>
+ <p>For the selected dot, x ≈ ${fmt(p.x)} and e ≈ ${fmt(error(p))}. Its slope contribution is 2 × (${fmt(error(p))}) × (${fmt(p.x)}) ≈ ${fmt(2*error(p)*p.x)}.</p>
+ <p>Average all ${points.train.length} contributions. The slope gradient is ${fmt(slopeGrad)} and the height gradient is ${fmt(heightGrad)}.</p>
+ <p>The height update is ${update(prev.b,heightGrad,now.b)}. Both updates use the same old line.</p>`
+ return {stats,n:`${update(prev.w,slopeGrad,now.w)}. ${note}`,detail}
+}
+function compareRates(v){
+ const rows=rates.map((rate,i)=>{
+  const trace=i===v?model.trace:ML.fit('descent','descent',points.train,{steps:12,rate}).trace
+  const path=trace.map(({loss},j)=>`${2+4*j},${20-18*loss/trace[0].loss}`).join(' ')
+  const spark=`<svg class="lossTrend" viewBox="0 0 52 22" aria-hidden="true"><polyline fill="none" stroke="currentColor" stroke-width="1.6" points="${path}"/></svg>`
+  return [fmt(rate,2),spark,fmt(trace[1].loss,4),fmt(trace[12].loss,4)]
+ })
+ const notes=['Small steps need more time to reach the best fit.','This rate comes closest in 12 steps on these dots.','This rate jumps past the target. Check the next step.']
+ return feedbackWith(scores('Mean squared loss by learning rate',['Rate','Loss','Step 1','Step 12'],rows,v),
+  `Best line loss is ${fmt(model.optimum.loss,4)}. ${notes[v]}`)
+}
+function bounce(v){
+ const target=model.optimum.b
+ const x=i=>6+19*i,y=h=>27-28*(h-target)
+ const path=model.trace.map(({b},i)=>`${x(i)},${y(b)}`).join(' ')
+ const graph=`<svg class="heightTrace" viewBox="0 0 300 54" aria-hidden="true">
+ <path d="M2,27H298" stroke="#34372f" stroke-dasharray="4 3"/>
+ <polyline points="${path}" fill="none" stroke="#b63920" stroke-width="2"/>
+ <circle cx="${x(v)}" cy="${y(model.b)}" r="3.5" fill="#b63920"/></svg>`
+ const delta=model.b-target
+ const stats=pair('Height now',fmt(model.b),'Target',fmt(target),'').stats
+ return feedbackWith(stats+graph,`Step ${v} is ${fmt(Math.abs(delta))} ${delta>0?'above':'below'} target. The height crosses the dashed line on every step while loss falls.`)
+}
 const lessons={
  regression:[
   step('Read one car','Each dot is a car in ISL’s Auto data. Right means more horsepower (hp). Up means more miles per gallon (mpg).',0,choices('Dots only','Fitted line'),()=>opt('linear',1),(v,p)=>{
@@ -162,10 +209,10 @@ const lessons={
   step('Inside a forest','Each bar is a tree. We draw training dots at random, allowing repeats. Tap a spot or add trees.',3,range('Trees',1,31,2),v=>opt('forest',1,{depth:6,trees:v},30),forestAt,'probe',{x:.1,y:.05})
  ],
  descent:[
-  step('Measure the miss','The black line is a first guess. Tap a dot to see how far it misses.',0,choices('Start','One step'),v=>descent(v),v=>pair('This gap',fmt(Math.abs(selected.y-model.predict(selected.x))),'Loss',fmt(best(),4),v?'Loss fell after one step. We moved downhill, against the slope of the loss.':'Loss is the average of all squared gaps. Try one step to lower it.'),'gap'),
-  step('Repeat the update','Add training steps. Watch the line tilt and the loss chart flatten.',1,range('Training steps',0,40),v=>descent(v),v=>pair('Step',v,'Loss',fmt(best(),4),v<10?'The line keeps correcting its slope and height. The corrections shrink near the best fit.':'When the line is near the target, extra steps help less. Noise still leaves some error.'),'gap'),
-  step('Choose a step size','Learning rate sets step size. Which rate wins after 12 steps?',0,choices('0.03','0.50','0.95'),v=>descent(12,[.03,.5,.95][v]),v=>pair('Loss',fmt(best(),4),'Best line loss',fmt(model.optimum.loss,4),['Small steps barely tilt the line in time.','This rate gets close to the best fit on this data.','Large steps overshoot the height and bounce back. Look at the pale lines.'][v]),'gap'),
-  step('Watch it bounce','At rate 0.95, compare steps 1, 2 and 3. Watch the height at x = 0.',1,range('Training steps',0,15),v=>descent(v,.95),v=>pair('Height at x = 0',fmt(model.b),'Loss',fmt(best(),4),'The red ring jumps past the black target with each step. A smaller rate can settle sooner.'),'intercept')
+  step('Measure the miss','Fit a line to simulated dots. Slope sets its tilt. Height is where it crosses x = 0. Tap a dot to see its gap.',0,choices('Start','One step'),v=>descent(v),firstStep,'gap'),
+  step('Repeat the update','The gradient tells us how loss changes. For each parameter, subtract its gradient times the learning rate (0.20).',1,range('Training steps',0,40),v=>descent(v),stepUpdate,'gap'),
+  step('Choose a step size','Same start and same 12 updates. Which learning rate gives the smallest loss by step 12?',0,choices(...rates.map(n=>fmt(n,2))),v=>descent(12,rates[v]),compareRates,'gap'),
+  step('Watch it bounce','At rate 0.95, the height jumps across the best line’s height at x = 0. Compare steps 1, 2 and 3.',1,range('Training steps',0,15),v=>descent(v,.95),bounce,'intercept')
  ],
  clustering:[
   step('Find the groups','No labels this time. K-means assigns each dot to the nearest cross. Try three centers or tap a spot.',2,range('Centers',1,6),v=>opt('kmeans',0,{k:v}),v=>{
@@ -260,7 +307,7 @@ function stat(label,value){
 }
 function scores(label,head,rows,active){
  const titles=head.map(name=>`<th scope="col">${name}</th>`).join('')
- const body=rows.map(([name,a,b],i)=>`<tr aria-current="${i===active}"><th scope="row">${name}</th><td>${a}</td><td>${b}</td></tr>`).join('')
+ const body=rows.map(([name,...cells],i)=>`<tr aria-current="${i===active}"><th scope="row">${name}</th>${cells.map(value=>`<td>${value}</td>`).join('')}</tr>`).join('')
  return `<table class="walkScores" aria-label="${label}"><thead><tr>${titles}</tr></thead><tbody>${body}</tbody></table>`
 }
 function carComparison(v){
@@ -283,7 +330,7 @@ function classComparison(v){
 }
 function feedback(){
  const {v}=state(),{tool,read}=here()
- const {stats,n}=read(v,selected)
+ const {stats,n,detail:extraMath=''}=read(v,selected)
  let detail=''
  if(selected){
   const {x,y,c:actual}=selected
@@ -299,6 +346,10 @@ function feedback(){
   detail+=' Radius '+fmt(v,2)+'.'
  }
  $('walkResult').innerHTML=`${stats}${resultGraphic()}<p>${n}</p><span class="walkDescription">${detail}</span>`
+ const math=panel.querySelector('.gradientWork')
+ math.hidden=!extraMath
+ if(extraMath)math.lastElementChild.innerHTML=extraMath
+ else math.open=false
  if(tool.labels)Array.from(tools.children).forEach((el,i)=>el.setAttribute('aria-pressed',i===v))
  else{
   const slider=$('walkSlider'),unit=here().mark==='rotate'?'°':''
@@ -642,7 +693,7 @@ function paint(c,p){
   const target=Y(model.optimum.b),height=Y(model.b)
   line(X(0),target,X(0),height,rust,[4,3],2)
   ring(X(0),target,ink,5)
-  ring(X(0),height,rust,8);tag(X(0),height,(model.b>model.optimum.b?'Above':'Below')+' target',rust)
+  ring(X(0),height,rust,8);tag(X(0),height,'Step '+v+' · '+(model.b>model.optimum.b?'above':'below'),rust)
  }
 }
 if(route())start(+(route()[1]||1)-1)
