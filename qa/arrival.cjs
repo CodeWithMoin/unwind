@@ -2,7 +2,7 @@
 const {chromium}=require('playwright'),assert=require('node:assert/strict')
 const local=require('node:url').pathToFileURL(require('node:path').resolve(process.argv[2]||'dist')+'/').href
 const url=(id,hash='#guide')=>process.env.SITE_URL?process.env.SITE_URL+id+hash:local+id+'.html'+hash
-const outcomes={regression:[1,.9,1,1],classification:[1,1,7,1],trees:[1,7,1,15],pca:[1,0,1,90],clustering:[3,3,1,.15],descent:[1,16,2,7]}
+const outcomes={regression:[1,.75,1,1],classification:[1,1,7,1],trees:[1,7,1,15],pca:[1,0,1,90],clustering:[3,3,1,.15],descent:[1,16,2,7]}
 ;(async()=>{
  const b=await chromium.launch({channel:'chrome',headless:true})
  try{
@@ -20,6 +20,7 @@ const outcomes={regression:[1,.9,1,1],classification:[1,1,7,1],trees:[1,7,1,15],
      await p.waitForFunction(()=>document.querySelector('#walkDemo').textContent==='Replay')
      const got=await p.evaluate(()=>document.getElementById('walkSlider')?.valueAsNumber??[...document.querySelectorAll('#walkTools button')].findIndex(b=>b.getAttribute('aria-pressed')==='true'))
      assert.equal(got,v,id+' step '+(i+1))
+     if(id==='regression'&&i===1)assert.equal(await p.innerText('#walkAmount'),'40.0 mpg')
      assert(p.url().endsWith('#guide-'+(i+1)))
     }
     if(id==='regression'){
@@ -27,7 +28,8 @@ const outcomes={regression:[1,.9,1,1],classification:[1,1,7,1],trees:[1,7,1,15],
      await p.press('#walkSlider','Home')
      await click('#walkNext');await click('#walkPrev')
      await p.waitForTimeout(1200)
-     assert.equal(await p.inputValue('#walkSlider'),'-0.95')
+     assert.equal(await p.inputValue('#walkSlider'),'-0.75')
+     assert.equal(await p.getAttribute('#walkSlider','aria-valuetext'),'10.0 mpg')
      assert.equal(await p.innerText('#walkDemo'),'Replay')
      await click('#walkAgain');await click('#walkNext');await click('#walkNext')
      await click('#walkTools button:first-child')

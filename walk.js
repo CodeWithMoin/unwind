@@ -478,7 +478,14 @@ function show(i,focus=true){
   })
  }else{
   tools.innerHTML=`<label for="walkSlider">${tool.title}<output id="walkAmount" aria-hidden="true" for="walkSlider"></output></label><input id="walkSlider" type="range" min="${tool.min}" max="${tool.max}" step="${tool.step}">`
-  $('walkSlider').oninput=e=>change(e.target.valueAsNumber)
+  const slider=$('walkSlider')
+  // Home or a click on the existing thumb may leave the value unchanged.
+  // The learner still took control, even when the browser fires no input.
+  slider.onpointerdown=()=>change(slider.valueAsNumber)
+  slider.onkeydown=e=>{
+   if(/^(Home|End|PageUp|PageDown|ArrowLeft|ArrowRight|ArrowUp|ArrowDown)$/.test(e.key))change(slider.valueAsNumber)
+  }
+  slider.oninput=e=>change(e.target.valueAsNumber)
  }
  plots.classList.toggle('readOnly',!ringPoint()&&!freePoint())
  plots.classList.toggle('grabbable',['pull','rotate'].includes(mark))
