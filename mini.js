@@ -53,10 +53,6 @@
  'random-forests':['First tree score',0,1,.01,.25,.99,'',v=>{
   const mean=(v+.6)/3
   return [bars(['Tree 1','Tree 2','Tree 3','Mean'],[v,.3,.3,mean],1),'Mean score '+fmt(mean,3)+' predicts '+(v>=.9?'late':'on time')+'. The majority vote predicts on time.','Scores of 0.5 or more count as late.']
- }],
- 'pca-svd':['Axis angle',0,90,1,90,45,'°',a=>{
-  const x=Math.cos(a*Math.PI/180),y=Math.sin(a*Math.PI/180),d=(x+y)*37
-  return [svg(`<path d="M${210-68*x} ${72+68*y}l${136*x} ${-136*y}" stroke="#24251e" stroke-width="2"/>`+[-1,0,1].map(n=>`<path d="M${210+37*n} ${72-37*n}L${210+x*d*n} ${72-y*d*n}" stroke="#b63920"/><circle cx="${210+37*n}" cy="${72-37*n}" r="6" fill="#2659a0"/><circle cx="${210+x*d*n}" cy="${72-y*d*n}" r="3" fill="#b63920"/>`).join(''),'Projection of the three centered points on the selected axis'),pc((x+y)**2/2)+' of variance retained.','Blue dots are centered readings. Red points are projections.']
  }]
  }
  //EXAMPLES

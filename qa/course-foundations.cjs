@@ -5,7 +5,7 @@ const {pathToFileURL}=require('node:url')
 const path=require('node:path')
 const chapter=process.argv[2]||'data-foundations'
 const cases={
- 'unsupervised-learning':[105,['k-means','hierarchical-clustering','choosing-a-distance']],
+ 'unsupervised-learning':[313,['k-means','hierarchical-clustering','choosing-a-distance','k-means','principal-components','decision-thresholds']],
  'data-foundations':[134,['decision-thresholds','generalized-additive-models','choosing-a-distance','testing-on-future-days']],
  math:[1112,['multiple-regression','testing-on-future-days','testing-on-future-days','least-squares','bootstrap-sampling']],
  regression:[267,['least-squares','least-squares','validation-split','ridge-and-lasso']],
@@ -17,6 +17,10 @@ const {examples,calculate,data}=require('../mini-'+source+'.cjs')
 const fmt=(n,d=2)=>+n.toFixed(d)
 const pc=v=>fmt(v*100,1)+'%'
 const tasks=examples({fmt,pc},calculate(data))
+if(source==='groups'){
+ const m=require('../mini-structure.cjs')
+ Object.assign(tasks,m.examples({fmt,pc},m.calculate(m.data)))
+}
 const url=process.env.COURSE_URL||pathToFileURL(path.resolve('dist/course-'+chapter+'.html')).href
 ;(async()=>{
  const b=await chromium.launch({channel:'chrome'})
@@ -122,6 +126,9 @@ const url=process.env.COURSE_URL||pathToFileURL(path.resolve('dist/course-'+chap
      assert.equal(await buttons.nth(i).getAttribute('aria-pressed'),'true')
      if(id==='k-means')assert.match(await mini.locator('[data-local=verdict]').innerText(),/1246.5/)
      if(id==='hierarchical-clustering')assert.match(await mini.locator('[data-local=verdict]').innerText(),/^3 groups/)
+     if(id==='gaussian-mixtures')assert.match(await mini.locator('.mathStep').innerText(),/64.1%/)
+     if(id==='pca-svd')assert.match(await mini.locator('[data-local=verdict]').innerText(),/9.9%/)
+     if(id==='anomaly-detection')assert.match(await mini.locator('[data-local=verdict]').innerText(),/85%/)
      if(id==='dbscan')assert.match(await mini.locator('.mathStep').innerText(),/4 · Core/)
      if(id==='logistic-regression')assert.match(await mini.locator('[data-local=verdict]').innerText(),/Skip/)
      if(id==='nearest-neighbors')assert.match(await mini.locator('[data-local=verdict]').innerText(),/Predict blue/)

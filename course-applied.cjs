@@ -75,88 +75,85 @@ for radius in (14,18):
     print(radius, sum(dist(p[0],q)<=radius for q in p))`
       },
       {
-        id: 'gaussian-mixtures',
-        title: 'Gaussian mixtures and EM',
-        intro: 'If two bus routes share a stop, can a waiting time partly fit both routes?',
-        story: 'Suppose three quarters of recorded waits come from route A and one quarter from B. Each route has its own bell-shaped curve. At a particular wait the curves have heights 0.10 and 0.30 per minute. Weight them by route frequency and both give 0.075. The model gives each route half the credit for that observation.',
-        steps: [
-          'Choose how many bell-shaped components to fit. Give each a starting weight, centre and spread.',
-          'In the expectation step, divide the credit for every observation among the components according to their weighted curve heights.',
-          'In the maximisation step, update the weights, centres and spreads using those credits. Repeat until the fit changes very little.'
+        id:'gaussian-mixtures',title:'Gaussian mixtures and EM',
+        intro:'Could the same dot fit two groups? Give each group a share of the dot.',
+        story:'Keep just the horizontal position of each of our eight NCI60 samples. Sample 7 sits at 31.2, between two possible group centers. Imagine each group makes a bell shape. At the dashed line, both bells have some height. The higher one gets more say in explaining sample 7.',
+        companion:['isl-k-means.html','Compare with one group per dot in ISL Chapter 10'],
+        steps:[
+          'Start at round 0 with equal shares and centers at 20 and 40. Spread is the standard deviation of each bell. Try 5 and 12 to see what makes the bells overlap.',
+          'Return to spread 8. The expectation step gives A about 41% of sample 7 and B the other 59%. Do this for every sample. A gets the equivalent of 4.64 whole samples.',
+          'Move to round 1. The maximization step moves A to its weighted average, 24.19, and gives it 4.64 out of 8 shares. Read the heights again. Now A gets 64% of sample 7. Repeat to fit the mixture.'
         ],
-        math: 'For two components, rₐ = wₐ fₐ(x) / [wₐ fₐ(x) + wᵦ fᵦ(x)]. Here x is the wait, w is a component’s share, f is its probability density and rₐ is A’s share of credit. A density is a curve height. Its area over a range gives a probability. For waits of 3 and 7 with A credits of 0.75 and 0.25, A’s updated mean is (3 × 0.75 + 7 × 0.25) / (0.75 + 0.25) = 4.',
-        watch: 'A component can collapse around one observation and give it an enormous density. Check for tiny spreads or components with almost no credit. Set a minimum spread and try different starting points. A large minimum can blur a real narrow group.',
-        lab: 'clustering.html#guide-1',
-        task: 'Set Centers to 2 and tap on either side of a boundary. K-means gives each point just one group. Imagine giving a point near the boundary partial credit for both. The lab shows hard assignments, so use the formula above for each component’s credit.',
-        hints: ["The density values match, but the two routes supply different numbers of waits. Multiply by the route shares.", "", "Both routes have positive weight and positive density. Route B must receive some credit."],
-        quiz: [
-          'At a new wait the two curves have equal positive heights. Route A supplies 80% of the waits. How much credit does A receive?',
-          '50%',
-          '80%',
-          '100%',
-          1,
-          'The common height cancels. The remaining ratio is 0.8 / (0.8 + 0.2) = 0.8. Equal curve heights leave the original route shares unchanged.'
-        ],
-        interview: [
-          'A mixture fits three components to waiting times. Have you discovered three bus routes?',
-          'The components describe a distribution, and one route with rush-hour delays could need several curves. I would compare held-out likelihood across component counts, repeat fits from several starts and check whether the patterns survive a change of week. If waits are strongly skewed, I would try a distribution restricted to positive values. To attach route names I would need independent route records and a check that the inferred memberships match them.'
-        ]
+        math:'Each curve shows a group’s share times its density. The area under both curves together over an interval is the probability of landing there. At round 0, A’s credit for sample 7 is 0.00936 / (0.00936 + 0.01362) ≈ 0.407. Call each dot’s credit rᵢ. The next center is Σ rᵢxᵢ / Σ rᵢ. Add the logs of the combined heights at all eight dots for the log likelihood. It rises from −31.382 to −30.375 after one round.',
+        watch:'This one-dimensional exercise fixes the spread. A full Gaussian mixture can also learn each spread. With too little data a bell can shrink around a single point and inflate the likelihood. Try a minimum spread and repeat from several starts.',
+        lab:'clustering.html#guide-1',
+        task:'Set Centers to 2. Tap on either side of a boundary and watch the assigned group change. How would the two shares of a mixture change as you crossed the same boundary?',
+        hints:['Equal raw heights still need to be multiplied by each group’s share.','','Both groups have positive shares and density here. Some credit must go to B.'],
+        quiz:['The two bell heights before weighting are equal and positive. A has 80% of the mixture. What credit does A get for this dot?','50%','80%','100%',1,'The common height cancels. A gets 0.8 / (0.8 + 0.2) = 0.8.'],
+        interview:['Does a better likelihood prove there are two distinct kinds of samples?','Several bells can approximate a single skewed population. Compare held-out log likelihood across component counts and check stability across starts and sample draws. With just eight points I would treat this as a demonstration. I would need independent evidence to name any groups.'],
+        code:`from math import exp
+x = [19.68,22.91,27.24,42.48,54.98,26.96,31.20,22.16]
+a,b,p = 20,40,0.5
+for step in range(3):
+    # Common normalizing factors cancel in the ratio.
+    left = [p*exp(-0.5*((v-a)/8)**2) for v in x]
+    right = [(1-p)*exp(-0.5*((v-b)/8)**2) for v in x]
+    r = [l/(l+h) for l,h in zip(left,right)]
+    print(step, round(a,2), round(b,2), round(r[6],3))
+    a = sum(v*w for v,w in zip(x,r))/sum(r)
+    b = sum(v*(1-w) for v,w in zip(x,r))/(len(x)-sum(r))
+    p = sum(r)/len(x)`
       },
       {
-        id: 'pca-svd',
-        title: 'PCA and singular values',
-        intro: 'If two sensors always move together, how many numbers do you really need to store?',
-        story: 'Two sensors report (1, 1), (3, 3) and (5, 5). Subtract their average reading (3, 3). All three points now lie on a diagonal through zero. Their signed distances along it are −2√2, 0 and 2√2. Store one distance per reading, the shared direction and the average. You can rebuild every pair exactly.',
-        steps: [
-          'Subtract the training average from each column. Decide whether the units also need rescaling.',
-          'Find the direction with the most spread, then the best remaining direction at right angles to it. These are principal components.',
-          'Keep a few directions and project each centred row onto them. Rebuild some rows and examine what was lost.'
+        id:'pca-svd',title:'PCA and singular values',
+        intro:'Can one number stand in for two measurements? Rotate the line to see what gets lost.',
+        story:'Each blue dot represents one US state in 1973. Its horizontal and vertical positions show arrest rates for murder and assault, respectively, measured in standard deviations from each column’s average. Imagine sliding every dot to the nearest point on a ruler. Its position on the ruler is the one number you keep.',
+        companion:['isl-principal-components.html','Follow California’s projection in ISL Chapter 10'],
+        steps:[
+          'At 0°, the ruler is horizontal. Keep the first measurement and lose the second. The red dots show where you would rebuild the states using only that score.',
+          'Turn to 45°. Most gaps get shorter. Both rates tend to rise together, so their sum tells you more about the pair than their difference does. Try 135° to keep the difference.',
+          'Double the vertical scale. Now a vertical mistake costs four times as much in squared distance. Try 67°. Principal component analysis (PCA) finds the direction that minimizes the sum of squared gaps.'
         ],
-        math: 'The singular value decomposition, or SVD, writes the centred table as X = U Σ Vᵀ. Columns of V give the PCA directions. The diagonal of Σ contains the singular values σⱼ. Columns of U Σ give the projected readings. The variance share of direction j is σⱼ² / Σₖ σₖ², where the denominator adds all squared singular values. The example has singular values 4 and 0, so the first direction keeps 16 / 16 of the variance.',
-        watch: 'Large spread can come from units or background noise. A small difference between two sensors might be the very signal that detects a fault. Compare original and compressed inputs on held-out faults. Fit the average, scaling and directions on training rows only.',
-        lab: 'pca.html#guide-3',
-        task: 'Choose Along and Across for the same points. Compare Kept and Lost. Move to the ring in the next step and rotate the line. Can any one angle keep almost all the spread?',
-        hints: ["That is the ratio of the first singular value to their sum. Variance uses their squares.", "You compared the second singular value with the first. The denominator should contain both squared values.", ""],
-        quiz: [
-          'A centred table has two singular values, 4 and 3. How much variance does the first direction keep?',
-          'About 57%',
-          '75%',
-          '64%',
-          2,
-          'Square both values first. The first direction contributes 16 out of 16 + 9 = 25, or 64%.'
-        ],
-        interview: [
-          'Two teams fit PCA to the same data. One gets every first-component score with the opposite sign. Is something broken?',
-          'An axis can point either way. Flipping both its direction and its scores leaves the reconstructed readings unchanged. I would compare explained variance and reconstruction error, then align signs before comparing scores. If several singular values are nearly tied, I would compare the space their directions span because the individual axes can rotate within it.'
-        ]
+        math:'At 45° California’s score is (0.278 + 1.263) / √2 ≈ 1.09. Place that distance along the line to recover (0.77, 0.77). Across all 50 states the two standardized columns have correlation 0.802. Their sum divided by √2 has variance (1 + 1 + 2 × 0.802) / 2 = 1.802. That keeps 1.802 / 2 ≈ 90.1% of total variance. For more columns, singular value decomposition (SVD) writes the centered table as UΣVᵀ. V gives the directions, UΣ gives scores and each squared singular value divided by their sum of squares gives the corresponding variance fraction.',
+        watch:'A tiny direction might predict your target well. Check held-out prediction error as well as reconstruction. Learn centering, scaling and directions on training rows alone. These historical arrest records reflect enforcement and reporting as well as events.',
+        lab:'pca.html#guide-3',
+        task:'Choose Along and Across for the same points. Compare Kept and Lost. Move to the ring in the next step. Can any one angle keep almost all the spread?',
+        hints:['This divides the first singular value by the sum. Variance uses their squares.','You compared one singular value with the other. Add both squares in the denominator.',''],
+        quiz:['A centered table has singular values 4 and 3. What fraction of variance does the first direction keep?','About 57%','75%','64%',2,'The first contributes 16 out of 16 + 9 = 25, or 64%.'],
+        interview:['Two teams get opposite signs for every first-component score. Is something broken?','Try 0° and 180°. Flipping both the axis and its scores leaves the rebuilt points unchanged. Compare explained variance and reconstruction errors, then align signs. If several singular values are nearly tied, compare their joint subspace because the axes can rotate within it.'],
+        code:`from math import radians, sin, cos
+r = 0.8018733117  # correlation across 50 states
+for angle,scale in [(45,1),(135,1),(45,2),(67,2)]:
+    a = cos(radians(angle))
+    b = scale*sin(radians(angle))
+    score = a*0.278268 + b*1.262814
+    variance = a*a + b*b + 2*r*a*b
+    print(angle,scale,round(score,2),round(variance/(1+scale**2),3))`
       },
       {
-        id: 'anomaly-detection',
-        title: 'Anomaly detection',
-        intro: 'A packing line can inspect only 20 boxes per shift. Which boxes deserve a second look?',
-        story: 'A normal box weighs about 500 grams. A 530-gram box is 30 grams away from that reference. Rank 1,000 boxes by the size of the gap and inspect the top 20. Eight contain mistakes. An independent audit of the rest finds two more. Inspectors found 8 of 10 mistakes while opening only 2% of boxes in the first pass.',
-        steps: [
-          'Learn a reference from earlier examples. For a single product, start with the middle weight, or median.',
-          'Give each new box a score for how unusual it looks. Choose the review cutoff using a separate batch and the inspection budget.',
-          'Check flagged boxes and sample unflagged boxes. Record confirmed mistakes so you can estimate what the rule misses.'
+        id:'anomaly-detection',title:'Anomaly detection',
+        intro:'If you only review 20 records, will the most unusual ones reveal the most defaults?',
+        story:'Return to the simulated Default data. Hide every fifth card and use the other 8,000 to learn typical balances and incomes. Rank the 2,000 hidden cards without seeing who defaulted. Now uncover the answers. Of 79 defaults, how many did the first 20 reviews find?',
+        companion:['isl-decision-thresholds.html','Change the decision threshold in ISL Chapter 4'],
+        steps:[
+          'Choose Unusual and 20 reviews. A very high or low income can push a card near the front of this queue. The top bar asks how often a review finds a default.',
+          'Read the second bar. Only 12 of the 79 defaults appeared in the first 20 reviews. Slide to 30. Ten more reviews find four more defaults.',
+          'Return to 20 and choose High balance. The same budget now finds 17. A rule built for one particular outcome can beat a general search for anything rare.'
         ],
-        math: 'One simple score is s(x) = |x − m|, where x is the box weight and m is the reference median. Larger means more unusual. Precision is the fraction of alarms that are real, 8 / 20 = 40%. Recall is the fraction of all mistakes caught, 8 / 10 = 80%.',
-        watch: 'A rare gift pack can be perfectly correct. Inspect false alarms by product type and compare each type with its own usual weight when there is enough history. Auditing only alarms hides misses. If you sample the rest, account for the sampling rate when estimating total misses.',
-        lab: 'validation.html#imbalance',
-        task: 'Choose Check for cracks. Compare alarm settings 4 and 10 out of 25. Add cracks caught and false alarms to count inspections. Which setting needs less work? This detector learns from labelled examples, but its review budget works like the box example.',
-        hints: ["", "One more error was caught. Count how many extra boxes had to be opened to find it.", "Higher recall says more mistakes were found. Inspect the change in the total number of flags."],
-        quiz: [
-          'A new cutoff flags 40 boxes and catches 9 of the same 10 mistakes. How much extra work buys the extra catch?',
-          '20 additional inspections for one more catch',
-          'One additional inspection for one more catch',
-          'No additional inspections because recall went up',
-          0,
-          'The inspection count rises from 20 to 40 while true catches rise from 8 to 9. Precision falls to 9 / 40 = 22.5%, even though recall rises to 90%.'
-        ],
-        interview: [
-          'The most unusual boxes all come from a new machine. Should operations stop it?',
-          'I would compare its product mix, scale calibration and packaging materials with those of the other machines. I would inspect a random sample from each machine as well as the high-scoring boxes to separate a weight shift from a defect increase. If defects are expensive, I would increase checks temporarily while gathering evidence. Updating the reference immediately could teach the detector to accept a real fault.'
-        ]
+        math:'For each column, compute z = (value − training mean) / training standard deviation. Unusual uses √(z_balance² + z_income²). For a card with about $2,344 balance and $51,095 income the two z values are 3.14 and 1.31, giving a distance of about 3.40. High balance uses only z_balance. Among the 20 most unusual cards, precision is 12 / 20 = 60%. Among all defaults, recall is 12 / 79 ≈ 15.2%.',
+        watch:'This score ignores correlations. A rare combination can hide near the center. Compare against a simple rule and inspect false alarms. Choosing a rule after seeing these results makes this a validation comparison. Reserve fresh data for a final test.',
+        lab:'validation.html#imbalance',
+        task:'Choose Check for cracks. Compare alarm settings 4 and 10 out of 25. Add cracks caught and false alarms to count reviews. Which setting needs less work?',
+        hints:['','Count the ten extra reviews as well as the four new discoveries.','Recall measures which defaults you find. The number of reviews sets the workload.'],
+        quiz:['With Unusual, 20 reviews find 12 defaults and 30 find 16. What fraction of the ten extra reviews found defaults?','40%','About 53%','About 20%',0,'The new reviews add 16 − 12 = 4 hits. That is 4 / 10 = 40%. The overall precision at 30 is 16 / 30.'],
+        interview:['You can only confirm outcomes on reviewed records. How would you measure recall?','Count confirmed hits in the queue and audit a random sample of the rest. Weight the missed cases by the inverse chance of being audited. Report uncertainty and compare rules at the same review budget. Treating every unreviewed case as a negative would hide exactly the misses you need to estimate.'],
+        code:`from math import hypot
+balance = (2344 - 832.15338)/481.7276
+income = (51095 - 33536.23214)/13363.83778
+print(round(hypot(balance,income),2))
+# Counts from the two rankings at 20 reviews
+for hits in [12,17]:
+    print("precision",round(hits/20,3),"recall",round(hits/79,3))`
       }
     ]
   },

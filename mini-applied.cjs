@@ -4,18 +4,6 @@ module.exports = function appliedExamples({fmt,pc,bars,svg,dots}){
  const line=(d,c,width=2)=>'<path d="'+d+'" fill="none" stroke="'+c+'" stroke-width="'+width+'"/>'
  const dot=(x,y,c,r=6)=>'<circle cx="'+x+'" cy="'+y+'" r="'+r+'" fill="'+c+'"/>'
  return {
-  'gaussian-mixtures':['Waits from route A',0,100,5,25,75,'%',v=>{
-   const a=v/100*.10,b=(1-v/100)*.30,credit=a/(a+b)
-   return [bars(['A credit','B credit'],[100*credit,100*(1-credit)],100,'%'),
-    'Route A receives '+pc(credit)+' of the credit for this wait.',
-    'Multiply the curve heights by the route shares. A gives '+fmt(a,3)+' and B gives '+fmt(b,3)+'. Divide each by their sum.']
-  }],
-  'anomaly-detection':['Boxes reviewed',10,50,10,10,20,'',n=>{
-   const caught=[0,6,8,8,9,10][n/10]
-   return [dots(Array.from({length:10},(_,i)=>i+1),i=>i<caught),
-    'Found '+caught+' of 10 mistakes. Recall is '+pc(caught/10)+' and precision is '+pc(caught/n)+'.',
-    'Outlined dots are caught mistakes. The other '+(n-caught)+' inspections were false alarms. This example assumes a fixed review order.']
-  }],
   forecasting:['Last forecast',25,46,1,26,34,' rolls',v=>{
    const actual=[35,33,37],guess=[32,34,v],y=n=>120-4.4*(n-24)
    const mae=(4+Math.abs(v-37))/3

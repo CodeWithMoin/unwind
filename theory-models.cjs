@@ -49,9 +49,9 @@ module.exports = {
   ],
   'anomaly-detection': [
     'Estimate misses with a smaller audit',
-    'Suppose the inspectors found eight mistakes in their top 20 boxes but can only audit 98 of the other 980. They sample uniformly without replacement and find one more mistake. Counting that as the only miss would give the detector too much credit.',
-    'Each missed mistake has probability 98 / 980 = 0.1 of entering the audit. If M mistakes were missed, the expected audit count is 0.1M by adding those inclusion probabilities. Divide the observed count by 0.1 to estimate 10 misses. Estimated recall is 8 / (8 + 10) ≈ 44%. The count estimate is unbiased under this sampling plan. The ratio need not be.',
-    'Even with two real misses, the chance both escape the audit is (882 / 980) × (881 / 979) ≈ 81%. An audit with zero hits is weak evidence for perfect recall. Increase coverage or report the uncertainty before changing the inspection budget.'
+    'Hide the answers outside the first 20 reviews. You know you found 12 defaults. How many did you miss? Sample 198 of the 1,980 remaining records uniformly without replacement. Suppose this audit turns up six more defaults.',
+    'Each missed default has a 198 / 1,980 = 10% chance of being sampled. If M defaults were missed, the expected audit count is 0.1M. Divide six by 0.1 to estimate 60 misses and get an estimated recall of 12 / (12 + 60) ≈ 16.7%. The count estimate is unbiased under this plan. The ratio need not be.',
+    'In the exercise we can uncover all the labels. There are actually 67 misses, so true recall is 15.2%. A different random audit could find more or fewer. Report a sampling interval and check that every unreviewed record has a known positive chance of selection.'
   ],
   'forecasting': [
     'Why can a four-week forecast be twice as uncertain?',

@@ -45,7 +45,7 @@ node qa/group-motion.cjs
 node qa/plan-feedback.cjs
 ```
 
-The grouping exercises reuse eight NCI60 samples from ISL Chapter 10. Run `python3 qa/course-groups.py` with NumPy, SciPy and scikit-learn to compare K-means updates, tree cuts and density assignments. The browser needs none of those libraries.
+The grouping exercises reuse eight NCI60 samples from ISL Chapter 10. Run `python3 qa/course-groups.py` with NumPy, SciPy and scikit-learn to compare K-means updates, tree cuts and density assignments. Run `python3 qa/course-structure.py INPUT` with NumPy, pandas and rdata to check mixture responsibilities, projections and both anomaly rankings against the USArrests and Default inputs listed below. The browser needs none of those libraries.
 
 ## ISL Chapter 1
 
