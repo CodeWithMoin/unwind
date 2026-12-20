@@ -21,31 +21,47 @@ addEventListener('hashchange',migrate)
 
 function wage({rows,count,total,guess,bars},[age,radius],step){
  const x=a=>41+(a-18)*5,y=w=>160-w*.93
- const averages=rows.map(([a,n,s])=>[a,s/n])
- const points=averages.map(([a,w])=>`<circle cx="${x(a)}" cy="${y(w)}" r="${Math.abs(a-age)<=radius?3.6:2.6}" fill="${blue}"><title>Age ${a} · $${fmt(w)}k average</title></circle>`).join('')
- const curve=rows.map(([a])=>{
-  const group=rows.filter(([b])=>Math.abs(a-b)<=radius)
-  return [x(a),y(group.reduce((s,r)=>s+r[2],0)/group.reduce((s,r)=>s+r[1],0))]
- })
- const left=x(age-radius),right=x(age+radius)
+ const first=Math.max(rows[0][0],age-radius),last=Math.min(rows.at(-1)[0],age+radius)
+ const within=a=>a>=first&&a<=last
+ const matching=rows.filter(([a])=>within(a)),exact=rows.find(([a])=>a===age)
  const baseline=step===0
+ const points=rows.map(([a,n,s])=>`<circle cx="${x(a)}" cy="${y(s/n)}" r="${!baseline&&within(a)?3.6:2.6}" fill="${blue}"><title>Age ${a} · ${n} ${n===1?'worker':'workers'} · $${fmt(s/n)}k average</title></circle>`).join('')
+ // The data skip ages 78 and 79. Keep a gap in the local curve when a
+ // window is empty. Mark the fallback separately from observed averages.
+ let curve='',join=false
+ for(let a=rows[0][0];a<=rows.at(-1)[0];a++){
+  const group=rows.filter(([b])=>Math.abs(a-b)<=radius)
+  if(!group.length){join=false;continue}
+  const average=group.reduce((s,r)=>s+r[2],0)/group.reduce((s,r)=>s+r[1],0)
+  curve+=(join?'L':'M')+x(a)+' '+y(average)
+  join=true
+ }
  const trend=baseline?line(41,y(bars[0][1]),351,y(bars[0][1]),red,'stroke-width="2"'):
-  `<polyline class="sweep" fill="none" stroke="${red}" stroke-width="2" points="${curve.join(' ')}" pathLength="1"/>
+  `<path class="sweep" fill="none" stroke="${red}" stroke-width="2" d="${curve}" pathLength="1"/>
+   ${count?'':line(41,y(guess),351,y(guess),red,'stroke-dasharray="4 3" stroke-width="2"')}
    ${line(x(age),y(guess),x(age),160,ink,'stroke-dasharray="3 3"')}
    <circle cx="${x(age)}" cy="${y(guess)}" r="5" fill="white" stroke="${red}" stroke-width="2.8"/>`
- const window=baseline?'All ages':radius?`Ages ${Math.max(18,age-radius)}–${age+radius}`:'Age '+age
+ const window=baseline?'All ages':radius?`Ages ${first}–${last}`:'Age '+age
+ const amount=baseline?bars[0][1]:guess
+ const size=baseline?'3,000 workers':!count?'no matches':count===1?'1 worker':count+' workers'
+ const summary=window+' · '+size+' → $'+fmt(amount)+'k'+(baseline||count?'':' fallback')
+ const single=exact?'Age '+age+' alone gives $'+fmt(exact[2]/exact[1])+'k from '+exact[1]+(exact[1]===1?' worker.':' workers.'):'No worker was '+age+'.'
+ const evidence=!baseline&&count?['How did we get $'+fmt(guess)+'k?',
+  `<p>${radius?single+' ':''}Add everyone’s pay in the band and divide by the number of workers.</p>
+  <table class="wages"><caption>Pay in thousands of dollars</caption><thead><tr><th>Age</th><th>Workers</th><th>Total pay</th><th>Mean</th></tr></thead><tbody>
+   ${matching.map(([a,n,s])=>`<tr class="${a===age?'selected':''}"><th scope="row">${a}</th><td>${n}</td><td>${fmt(s,2)}</td><td>${fmt(s/n,2)}</td></tr>`).join('')}
+  </tbody></table><p>$${fmt(total,2)}k ÷ ${count} ≈ $${fmt(guess,2)}k per worker. Totals use the original values before rounding.</p>`]:null
  return {
-  caption:'Wage · 3,000 workers',
-  summary:window+' → $'+fmt(guess)+'k average',
-  body:headline(`${window} · ${baseline?'3,000':count} workers`,'$'+fmt(baseline?bars[0][1]:guess)+'k')+
-   svg('Average yearly pay by age. '+window+' averages '+fmt(baseline?bars[0][1]:guess)+' thousand dollars.',
+  caption:'Wage · 3,000 workers',summary,evidence,
+  body:headline(`${window} · ${size}`,'$'+fmt(amount)+'k')+
+   svg('Average yearly pay by age. '+summary,
     [0,50,100,150].map(w=>line(40,y(w),351,y(w))+label(18,y(w)+4,w?'$'+w+'k':'$0')).join('')+
     [20,30,40,50,60,70,80].map(a=>label(x(a),176,a)).join('')+
-    (baseline?'':`<rect fill="#fae3cd" x="${Math.max(37,left-4)}" y="11" width="${right+4-Math.max(37,left-4)}" height="149"/>`)+points+trend)+
-   key('Age in years　·　<span class="blueText">● Average at each age</span>　<span class="redText">━ '+(baseline?'Overall mean':'Prediction')+'</span>'),
+    (baseline?'':`<rect fill="#fae3cd" x="${x(first)-4}" y="11" width="${x(last)-x(first)+8}" height="149"/>`)+points+trend)+
+   key('Age in years　·　<span class="blueText">● Age average</span>　<span class="redText">━ '+(baseline?'Overall mean':count?'Prediction':'Fallback mean')+'</span>'),
   math:['$335,111k ÷ 3,000 ≈ $111.7k per worker.',
-   `${window} → $${fmt(total,2)}k ÷ ${count} ≈ $${fmt(guess,2)}k.`,
-   `Guess $${fmt(guess+1,2)}k instead of $${fmt(guess,2)}k. Squared error rises by ${count} × 1² = ${count} in squared $k units.`]
+   count?`${window} → $${fmt(total,2)}k ÷ ${count} ≈ $${fmt(guess,2)}k.`:'There are zero matches. We cannot divide by zero. Our fallback is the overall mean of $111.7k.',
+   count?`Guess $${fmt(guess+1,2)}k instead of $${fmt(guess,2)}k. Squared error rises by ${count} × 1² = ${count} in squared $k units.`:'The overall mean minimizes squared error across all 3,000 workers. With nobody at this age, we cannot check the error for this age alone.']
  }
 }
 
@@ -147,7 +163,7 @@ function clusters({points,rounds,labels},[k,reveal],frame){
 }
 
 const examples=window.lessonCharts?.({blue,red,green,ink,fmt,label,line,svg,headline,key})||{
- 'wage-regression':[wage,'At age 70, what will adding nearby ages do to the number of workers?', ['More','Fewer'],0,[70,5],'At 70 there are just 6 workers. Including ages 65–75 adds observations, but those workers can differ in other ways.'],
+ 'wage-regression':[wage,'At 70, will a wider band include more workers or fewer?', ['More','Fewer'],0,[70,5],'Age 70 alone gives $90.8k from 6 workers. Ages 65–75 give $102.5k from 64. A wider band mixes in people at different stages of work.'],
  'market-classification':[market,'Yesterday was Up. With a 50% cutoff, what will we predict?', ['Up','Down'],1,[1,50],'Only 240 of 507 days were Up. About 47% falls short of 50%.'],
  'gene-expression-clustering':[clusters,'If we reveal the recorded types, will any dots change groups?', ['Yes','No'],1,[4,1],'We only peek at labels after K-means has finished. They never enter its distance calculation.'],
  'rows-and-features':[matrix,'From the starting values, will setting the age weight to zero make row 2’s guess rise or fall?', ['Rise','Fall'],0,[2,0],'Row 2 is younger than 40. Removing the original $11.2k subtraction raises the prediction.'],
@@ -171,7 +187,7 @@ window.introLesson=(root,{q,apply})=>{
  view.append(evidence)
  const challenge=document.createElement('div')
  challenge.className='prediction'
- challenge.innerHTML=`<b>Predict first</b> ${prompt}<div>${answers.map(t=>`<button aria-pressed="false">${t}</button>`).join('')}</div><p role="status"></p>`
+ challenge.innerHTML=`<b>Predict first · optional</b> ${prompt}<div>${answers.map(t=>`<button aria-pressed="false">${t}</button>`).join('')}</div><p role="status"></p>`
  q('#roomControls').after(challenge)
  const choices=challenge.querySelectorAll('button'),feedback=challenge.querySelector('p')
  choices.forEach((btn,i)=>btn.onclick=()=>{
@@ -242,7 +258,7 @@ window.introLesson=(root,{q,apply})=>{
   const plot=e.target.closest('svg')
   if(!plot)return
   const pt=new DOMPoint(e.clientX,e.clientY).matrixTransform(plot.getScreenCTM().inverse())
-  if(pt.x<35||pt.x>351)return
+  if(pt.x<35||pt.x>356)return
   const slider=q('.knob input')
   slider.value=Math.round((pt.x-41)/5+18)
   slider.dispatchEvent(new Event('input'))

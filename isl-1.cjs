@@ -8,29 +8,39 @@ module.exports={
   slug:'wage-regression',concept:'Regression',topic:'Predict a wage',
   title:'What can age tell us about pay?',
   summary:'Regression predicts a number. If you only knew a worker’s age, what yearly pay would you guess?',
-  prompt:'Each blue dot is the average pay at one age. Pick an age on the chart or slider. Then include nearby ages to smooth out the bumps.',
-  controls:[['Worker’s age',18,77,1,40,' years'],['Include ages on either side',0,10,1,0,' years']],
+  prompt:'Pick an age. Each blue dot is an age average. Widen the band to average everyone inside it.',
+  controls:[['Worker’s age',18,80,1,40,' years'],['Years on each side',0,10,1,0,' years']],
   run:function run(age,radius){
     // Each row gives age, workers, total pay, lowest and highest pay in $1,000s.
     const rows = wages()
     const nearby = rows.filter(row => Math.abs(row[0]-age) <= radius)
     const count = nearby.reduce((s,row) => s+row[1],0)
     const total = nearby.reduce((s,row) => s+row[2],0)
-    const guess = total / count
     const baseline = rows.reduce((s,row) => s+row[2],0) / 3000
+    // At ages 78 and 79 the survey has no exact matches.
+    if (!count) return {
+      rows,count,total,guess:baseline,
+      bars:[['All workers ($k)',baseline],['Fallback ($k)',baseline]],
+      result:'No matches. We fall back to the average of all 3,000 workers. Add a year on each side to find nearby workers.'
+    }
+    const guess = total / count
     const low = Math.min(...nearby.map(row => row[3]))
     const high = Math.max(...nearby.map(row => row[4]))
     return {
       rows,count,total,guess,low,high,
       bars:[['All workers ($k)',baseline],['Selected workers ($k)',guess]],
-      result:'These '+count+' workers earned between $'+Math.round(low)+'k and $'+Math.round(high)+'k. A group average cannot predict an individual raise.'
+      result:count===1
+        ? 'One person sets the whole prediction. Widen the band to make it less sensitive to that one wage.'
+        : 'Pay ranges from $'+Math.round(low)+'k to $'+Math.round(high)+'k. '+(radius
+          ? 'Each worker counts once, so ages with more workers have more influence.'
+          : 'The average gives us a starting guess. Individual wages can vary.')
     }
     function wages(){return /*ages*/[[18,11,709.4237,41.7,76.89],[19,14,755.8668,27.14,76.89],[20,20,1380.6668,43.74,82.68],[21,15,1138.6043,29.38,141.78],[22,38,2745.5634,32.37,114.48],[23,45,3362.8712,27.14,127.12],[24,32,2742.2768,43.74,172.22],[25,56,4785.8123,49.56,130.98],[26,47,4636.712,38.22,268.27],[27,53,4967.3142,23.27,200.54],[28,59,5823.5207,34.61,178.53],[29,58,5805.5858,59.63,182.02],[30,74,7884.1339,53.03,200.54],[31,63,6576.2358,40.41,176.99],[32,78,7895.1945,47.93,276.78],[33,87,9409.0118,20.93,276.78],[34,76,8435.2445,56.91,309.57],[35,75,8356.9102,59.1,268.27],[36,66,7737.0995,54.6,277.8],[37,77,8488.2559,34.61,267.9],[38,83,10973.4958,23.95,314.33],[39,89,10335.338,47.34,295.99],[40,113,13252.5852,27.14,299.26],[41,92,10597.5603,38.61,284.52],[42,88,10369.0655,32.37,272.29],[43,98,12267.7487,20.09,281.75],[44,93,10785.4349,43.74,277.8],[45,95,11639.3783,36.67,272.29],[46,80,9849.3908,43.74,318.34],[47,98,11681.6813,27.14,276.78],[48,93,10639.2799,23.95,278.96],[49,83,9969.9562,47.91,279.2],[50,95,10707.0995,46.76,277.8],[51,82,9837.1696,59.03,281.75],[52,69,7478.3903,22.96,191.57],[53,62,7613.6165,54.6,281.75],[54,68,8102.4356,65.11,277.8],[55,65,7633.3043,46.76,277.6],[56,62,7186.0287,40.41,276.78],[57,42,5175.1899,65.11,272.29],[58,57,6563.9926,32.37,309.57],[59,39,4890.2849,54.12,267.9],[60,37,4417.9376,35.03,277.6],[61,33,4094.4604,56.91,281.75],[62,30,3508.2723,25.29,279.5],[63,27,3446.1634,55.54,318.34],[64,11,1129.7333,49.56,133.97],[65,8,766.0776,71.32,125.53],[66,13,1550.3274,70.48,276.78],[67,7,788.749,59.1,160.64],[68,4,403.8158,87.98,118.02],[69,5,462.2589,40.41,148.41],[70,6,545.0825,50.35,127.9],[71,8,795.9878,87.98,118.88],[72,3,370.121,87.98,189.24],[73,5,417.8122,40.19,118.88],[74,3,318.5786,70.48,148.41],[75,2,138.7793,53.4,85.38],[76,3,327.659,73.78,176.99],[77,1,99.6895,99.69,99.69],[80,4,344.5883,79.85,94.07]]}
   },
-  idea:'Suppose a new worker is 40. Look up the 40-year-olds in the survey and average their pay. You just built a model, a rule for turning a clue into a prediction. A wider window lets neighboring ages contribute too.',
+  idea:'Suppose a new worker is 40. Look up the 40-year-olds in the survey and average their pay. You just built a model, a rule for turning a clue into a prediction. At a width of two years we pool everyone aged 38 to 42. This smooths small bumps but can hide real changes. Try age 78 with the width at zero. No one matches, so our rule uses the overall mean until you widen the window.',
   terms:[['Feature','The clue you have when you make a guess, here age.'],['Target','The answer you want to predict, here annual pay in thousands of dollars.'],['Supervised learning','We have examples with answers. Learning an average from those examples is training. Looking up that average for a new worker is prediction.']],
   derive:['First ignore age. Add all the wages and divide by 3,000. This overall average is a baseline, a simple guess to beat.',
-    'Now select the workers in your age window. Add their wages and divide by the number of people. Counting each person once gives more weight to ages with more observations.',
+    'Now select the workers in your age window. Add their wages and divide by the number of people. Counting each person once gives more weight to ages with more observations. When nobody matches we use the overall mean.',
     'Why the mean? Square each prediction error and add the squares. Moving one thousand dollars away from the mean adds one squared unit per person. This holds even when wages are spread far apart.'],
   deeper:['Why the mean minimizes squared error','Call the mean m, one wage y and your guess g. Expand (y − g)² as [(y − m) + (m − g)]². Add across workers. The cross term disappears because the deviations y − m sum to zero. The total is Σ(y − m)² + n(m − g)². Only the last term depends on g. It is smallest at g = m. For absolute errors, a median minimizes the total instead.'],
   pitfall:'The Wage survey covers 3,000 men in the US Mid-Atlantic region from 2003 to 2009. Age groups differ in education and jobs. The curve cannot tell you what raise one person will get as they age.',

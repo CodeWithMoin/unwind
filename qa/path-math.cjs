@@ -100,7 +100,11 @@ const checks = {
     const ages = out.rows.filter(r => r[0]>=age-radius && r[0]<=age+radius)
     const n = sum(ages.map(r=>r[1]))
     close(n,out.count)
-    close(prediction,sum(ages.map(([,workers,total])=>total/workers*(workers/n))))
+    if (!n) {
+      assert([78,79].includes(age) && radius===0)
+      close(prediction,baseline)
+      assert.match(out.result,/No matches/)
+    } else close(prediction,sum(ages.map(([,workers,total])=>total/workers*(workers/n))))
     if (age===40 && radius===0) { close(prediction,117.279515,1e-5); close(n,113) }
   },
   'isl-predicting-a-shortage'([up, down], rose, threshold, out) {
