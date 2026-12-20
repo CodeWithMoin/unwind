@@ -5,7 +5,7 @@ const {pathToFileURL}=require('node:url')
 const path=require('node:path')
 const chapter=process.argv[2]||'data-foundations'
 const cases={
- 'model-evaluation':[115,['cross-validation','bias-variance-and-noise','validation-split']],
+ 'model-evaluation':[347,['cross-validation','bias-variance-and-noise','validation-split','decision-thresholds','logistic-regression','prediction-and-inference']],
  'trees-and-ensembles':[79,['impurity','random-forests-and-out-of-bag-error','boosting','boosting']],
  'unsupervised-learning':[313,['k-means','hierarchical-clustering','choosing-a-distance','k-means','principal-components','decision-thresholds']],
  'data-foundations':[134,['decision-thresholds','generalized-additive-models','choosing-a-distance','testing-on-future-days']],
@@ -19,8 +19,8 @@ const {examples,calculate,data}=require('../mini-'+source+'.cjs')
 const fmt=(n,d=2)=>+n.toFixed(d)
 const pc=v=>fmt(v*100,1)+'%'
 const tasks=examples({fmt,pc},calculate(data))
-if(source==='groups'){
- const m=require('../mini-structure.cjs')
+if(source==='groups'||source==='evaluation'){
+ const m=source==='groups'?require('../mini-structure.cjs'):require('../mini-audit.cjs')
  Object.assign(tasks,m.examples({fmt,pc},m.calculate(m.data)))
 }
 const url=process.env.COURSE_URL||pathToFileURL(path.resolve('dist/course-'+chapter+'.html')).href
@@ -134,6 +134,9 @@ const url=process.env.COURSE_URL||pathToFileURL(path.resolve('dist/course-'+chap
      if(id==='cross-validation-and-tuning')assert.match(await mini.locator('[data-local=verdict]').innerText(),/line.*98 cars.*curve/)
      if(id==='bias-variance-and-learning-curves')assert.match(await mini.locator('.mathStep').first().innerText(),/0.11/)
      if(id==='regression-metrics')assert.match(await mini.locator('[data-local=verdict]').innerText(),/1.57.*1.70/)
+     if(id==='thresholds-roc-and-precision-recall')assert.match(await mini.locator('[data-local=verdict]').innerText(),/104 alerts.*205/)
+     if(id==='probability-calibration')assert.match(await mini.locator('[data-local=picture]').textContent(),/84.1%.*100%/)
+     if(id==='randomized-experiments')assert.match(await mini.locator('.mathSum').innerText(),/90 . 9.*1,100 = 9%/)
      if(id==='decision-trees')assert.match(await mini.locator('.mathStep').innerText(),/164 → 164/)
      if(id==='random-forests')assert.match(await mini.locator('.mathStep').first().innerText(),/2 \/ 3/)
      if(id==='gradient-boosting')assert.match(await mini.locator('[data-local=picture]').textContent(),/Validation 0.165/)

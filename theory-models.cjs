@@ -25,9 +25,9 @@ module.exports = {
   ],
   'probability-calibration': [
     'Why report the true probability?',
-    'Imagine a delivery route where the long-run probability of lateness really is 0.6. You could report 0.6 or round up to a more confident 0.8. Across many deliveries the extra confidence costs 0.04 in average Brier score.',
-    'Call the true probability p and the reported probability q. Late orders incur (1 − q)² and on-time orders incur q². Weighting by their chances gives p(1 − q)² + (1 − p)q² = p(1 − p) + (q − p)². The first term is fixed for this information. The second is smallest at q = p. Here the terms are 0.24 and (0.8 − 0.6)² = 0.04.',
-    'Six late orders out of ten do not establish that p is 0.6. Choosing q on those same ten orders rewards fitting chance fluctuations. Estimate the adjustment on one sample and measure its effect on later orders.'
+    'Suppose a group of cards has a true long-run default probability of 0.6. You could report 0.6 or round up to a more confident 0.8. Across many such cards the extra confidence costs 0.04 in average Brier score.',
+    'Call the true probability p and the reported probability q. A default incurs (1 − q)² and a non-default incurs q². Weighting by their chances gives p(1 − q)² + (1 − p)q² = p(1 − p) + (q − p)². The first term is fixed for this information. The second is smallest at q = p. Here the terms are 0.24 and (0.8 − 0.6)² = 0.04.',
+    'Six defaults out of ten cards do not establish that p is 0.6. Choosing q on those same ten cards rewards fitting chance fluctuations. Estimate the adjustment on one sample and measure its effect on later cards.'
   ],
   'randomized-experiments': [
     'What uncertainty remains after repairing the logs?',

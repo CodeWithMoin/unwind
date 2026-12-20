@@ -1,4 +1,4 @@
-// Numeric examples for data preparation, model selection and inference.
+// Numeric examples for statistical inference.
 // All helpers live inside the factory so its source can run in a static page.
 module.exports = function statExamples({fmt, pc, bars, svg, dots}) {
   const blue='#2659a0', red='#b63920', ink='#23241f', line='#b9b6aa'
@@ -12,38 +12,8 @@ module.exports = function statExamples({fmt, pc, bars, svg, dots}) {
     return p
   }
   const prob=p=>p<0.0001?'under 0.01%':p>0.9995&&p<1?'over 99.95%':fmt(p*100,2)+'%'
-  // The seeded, 200-gem example in validation.html. Index 0 means one vote.
-  const catches=[10,10,10,10,10,8,8,6,4,4,3,3]
-  const falseAlarms=[18,16,13,11,9,8,8,8,8,7,7,7]
   const binomial=coin(20), paired=coin(12)
   return {
-    'thresholds-roc-and-precision-recall':['Votes needed',1,12,1,7,4,'',v=>{
-      const tp=catches[v-1],fp=falseAlarms[v-1],fn=10-tp
-      return [
-        bars(['Cracks found','False alarms','Misses'],[tp,fp,fn],20),
-        '$'+(10*fn+fp)+' total cost · '+(tp+fp)+' reviews. Precision '+pc(tp/(tp+fp))+', recall '+pc(tp/10)+'.',
-        'The same 200 gems have 10 cracks. Each miss costs $10 and each false alarm costs $1.'
-      ]
-    }],
-    'probability-calibration':['Predicted late rate',0,100,5,60,80,'%',v=>{
-      const p=v/100, score=.6*(1-p)**2+.4*p*p
-      const plot=path('M46 111H374M46 111V12')+path('M46 111L374 11',blue,2)
-        +path('M'+(46+328*p)+' '+(111-100*p)+'V51',red,3)+mark(46+328*p,51)
-        +label(46,137,'0%','start')+label(210,137,'Predicted')+label(374,137,'100%','end')+label(38,56,'60%','end')
-      return [
-        svg(plot,'Observed late rate is 60%. Forecast is '+v+'%. The diagonal shows agreement.'),
-        'Brier score '+fmt(score,4)+'. '+(v===60?'This group’s forecast matches its outcome.':(v>60?'Over':'Under')+' by '+Math.abs(v-60)+' percentage points in this group.'),
-        'Six of ten orders were late. The red gap measures the difference from the blue line of perfect agreement.'
-      ]
-    }],
-    'randomized-experiments':['Unlogged clickers',0,200,1,0,9,'',v=>{
-      const corrected=(90+v)/1100
-      return [
-        bars(['Old page','New · reported','New · all users'],[8,10,100*corrected],30,'%'),
-        (90+v)+' of 1,100 assigned visitors clicked. The corrected rate is '+fmt(corrected*100,2)+'%.',
-        'The report shows 90 clicks among 900 visitors. How many of the missing 200 also clicked?'
-      ]
-    }],
     'testing-a-claim':['Wins out of 20',0,20,1,10,15,'',wins=>{
       const tail=binomial.slice(wins).reduce((sum,p)=>sum+p,0)
       const plot=binomial.map((p,k)=>{

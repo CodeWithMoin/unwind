@@ -236,52 +236,58 @@ for guess in [19,59/3,19.7,20]:
     print(round(guess,3),round(mae,3),round(rmse,3))`
       },
       {
-        id: 'thresholds-roc-and-precision-recall',
-        title: 'When should the alarm sound?',
-        intro: 'Would you accept three more false alarms to catch two more cracks?',
-        story: 'Among 200 gems there are 10 cracks. Requiring 7 votes catches 8 cracks and flags 8 good gems. Requiring 4 catches all 10 but flags 11 good ones. Accuracy falls from 95% to 94.5%. Yet if a missed crack costs $10 and a false alarm costs $1, the cost falls from $28 to $11.',
-        steps: [
-          'At each cutoff, count true positives (TP), false positives (FP), true negatives (TN) and false negatives (FN). Here a positive is a crack alarm.',
-          'Plot recall against the false positive rate for an ROC curve. Plot precision against recall for a precision–recall curve. Each cutoff gives a point.',
-          'Estimate cost and review workload at feasible cutoffs on validation data. Lock the choice before measuring it on new gems.'
+        id:'thresholds-roc-and-precision-recall',title:'When should the alarm sound?',
+        intro:'You could get 96% accuracy by sending zero alerts. What would that miss?',
+        story:'A logistic model used 8,000 simulated cards from Default to learn how balances relate to default. It scores 2,000 other cards. Just 79 default. An alert means the score meets your cutoff. Changing the cutoff changes who gets reviewed, while the model stays fixed.',
+        companion:['isl-decision-thresholds.html','Check the same 2,000 cards in ISL Chapter 4'],
+        steps:[
+          'At 100% there are no alerts. All 79 defaults slip through. Recall is zero. Precision asks what fraction of alerts were right, so it has no value when there are no alerts.',
+          'Try 50%. The model finds 24 defaults among 34 alerts. Lower the cutoff to 20%. Now it finds 49 among 104 alerts. Recall rises and precision falls. Each red dot follows the same decision on a different chart.',
+          'Switch the cost per miss from 5 to 1. The predictions stay the same. A miss now costs as little as a false alarm. Compare 20% and 50% again. Which rule would a team with room for 40 reviews be able to use?'
         ],
-        math: 'Recall = TP / (TP + FN). Precision = TP / (TP + FP). False positive rate = FP / (FP + TN). Accuracy = (TP + TN) / total. F1 = 2TP / (2TP + FP + FN). At 7 votes recall is 80%, precision 50%, false positive rate 8/190 ≈ 4.2% and F1 = 16/26 ≈ 0.62. At 4 votes recall is 100% and precision is 10/21 ≈ 47.6%.',
-        watch: 'A low false positive rate can still flood reviewers when most examples are negative. Inspect precision at your required recall and compare with the positive base rate, 5% here for a random ranking in expectation. ROC area summarizes ranking over cutoffs. It cannot tell you whether 21 daily reviews fit a team with 16 slots.',
-        lab: 'validation.html#imbalance',
-        task: 'Start checking for cracks at 7 votes, then lower the cutoff to 4. In the confusion matrix, add the two numbers under Flagged at each cutoff. Which setting fits a 16-review limit?',
-        hints: ["Four votes gives 11 false alarms. Check the cost per false alarm.", "Count each kind of error separately. The two rules trade different numbers of misses and false alarms.", ""],
-        quiz: ['If each missed crack costs $1 and each false alarm costs $2, which rule costs less?', '4 votes, costing $11', 'Both cost $20', '7 votes, costing $18', 2, 'At 7 votes the cost is 2 × $1 + 8 × $2 = $18. At 4 it is 0 × $1 + 11 × $2 = $22.'],
-        interview: ['A model has higher ROC area but lower precision among the first 100 alerts. Which would you deploy?', 'For a team that can investigate exactly 100 alerts, I would compare expected benefit at that budget on representative future batches. ROC area can improve because of rankings far below the top 100. I would compare daily precision, severity-weighted benefit and uncertainty across matched days. Labels gathered only for historical alerts can bias the comparison, so I would audit a sample outside the old policy.'],
-        code: `# Each row holds the cutoff, true alarms, false alarms and misses.
-for cutoff, tp, fp, fn in [(7, 8, 8, 2), (4, 10, 11, 0)]:
-    precision = tp / (tp + fp)
-    recall = tp / (tp + fn)
-    cost = 10 * fn + fp
-    print(cutoff, round(precision, 3), recall, tp + fp, cost)`
+        math:'At 20%, 49 true positives and 55 false positives trigger alerts. There are 30 misses and 1,866 correct negatives. Recall = 49 / 79, precision = 49 / 104 and false positive rate = 55 / 1,921. A receiver operating characteristic (ROC) plot puts recall against false positive rate. A precision–recall plot puts precision against recall. The grey guides show random ranking. Here we connect only the cutoffs sampled every five percentage points.',
+        watch:'A 2.9% false alarm rate still means 55 false alarms. The negative class is large. Check precision, missed cases, staffing and cost on validation records. Lock your choice before measuring on a fresh sample. The simplified costs here are teaching units.',
+        lab:'validation.html#imbalance',
+        task:'In the lab, the rare events are cracks. Compare 7 and 4 votes. Add true and false alarms to count reviews. Which setting fits a 16-review limit?',
+        hints:['The new rule finds more defaults, but the number of alerts also changes. Check the review limit.','Count the true alerts and false alarms together at each cutoff.',''],
+        quiz:['The team can review only 40 alerts. The 20% rule sends 104, the 50% rule sends 34. What is feasible without queuing?','Only the 20% rule','Both rules','Only the 50% rule',2,'The 50% rule fits the budget. You might also rank the scores and evaluate the top 40 to use the remaining capacity.'],
+        interview:['A model has higher ROC area but lower precision in the first 100 alerts. Which would you deploy?','For a fixed queue, compare precision and recall at 100 on the same future-like cases. If harms vary, estimate avoided loss and review time per case. Check uncertainty, prevalence shifts and important subgroups. ROC area averages ranking across cutoffs the team may never use.'],
+        code:`for cutoff,tp,fp,fn in [(50,24,10,55),(20,49,55,30),(100,0,0,79)]:
+    alerts = tp+fp
+    precision = tp/alerts if alerts else None
+    print(cutoff,precision,tp/79,fp/1921)
+    for cost in [1,5]:
+        print("penalty",cost*fn+fp,"fits queue",alerts<=40)`
       },
       {
-        id: 'probability-calibration',
-        title: 'Can you trust an 80% score?',
-        intro: 'If ten orders each have an 80% chance of arriving late, how many should you expect to be late?',
-        story: 'The expected count is 8. Suppose 6 are late. This group has a 60% observed rate, 20 percentage points below the prediction. That is a clue to check overconfidence. Ten orders alone are weak evidence. A calibrated model should see about 80% late across many comparable orders assigned 80%.',
-        steps: [
-          'Collect predicted probabilities on rows the model did not train on. Group similar probabilities into bins and record the count in each bin.',
-          'Compare each bin’s average probability with its observed event rate. In a reliability plot, well-calibrated bins lie near the diagonal.',
-          'If the mismatch persists, fit a calibration mapping on separate predictions. Check it on untouched data and across important groups.'
+        id:'probability-calibration',title:'Can you trust an 80% score?',
+        intro:'Four cards got high scores. All four defaulted. Does that prove the model was too cautious?',
+        story:'Keep the same 2,000 simulated cards. This time we care about what a probability means. Among many cases scored near 80%, a well-calibrated model should see about 80 defaults per 100 cases. Small groups can easily land above or below that rate.',
+        companion:['isl-logistic-regression.html','See how balance becomes a probability in ISL Chapter 4'],
+        steps:[
+          'Slide to 80% to group scores from 80% up to 90%. Only four cards qualify. Their probabilities add to 3.36 expected defaults. The average prediction is 84.1%.',
+          'All four actually defaulted. The red dot is above the diagonal. If just one outcome changed, the observed rate would be 75% and the dot would fall below it.',
+          'Try the 10% group. Now 61 cards contribute. Compare the 14.6% average score with 9 / 61, about 14.8%. Look for a consistent pattern across groups before changing the model.'
         ],
-        math: 'The Brier score is Σ(pᵢ − yᵢ)² / n. The forecast pᵢ is between 0 and 1, the outcome yᵢ is 1 for late and 0 otherwise, and n counts orders. Here (6 × 0.2² + 4 × 0.8²) / 10 = 0.28. Always predicting 0.6 on this group scores 0.24, but that rate came from seeing the answers.',
-        watch: 'A constant forecast equal to the population event rate can be calibrated and still rank every case equally. Check ranking as well as reliability. Brier score reflects both calibration and how informative predictions are. Small bins reveal detail but make random swings look like systematic errors.',
-        lab: 'classification.html#guide-1',
-        task: 'Choose the left and right examples, then tap near the boundary. Record a B score near 0.5 and one above it. What additional outcomes would you need to test whether a score near 0.8 means 8 in 10?',
-        hints: ["", "Squaring positive scores preserves their order. Calculate 0.8 × 0.8 rather than dividing by two.", "Rank depends on order. Calibration depends on the actual scores. Is 0.8 × 0.8 still 0.8?"],
-        quiz: ['Every score is squared, with no rounding. What happens to the ranking and a score of 0.8?', 'The ranking stays the same and the score becomes 0.64', 'The ranking reverses and the score becomes 0.4', 'The ranking and probabilities both stay unchanged', 0, 'Squaring increases strictly across 0 to 1, so all orderings and ties remain. But 0.8² = 0.64. The same ranking can give quite different risk estimates.'],
-        interview: ['Would you use a sigmoid or isotonic calibration for a small dataset?', 'I would begin with a simple sigmoid mapping if the observed distortion is smooth and roughly sigmoid-shaped on the chosen score scale. Isotonic regression learns a flexible nondecreasing mapping but can overfit sparse regions and introduce ties. I would train the mapping on held-out or out-of-fold scores and compare reliability, log loss and decision cost on later data. I would also monitor changes in prevalence after launch.']
+        math:'Write pᵢ for a card’s prediction and yᵢ for its outcome, 1 for default and 0 otherwise. In each group the horizontal coordinate is the mean pᵢ and the vertical coordinate is the mean yᵢ. The Brier score averages (pᵢ − yᵢ)² over cards. A prediction of 0.8 costs 0.04 for a default and 0.64 otherwise. Smaller is better. The plot shows the score for the selected group. Across all 2,000 cards it is about 0.0251.',
+        watch:'A low Brier score can reflect easy cases. Compare models on the same rows. A constant forecast of the event rate could match the overall fraction perfectly while ranking every case equally. Inspect both calibration and ranking. Group boundaries can hide differences inside a group.',
+        lab:'classification.html#guide-1',
+        task:'Tap near the boundary. Find a class B score close to 0.5. Which outcomes would you collect to test whether scores near 0.5 really mean roughly half the cases belong to B?',
+        hints:['','The expected count is a sum of probabilities. The actual count is the number of defaults observed.','With just four records, changing one outcome changes the rate by 25 percentage points.'],
+        quiz:['What can we say after all four cards in the 80% group defaulted?','The observed rate is higher, with very little data','The model predicted exactly four defaults','All scores near 80% should become 100%',0,'The average prediction was 84.1%. Four observations give a noisy estimate of the underlying event rate. Check more held-out records before adjusting scores.'],
+        interview:['Would you use a sigmoid or isotonic calibration for a small dataset?','I would begin with a sigmoid mapping if the distortion is smooth and roughly sigmoid-shaped on the score scale. Isotonic regression learns a flexible nondecreasing mapping but can overfit sparse regions and introduce ties. Fit the adjustment on held-out or out-of-fold scores and check reliability, log loss and decision cost on later data.'],
+        code:`# Sum of predicted probabilities, observed defaults and group size.
+for expected,hits,n in [(3.3635861,4,4),(8.8888402,9,61)]:
+    print("predicted",round(expected/n,4))
+    print("observed",round(hits/n,4))
+    print("gap in points",round(100*(hits-expected)/n,1))`
       },
       {
         id: 'randomized-experiments',
         title: 'Can you trust the experiment logs?',
-        intro: 'A new ranking seems to win until you count the people missing from its report. Where did they go?',
-        story: 'An assignment log shows 1,100 visitors in each group. The reporting table has all 1,100 old-page visitors but only 900 new-page visitors. It records 88 and 90 visitors who clicked. The dashboard says 8% versus 10%. The missing 200 may be people whose new page failed to load, precisely the people most likely to have a bad experience.',
+        intro: 'A report says clicks rose from 8% to 10%. Where did 200 visitors go?',
+        companion:['isl-prediction-and-inference.html','Separate prediction from causation in ISL Chapter 2'],
+        story: 'In this illustrative A/B test, an assignment log shows 1,100 visitors in each group. The reporting table has all 1,100 old-page visitors but only 900 new-page visitors. It records 88 and 90 visitors who clicked. The dashboard says 8% versus 10%. The missing 200 may be people whose new page failed to load, precisely the people most likely to have a bad experience.',
         steps: [
           'Before launch, define the population, assignment unit and outcome window. Save each assignment before either experience can affect logging.',
           'Count unique assigned visitors at each stage from assignment to page load to outcome. Check for duplicate IDs, lost joins and filters that depend on the treatment.',

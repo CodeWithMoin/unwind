@@ -63,3 +63,52 @@ for q,result in zip(np.linspace(16,24,81),js['metric']):
     check([result['mae'],result['rmse']],
           [np.linalg.norm(mpg-q,1)/3,np.linalg.norm(mpg-q)/np.sqrt(3)])
 print('PASS 90 population risks and 81 pairs of absolute and squared error scores.')
+
+# Independent maximum-likelihood fit for the same held-out cards.
+cards=rdata.read_rda(root/'Default.rda')['Default']
+test=np.arange(len(cards))%5==4
+x=np.column_stack((np.ones(len(test)),cards.balance.to_numpy()/1000))
+y=(cards.default=='Yes').to_numpy().astype(float)
+beta=np.zeros(2)
+for _ in range(20):
+    p=1/(1+np.exp(-x[~test]@beta))
+    h=x[~test].T@((p*(1-p))[:,None]*x[~test])
+    beta+=np.linalg.solve(h,x[~test].T@(y[~test]-p))
+p=1/(1+np.exp(-x[test]@beta))
+y=y[test]
+js=json.loads(subprocess.check_output(['node','-e',"""
+const m=require('./mini-audit.cjs'),c=m.calculate(m.data)
+const seq=(n,f)=>Array.from({length:n},(_,i)=>f(i))
+console.log(JSON.stringify({
+ counts:[1,5,10].map(cost=>seq(21,i=>c.threshold(i*5,cost))),
+ groups:seq(10,i=>c.calibration(i*10)),experiment:seq(201,c.audit)
+}))
+"""],cwd=Path(__file__).resolve().parent.parent))
+for cost,records in zip([1,5,10],js['counts']):
+    for cutoff,row in enumerate(records):
+        flagged=p>=cutoff/20
+        tp=y[flagged].sum()
+        fp=(1-y[flagged]).sum()
+        tn=(1-y[~flagged]).sum()
+        fn=y[~flagged].sum()
+        check([row[k] for k in ['tp','fp','tn','fn','n','recall','fpr','accuracy','penalty']],
+              [tp,fp,tn,fn,flagged.sum(),tp/y.sum(),fp/(len(y)-y.sum()),(tp+tn)/len(y),fp+cost*fn])
+        if flagged.any():
+            check(row['precision'],y[flagged].mean())
+        else:
+            assert row['precision'] is None
+for i,group in enumerate(js['groups']):
+    select=(p>=i/10)&(p<(i+1)/10)
+    fit=p[select]
+    truth=y[select]
+    check([group[k] for k in ['hits','count','expected','p','rate','gap','score']],
+          [truth.sum(),select.sum(),fit.sum(),fit.mean(),truth.mean(),(truth-fit).mean(),
+           np.mean((truth-fit)**2)],atol=1e-7)
+check(np.mean((p-y)**2),.0251489247)
+print('PASS 63 cutoff and cost choices plus ten calibration groups with an independent fit.')
+for m,row in enumerate(js['experiment']):
+    old,new=np.array([88,90+m])/1100
+    gain=new-old
+    se=np.hypot(np.sqrt(old*(1-old)/1100),np.sqrt(new*(1-new)/1100))
+    check([row[k] for k in ['rate','delta','lo','hi']],[new,gain,gain-1.96*se,gain+1.96*se])
+print('PASS all 201 possible missing-click counts and approximate intervals.')
