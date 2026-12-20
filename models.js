@@ -309,6 +309,33 @@ const ML = (() => {
   labels=assign()
   return {labels,centers,trace,predict:(x,y)=>nearest(centers,x,y)}
  }
+ // Evaluate the actual fitted partition. Silhouette uses Euclidean distances,
+ // whereas the k-means objective sums squared distances to the chosen centers.
+ function clusterScores({train,labels,centers}){
+  const counts=centers.map(()=>0)
+  let cost=0
+  train.forEach(({x,y},i)=>{
+   const j=labels[i],c=centers[j]
+   cost+=(x-c.x)**2+(y-c.y)**2
+   counts[j]++
+  })
+  const used=counts.filter(Boolean).length
+  if(used<2||used===train.length)return {cost,counts,separation:null}
+  const values=train.map((p,i)=>{
+   const own=labels[i]
+   if(counts[own]===1)return 0
+   const totals=centers.map(()=>0)
+   train.forEach((q,j)=>{totals[labels[j]]+=Math.hypot(p.x-q.x,p.y-q.y)})
+   const a=totals[own]/(counts[own]-1)
+   let b=Infinity
+   for(let j=0;j<counts.length;j++){
+    if(j!==own&&counts[j])b=Math.min(b,totals[j]/counts[j])
+   }
+   const scale=Math.max(a,b)
+   return scale?(b-a)/scale:0
+  })
+  return {cost,counts,separation:values.reduce((s,v)=>s+v,0)/values.length}
+ }
  function dbscan(train,{eps,minPts}){
   const n=train.length,R=eps**2,ids=range(n)
   const neighbors=train.map(p=>ids.filter(i=>d2(p,train[i])<=R))
@@ -402,6 +429,6 @@ const ML = (() => {
   }
   return [[held?'Test accuracy':'Train accuracy',percent(1-wrong/set.length)],[held?'Test F1':'Train F1',2*tp+wrong?num(2*tp/(2*tp+wrong)):'—']]
  }
- return {labs,data,fit,metrics}
+ return {labs,data,fit,metrics,clusterScores}
 })()
 if(typeof module!=='undefined')module.exports=ML

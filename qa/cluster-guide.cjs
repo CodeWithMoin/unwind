@@ -17,9 +17,27 @@ const url=process.env.SITE_URL?new URL('clustering',process.env.SITE_URL).href:r
    const next=()=>page.click('#walkNext')
    const slide=n=>page.locator('#walkSlider').evaluate((el,n)=>{el.value=n;el.dispatchEvent(new Event('input'))},n)
    await page.goto(url+'#guide-1')
+   assert.equal(await page.evaluate(()=>probe==null),true)
+   await page.locator('#chart').press('ArrowRight')
+   assert.equal(await page.evaluate(()=>probe.x),.05)
    for(let n=1;n<=6;n++){
     await slide(n)
     assert.deepEqual(await scores(),[String(n),'165'])
+    const costs=['57.79','31.74','5.21','4.54','4.11','3.74'],silhouettes=['—','0.51','0.76','0.60','0.44','0.44']
+    const chosen=page.locator('.groupChoice')
+    assert.deepEqual(await chosen.locator('b').allTextContents(),[costs[n-1],silhouettes[n-1]])
+    const curves=chosen.locator('svg')
+    assert.equal(await curves.first().locator('circle').count(),6)
+    assert.equal(await curves.last().locator('circle').count(),5)
+    assert.equal(await chosen.locator('circle[r="5"]').count(),n===1?1:2)
+    if(n===3){
+     const work=page.locator('.gradientWork')
+     await work.locator('summary').press('Enter')
+     assert.match(await work.innerText(),/55 \+ 55 \+ 55/)
+     assert.match(await work.innerText(),/elbow/)
+     await work.locator('summary').press('Enter')
+    }
+    assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth),width)
    }
    await next()
    const sample=await page.evaluate(()=>JSON.stringify(points.train))

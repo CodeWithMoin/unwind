@@ -25,6 +25,7 @@ const url=process.env.SITE_URL?new URL('debug',process.env.SITE_URL).href:pathTo
      for(const k of [2,3,4]){
       await slide(page.locator('#walkSlider'),k)
       assert.deepEqual(await page.locator('.walkStats strong').allTextContents(),[String(k),'165'])
+      assert.deepEqual(await page.locator('.groupChoice b').allTextContents(),[['31.74','0.51'],['5.21','0.76'],['4.54','0.60']][k-2])
      }
     }else if(id==='k-means-starts'){
      const sample=page.locator('#k-means')

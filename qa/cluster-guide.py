@@ -5,6 +5,7 @@ from pathlib import Path
 
 import numpy as np
 from sklearn.cluster import DBSCAN
+from sklearn.metrics import silhouette_score
 
 data = json.loads(subprocess.check_output(['node', '-e', """
 const M=require('./models')
@@ -15,7 +16,12 @@ const density=Array.from({length:27},(_,i)=>{
  const {labels,core,links}=M.fit('clustering','dbscan',train,{eps:radius,minPts:4})
  return {radius,labels,core,links}
 })
-console.log(JSON.stringify({train,trace,density}))
+const blobs=M.data('clustering',0,10,47).train
+const trials=Array.from({length:6},(_,i)=>{
+ const fit=M.fit('clustering','kmeans',blobs,{k:i+1})
+ return {labels:fit.labels,centers:fit.centers,...M.clusterScores(fit)}
+})
+console.log(JSON.stringify({train,trace,density,blobs,trials}))
 """], cwd=Path(__file__).resolve().parent.parent))
 
 
@@ -23,6 +29,19 @@ def coords(rows):
     return np.array([[r['x'], r['y']] for r in rows])
 
 
+blobs = coords(data['blobs'])
+for k, trial in enumerate(data['trials'], 1):
+    centers = coords(trial['centers'])
+    squares = ((blobs[:, None, :] - centers) ** 2).sum(axis=2)
+    labels = squares.argmin(axis=1)
+    np.testing.assert_array_equal(labels,trial['labels'])
+    np.testing.assert_array_equal(np.bincount(labels),trial['counts'])
+    np.testing.assert_allclose(squares.min(axis=1).sum(),trial['cost'],atol=1e-10)
+    if k==1:
+        assert trial['separation'] is None
+    else:
+        np.testing.assert_allclose(silhouette_score(blobs,labels),trial['separation'],atol=1e-10)
+print('PASS six cost values, assignments, group sizes and five silhouettes. K=1 undefined.')
 points = coords(data['train'])
 centers = coords(data['trace'][0])
 losses = []

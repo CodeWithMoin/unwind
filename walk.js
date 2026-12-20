@@ -86,6 +86,42 @@ function forestAt(v,p){
   `Each tree reports the B share in its leaf. We average these red shares and pick B at 0.5 or higher. Here we pick ${mean>=.5?'B':'A'}.`
  return feedbackWith(stats+strip,note)
 }
+// The first guide scene always uses the same 165 dots (shape 0, seed 47).
+// Cache the six deterministic fits only for this scene, outside pointer updates.
+let clusterTrials
+function chooseGroups(k){
+ clusterTrials??=Array.from({length:6},(_,i)=>ML.clusterScores(
+   i+1===k?model:ML.fit('clustering','kmeans',points.train,{k:i+1})))
+ const {cost,counts}=clusterTrials[k-1]
+ function spark(name,key,scale){
+  const values=clusterTrials.map(r=>r[key])
+  const show=v=>v==null?'—':fmt(v,2)
+  let path=''
+  const marks=values.map((v,i)=>{
+   const x=11+27*i,y=37-30*v/scale,active=k===i+1
+   const ink=active?'#b63920':'#2659a0'
+   if(v!=null)path+=(path?'L':'M')+x+' '+y
+   const dot=v==null?'':`<circle cx="${x}" cy="${y}" r="${active?5:2.7}" fill="${ink}"/>`
+   return dot+`<text x="${x}" y="54" text-anchor="middle" font-weight="${active?700:400}" fill="${ink}">${i+1}</text>`
+  }).join('')
+  return `<div>${name} <b>${show(values[k-1])}</b>
+    <svg viewBox="0 0 157 59" role="img" aria-label="${name} for one to six centers: ${values.map(v=>v==null?'undefined':show(v)).join(', ')}">
+     <path d="M4 37H153" stroke="#aaa69a"/><path d="${path}" fill="none" stroke="#2659a0" stroke-width="1.8"/>${marks}
+    </svg></div>`
+ }
+ const chart=`<div class="groupChoice">${spark('Cost ↓','cost',clusterTrials[0].cost)}${spark('Silhouette ↑','separation',1)}</div>`
+ const stats=`<div class="walkStats">${stat('Groups',groupStats()[0])}${stat('Dots',counts.reduce((s,n)=>s+n,0))}</div>`+chart
+ const drop=k>1?clusterTrials[k-2].cost-cost:0
+ const note=k===1?'One center has no other group to compare with. Try two.':
+  k===2?'One cross serves both lower clouds. Try three. Does separation improve?':
+  k===3?'Three is the elbow. Separation peaks here. A fourth center saves just '+fmt(cost-clusterTrials[3].cost,2)+'.':
+  'One more center saves '+fmt(drop,2)+'. The groups are less separated than at three.'
+ const detail=`<p>Group sizes · ${counts.join(' + ')}. Each dot goes to the nearest cross. Add up the squared lengths of those connections to get the cost.</p>
+  <p>The elbow is where adding centers starts saving much less. A tiny cost alone is easy to get with one center per dot. Silhouette measures separation from −1 to 1. Higher means clearer groups.</p>
+  <p>For each dot, call the average distance to its own other members <i>a</i>. Of the other groups, take the smallest average distance <i>b</i>. Average (b − a) / max(a, b) over dots. A dot alone scores zero.</p>
+  <p>Each fit uses one fixed start and ten updates on the same simulated dots. Try several starts on real data. Check scaling and whether the groups are useful.</p>`
+ return {stats,n:note,detail}
+}
 function centerRound(v){
  const old=model.trace[v-1],now=model.centers
  const distance2=(p,c)=>(p.x-c.x)**2+(p.y-c.y)**2
@@ -215,10 +251,7 @@ const lessons={
   step('Watch it bounce','At rate 0.95, the height jumps across the best line’s height at x = 0. Compare steps 1, 2 and 3.',1,range('Training steps',0,15),v=>descent(v,.95),bounce,'intercept')
  ],
  clustering:[
-  step('Find the groups','No labels this time. K-means assigns each dot to the nearest cross. Try three centers or tap a spot.',2,range('Centers',1,6),v=>opt('kmeans',0,{k:v}),v=>{
-   const counts=model.centers.map((_,k)=>model.labels.filter(i=>i===k).length)
-   return pair('Groups',groupStats()[0],'Dots',points.train.length,`Group sizes are ${counts.join(' + ')}. `+(v===3?'One center per cloud. You chose k, the group count.':v<3?'One center covers multiple clouds. Try three.':'More centers split clouds into smaller groups.'))
-  },'probe',{x:-.23,y:.03}),
+  step('Find the groups','Slide to add centers (×). Aim for short lines (low cost) and clear groups (high silhouette).',2,range('Centers',1,6),v=>opt('kmeans',0,{k:v}),chooseGroups,'probe'),
   step('Move the centers','New data, two crescents. Each round assigns dots to the nearest center, then moves each center to its group average.',1,range('Iterations',1,3),v=>opt('kmeans',1,{k:2,steps:v},4),centerRound,'centers'),
   step('Follow a crescent','Same crescents. Both methods find two groups. Do they put the same dots together?',0,choices('K-means','DBSCAN'),v=>v?opt('dbscan',1,{eps:.15,minPts:4},4):opt('kmeans',1,{k:2,steps:10},4),v=>pair('Groups',groupStats()[0],'Noise dots',groupStats()[1],v?'Lines show which nearby dot first reached each new dot. At radius 0.15 these chains follow the curves.':'Nearest-center distance draws a straight divide through both arms. Try DBSCAN to group by density.'),'probe',{x:.05,y:.36}),
   step('Break the bridge','Start with a wider radius ε. A core dot needs 4 dots in its circle, itself included. Tap a dot to inspect it.',.30,range('Radius (ε)',.06,.32,.01),v=>opt('dbscan',1,{eps:v,minPts:4},4),inspectDot,'probe',{x:.30735,y:-.15396})
@@ -347,6 +380,7 @@ function feedback(){
  }
  $('walkResult').innerHTML=`${stats}${resultGraphic()}<p>${n}</p><span class="walkDescription">${detail}</span>`
  const math=panel.querySelector('.gradientWork')
+ if(lab==='clustering')math.querySelector('summary').textContent='How do I read these scores?'
  math.hidden=!extraMath
  if(extraMath)math.lastElementChild.innerHTML=extraMath
  else math.open=false
@@ -593,9 +627,10 @@ window.walkKey=e=>{
  if(ringPoint()||paint.inspectRadius){
   const list=candidates(),j=list.indexOf(selected)
   pick(list[(j+n+list.length)%list.length])
- }else if(freePoint()&&selected){
+ }else if(freePoint()){
+  const from=selected||{x:0,y:0}
   const vertical=['ArrowUp','ArrowDown'].includes(e.key)
-  pick({x:clamp(selected.x+(vertical?0:n*.05),-1,1),y:clamp(selected.y+(vertical?n*.05:0),-1,1)})
+  pick({x:clamp(from.x+(vertical?0:n*.05),-1,1),y:clamp(from.y+(vertical?n*.05:0),-1,1)})
  }else if(tool.labels)change((s.v+n+tool.labels.length)%tool.labels.length)
  else change(+clamp(s.v+n*(mark==='pull'?.05:tool.step),tool.min,tool.max).toFixed(3))
 }

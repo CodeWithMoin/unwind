@@ -209,7 +209,7 @@ module.exports=function reference({read,ids,names,terms,issues,search,ic,page,ct
   'k means random seeds clusters changing every time different results initialization local minima random_state n_init kmeans','learn-k-means.html'],
  ['cluster-count','clustering','Choosing K','How many clusters should I use?',
   'Adding centers can reduce the best possible training cost all the way to zero. That alone does not tell you that the groups are useful.',
-  'Change Centers from two to three to four. Three centers separate the visible clouds. A fourth splits one cloud into smaller groups.',
+  'Change Centers from two to three to four. On these dots a fourth center splits a cloud. Cost falls from 5.21 to 4.54, but silhouette falls from 0.76 to 0.60. Each fit uses one fixed start and ten updates.',
   'Try several starts for each K. Look for an elbow where adding a center saves little squared distance. For each point, compare its average distance to its own group with the smallest average distance to another group. A good separation gives a positive silhouette score.',
   'Silhouette favors compact groups. Compare with a density method for curved shapes. Check stability, group sizes and whether a new group would change a decision.',
   'k means kmeans choose number of clusters best optimal groups elbow method silhouette score','clustering.html#guide-1']
