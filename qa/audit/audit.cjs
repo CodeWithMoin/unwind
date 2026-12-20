@@ -37,6 +37,13 @@ const pages=fs.readdirSync(dir).filter(f=>f.endsWith('.html')&&!f.startsWith('le
   if(['attention.html','learning.html'].includes(f)){
     await p.click('#help');await check(p,f+'-help');await p.keyboard.press('Escape');await p.click('#guided');await check(p,f+'-story')
   }
+  if(f==='interview.html'){
+   await p.click('#currentQ .primary')
+   await p.click('.answerReview label')
+   await p.click('.followup summary')
+   await p.locator('.followup button').first().click()
+   await check(p,f+'-followup')
+  }
   if(f==='embeddings.html'){
     await p.click('#math');await check(p,f+'-math');await p.click('[data-find]');await check(p,f+'-search')
   }

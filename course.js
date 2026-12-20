@@ -195,6 +195,48 @@
  const deck=JSON.parse(q('#deck').textContent),select=q('#focusSet'),out=q('#currentQ'),review=id=>session.ratings[id]==='again'
  // Only an explicit notebook save persists an answer beyond the open deck.
  const drafts=new Map()
+ function practice({idea,check,question,answer,trap,why}){
+  const make=(parent,tag,text)=>{
+   const el=document.createElement(tag)
+   if(text)el.textContent=text
+   parent.append(el)
+   return el
+  }
+  const list=make(out,'fieldset')
+  list.className='answerReview'
+  make(list,'legend','What did you cover?')
+  for(const point of [idea,check]){
+   const label=make(list,'label')
+   make(label,'input').type='checkbox'
+   label.append(point)
+  }
+  const extra=make(out,'details')
+  extra.className='followup lpCheck'
+  const toggle=make(extra,'summary','Try a follow-up')
+  const group=make(extra,'fieldset')
+  make(group,'legend',question)
+  const explanation=make(extra,'div')
+  explanation.className='response'
+  explanation.setAttribute('role','status')
+  // Keep the order stable across attempts without favoring the first option.
+  const choices=question.length%2?[answer,trap]:[trap,answer]
+  for(const option of choices){
+   const button=make(group,'button',option)
+   button.type='button'
+   button.setAttribute('aria-pressed','false')
+   button.onclick=()=>{
+    for(const b of group.querySelectorAll('button'))b.setAttribute('aria-pressed',String(b===button))
+    const hit=option===answer
+    extra.dataset.result=hit?'right':'wrong'
+    explanation.textContent=(hit?'Correct. ':'Look again. ')+why
+    if(explanation.getBoundingClientRect().bottom>innerHeight)
+     explanation.scrollIntoView({block:'nearest'})
+   }
+  }
+  extra.ontoggle=()=>{
+   if(extra.open&&group.getBoundingClientRect().bottom>innerHeight)toggle.scrollIntoView({block:'start'})
+  }
+ }
  let cards=[],pos=0
  function draw(focus=true){
   const item=cards[pos],end=pos===cards.length
@@ -212,7 +254,7 @@
    add('button','Practice all questions','action').onclick=()=>{select.value='all';load()}
    history.replaceState(null,'',location.pathname+location.search)
   }else{
-   const [id,title,unit,question,answer]=item
+   const [id,title,unit,question,answer,drill]=item
    history.replaceState(null,'','#'+id)
    add('div','Question '+(pos+1)+' of '+cards.length+'  /  '+title,'folio')
    add('h2',question)
@@ -223,17 +265,18 @@
    notes.setAttribute('aria-label','Your answer (optional)')
    notes.setAttribute('aria-describedby','draftInfo')
    add('small','Drafts stay while you switch questions. Save to keep them after leaving.','draftInfo').id='draftInfo'
+   const actions=add('div','','answerActions')
    const reveal=add('button','Reveal answer','action primary')
    const keep=add('button','Save to notebook','textLink')
+   actions.append(reveal,keep)
    keep.dataset.keepAnswer=''
-   keep.style.margin='12px'
    reveal.onclick=()=>{
     reveal.remove()
     const heading=add('h3','One strong answer')
     heading.tabIndex=-1
     add('p',answer)
     add('a','Review the lesson ↗','textLink').href=window.unwindLink('learn-'+id+'.html')
-    add('p','Did you explain the reasoning and a way to check your answer?','self')
+    practice(drill)
     const row=add('div','','selfRow')
     const mark=(label,value)=>{
      const b=document.createElement('button')

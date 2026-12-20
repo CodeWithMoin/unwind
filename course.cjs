@@ -108,11 +108,17 @@ module.exports=({read,put,has,ic,page,lesson,search,esc,names})=>{
   search(l.title,l.intro,path(l),g.title+' '+l.interview[0]+' '+l.math.slice(0,110),'Lesson '+fmt(n+1))
  }
  const sets=groups.map((g,i)=>`<option value="${i}">${fmt(i+1)} · ${esc(g.title)}</option>`).join('')
- const deck=lessons.map(l=>[l.id,l.title,l.m,...l.interview])
+ const drills=require('./interview-followups.cjs')
+ const deck=lessons.map(l=>{
+  const drill=drills[l.id]
+  if(!drill||['idea','check','question','answer','trap','why'].some(k=>!drill[k]?.trim())||drill.answer===drill.trap)
+   throw Error('Invalid follow-up for '+l.id)
+  return [l.id,l.title,l.m,...l.interview,drill]
+ })
  const encode=x=>JSON.stringify(x).replaceAll('<','\\u003c')
  pageFor('interview','Applied scientist interview practice','Practice applied ML interviews. Explain assumptions, compare alternatives and work through follow-up questions.',`
  <div class="interviewHead"><a class="backCourse" href="course.html">← Classical ML</a><h1>Interview practice<span>.</span></h1>
- <p>Think aloud. State an assumption, defend your method and say what evidence would change your mind.</p></div>
+ <p>Answer aloud or in writing. Compare your reasoning, then try a follow-up with one detail changed.</p></div>
  <div class="catalog mock"><aside><label for="focusSet" class="eyebrow">Practice set</label>
  <select id="focusSet"><option value="all">All chapters</option><option value="review">Needs review</option>${sets}</select>
  <p class="setCount" role="status"></p><button class="action tiny" id="randomize">Shuffle questions</button>
