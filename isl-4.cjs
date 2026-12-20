@@ -93,7 +93,7 @@ module.exports = {
   concept:'Linear discriminant analysis',topic:'Pick a day',
   title:'Will the market close Up or Down today?',
   summary:'Imagine two clouds of past days, one for each outcome. Linear discriminant analysis (LDA) gives them the same shape. A straight line separates its guesses.',
-  prompt:'Each dot represents two past returns. Move yours across the blue line. Does the chance jump when the label changes?',
+  prompt:'Nudge yesterday’s return from 1% to 1.1%. Watch the label flip. How far did the chance of Up actually move? Then compare LDA with always guessing Up.',
   controls:returns,
   run:function run(x,y){
     // 2001–04. One row each for Down, Up. Columns: count, two
@@ -113,6 +113,8 @@ module.exports = {
     const weights = prior.map((p,i)=>p*densities[i])
     const up = weights[1]/(weights[0]+weights[1])
     return {
+      // Four 63-day blocks in 2005. Both right, Always Up only, LDA only, neither.
+      held: /*ldaDays*/[[25,8,7,23],[29,6,12,16],[31,8,7,17],[21,13,9,20]],
       groups,shared:[a,b,c],prior,densities,weights,up,
       bars:[['Down %',100*(1-up)],['Up %',100*up]],
       result:'LDA picks '+(up>=.5?'Up':'Down')+'. The chance of Up moved from '+(prior[1]*100).toFixed(2)+
@@ -136,7 +138,7 @@ module.exports = {
   concept:'Quadratic discriminant analysis',topic:'Compare two boundaries',
   title:'What makes the boundary bend?',
   summary:'Quadratic discriminant analysis (QDA) lets each cloud have its own shape. The red boundary can bend.',
-  prompt:'Move the dot from the gold strip to the center. Which model changes its mind?',
+  prompt:'Tap the middle of the map to leave the gold strip. Which model changes its mind? Compare both models on the same unseen days below.',
   controls:returns.map((c,i)=>[...c.slice(0,4),i?-2:2,'%']),
   run:function run(x,y){
     // Down and Up: count, two means, then the three covariance entries.
@@ -156,6 +158,8 @@ module.exports = {
     const lda=model(false), qda=model(true)
     const pick = m=>m.up>=.5?'Up':'Down'
     return {
+      // Four 63-day blocks in 2005. Both right, LDA only, QDA only, neither.
+      held: /*qdaDays*/[[32,0,2,29],[37,4,3,19],[37,1,4,21],[30,0,6,27]],
       groups,shared,lda,qda,
       bars:[['LDA Up %',100*lda.up],['QDA Up %',100*qda.up]],
       result:'LDA picks '+pick(lda)+' and QDA picks '+pick(qda)+'. '+
@@ -169,7 +173,7 @@ module.exports = {
    'Now give each class its own ruler. A wider cloud spreads the same probability over more area. Its density can be smaller near the center but larger toward the edges.',
    'Subtract the Down log weight from the Up log weight. Positive means Up wins. With separate shapes, squared terms can remain, so the tie can trace a curve.'],
   deeper:['What does QDA have to estimate?','For class k, the score is ln πₖ − ½ ln|Σₖ| − ½(x − μₖ)ᵀΣₖ⁻¹(x − μₖ), omitting the shared constant. The determinant term adjusts for area. With p inputs each covariance has p(p + 1)/2 free entries. Too few independent rows can make it singular. Try pooling or shrinking toward a shared matrix and compare on later data.'],
-  pitfall:'On the 252 days in 2005, QDA got 151 right versus 141 for LDA. That small historical advantage might disappear in a different year. Use rolling time splits for selection and a later untouched period for a final check.',
+  pitfall:'On the 252 days in 2005, QDA got 151 right versus 141 for LDA. They disagreed on just 20 days. QDA won 15 of those, but nearby days can be related. One year gives limited evidence about the next. Use rolling time splits for selection and a later untouched period for a final check.',
   edit:'Change qda=model(true) to qda=model(false). With identical covariance estimates, should any difference survive?',
   quiz:['Suppose the two class covariances are identical. What happens?', 'QDA and LDA give identical probabilities here.','QDA still has to draw a curve.','Both predict Up for every dot.',0,'Both methods use the same priors and centers. Identical covariances make the two score calculations coincide.'],
   hints:['','A squared term can cancel out.','The centers still differ.'],

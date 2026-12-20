@@ -320,6 +320,12 @@ window.introLesson=(root,{q,apply})=>{
  // The standard buttons and range controls remain the keyboard equivalents.
  q('.picture').onclick=e=>{
   const point=e.target.closest('[data-probe]')
+  if(point?.tagName==='BUTTON'){
+   probeValue=Number(point.dataset.probe)
+   render()
+   q('button[data-probe="'+probeValue+'"]')?.focus({preventScroll:true})
+   return
+  }
   if(point&&probe){
    probe.value=point.dataset.probe
    probe.dispatchEvent(new Event('input'))

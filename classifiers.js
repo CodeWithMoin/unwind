@@ -184,9 +184,32 @@ function boundary(groups,shared){
   return [(low+high)/2,y]
  })
 }
-function map(out,[x,y],step){
+// The trial point never enters the 2005 holdout.
+function scorecard({held,qda},block=0){
+ const before=qda?'LDA':'Always Up',now=qda?'QDA':'LDA'
+ const [same,lost,gain,missed]=block?held[block-1]:
+  held[0].map((_,j)=>held.reduce((n,row)=>n+row[j],0))
+ const count=same+lost+gain+missed
+ const label=i=>i?'Days '+((i-1)*63+1)+'–'+i*63:'All 252 days'
+ const buttons=[0,1,2,3,4].map(i=>`<button data-probe="${i}" aria-pressed="${block===i}">${i?label(i).replace(' ','<br>'):'All 252 days'}</button>`).join('')
+ const bar=(name,hits)=>`<div class="yearRow"><span>${name}</span><i><i style="width:${100*hits/count}%"></i></i><b>${hits} / ${count}</b></div>`
+ return `<div class="holdout">
+  <b>Correct on unseen days in 2005</b>
+  <p>The dot is a practice example. These scores use the actual returns during your selected dates.</p>
+  <div class="yearBlocks" role="group" aria-label="Compare the full year or one of four blocks of 63 trading days">${buttons}</div>
+  <div role="status">
+   ${bar(before,same+lost)}${bar(now,same+gain)}
+   <p>${label(block)} · ${now} corrected ${gain} ${gain===1?'mistake':'mistakes'} and made ${lost} new ${lost===1?'one':'ones'}. ${gain===lost?'The totals tie.':Math.abs(gain-lost)+' '+(gain>lost?'more':'fewer')+' correct overall.'}</p>
+  </div>
+ </div>`
+}
+function map(out,[x,y],step,frame,block){
  const {groups,shared,prior,densities,weights,lda,qda}=out
  const linear=lda?.up??out.up
+ const check=step===-1?scorecard(out,block):''
+ const gap=Math.abs(100*linear-50)
+ const near=gap<1?'Close call. ':''
+ const distance=gap<.005?'under 0.01':gap.toFixed(2)
  const xx=u=>188+u*36,yy=v=>125-v*36
  const contour=cov=>boundary(groups,cov).map(([u,v])=>[xx(u),yy(v)])
  const straight=contour(shared),bent=qda&&contour(null)
@@ -220,8 +243,9 @@ function map(out,[x,y],step){
   const f=v=>fmt(v,7)
   return {
    caption:'Smarket · 998 training days', summary,
-   body:headline('LDA predicts',chance(linear))+
-    (readout?graph.replace('360 274','360 302').replace('</svg>',readout+'</svg>'):graph)+key('Tap the map or use the sliders. Blue line = 50% Up.'),
+   body:headline('Chance of Up',pct(linear))+
+    key(`${near}LDA picks ${linear>=.5?'Up':'Down'} · ${distance} percentage points from 50%.`)+
+    (readout?graph.replace('360 274','360 302').replace('</svg>',readout+'</svg>'):graph)+key('Blue line = 50% Up. Tap to try another day.')+check,
    math:[
     `Down 491 / 998 = ${pct(prior[0])}. Up 507 / 998 = ${pct(prior[1])}.`,
     `Up weight ≈ ${fmt(prior[1],5)} × ${f(densities[1])} ≈ ${f(weights[1])}. Down weight ≈ ${f(weights[0])}.`,
@@ -233,12 +257,12 @@ function map(out,[x,y],step){
   }
  }
  const both=compare
- const legend=(step!==1?`<span class="blueText">━ LDA ${pct(linear)}</span>`:'')+
-   (both?'　':'')+(step!==0?`<span class="redText">━ QDA ${pct(qda.up)}</span>`:'')
+ const legend=(step!==1?`<span class="blueText">━ LDA ${pct(linear)} Up</span>`:'')+
+   (both?'　':'')+(step!==0?`<span class="redText">━ QDA ${pct(qda.up)} Up</span>`:'')
  return {
   caption:'Smarket · chance of Up', summary,
   body:track('LDA · '+(linear>=.5?'Up':'Down'),'QDA · '+(qda.up>=.5?'Up':'Down'))+graph+key(legend)+
-   key(both?'Gold marks disagreement. Tap the map to move the dot.':'Green side predicts Up. Tap to move the dot.'),
+   key(both?'Gold marks disagreement. Tap the map to move the dot.':'Green side predicts Up. Tap to move the dot.')+check,
   math:[
    `LDA log weights · Down ${fmt(lda.scores[0],5)}, Up ${fmt(lda.scores[1],5)}. LDA picks ${chance(linear)}.`,
    `QDA log weights · Down ${fmt(qda.scores[0],5)}, Up ${fmt(qda.scores[1],5)}. QDA picks ${chance(qda.up)}.`,

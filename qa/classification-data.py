@@ -81,6 +81,8 @@ parts = [x[train & (up == k)] for k in [False, True]]
 covs = [np.cov(part.T) for part in parts]
 pooled = sum((len(part)-1)*c for part, c in zip(parts, covs))/(train.sum()-2)
 means = [part.mean(axis=0) for part in parts]
+previous_hit = up[~train]  # always predicting Up
+comparisons = {}
 for model in ['lda', 'qda']:
     scores = []
     for group, mu, cov in zip(parts, means, covs):
@@ -91,10 +93,17 @@ for model in ['lda', 'qda']:
     pred = np.argmax(scores, axis=0)
     print(model, 'correct', (pred == up[~train]).sum(), 'predicted Up', pred.sum())
     assert (pred == up[~train]).sum() == (141 if model == 'lda' else 151)
+    hit = pred == up[~train]
+    # Both correct, previous only, new method only, neither. Four equal windows.
+    paired = np.stack([previous_hit & hit, previous_hit & ~hit,
+                       ~previous_hit & hit, ~previous_hit & ~hit], axis=1)
+    assert paired.shape == (252, 4) and np.all(paired.sum(axis=1) == 1)
+    comparisons[model+'Days'] = paired.reshape(4, 63, 4).sum(axis=1)
+    previous_hit = hit
 market = [[len(group), *mu, C[0, 0], C[0, 1], C[1, 1]]
           for group, mu, C in zip(parts, means, covs)]
 facts = dict(strata=strata, observed=observed, trace=trace, line=line, adjusted=coefs, groups=groups,
-             held=held_beta, bins=counts, market=market)
+             held=held_beta, bins=counts, market=market, **comparisons)
 source = Path(__file__).resolve().parents[1] / 'isl-4.cjs'
 code = source.read_text()
 for k, v in facts.items():
@@ -103,7 +112,7 @@ for k, v in facts.items():
     if '--inspect' in sys.argv:
         continue
     marker = '/*'+k+'*/'
-    pattern = re.escape(marker)+r'[\d.,\[\]e+-]+'
+    pattern = re.escape(marker)+r'[\d.,\[\]e+-]*\]'
     code, matches = re.subn(pattern, marker+data, code)
     assert matches == (2 if k == 'market' else 1), k
 if '--write' in sys.argv:

@@ -239,3 +239,19 @@
 .balanceBands i+i{background:#b43b1c}
 .balanceMix .chartNote{font-size:14px;color:var(--fg)}
 .bandKey{font-size:13px;margin-top:4px;color:var(--dim)}
+.holdout{font-size:15px;margin-top:12px;border-top:1px solid var(--hair);padding:10px 0 0}
+.yearBlocks{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));margin:9px 0;gap:4px}
+.yearBlocks button{font-size:14px;background:none;flex:1;padding:4px 0;border:1px solid var(--hair);border-radius:4px;min-height:38px}
+@media(max-width:480px),(min-width:1021px) and (max-width:1150px){
+ .yearBlocks{grid-template-columns:repeat(4,minmax(0,1fr))}
+ .yearBlocks button:first-child{grid-column:1/-1}
+ .yearBlocks button{font-size:13px}
+}
+.yearBlocks button:hover{border-color:var(--ice)}
+.yearBlocks button[aria-pressed=true]{border-color:var(--ice);background:#eff4fb;color:#174875}
+.yearRow{display:grid;gap:6px;align-items:center;grid-template-columns:5em auto 5.5em;font-size:14px;margin-top:6px}
+.yearRow>i{background:#e8e6dc}
+.yearRow i i{display:block;height:9px;background:#6d6b5c}
+.yearRow+.yearRow i i{background:var(--ice)}
+.yearRow b{text-align:right;font-weight:500;font-variant-numeric:tabular-nums}
+.holdout p{font-size:14px;line-height:1.45;margin:8px 0 0}
