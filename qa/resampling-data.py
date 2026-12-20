@@ -94,6 +94,7 @@ assert abs(share(facts['pairs'])-alpha)<1e-7
 print('Portfolio weight', alpha)
 # Reproduce the browser's fixed draws independently. Solve the least-squares
 # regression of -Y on X-Y instead of using the variance-minimizing formula.
+shares_by_seed=[]
 for seed in [12,45,878]:
     def ids(s):
         for _ in range(500_000):
@@ -105,6 +106,7 @@ for seed in [12,45,878]:
     d = values[:,:,0]-values[:,:,1]
     d -= d.mean(axis=1, keepdims=True)
     shares = -np.sum(d*values[:,:,1], axis=1)/np.sum(d*d, axis=1)
+    shares_by_seed.append(shares)
     print('Reference SE seed',seed,[round(float(shares[:n].std(ddof=1)),10)
                                     for n in [50,200,1000,5000]])
 
@@ -161,3 +163,25 @@ for j, case in enumerate(cases):
         np.testing.assert_allclose(direct, case['changes'][delta+5], atol=1e-9)
         np.testing.assert_allclose(excluded, case['refit']['prediction'], atol=1e-9)
 print('PASS 88 hypothetical mileage changes, direct fits with and without the car')
+
+js = """
+const fn = require('./isl-5.cjs').lessons[4].run
+console.log(JSON.stringify([0,1,2].flatMap(seed=>[0,1,2,3].map(size=>fn(size,seed)))))
+"""
+cases = json.loads(subprocess.check_output(['node','-e',js], cwd=source.parent))
+for j, case in enumerate(cases):
+    seed,size = divmod(j,4)
+    ref = shares_by_seed[seed][:[50,200,1000,5000][size]]
+    np.testing.assert_allclose(ref, case['estimates'], rtol=1e-10)
+    np.testing.assert_allclose(ref.std(ddof=1), case['se'], atol=1e-10)
+    n, _ = np.histogram(ref, bins=np.arange(20,111,5)/100)
+    assert n.sum() == len(ref)
+    np.testing.assert_equal(n, np.bincount((np.asarray(case['estimates'])*20).astype(int)-4, minlength=18))
+
+for weight in np.linspace(0,1,101):
+    original = cases[0]['original']
+    v = (weight**2*original['vx']+(1-weight)**2*original['vy']+
+         2*weight*(1-weight)*original['cov'])
+    direct = np.var(xy[:,0]*weight+xy[:,1]*(1-weight),ddof=1)
+    np.testing.assert_allclose(v, direct, atol=1e-7)
+print('PASS 18,750 bootstrap estimates including shared prefixes, 216 bins and 101 mixture variances')

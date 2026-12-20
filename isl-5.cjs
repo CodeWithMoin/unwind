@@ -207,8 +207,8 @@ module.exports = {
  {
   concept:'Bootstrap uncertainty',topic:'Repeat the estimate',
   title:'How much could one estimate move?',
-  summary:'ISL’s simulated Portfolio table has 100 pairs of numbers, X and Y. Find the mix that varies least, then repeat with resampled pairs to see how stable that mix is.',
-  prompt:'One repeat draws 100 pairs and estimates the mix once. Try 50 repeats, then 1,000. Does the spread disappear? The seed changes only the draws.',
+  summary:'Each of 100 simulated rows contains two returns, X and Y. What blend fluctuates least? Find it, then resample whole pairs to see how much the answer moves.',
+  prompt:'One resample gives one estimate. Pick a bar to count estimates in that range. Try 50 repeats, then 1,000. Do the estimates all move to the center?',
   controls:[['Resamples',0,3,1,1,'',['50','200','1,000','5,000']],['Seed for the draws',0,2,1,0,'',['A','B','C']]],
   run:function run(size,seed){
     const pairs=data()

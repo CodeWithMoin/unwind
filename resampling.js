@@ -230,35 +230,63 @@ function sampling(out,[n,draw],step,frame){
  }
 }
 sampling.playback={label:'bootstrap pick',last:out=>out.ids.length,delay:n=>Math.max(350,Math.min(1050,7000/n))}
-function uncertainty(out,[size,seed],step){
+function varianceCurve({vx,vy,cov,share}){
+ const variance=a=>a*a*vx+(1-a)**2*vy+2*a*(1-a)*cov
+ const x=a=>39+a*303,y=v=>160-119*(v-.8)/.6
+ const curve=seq(101,i=>x(i/100)+' '+y(variance(i/100))).join(' L')
+ const grid=[.8,1,1.2,1.4].map(v=>line(39,y(v),342,y(v))+label(18,y(v)+4,v)).join('')+
+  [0,.25,.5,.75,1].map(v=>label(x(v),178,pct(v))).join('')+label(189,199,'X share · variance on vertical axis')
+ return svg(`Smallest variance ${fmt(variance(share),4)} at ${pct(share)} X.`,
+  grid+`<path class="sweep" pathLength="1" d="M${curve}" stroke="${blue}" stroke-width="2.4" fill="none"/>`+
+  trace(line(x(share),160,x(share),y(variance(share)),red,thick)+dot(x(share),y(variance(share)),red,5))+
+  label(183,69,'Minimum at '+pct(share)+' X',red,14),207)+
+  key(`All Y · ${fmt(vy,3)}　Best mix · ${fmt(variance(share),3)}　All X · ${fmt(vx,3)}`)+
+  row('X and Y shares',pct(share)+' and '+pct(1-share))
+}
+function uncertainty(out,[size,seed],step,frame,selection){
  const {original,estimates,first,mean,se}=out
  const B=estimates.length, {vx,vy,cov,share}=original
+ const bin=v=>Math.floor(v*20)-4
  const counts=Array(18).fill(0)
- for(const s of estimates)counts[Math.floor((s-.2)/.05)]++
+ for(const s of estimates)counts[bin(s)]++
+ const chosen=step===1?bin(estimates[0]):selection??bin(share)
+ const low=20+chosen*5
+ const range=`${low}% to under ${low+5}% X`
+ const number=counts[chosen]
+ const inspect=`${number.toLocaleString('en-US')} of ${B.toLocaleString('en-US')} estimates · ${pct(number/B)}`
  const max=Math.max(...counts)
  const x=v=>37+302*(v-.2)/.9,y=v=>152-113*v/max
  const grid=[0,Math.floor(max/2),max].map(t=>label(17,y(t)+4,t)+line(37,y(t),339,y(t))).join('')+
    [.2,.4,.6,.8,1].map(t=>label(x(t),171,pct(t))).join('')+label(189,193,'X share · number of estimates on vertical axis')
- const bars=counts.map((v,i)=>`<rect class="unfold" style="--i:${i/3}" x="${x(.2+i*.05)+1}" width="${302/18-2}" y="${y(v)}" height="${152-y(v)}" fill="${blue}"/>`).join('')
- const lineAt=(v,c)=>line(x(v),30,x(v),152,c,thick)
+ const bars=counts.map((v,i)=>{
+  const left=x(.2+i*.05)+1,width=302/18-2
+  const active=(step===-1||step===1)&&i===chosen
+  return `<g class="shareBin" ${step<0?'data-probe="'+i+'"':''}>
+   <rect x="${left}" y="37" width="${width}" height="115" fill="${active?'#e1f2eb':'transparent'}"/>
+   <rect class="estimatesBar" x="${left}" width="${width}" y="${y(v)}" height="${152-y(v)}" fill="${active?green:blue}"/>
+   ${active?label(left+width/2,31,'▼',ink,11):''}</g>`
+ }).join('')
+ const lineAt=(v,c)=>line(x(v),35,x(v),152,c,thick+' pointer-events="none"')
  const band=line(x(mean-se),19,x(mean+se),19,green,thick)+[-1,1].map(t=>line(x(mean+t*se),13,x(mean+t*se),25,green,thick)).join('')
- const overlay=step===0?trace(dot(x(share),28,red,5)):step===1?trace(lineAt(estimates[0],green)+dot(x(estimates[0]),28,green,5)):trace(band+line(x(mean),12,x(mean),26,green,thick))
+ const overlay=step===1?trace(lineAt(estimates[0],green)+dot(x(estimates[0]),28,green,5)):trace(band+line(x(mean),12,x(mean),26,green,thick))
  const summary=`${B.toLocaleString('en-US')} estimates · SE ${fmt(se*100,2)} percentage points`
  return {
   caption:'Portfolio · 100 simulated pairs',summary,
-  body:headline('Original X share',pct(share))+
-    svg(summary+'. Mean share '+pct(mean),grid+bars+lineAt(share,red)+overlay,204)+
-    key(colored('━ Original',red)+(step===0?'':step===1?'　'+colored('━ First resample',green):'　'+colored('↔ Mean ± one SE',green)))+
-    row('Standard error',fmt(se*100,2)+' points')+
+  probe:step<0?{name:'Inspect an X share range',min:0,max:17,value:chosen,description:range+'. '+inspect}:undefined,
+  body:headline('Original X share',pct(share))+(step===0?varianceCurve(original):
+    svg(summary+'. Mean share '+pct(mean)+'. '+(step===-1||step===1?range+' '+inspect:''),grid+bars+lineAt(share,red)+overlay,204)+
+    key(colored('━ Original',red)+(step===1?'　'+colored('━ First resample',green):'　'+colored('↔ Mean ± one SE',green)))+
+    row('Standard error',fmt(se*100,2)+' percentage points')+
     row('Bootstrap mean',pct(mean))+
-    key(`Same 100 original pairs → ${B.toLocaleString('en-US')} resampled tables → ${B.toLocaleString('en-US')} estimates.`),
+    (step===-1||step===1?`<div class="probeText binCount"><b>${range}</b><br>${inspect}</div>`:
+      key('One standard error around the mean spans '+pct(mean-se)+' to '+pct(mean+se)+'.'))),
   math:[
    `Vₓ ≈ ${fmt(vx,3)}, Vᵧ ≈ ${fmt(vy,3)}, C ≈ ${fmt(cov,3)}. The slope of variance is 2a(Vₓ + Vᵧ − 2C) − 2(Vᵧ − C).`,
    `Original share ≈ ${fmt(vy-cov,4)} / ${fmt(vx+vy-2*cov,4)} ≈ ${pct(share)}. The first resample uses ${new Set(first).size} distinct pairs and gives ${pct(estimates[0])}.`,
    `Mean ≈ ${fmt(mean,4)}. SE = √(${fmt(se*se*(B-1),4)} / ${B-1}) ≈ ${fmt(se,4)}, or ${fmt(se*100,2)} percentage points.`
   ],
-  evidence:['Follow the first resample',`<p>The first ten of 100 row IDs are ${first.slice(0,10).join(', ')}. Each ID supplies both X and Y. This sample contributes one estimate of ${pct(estimates[0])} to the histogram.</p>`+
-   `<p>Each bin spans five percentage points. An unconstrained estimate can exceed 100%. The green span shows spread around the resampled mean. It is not a confidence interval.</p>`]
+  evidence:step===0?null:['Follow the first resample',`<p>The first ten of 100 row IDs are ${first.slice(0,10).join(', ')}. Each ID supplies both X and Y. This sample contributes one estimate of ${pct(estimates[0])} to the histogram.</p>`+
+   `<p>Each bin spans five percentage points. An unconstrained estimate can exceed 100%. The standard error measures typical variation around the resampled mean. The span of one standard error on each side describes spread without specifying a confidence level.</p>`]
  }
 }
 return {
