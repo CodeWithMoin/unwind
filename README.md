@@ -164,6 +164,7 @@ node qa/nav.cjs dist
 node qa/walk.cjs dist
 node qa/auto-guide.cjs dist
 node qa/vote-guide.cjs dist
+node qa/forest-guide.cjs dist
 node qa/motion.cjs dist
 node qa/arrival.cjs dist
 node qa/layout.cjs dist

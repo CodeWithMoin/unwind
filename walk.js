@@ -18,11 +18,6 @@ const {hp,mpg:mileage,point:car}=Plots.cars
 const mpg=(y,d=1)=>fmt(mileage(y),d)+' mpg'
 const gap=(a,b)=>fmt(Math.abs(a-b)*20,2)+' mpg'
 const carError=(rows,fit=model)=>fmt(20*Math.sqrt(rows.reduce((s,p)=>s+(p.y-fit.predict(p.x))**2,0)/rows.length),2)
-const performanceNote=(p)=>{
- const hits=points.test.filter(t=>+(model.predict(t.x,t.y)>=.5)===t.c).length
- const correct=+(model.predict(p.x,p.y)>=.5)===p.c
- return (correct?'Right':'Wrong')+' on this dot. '+hits+' of '+points.test.length+' test dots correct. Black rings mark misses.'
-}
 const groupStats=()=>ML.metrics(model).map(r=>r[1])
 const step=(title,hint,initial,tool,make,read,mark,at)=>({title,hint,initial,tool,make,read,mark,at})
 const cloud=v=>opt('pca',0,{angle:v})
@@ -36,6 +31,60 @@ const voteAt=p=>{
  const k=model.params.k,b=Math.round(model.predict(p.x,p.y)*k)
  const winner=b>k/2?'B':'A'
  return pair('A votes',k-b,'B votes',b,k===1?`The closest dot votes ${winner}. Try 7. Can more neighbors overturn that vote?`:`${winner} wins with ${Math.max(b,k-b)} of ${k} votes. We use odd counts so the two classes can’t tie.`)
+}
+// The bounds, counts and decision follow the fitted tree. Test dots never
+// participate in a split or contribute to the count inside a leaf.
+function leafAt(p){
+ let t=model.roots[0],rows=points.train
+ const min={x:-1.05,y:-1.05},max={x:1.05,y:1.05},path=[]
+ while(t.feature){
+  const {feature:f,cut}=t,left=p[f]<=cut
+  path.push(f+(left?' ≤ ':' > ')+fmt(cut))
+  rows=rows.filter(r=>(r[f]<=cut)===left)
+  if(left)max[f]=cut
+  else min[f]=cut
+  t=left?t.left:t.right
+ }
+ const b=rows.filter(r=>r.c===1).length
+ return {min,max,path,b,a:rows.length-b,count:rows.length}
+}
+const treeExample={x:-.17294940029309624,y:-.1496566480244149}
+function traceSplit(_,p){
+ const root=model.roots[0],cut=fmt(root.cut)
+ const answers=[true,false].map(left=>{
+  const rows=points.train.filter(t=>(t.y<=root.cut)===left)
+  const b=rows.filter(t=>t.c===1).length
+  return [left?'Yes · below':'No · above',(rows.length-b)+' A · '+b+' B',b*2>=rows.length?'B':'A']
+ })
+ return feedbackWith(scores('Which side contains the new dot?',['y ≤ '+cut+'?','Training dots','Pick'],answers,+(p.y>root.cut)),
+  `Your dot is at y = ${fmt(p.y)}. The tree tries both axes and picks the cut that reduces class mixing most.`)
+}
+function treeDepth(v,p){
+ const leaf=leafAt(p),n=leaf.path.length
+ const tip=v<5?'Compare depth 5 with 7.':v===5?'Will two more questions help on new dots?':v<7?'Go to 7 and check test accuracy.':'Depth 5 scored higher on new dots.'
+ return pair('Train accuracy',primaryMetric(model,[]),'Test accuracy',primaryMetric(),
+  `This path used ${n} of ${v} allowed questions. Its leaf holds ${leaf.count} training dot${leaf.count===1?'':'s'}. ${tip}`)
+}
+function compareLeaves(v,p){
+ const rows=[1,5].map((leaf,i)=>{
+  const fit=v===i?model:ML.fit(lab,'cart',points.train,{depth:10,leaf})
+  return [leaf+' or more',primaryMetric(fit,[]),primaryMetric(fit)]
+ })
+ const {a,b}=leafAt(p)
+ const guess=b>=a?'B':'A'
+ return feedbackWith(scores('Accuracy by minimum training examples per leaf',['Minimum','Train','Test'],rows,v),
+  `This leaf has ${a} A and ${b} B. It predicts ${guess}${a===b?' by our tie rule':''}. ${v?'Fewer training dots are right, but more new dots are.':'A single training dot can decide a tiny region.'}`)
+}
+function forestAt(v,p){
+ const values=model.treeScores(p.x,p.y),mean=model.predict(p.x,p.y)
+ const stats=pair('Mean B score here',fmt(mean),'Test accuracy',primaryMetric(),'').stats
+ const bars=values.map(n=>`<i style="--share:${100*n}%"></i>`).join('')
+ const summary='B scores in tree order: '+values.map(n=>fmt(n)).join(', ')
+ const strip=`<div class="forestBars" role="img" aria-label="${summary}">${bars}</div>`
+ const note=v===1?'One tree. Blue is its A share, red its B share. Add two trees to average their scores.':v===3?
+  `Average the red B shares. (${values.map(n=>+n.toFixed(3)).join(' + ')}) ÷ 3 ≈ ${fmt(mean)}. At 0.5 or higher we pick B.`:
+  `Each tree reports the B share in its leaf. We average these red shares and pick B at 0.5 or higher. Here we pick ${mean>=.5?'B':'A'}.`
+ return feedbackWith(stats+strip,note)
 }
 const lessons={
  regression:[
@@ -66,13 +115,10 @@ const lessons={
    feedbackWith(classComparison(v),v?'Seven votes smooth the border. More test dots are right. To choose k, compare on validation data before the final test.':'Each training dot is its own closest neighbor. Perfect training accuracy can hide mistakes on new dots.'),'miss',ringExample)
  ],
  trees:[
-  step('Ask one question','Each side chooses its most common class. Watch the dot cross the cut.',0,choices('Below','Above'),()=>moons(1),(_,p)=>{
-   const root=model.roots[0],n=model.predict(p.x,p.y)
-   return pair('Your '+root.feature,fmt(p[root.feature]),'Prediction',n>=.5?'B':'A',`At or below ${fmt(root.cut)}? ${p[root.feature]<=root.cut?'Yes':'No'}. On this side, ${pc(Math.max(n,1-n))} of dots are ${n>=.5?'B':'A'}.`)
-  },'split',{x:.32,y:-.2}),
-  step('Grow more branches','Depth limits how many questions a dot faces. Raise it one step.',1,range('Maximum depth',1,10),v=>moons(v),v=>pair('Train accuracy',primaryMetric(model,[]),'Test accuracy',primaryMetric(),v>=6?'The tree can isolate individual dots. Training improves, but the test score can fall.':'Train counts familiar dots. Test counts new ones. Compare depths 5 and 7.'),'probe',{x:.1,y:.05}),
-  step('Stop memorizing','Tap a hollow test dot. Require five examples per final box, or leaf.',0,choices('1 per leaf','5 per leaf'),v=>moons(10,v?5:1,true),(_,p)=>pair('Train accuracy',primaryMetric(model,[]),'Test accuracy',primaryMetric(),performanceNote(p)),'miss'),
-  step('Combine many trees','Tap a spot. Add trees trained on different samples to the forest.',1,range('Trees',1,31,2),v=>opt('forest',1,{depth:6,trees:v},30),(_,p)=>pair('B score here',fmt(model.predict(p.x,p.y)),'Test accuracy',primaryMetric(),'The forest averages the trees’ scores. More trees can help, but gains vary.'),'probe',{x:.1,y:.05})
+  step('Ask one question','Move the dot above or below the cut. The more common class on that side wins.',0,choices('Move below','Move above'),()=>moons(1),traceSplit,'split',{x:.32,y:-.2}),
+  step('Grow more branches','Depth limits how many questions a dot faces. Tap a spot. The outline shows its final box, called a leaf.',1,range('Maximum depth',1,10),v=>moons(v),treeDepth,'probe',treeExample),
+  step('Stop memorizing','With depth capped at 10, set the minimum training dots per leaf. Black rings mark missed test dots.',0,choices('At least 1','At least 5'),v=>moons(10,v?5:1,true),compareLeaves,'miss',treeExample),
+  step('Inside a forest','Each bar is a tree. We draw training dots at random, allowing repeats. Tap a spot or add trees.',3,range('Trees',1,31,2),v=>opt('forest',1,{depth:6,trees:v},30),forestAt,'probe',{x:.1,y:.05})
  ],
  descent:[
   step('Measure the miss','The black line is a first guess. Tap a dot to see how far it misses.',0,choices('Start','One step'),v=>descent(v),v=>pair('This gap',fmt(Math.abs(selected.y-model.predict(selected.x))),'Loss',fmt(best(),4),v?'Loss fell after one step. We moved downhill, against the slope of the loss.':'Loss is the average of all squared gaps. Try one step to lower it.'),'gap'),
@@ -201,6 +247,7 @@ function feedback(){
   else if(['test','gap'].includes(here().mark))detail='Selected dot at x '+fmt(x)+'. Actual '+fmt(y)+'. Predicted '+fmt(predicted)+'. Gap '+fmt(Math.abs(y-predicted))+'.'
   else if(here().mark==='probe')detail=lab==='clustering'?(predicted<0?'Outside groups.':'Group '+(predicted+1)+'.'):'Predicted class '+(predicted>=.5?'B':'A')+'.'
  }
+ if(lab==='trees'&&model.method==='cart'&&idx>0)detail+=' Path: '+leafAt(selected).path.join(', then ')+'.'
  if(paint.inspectRadius){
   const count=points.train.filter(t=>Math.hypot(t.x-selected.x,t.y-selected.y)<=v).length
   detail+=' '+count+' dots in reach, including the selected dot.'
@@ -465,6 +512,14 @@ function paint(c,p){
   line(x,y,left+width/2,top+height/2,col,[3,3],1.2)
   c.fillStyle=col;c.beginPath();c.roundRect(left,top,width,height,4);c.fill()
   c.fillStyle='#fff';c.textAlign='center';c.textBaseline='middle';c.fillText(text,left+width/2,top+height/2+1)
+ }
+ if(lab==='trees'&&model.method==='cart'&&idx>0){
+  const {min,max}=leafAt(selected)
+  const x=X(min.x),y=Y(max.y),w=X(max.x)-x,h=Y(min.y)-y
+  c.save()
+  c.strokeStyle='#fffef9';c.lineWidth=4;c.strokeRect(x,y,w,h)
+  c.strokeStyle=ink;c.lineWidth=1.8;c.strokeRect(x,y,w,h)
+  c.restore()
  }
  if(mark==='dot'||mark==='gap'||mark==='test'||mark==='shadow'){
   if(!selected)return

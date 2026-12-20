@@ -148,3 +148,8 @@ body.walkOpen #chart.readOnly{cursor:default}
 .walkScores tr[aria-current=true]{color:var(--ice);background:#e8eff8}
 .walkScores tr[aria-current=true]>*{font-weight:600}
 @media(max-height:740px){.walkScores th,.walkScores td{padding-block:0}}
+
+.forestBars{display:flex;align-items:stretch;height:42px;margin-top:10px;gap:3px}
+.forestBars i{flex:1;max-width:31px;background:linear-gradient(to top,#bb4129 var(--share),#2659a0 var(--share));position:relative}
+.forestBars i:after{content:"";position:absolute;inset:50% 0 auto;border-top:1px solid #fffef99c}
+@media(max-width:490px){.forestBars{height:30px;margin-top:7px;gap:2px}}

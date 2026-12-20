@@ -272,6 +272,8 @@ const ML = (() => {
    for(let i=0;i<roots.length;i++)f+=evalTree(roots[i],x,y)
    return boost?sigmoid(offset+rate*f):f/roots.length
   }
+  // Report individual leaf fractions only where prediction averages them.
+  if(forest)return {roots,predict,treeScores:(x,y)=>roots.map(t=>evalTree(t,x,y))}
   return {roots,predict}
  }
  function nearest(points,x,y){
