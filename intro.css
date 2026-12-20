@@ -229,3 +229,13 @@
 [data-stage]:not([data-stage=explore]) .fitReplay{display:none}
 .fitReplay button{min-width:110px}
 .bandReading{font-variant-numeric:tabular-nums;color:var(--ink)}
+.balanceMix{margin:11px 0 3px;padding-top:9px;border-top:1px solid var(--hair);font-size:15px}
+.balanceBands{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:3px;margin-top:6px}
+.balanceBands button{font:500 13px var(--sans);border:1px solid transparent;border-radius:4px;padding:4px 0;background:none}
+.balanceBands button:hover{border-color:var(--hair)}
+.balanceBands button[aria-pressed=true]{border-color:var(--ice);background:#eff4fb;color:#174875}
+.balanceBands span{box-sizing:content-box;display:flex;align-items:end;justify-content:center;height:40px;gap:2px;border-bottom:1px solid #aaa796;margin:0 4px 4px}
+.balanceBands i{width:30%;max-width:20px;background:#205894}
+.balanceBands i+i{background:#b43b1c}
+.balanceMix .chartNote{font-size:14px;color:var(--fg)}
+.bandKey{font-size:13px;margin-top:4px;color:var(--dim)}

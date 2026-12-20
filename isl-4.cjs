@@ -53,12 +53,15 @@ module.exports = {
   concept:'Confounding',topic:'Compare similar cards',
   title:'Do students default more often?',
   summary:'Students have a higher default rate overall. Compare cards at the same balance and income, and the fitted order reverses.',
-  prompt:'Read the two group averages first. Now compare the same groups at a balance of $1,500. Raise the balance for both. Which question does each pair answer?',
+  prompt:'Look at the top pair, then the bottom pair. Who looks riskier each time? Pick a balance band below the bars to see who carries more debt.',
   controls:[['Same balance',0,2500,50,1500],['Same annual income',15,55,5,30]],
   displayValues:[dollars(50),Array.from({length:9},(_,i)=>'$'+(15+i*5)+',000')],
   run:function run(balance,income){
     // Observed counts: cards, defaults, rounded mean balance.
     const groups = /*groups*/[[7056,206,772],[2944,127,988]]
+    // In each balance band, count cards and defaults for others, then students.
+    const strata = /*strata*/[[2140,0,473,0],[2709,6,1046,0],[1720,50,1001,19],[444,114,361,63],[43,36,63,45]]
+    const band = Math.min(4, Math.floor(balance/500))
     const overall = groups.map(([cards,events])=>events/cards)
     // Both money inputs use thousands of dollars.
     const [a,b,c,d] = /*adjusted*/[-10.8690452127,5.7365052658,0.0030334501,-0.6467758082]
@@ -66,11 +69,11 @@ module.exports = {
     const fitted = [base,base+d].map(z=>1/(1+Math.exp(-z)))
     const ratio = Math.exp(d)
     return {
-      groups,overall,fitted,a,b,c,d,base,ratio,
+      groups,strata,band,overall,fitted,a,b,c,d,base,ratio,
       bars:[['All others %',overall[0]*100],['All students %',overall[1]*100],
             ['Others at inputs %',100*fitted[0]],['Students at inputs %',100*fitted[1]]],
       result:'At these inputs the model estimates '+(100*fitted[1]).toFixed(3)+'% for students and '+
-        (100*fitted[0]).toFixed(3)+'% for others. Students carry more debt on average. Holding balance fixed removes that difference.'
+        (100*fitted[0]).toFixed(3)+'% for others. Only the lower pair holds both money amounts fixed.'
     }
   },
   idea:'The students in this simulation carry about $988 on average. Other customers carry $772. A higher balance goes with more defaults. Combining everyone within each group mixes that balance difference into the comparison.',

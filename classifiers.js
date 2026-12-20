@@ -34,9 +34,9 @@ function logistic(out,[balance,iteration],step){
   const selected=i===band
   return `<circle class="bandRate" cx="${x(mean)}" cy="${y(yes/total)}" r="${selected?5:3.5}" fill="#fffdf7" stroke="${ink}" stroke-width="${selected?2.5:1.5}"/>`
  }).join('')
- const [mean,total,yes]=out.observed[band]
+ const [average,total,yes]=out.observed[band]
  const name=band===4?'$2,000+':dollars(500*band)+' to under '+dollars(500*(band+1))
- const observed=`${name} · ${yes} of ${total.toLocaleString('en-US')} defaulted (${pct(yes/total)})`
+ const observed=`${name} (average ${dollars(average)}) · ${yes} of ${total.toLocaleString('en-US')} defaulted (${pct(yes/total)})`
  const summary=`${dollars(balance)} → ${pct(p)} chance of default`
  const title=step===2?'Average log loss '+loss.toFixed(4):summary+'. Straight line '+pct(straight)
  const chart=step===2?svg(title,plot,213):svg(title+'. Observed group, '+observed,plot+rates,213)
@@ -48,9 +48,9 @@ function logistic(out,[balance,iteration],step){
   body:headline(step===2?'Average log loss':'Chance of default',step===2?loss.toFixed(4):pct(p))+
     (step===2?chart:chart.replace('<svg ','<svg data-span="2500" '))+
     (step===2?key('Each step uses all 10,000 outcomes.'):
-    key(`<span class="blueText">● Curve ${pct(p)}</span>　<span class="redText">● Straight line ${pct(straight)}</span>`))+
+    key(`<span class="blueText">● At ${dollars(balance)} · ${pct(p)}</span>　<span class="redText">● Straight line ${pct(straight)}</span>`))+
     track(`Step ${iteration} of 9`,`Log loss ${loss.toFixed(4)}`)+
-    (step<0?key('<span class="bandReading">○ Observed · '+observed+'</span>'):''),
+    (step<0?key('<span class="bandReading">○ Group · '+observed+'</span>'):''),
   detail:step===2?'The points replay a recorded fit. Early steps cut the loss quickly. By step 8 the change is smaller than the displayed precision.':undefined,
   math:[
    `${fmt(a,4)} + ${fmt(b,4)} × ${balance/1000} ≈ ${fmt(score,4)}. Follow the vertical line from your balance.`,
@@ -104,7 +104,23 @@ logistic.mount=({root,view,apply,motion,inputs,stage})=>{
  }
 }
 function compare(out,[balance,income],step){
- const {groups,overall,fitted,base,d,ratio,a,b,c}=out
+ const {groups,overall,fitted,base,d,ratio,a,b,c,strata,band}=out
+ const counts=strata[band]
+ const rates=[0,1].map(i=>counts[i*2]/groups[i][0])
+ const rangeName=i=>i===4?'$2,000+':dollars(i*500)+' to under '+dollars((i+1)*500)
+ const selection=`${rangeName(band)} · ${pct(rates[0],1)} of others, ${pct(rates[1],1)} of students`
+ const histogram=strata.map(([others,,students],i)=>{
+  const x=others/groups[0][0],y=students/groups[1][0]
+  const bars=[x,y].map(v=>`<i style="height:${v*250}%"></i>`).join('')
+  const tick=['$0','$500','$1k','$1.5k','$2k+'][i]
+  const name=tick+' band, '+rangeName(i)+'. Others '+pct(x,1)+', students '+pct(y,1)
+  return `<button type="button" data-range="${i*500}" aria-label="${name}" aria-pressed="${i===band}">
+   <span>${bars}</span>${tick}</button>`
+ }).join('')
+ const share=table(['In band','Others','Students'],[
+  ['Cards',counts[0],counts[2]],['Defaults',counts[1],counts[3]],
+  ['Rate',pct(counts[1]/counts[0]),pct(counts[3]/counts[2])]
+ ])
  const max=[.05,.125,.25,.5,1].find(v=>v>=Math.max(...overall,...fitted))
  function pair(title,values,top,index){
   const lines=values.map((v,i)=>{
@@ -126,15 +142,23 @@ function compare(out,[balance,income],step){
     label(180,95,'Mean balance · Others $772, students $988',ink,13)+
     line(19,109,341,109)+pair(modelTitle,fitted,135,1)+
     (step===2?trace(label(180,219,'Student odds ÷ other odds ≈ '+fmt(ratio,3),green,14)):''),step===2?231:205)+
-    key('All four bars run from 0 to '+pct(max,1)+'. Only the fitted pair uses the same inputs.'),
+    key('Shared scale adjusts from 0 to '+pct(max,1)+'.')+
+    (step<0?`<div class="balanceMix">
+     <b>Share of each group by balance</b>
+     <div class="bandKey"><span class="blueText">Left · Others</span>　<span class="redText">Right · Students</span>　0–40%</div>
+     <div class="balanceBands" role="group" aria-label="Share of each group by starting balance">${histogram}</div>
+     <div class="chartNote" role="status">${selection}</div></div>`:''),
+
   math:[
    `Students 127 / 2,944 = ${pct(overall[1])}. Others 206 / 7,056 = ${pct(overall[0])}.`,
    `Others ≈ ${fmt(a,3)} + ${fmt(b,3)} × ${balance/1000} + ${fmt(c,5)} × ${income} ≈ ${fmt(base,3)}. Students ≈ ${fmt(base+d,3)}.`,
    `Score difference ≈ ${fmt(d,4)}. The odds ratio is exp(${fmt(d,4)}) ≈ ${fmt(ratio,3)}. The probability gap here is ${fmt(100*(fitted[0]-fitted[1]),4)} percentage points.`
   ],
-  evidence:['Where did the overall rates come from?',table(['Observed','Students','Others'],
-   ['Cards','Defaults','Mean balance'].map((name,j)=>[name,...[1,0].map(i=>j===2?dollars(groups[i][j]):groups[i][j].toLocaleString('en-US'))]))+
-   '<p>These counts describe the whole sample. The sliders only change the two predictions below them in the chart.</p>']
+  evidence:['Count cards and defaults in this band',
+    '<p>'+rangeName(band)+' · all incomes</p>'+share+
+    '<p>This is a rough comparison. Two cards in a band can differ in balance and income. The fitted pair uses your exact inputs.</p>'+table(['All cards','Others','Students'],
+   ['Cards','Defaults','Mean balance'].map((name,j)=>[name,...[0,1].map(i=>j===2?dollars(groups[i][j]):groups[i][j].toLocaleString('en-US'))]))+
+   '<p>The higher balances are more common among students. Those cards count toward the overall rate more often in that group. This comparison alone cannot tell us what becoming a student would change.</p>']
  }
 }
 
