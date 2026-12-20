@@ -14,14 +14,29 @@ const url=process.env.SITE_URL?new URL('debug',process.env.SITE_URL).href:pathTo
    const errors=[]
    page.on('pageerror',e=>errors.push(e.message))
    const slide=(el,n)=>el.evaluate((s,n)=>{s.value=n;s.dispatchEvent(new Event('input'))},n)
-   for(const id of ['predictions-too-low','high-rmse','k-means-starts','cluster-count']){
+   for(const id of ['predictions-too-low','high-rmse','k-means-starts','cluster-count','decision-cutoff','high-leverage','extrapolation']){
     await page.goto(url+'#'+id)
     const issue=page.locator('#'+id)
     assert(await issue.evaluate(e=>e.open))
     assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false)
     await issue.locator('a').first().click()
     const metric=page.locator('#regression-metrics [data-local=mini]')
-    if(id==='cluster-count'){
+    const resultText=()=>page.textContent('#walkResult')
+    if(id==='decision-cutoff'){
+     for(const [value,errors] of [[.1,[0,31]],[.5,[0,2]],[.9,[31,0]]]){
+      await slide(page.locator('#walkCutoff'),value)
+      assert.deepEqual(await page.locator('.cutCounts b').allTextContents(),errors.map(String))
+     }
+    }else if(id==='high-leverage'){
+     for(const [hp,amount] of [[114,'0.09'],[173,'0.26']]){
+      await page.locator('[data-power="'+hp+'"]').click()
+      assert((await resultText()).includes(amount+' mpg'),await resultText())
+     }
+    }else if(id==='extrapolation'){
+     assert.match(await resultText(),/49 hp is outside.*2\.81 mpg.*12\.37 mpg/)
+     await page.locator('[data-power="100"]').click()
+     assert.match(await resultText(),/100 hp is inside.*10\.11 mpg.*14\.63 mpg/)
+    }else if(id==='cluster-count'){
      for(const k of [2,3,4]){
       await slide(page.locator('#walkSlider'),k)
       assert.deepEqual(await page.locator('.walkStats strong').allTextContents(),[String(k),'165'])
@@ -53,7 +68,7 @@ const url=process.env.SITE_URL?new URL('debug',process.env.SITE_URL).href:pathTo
    }
    assert.deepEqual(errors,[])
    await page.close()
-   console.log('PASS both regression and both clustering symptoms through the worked answers at',width)
+   console.log('PASS seven symptoms through the worked answers at',width)
   }
  }finally{await b.close()}
 })()

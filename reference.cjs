@@ -212,11 +212,30 @@ module.exports=function reference({read,ids,names,terms,issues,search,ic,page,ct
   'Change Centers from two to three to four. On these dots a fourth center splits a cloud. Cost falls from 5.21 to 4.54, but silhouette falls from 0.76 to 0.60. Each fit uses one fixed start and ten updates.',
   'Try several starts for each K. Look for an elbow where adding a center saves little squared distance. For each point, compare its average distance to its own group with the smallest average distance to another group. A good separation gives a positive silhouette score.',
   'Silhouette favors compact groups. Compare with a density method for curved shapes. Check stability, group sizes and whether a new group would change a decision.',
-  'k means kmeans choose number of clusters best optimal groups elbow method silhouette score','clustering.html#guide-1']
+  'k means kmeans choose number of clusters best optimal groups elbow method silhouette score','clustering.html#guide-1'],
+ ['decision-cutoff','classification','Decision threshold','My classifier raises too many false alarms.',
+  'A low cutoff can flag many real cases and many harmless ones. The classifier still gives the same score to each dot when you move the cutoff.',
+  'Set the B cutoff to 0.10. On these 96 validation dots, every B is caught but 31 A dots trigger false alarms. At 0.50 only two false alarms remain. At 0.90 all the false alarms are gone but 31 B dots slip through.',
+  'Give each type of mistake a cost. Multiply each count by its cost and add the two totals. Choose the lowest-cost cutoff that meets your recall and review limits on representative validation data. Check once on fresh test data.',
+  'A higher cutoff can miss urgent cases. Check how often B occurs in production and how well scores match observed rates before treating scores as probabilities.',
+  'too many alerts false positives false alarms classifier decision threshold adjust cutoff recall missed cases','classification.html#guide-1'],
+ ['high-leverage','regression','Leverage and influence','One point changes my regression line.',
+  'A car far from the average horsepower can pull the line at its end. That potential is called leverage. How much the line actually moves also depends on how far the car sits from the old line.',
+  'Switch between 114 and 173 hp. Increase fuel economy by 1 mpg. The refitted prediction at that car moves by 0.09 mpg at 114 hp and 0.26 mpg at 173 hp. Now set 173 hp and 10 mpg. The new dot sits close to the old line and barely moves it.',
+  'Check units and the original record. Fit with and without that row. Compare slopes and predictions for the same customers or cars. In multiple regression, unusual combinations of inputs can also give high leverage.',
+  'Dropping a valid extreme case can make the model less useful at the edge. Collect more examples there and report how sensitive the fit is.',
+  'influential points outlier high leverage one point changes regression line slope','regression.html#guide-2'],
+ ['extrapolation','regression','Extrapolation','My model fails outside the training range.',
+  'The ten training cars span 65 to 170 hp. The curve can follow them closely and still bend the wrong way at 49 hp. Predicting beyond the observed range is called extrapolation.',
+  'Compare Curve with Line at 49 hp. The curve misses by 12.37 mpg and the line by 2.81. Now select 100 hp. Both miss badly even inside the range.',
+  'Compare errors inside and outside the training range. For the nine test cars inside, the line still has lower RMSE, 5.15 versus 6.05 mpg. So extrapolation alone cannot explain the gap. With only one car outside, we cannot estimate typical error there reliably.',
+  'Flag unfamiliar inputs and gather examples before extending coverage. A simpler model can be steadier but can miss real bends. Choose on validation data before the final test.',
+  'extrapolation polynomial predictions outside training range unseen values poor predictions beyond data','regression.html#guide-4']
  )
  const problemRows=problems.map(([key,id,model,symptom,why,action,check,tradeoff,extra,href])=>{
  const title=symptom.replace(/\.$/,'')
- const keywords=[model,id,names[id],extra].join(' ')
+ const aliases=require('./find.cjs').topics['debug.html#'+key]||[]
+ const keywords=[model,id,names[id],extra,...aliases].join(' ')
  search(title,why,'debug.html#'+key,keywords+' '+action,'Troubleshoot · '+model)
  const classical=href.includes('#fix-')
  return {id,html:`<details class="refrow" id="${key}" data-group="${id}" data-keys="${esc(keywords)}"><summary><span><small>${esc(model)}</small>${esc(title)}</span>${ic('down')}</summary>

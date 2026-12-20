@@ -41,6 +41,9 @@ const topics={
  'debug.html#imbalance':['predicting one class','no positives','miss every positive','zero recall','always predicts negative','class imbalance'],
  'debug.html#predictions-too-low':['predicted values low','predictions too high','underprediction','overprediction'],
  'debug.html#high-rmse':['high rmse','regression large errors'],
+ 'debug.html#decision-cutoff':['too many false positives','too many alerts','false alarms','adjust cutoff','change decision threshold'],
+ 'debug.html#high-leverage':['high leverage','influential points','one point changes regression line'],
+ 'debug.html#extrapolation':['extrapolation','predict outside training range','unseen values'],
  'debug.html#cluster-count':['number of clusters','choose k','elbow method','silhouette score'],
  'debug.html#k-means-starts':['random clusters','unstable clustering','random initialization','kmeans random seed'],
  'overfitting.html':['overfitting','bad test scores','training accuracy high test low','generalization gap','training test error higher','train loss decreases validation loss increases']

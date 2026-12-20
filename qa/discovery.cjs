@@ -18,6 +18,12 @@ const checks=[
  ["My predicted values are all too low—what went wrong?",'debug.html#predictions-too-low'],
  ["How do I choose the number of clusters in k-means?",'debug.html#cluster-count'],
  ["Why are my k-means clusters random every time?",'debug.html#k-means-starts'],
+ ["Too many false positives",'debug.html#decision-cutoff'],
+ ["how do I change the decision threshold?",'debug.html#decision-cutoff'],
+ ["high leverage",'debug.html#high-leverage'],
+ ["one point changes my regression line",'debug.html#high-leverage'],
+ ["extrapolation",'debug.html#extrapolation'],
+ ["predict outside training range",'debug.html#extrapolation'],
  ["bias variance tradeoff explained simply",'primer.html#bias'],
  ["precision vs recall when to use each",'primer.html#metrics'],
  ["random forest vs gradient boosting",'isl-tree-based-methods.html#boosting'],
@@ -77,7 +83,7 @@ const checks=[
    await p.keyboard.press('Enter')
    await p.waitForURL(/debug(?:\.html)?#high-rmse$/)
    await el('#high-rmse[open]').waitFor()
-   for(const [query,path] of checks.slice(6,12)){
+   for(const [query,path] of checks.slice(6,18)){
     await el('#refquery').fill(query)
     assert(await el('#'+path.split('#')[1]).isVisible(),query+' in troubleshooting')
    }
@@ -87,7 +93,7 @@ const checks=[
    await el('#frame-the-problem [data-local=mini]').waitFor()
    assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false)
    assert.deepEqual(errors,[])
-   console.log('PASS',checks.length,'top results, empty state, keyboard, interview, 6 local symptoms and lesson at',width)
+   console.log('PASS',checks.length,'top results, empty state, keyboard, interview, 12 local symptoms and lesson at',width)
    await p.close()
   }
  }finally{await b.close()}
