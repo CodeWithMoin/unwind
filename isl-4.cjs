@@ -201,11 +201,18 @@ module.exports = {
     const accuracy = (tp+tn)/2000
     const penalty = fp+cost*fn
     const rule = 1/(cost+1)
+    // Compare every cutoff the slider allows. More than one may tie.
+    const costs = Array.from({length:21},(_,j)=>{
+      const {fp,fn} = count(j)
+      return fp+cost*fn
+    })
+    const lowest = Math.min(...costs)
+    const best = costs.flatMap((v,j)=>v===lowest?[5*j]:[])
     const reference = count(10) // 50% cutoff on the same 2,000 cards
     const baseline = reference.fp+cost*reference.fn
     const delta = n => n===0?'the same number of':Math.abs(n).toLocaleString('en-US')+(n>0?' more':' fewer')
     return {
-      a,b,tp,fp,fn,tn,recall,precision,accuracy,penalty,rule,bins,reference,baseline,
+      a,b,tp,fp,fn,tn,recall,precision,accuracy,penalty,rule,bins,reference,baseline,costs,lowest,best,
       bars:[['Caught',tp],['Missed',fn],['False alarms',fp],['Quiet and correct',tn]],
       result:tp+fp===0?'All 1,921 paid cards are correct. Every one of the 79 defaults slips through. With no alerts, precision has no denominator.':
         cutoff===50?'You catch 24 defaults and send 10 false alarms. Try 20% with the same cost per miss.':

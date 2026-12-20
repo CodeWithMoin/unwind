@@ -299,6 +299,15 @@ function decisions(out,[t,cost],step){
    label(36,51,'0%')+label(344,51,'100%')+trace(label(188,16,mark+' · '+note,ink,14)+
     (step===1&&precision===null?'':dot(x(demo),32,ink,5)))+
    (step<0?label(190,51,'Alert from '+t+'%'+(t===100?'':' →'),green):''),55)
+ const minimum=out.best.map(v=>v+'%').join(' and ')
+ const y=v=>140-122*v/2000
+ const costPlot=svg(`Points lost at each cutoff. At ${t}% you lose ${penalty}. Lowest observed cost ${out.lowest} at ${minimum}.`,
+  [0,1000,2000].map(v=>line(36,y(v),344,y(v))+label(16,y(v)+4,v)).join('')+
+  [0,25,50,75,100].map(v=>label(x(v),158,v+'%')).join('')+
+  label(190,177,'Alert cutoff · lower cost is better')+
+  line(x(100*rule),14,x(100*rule),140,ink,dashed+' stroke-width="1.8"')+
+  out.costs.map((v,i)=>`<circle class="costDot" cx="${x(i*5)}" cy="${y(v)}" r="3.8" fill="${blue}"/>`).join('')+
+  `<circle class="chosenCost" cx="${x(t)}" cy="${y(penalty)}" r="6" fill="none" stroke="${red}" stroke-width="2"/>`,184)
  const curve=range(21,i=>[36+308*bins[1].slice(i).reduce((a,b)=>a+b,0)/1921,159-137*bins[0].slice(i).reduce((a,b)=>a+b,0)/79])
  const roc=svg('False alarm rate '+pct(fp/1921)+', recall '+pct(recall),
    line(36,159,344,22,ink,dashed)+path(curve,blue)+dot(...curve[t/5],red,5)+
@@ -308,7 +317,7 @@ function decisions(out,[t,cost],step){
   caption:'Default · 2,000 held-out cards',summary,
   body:'<div class="decisionDisplay">'+(step<0?picks+strip.replace('<svg ','<svg data-span="100" '):strip)+matrix+
    key('Each bar shows a share of its row.')+
-   track('Accuracy',pct(accuracy))+track('Recall',pct(recall,1))+track('Precision',f)+
+   track('Accuracy',pct(accuracy))+track('Recall',pct(recall,1))+track('Precision',f)+(precision===null?key('With no alerts, precision would require dividing 0 by 0.'):'')+
    track('Points lost',fp+' + '+fn+' × '+cost+' = '+penalty)+
    (step<0?key(score):'')+
    key(`Example · a 20% score ${t<=20?'triggers an alert':'stays quiet'} at your ${t}% cutoff.`)+'</div>',
@@ -317,8 +326,12 @@ function decisions(out,[t,cost],step){
    precision===null?'You sent no alerts. There is no denominator for precision.':`Caught / alerts = ${tp} / (${tp} + ${fp}) = ${f} precision.`,
    `${fp} × 1 + ${fn} × ${cost} = ${penalty} points lost. Expected costs tie at 1 / (1 + ${cost}) ≈ ${pct(rule,1)}.`
   ],
-  evidence:['Trace the ROC curve',roc+
-   `<p>Each point comes from one cutoff in 5-point steps. The red dot is yours. You flag ${fp} / 1,921 = ${pct(fp/1921)} of cards that paid, and catch ${pct(recall)} of defaults. The diagonal shows random guessing.</p>`]
+  evidence:['Compare all cutoffs and trace the ROC curve',
+   track('Points lost at '+t+'%',penalty)+costPlot+
+   `<p class="observedCost">The red ring marks your cutoff. Across 21 choices, ${minimum} gave the lowest cost on these cards (${out.lowest} points).</p>
+    <p>The dashed line at ${pct(rule,1)} is the break-even chance for one card if the probabilities are accurate. Sampling noise and 5-point steps can move the observed minimum. Once you pick a cutoff here, test it on fresh cards.</p>`+
+   track('ROC curve','')+roc+
+   `<p>The receiver operating characteristic (ROC) curve compares recall with the false alarm rate. Each point comes from one cutoff in 5-point steps. The red dot is yours. You flag ${fp} / 1,921 = ${pct(fp/1921)} of cards that paid, and catch ${pct(recall)} of defaults. The diagonal shows random guessing.</p>`]
  }
 }
 decisions.animate=(from,to)=>{
