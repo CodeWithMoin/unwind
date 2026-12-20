@@ -52,8 +52,8 @@ for seed in [1, 7, 2]:
         print('Split', seed, 'degree', k-1, 'train, validation', *mse)
 dots = np.column_stack((hp[preview_ids], y[preview_ids], *membership))
 facts.update(splits=splits, dots=dots)
-ids = [int(hp.argmax()), 320, 0, 330]
-facts['chosen'] = show(ids)
+chosen_ids = [int(hp.argmax()), 320, 0, 330]
+facts['chosen'] = show(chosen_ids)
 loo = []
 for k in [2, 3]:
     pred = []
@@ -65,7 +65,7 @@ for k in [2, 3]:
     corrected = (y - q@(q.T@y))/(1-(q*q).sum(axis=1))
     np.testing.assert_allclose(corrected, y-pred, atol=1e-9)
     loo.append(np.mean((y-pred)**2))
-    print('LOO', loo[-1], 'predictions', np.array(pred)[ids].round(8))
+    print('LOO', loo[-1], 'predictions', np.array(pred)[chosen_ids].round(8))
 facts['loo'] = loo
 
 rows = np.random.default_rng(4).choice(392, 12, replace=False)
@@ -141,3 +141,23 @@ for j, run in enumerate(runs):
     assert shown[run['hidden'],2+split] == 0
 print('PASS 120 Auto predictions and roles across three splits and two fits')
 
+
+# Change one record at a time, then solve for both models again.
+js = """
+const fn = require('./isl-5.cjs').lessons[1].run
+console.log(JSON.stringify([0,1,2,3].flatMap(i=>[1,2].map(d=>fn(i,d)))))
+"""
+cases = json.loads(subprocess.check_output(['node','-e',js], cwd=source.parent))
+for j, case in enumerate(cases):
+    i, degree = divmod(j, 2)
+    idx = chosen_ids[i]
+    mat = X[:, :degree+2]
+    keep = np.arange(len(y)) != idx
+    for delta in range(-5,6):
+        target = y.copy()
+        target[idx] += delta
+        direct = mat[idx] @ np.linalg.lstsq(mat, target, rcond=None)[0]
+        excluded = mat[idx] @ np.linalg.lstsq(mat[keep], target[keep], rcond=None)[0]
+        np.testing.assert_allclose(direct, case['changes'][delta+5], atol=1e-9)
+        np.testing.assert_allclose(excluded, case['refit']['prediction'], atol=1e-9)
+print('PASS 88 hypothetical mileage changes, direct fits with and without the car')

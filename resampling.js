@@ -66,7 +66,7 @@ function split(out,[i,degree],step,frame,selection){
     '<p>The same 20 cars stay visible to make the changes easy to follow. The fit uses all 196 training cars, and the validation score uses all 196 held back.</p>']
  }
 }
-function leave(out,[index,degree],step){
+function leave(out,[index,degree],step,frame,change=1){
  const {hp,actual,full,refit,omitted,corrected,residual,mse}=out
  const x=v=>35+5.94*v
  const grid=seq(6,i=>line(x(i*10),28,x(i*10),169)+label(x(i*10),186,i*10)).join('')+label(185,205,'Miles per gallon')
@@ -75,26 +75,37 @@ function leave(out,[index,degree],step){
  function rail(i,title,v,c){
   const y=60+i*76
   const band=step===i?trace(`<rect x="4" y="${y-29}" width="352" height="62" rx="5" fill="#ecebe1"/>`):''
-  return band+label(99,y-10,title,c,13)+line(35,y+8,332,y+8)+line(x(v),y+8,x(actual),y+8,c,thick)+
-    dot(x(v),y+8,c,5)+dot(x(actual),y+8,'none',5,ink)+label(272,y-10,fmt(v,3)+' mpg',c,13)
+  return band+label(93,y-10,title,c,13)+line(35,y+8,332,y+8)+line(x(v),y+8,x(actual),y+8,c,thick)+
+    dot(x(v),y+8,c,5)+dot(x(actual),y+8,'none',5,ink)+label(263,y-10,'Guess '+fmt(v,3)+' mpg',c,14)
  }
  const summary=`${hp} hp · Predicted ${fmt(refit.prediction,2)} mpg without it`
+ const revised=out.changes[change+5]
+ const adjusted=fmt(actual+change,1)
+ const delta=revised-full.prediction
+ const signed=n=>(n>0?'+':'')+fmt(n,4)
+ const scenario=`If the record were ${adjusted} mpg`
+ const trial=`<div class="probeText tryMileage">
+  <b>${scenario}</b><br>With this car · ${fmt(revised,3)} mpg (${signed(delta)})<br>
+  Without it · ${fmt(refit.prediction,3)} mpg (unchanged)</div>`
  const compare=step===2?trace(label(180,102,'Shortcut and refit agree',green,13)):''
  return {
   caption:'Auto · '+hp+' horsepower',summary,
+  probe:step===-1?{name:'Try a hypothetical mileage change',min:-5,max:5,value:change,description:scenario+', the first prediction would change by '+signed(delta)+' mpg. The other would stay fixed.'}:undefined,
   body:headline('Recorded mileage',actual+' mpg')+
    svg(summary+'. Prediction with the car '+fmt(full.prediction,3)+' mpg.',
-    grid+rail(0,'With car · 392',full.prediction,blue)+rail(1,'Without · 391',refit.prediction,red)+target+compare,213)+
+    grid+rail(0,'Trained with this car',full.prediction,blue)+rail(1,'Trained without it',refit.prediction,red)+target+compare,213)+
    key('● Prediction　○ Recorded mpg　·　Bar = size of miss')+
-   row('Prediction shift',fmt(refit.prediction-full.prediction,3)+' mpg')+
-   row('Leverage',fmt(full.leverage,5))+
-   key(`Only the first fit saw this car’s mpg. Raising its recorded mpg by 1 would raise its own fitted value by ${fmt(full.leverage,4)} mpg.`),
+   row('Absolute miss · with → without',fmt(Math.abs(residual),3)+' → '+fmt(Math.abs(omitted),3)+' mpg')+
+   key(index===0&&degree===1?'The straight line falls too steeply at 230 hp. Try the curve on the same car.':
+    'The second fit never sees the mileage of this car.')+
+   (step===-1?trial:row('Leverage',fmt(full.leverage,5))),
   math:[
    `Original residual = ${actual} − ${fmt(full.prediction,4)} ≈ ${fmt(residual,4)} mpg.`,
    `Direct refit · ${actual} − ${fmt(refit.prediction,4)} ≈ ${fmt(omitted,4)} mpg.`,
    `${fmt(residual,4)} / (1 − ${fmt(full.leverage,5)}) ≈ ${fmt(corrected,4)} mpg. Across all omissions, MSE ≈ ${fmt(mse,3)} mpg².`
   ],
-  evidence:['Compare the fit coefficients',table(['Term','392 cars','391 cars'],['a','b','c'].slice(0,degree+1).map(s=>[s,fmt(full[s],4),fmt(refit[s],4)]))+
+  evidence:['How much can one reading change the fit?',
+    `<p>For this car, adding 1 mpg to the record raises the full prediction by ${fmt(full.leverage,5)} mpg. This sensitivity is its leverage. The second fit ignores the changed record. The original errors above use ${actual} mpg.</p>`+table(['Term','392 cars','391 cars'],['a','b','c'].slice(0,degree+1).map(s=>[s,fmt(full[s],4),fmt(refit[s],4)]))+
    '<p>Use x = (horsepower − 100) / 50 and predict a + bx'+(degree===2?' + cx²':'')+'. The overall MSE comes from 392 separate refits.</p>']
  }
 }

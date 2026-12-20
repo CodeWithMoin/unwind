@@ -63,7 +63,7 @@ module.exports = {
   concept:'Leave-one-out',topic:'Hide one answer',
   title:'How much did a car help predict itself?',
   summary:'Remove one car, fit again on the other 391 and predict the missing mpg. Repeat once per car. This is leave-one-out cross-validation.',
-  prompt:'Compare the two predictions for the 230 hp car. The second fit never saw its mpg. Switch to 130 hp. Which car pulls the fitted line more?',
+  prompt:'This 230 hp car got 16 mpg. The straight line predicts less than 4 mpg even with its answer. Try Curve. Compare the guesses with and without the car.',
   controls:[['Car by horsepower',0,3,1,0,'',['230 hp','65 hp','130 hp','132 hp']],['Model',1,2,1,1,'',['Line','Curve']]],
   run:function run(index,degree){
     const all=/*allCars*/[392.0,35.04,234.8496,255.38736,583.20348864,9190.8,239305.74,-1007.224,4288.24904]
@@ -84,13 +84,17 @@ module.exports = {
     const residual=actual-full.prediction
     const corrected=residual/(1-full.leverage)
     const omitted=actual-refit.prediction
+    // If this row's answer changes by d, the full prediction changes by h × d.
+    // The model trained without that row has exactly the same inputs.
+    const changes=Array.from({length:11},(_,j)=>full.prediction+(j-5)*full.leverage)
     // Independent reference from 392 direct refits per model.
     const mse=/*loo*/[24.2315135179,19.2482131245]
     return {
-      hp,actual,full,refit,residual,corrected,omitted,mse:mse[degree-1],
+      hp,actual,full,refit,residual,corrected,omitted,changes,mse:mse[degree-1],
       bars:[['Original miss',residual],['Shortcut',corrected],['Refit miss',omitted]],
-      result:'Without this car, the fit predicts '+refit.prediction.toFixed(2)+' mpg. The actual value is '+
-        actual+'. Across all 392 omissions, MSE is '+mse[degree-1].toFixed(2)+' mpg².'
+      result:'Hiding this car increases its absolute miss by '+(Math.abs(omitted)-Math.abs(residual)).toFixed(3)+
+        ' mpg. Across all 392 omissions, the '+(degree===1?'line':'curve')+' has an RMSE of '+
+        Math.sqrt(mse[degree-1]).toFixed(2)+' mpg.'
     }
   },
   idea:'A car near the edge of the horsepower range can pull a line toward itself. Its training miss can understate the error you would make without it. Hiding that car means removing its influence and solving for new coefficients.',
