@@ -8,7 +8,7 @@ module.exports=async function sweep(page,lessons){
     const samples=await root.evaluate((el,controls)=>{
      const q=s=>el.querySelector(s)
      const knobs=Array.from(el.querySelectorAll('.knob'))
-     const values=controls.map(([label,min,max,step])=>Array.from({length:1+Math.round((max-min)/step)},(_,j)=>+(min+j*step).toPrecision(9)))
+     const values=controls.map(([label,min,max,step])=>Array.from({length:1+Math.round((max-min)/step)},(_,j)=>+(min+j*step).toFixed(9)))
      function set(k,v){
       const slider=knobs[k].querySelector('input')
       if(slider){
@@ -21,13 +21,23 @@ module.exports=async function sweep(page,lessons){
       set(1,second)
       for(const first of values[0]){
        set(0,first)
-       const svg=q('.picture svg')
-       const labels=Array.from(svg.querySelectorAll('text'))
-       for(const label of labels){
-        const rect=label.getBBox()
-        if(rect.x<-.5||rect.x+rect.width>360.5)throw Error(el.id+' clipped '+label.textContent+' at '+rect.x)
+       const picture=q('.picture')
+       if(!picture||/NaN|undefined|Infinity/.test(picture.innerHTML))throw Error(el.id+' invalid chart')
+       const charts=picture.querySelectorAll('svg')
+       if(!charts.length&&!picture.querySelector('.daysGrid[aria-label],table.wages'))throw Error(el.id+' missing visual')
+       for(const svg of charts){
+        for(const label of svg.querySelectorAll('text')){
+         // A rotated axis label has a local bounding box centered at zero.
+         // Measure the rendered corners in the SVG's viewBox instead.
+         const {left,top,right,bottom}=label.getBoundingClientRect()
+         const inverse=svg.getScreenCTM().inverse()
+         const a=new DOMPoint(left,top).matrixTransform(inverse)
+         const b=new DOMPoint(right,bottom).matrixTransform(inverse)
+         if(a.x<-.5||b.x>svg.viewBox.baseVal.width+.5)
+          throw Error(el.id+' clipped '+label.textContent+' at '+a.x+' to '+b.x)
+        }
+        if(!svg.getAttribute('aria-label'))throw Error(el.id+' missing description')
        }
-       if(!svg.getAttribute('aria-label')||/NaN|undefined|Infinity/.test(svg.outerHTML))throw Error(el.id+' invalid chart')
        results.push([first,second,q('[data-local=readingResult]').textContent])
       }
      }

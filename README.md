@@ -37,6 +37,22 @@ The lessons work offline. To reproduce the statistics, extract [ISLR 1.4](https:
 
 [Linear regression](https://unwind.moinuddin.app/isl/linear-regression) uses fitted statistics from Advertising. The background scatterplot rounds TV budgets to the nearest $5k and sales to the nearest 500 units, except the highlighted market. The calculations use the original measurements. The last example combines a 12-market subset with a hypothetical observation. With NumPy and SciPy installed, run `python3 qa/advertising-fit.py /path/to/Advertising.csv` to compare the lesson results with independent fits. Run `node qa/foundations.cjs 3` to exercise the chapter in Chrome.
 
+## ISL Chapters 4–10
+
+All ten chapters work offline. Each check below re-creates the relevant inputs or fits. The website itself requires neither Python nor a connection to the data sources. For the verification scripts, install NumPy, pandas, rdata and scikit-learn in a separate Python environment. Run the scripts from the repository root with Node on your path. Replace DATA with the extracted ISLR/data directory. For Chapter 10, INPUT contains both USArrests.csv and ISLR/data/NCI60.rda as described in the script.
+
+| Chapter | Data and model | Check |
+| --- | --- | --- |
+| [Classification](https://unwind.moinuddin.app/isl/classification) | Default and Smarket | `python3 qa/classification-data.py DATA` |
+| [Resampling](https://unwind.moinuddin.app/isl/resampling) | Auto, held-out predictions and bootstrap examples | `python3 qa/resampling-data.py DATA` |
+| [Model selection](https://unwind.moinuddin.app/isl/model-selection) | Hitters, subset fits and shrinkage | `python3 qa/selection-data.py DATA` |
+| [Nonlinear models](https://unwind.moinuddin.app/isl/nonlinear-models) | Wage curves | `python3 qa/wage-curves.py DATA` |
+| [Tree methods](https://unwind.moinuddin.app/isl/tree-based-methods) | Hitters and simulated Carseats | `python3 qa/tree-data.py DATA` |
+| [Support vector machines](https://unwind.moinuddin.app/isl/support-vector-machines) | Exercise geometry and illustrative extensions. The browser scores pre-fitted models. | `python3 qa/svm-reference.py` |
+| [Unsupervised learning](https://unwind.moinuddin.app/isl/unsupervised-learning) | USArrests and NCI60 | `python3 qa/unsupervised-data.py INPUT` |
+
+After `node build.cjs dist`, use `node qa/isl-sweep.cjs` to try every Explore control combination on laptop and phone in Chrome through Playwright. To narrow it to regression and classification, use `node qa/isl-sweep.cjs 3 4`. This checks the displayed result against each lesson function and looks for invalid or horizontally clipped chart labels. The separate reference scripts and `node qa/path-math.cjs` check the calculations themselves. The browser sweep excludes edited code and intermediate playback frames.
+
 ## Continuous chapters
 
 Each chapter is a single static HTML page. The chapter sidebar filters by heading and topic. A lesson link scrolls the existing page and leaves edits and controls intact. Use the URL fragment to open a particular exercise or step, for example [row features in code](https://unwind.moinuddin.app/isl/introduction#rows-and-features--code). A refresh starts the example over. Legacy learn-* links redirect to the right section. On a phone the lesson picker is under the main navigation.
