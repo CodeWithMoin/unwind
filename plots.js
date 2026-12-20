@@ -1,7 +1,7 @@
 // A single coordinate transform drives plotting, probes and point editing.
 const Plots=(()=>{
  // Same affine display scales for the plot, labels and walkthrough readouts.
- const stand={temp:x=>25+10*x,sales:y=>25+20*y}
+ const cars={hp:x=>Math.round(110+70*x),mpg:y=>25+20*y,point:(hp,mpg)=>({x:(hp-110)/70,y:(mpg-25)/20,c:0})}
  const placements=new WeakMap(),fields=new WeakMap()
  const blue='#2659a0',red='#c54629',ink='#23241f',gray='#787a72',paper='#fffef9',rule='#d8d5c9'
  const groupColors=[blue,red,'#187b6e','#784892','#a77a10','#ae3361','#52752c','#703f29']
@@ -55,14 +55,14 @@ const Plots=(()=>{
    line(c,x,base,x,base+tick,'#777569')
    line(c,left-tick,y,left,y,'#777569')
    if(i%2!==0)continue
-   c.textAlign='center';c.textBaseline='top';c.fillText(p.stand?stand.temp(z):t,x,base+9)
-   c.textAlign='right';c.textBaseline='middle';c.fillText(p.stand?stand.sales(z):t,left-9,y)
+   c.textAlign='center';c.textBaseline='top';c.fillText(p.cars?cars.hp(z):t,x,base+9)
+   c.textAlign='right';c.textBaseline='middle';c.fillText(p.cars?cars.mpg(z):t,left-9,y)
   }
   c.fillStyle=ink;c.font='italic '+(w<500?15:18)+'px Georgia, serif'
   c.textAlign='center';c.textBaseline='middle'
-  if(p.stand)c.font='500 12px Helvetica Neue, Arial, sans-serif'
-  c.fillText(p.stand?'°C':'x',right+11,base)
-  c.fillText(p.stand?'Liters':'y',left,top-13)
+  if(p.cars)c.font='500 12px Helvetica Neue, Arial, sans-serif'
+  c.fillText(p.cars?'hp':'x',right+11,base)
+  c.fillText(p.cars?'mpg':'y',left,top-13)
   c.restore()
  }
  function legend(c,p,items){
@@ -226,8 +226,14 @@ const Plots=(()=>{
    }
    c.setLineDash([7,5]);slope(m.optimum);stroke(c,red,1.8);c.setLineDash([])
   }
+  if(p.reference){
+   c.save();c.setLineDash([5,4])
+   line(c,X(-1.05),Y(p.reference.predict(-1.05)),X(1.05),Y(p.reference.predict(1.05)),gray,1.7)
+   c.restore()
+  }
   for(const v of m.train){
    const y=clamp(Y(m.predict(v.x,v.y)),-h,2*h)
+   if(p.cars==='pull'||p.cars==='test')continue
    const col=descent?'#2659a070':'#c54629b5'
    line(c,X(v.x),Y(v.y),X(v.x),y,col,1.25)
    if(!descent)disc(c,X(v.x),y,p.r*.47,red)
@@ -256,7 +262,9 @@ const Plots=(()=>{
    legendItems.push(['Original',blue],['Projection',red],['Axis',ink,'line'])
    if(m.params.angle)legendItems.push(['Best axis',blue,'dash'])
   }else if(m.lab==='descent')legendItems.push(['Data',blue],['Current line',ink,'line'],['Best fit',red,'dash'])
-  else if(p.stand)legendItems.push(['Day',blue],['Prediction',ink,'line'],['Miss',red,'line'])
+  else if(p.cars==='pull')legendItems.push(['Car',blue],['Original',blue,'dash'],['Refit',ink,'line'],['Extra',red,'hollow'])
+  else if(p.reference)legendItems.push(['Train',blue],['Line',gray,'dash'],['Curve',ink,'line'],['Miss',red,'line'])
+  else if(p.cars)legendItems.push(['Train',blue],['Prediction',ink,'line'],['Miss',red,'line'])
   else legendItems.push(['Data',blue],['Prediction',ink,'line'],['Error',red,'line'])
   train.forEach((v,i)=>point(c,X(v.x),Y(v.y),r,numbered?color(m.labels[i]):classified?color(v.c):blue,false,classified&&v.c===1))
   if(numbered&&m.method==='kmeans')m.centers.forEach((v,i)=>{
@@ -373,9 +381,10 @@ const Plots=(()=>{
   const across=fixed||m.lab==='trees'
   const rx=preview?(fixed?w*.48:Math.min(w*.43,h*.56)):across?availableX:Math.min(availableX,availableY)
   const ry=preview?(fixed?h*.54:rx):across?availableY:rx
-  const r=clamp(Math.min(rx,ry)/(fixed?50:54),preview?2.1:compact?2.55:3.25,5.6)
+  const r=opts.overlay?.cars?(compact?4.5:5.5):clamp(Math.min(rx,ry)/(fixed?50:54),preview?2.1:compact?2.55:3.25,5.6)
   const p={w,h,rx,ry,r,cx,cy,preview,story,X:x=>cx+x*rx,Y:y=>cy-y*ry}
-  p.stand=opts.overlay?.stand
+  p.cars=opts.overlay?.cars
+  p.reference=opts.overlay?.reference
   p.inspectRadius=opts.overlay?.inspectRadius
   p.lossHorizon=opts.overlay?.lossHorizon
   p.visible=showTest?train.concat(test):train
@@ -401,14 +410,14 @@ const Plots=(()=>{
    bg.restore();axes(bg,p)
    if(dotsOnly){
     train.forEach(v=>point(bg,p.X(v.x),p.Y(v.y),r,blue))
-    legend(bg,p,[[p.stand?'One dot = one day':'Training data',blue]])
+    legend(bg,p,[[p.cars?'Auto · 10 training cars':'Training data',blue]])
    }else annotate(bg,p,m,train,test,showTest)
    if(m.lab==='descent')lossPlot(bg,p,m)
    cache={W,H,bottom,model:m,tmp,test:showTest,preview,story,dotsOnly}
    fields.set(canvas,cache)
   }
   c.setTransform(1,0,0,1,0,0);c.drawImage(cache.tmp,0,0)
-  // Reveal the fitted line over the same days, retaining the data and axes.
+  // Reveal the fitted line over the same points, retaining the data and axes.
   const progress=opts.overlay?.lineProgress??1
   if(progress<1&&m.lab==='regression'&&!dotsOnly){
    c.save();c.scale(d,d)
@@ -423,5 +432,5 @@ const Plots=(()=>{
    c.save();c.scale(d,d);cursor(c,p,m,probe,opts.probeLabel!==false);c.restore()
   }
  }
- return {draw,coords,pixel,callout,stand}
+ return {draw,coords,pixel,callout,cars}
 })()

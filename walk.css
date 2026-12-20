@@ -140,3 +140,11 @@ body.walkOpen #chart.readOnly{cursor:default}
  #walkFoot #walkPrev,#walkFoot #walkDemo{padding-inline:3px}
  #walkFoot #walkNext{padding-inline:7px;min-width:72px}
 }
+
+.carScores{border-collapse:collapse;width:100%;font-size:15px;line-height:1.4;font-variant-numeric:tabular-nums}
+.carScores th,.carScores td{padding:2px 7px;text-align:right;font-weight:400}
+.carScores th:first-child{text-align:left}
+.carScores thead th{font-size:13px;color:var(--dim)}
+.carScores tr[aria-current=true]{color:var(--ice);background:#e8eff8}
+.carScores tr[aria-current=true]>*{font-weight:600}
+@media(max-height:740px){.carScores th,.carScores td{padding-block:0}}

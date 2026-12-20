@@ -28,8 +28,8 @@ const base=pathToFileURL(path.resolve(process.argv[2]||'dist')+'/').href
    await check(id,n)
    const before=await text('#walkResult')
    if(id==='regression'&&n===1){
-    assert.match(before,/29.0 °C/)
-    assert.match(before,/33.6 L/)
+    assert.match(before,/98 hp/)
+    assert.match(before,/18.5 mpg/)
    }
    if(id==='pca'){
     const projection=await p.evaluate(()=>{

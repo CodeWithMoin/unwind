@@ -43,7 +43,7 @@ print(round(mean(wages), 2), sum(above), mean(above) > 0.5)`
         watch: 'The largest observation may be genuine. Check the source and units before removing it. The median describes a middle worker. For total payroll the high wage matters just as much as any other dollar.',
         companion: ['isl-how-many-bikes-will-we-need.html','See why the Wage curve jumps at older ages'],
         lab: 'regression.html#guide-2',
-        task: 'Try the same idea with a fitted line. Move one day’s sales up and down. Watch the prediction at 33.7 °C. What makes one unusual day influential?',
+        task: 'Try the same idea with a fitted line. Change the extra car’s mileage. Watch the prediction at 173 hp. What makes one unusual car influential?',
         hints: ["The mean shares out the extra pay. Now sort the three wages and check who is still in the middle.", "Only the highest value changed. Which worker sets the median?", ""],
         quiz: ['Raise the highest wage from $189k to $219k. What changes?', 'The mean and median both rise by $10k','The median rises by $30k','The mean rises by $10k and the median stays at $93k',2,'The total grows by $30k. Splitting the extra amount three ways adds $10k each. The order stays the same.'],
         interview: ['Which number would you use to predict one more wage?', 'I would ask how errors are charged. The median minimizes total absolute error and the mean minimizes squared error. Both are unstable with three observations. I would compare them on held-out workers and check whether pooling nearby ages helps.'],
