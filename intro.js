@@ -297,6 +297,8 @@ window.introLesson=(root,{q,apply})=>{
  mobile.setAttribute('aria-hidden','true')
  q('#roomControls').before(mobile)
  const play=q('.playMap')
+ let probe,probeValue
+ q('#roomReset').addEventListener('click',()=>{probeValue=undefined})
  let day=1
  function inspectDay(number){
   const slider=q('.inspectDay input')
@@ -315,6 +317,12 @@ window.introLesson=(root,{q,apply})=>{
  let data,params,stage,step,frame=0,last=0,timer,visible=false,auto=false
  // The standard buttons and range controls remain the keyboard equivalents.
  q('.picture').onclick=e=>{
+  const point=e.target.closest('[data-probe]')
+  if(point&&probe){
+   probe.value=point.dataset.probe
+   probe.dispatchEvent(new Event('input'))
+   return
+  }
   const cell=e.target.closest('[data-day]')
   if(cell){inspectDay(+cell.dataset.day);return}
   const controlPlot=e.target.closest('svg[data-pca-angle],svg[data-tree-cut]')
@@ -377,7 +385,23 @@ window.introLesson=(root,{q,apply})=>{
   slider.dispatchEvent(new Event('input'))
  }
  function render(){
-  const screen=draw(data,params,isMap?frame:step,frame)
+  const screen=draw(data,params,isMap?frame:step,frame,probeValue)
+  // Keep this range mounted while the picture updates so dragging and
+  // keyboard focus survive. It inspects the fit without changing its inputs.
+  if(screen.probe){
+   const {name,min,max,value,description}=screen.probe
+   if(!probe){
+    probe=document.createElement('input')
+    probe.type='range'
+    probe.className='chartProbe'
+    probe.oninput=()=>{probeValue=probe.valueAsNumber;render()}
+    q('.picture').after(probe)
+   }
+   Object.assign(probe,{min,max,value})
+   probe.setAttribute('aria-label',name)
+   probe.setAttribute('aria-valuetext',description)
+  }
+  if(probe)probe.hidden=!screen.probe
   mobile.textContent=screen.summary
   evidence.hidden=!screen.evidence
   if(screen.evidence){

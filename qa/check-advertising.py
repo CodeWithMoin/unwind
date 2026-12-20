@@ -29,3 +29,24 @@ for i,r in enumerate(incomes):
     assert abs(float(r['Education'])-(10+i*12/29))<.025
     assert round(float(r['Income'])) == actual[1][i]
 print('PASS 200 market summaries and 30 rounded Income1 responses')
+
+# Reconstruct every training and validation fit directly from the CSV.
+values = [round(float(r['Income'])) for r in incomes]
+fits = json.loads(subprocess.check_output([
+    'node', '-e', """const run=require('./isl-2.cjs').lessons[1].run
+console.log(JSON.stringify(Array.from({length:10},(_,k)=>[0,1,2].map(i=>run(2*k+1,i)))))"""
+], cwd=Path(__file__).resolve().parent.parent))
+for k, sets in zip(range(1,20,2),fits):
+    scores = []
+    for offset, fit in enumerate(sets):
+        hidden = list(range(offset,30,3))
+        known = [i for i in range(30) if i not in hidden]
+        # Rank every neighbor by distance first, then education.
+        neighbors = [sorted(known,key=lambda j:(abs(j-i),j))[:k] for i in range(30)]
+        pred = [sum(values[j] for j in row)/k for row in neighbors]
+        scores.append(sum((pred[i]-values[i])**2 for i in hidden)/10)
+        assert fit['neighborsByPerson'] == [neighbors[i] for i in hidden]
+        assert pred == fit['fitted']
+    for fit in sets:
+        assert max(abs(a-b) for a,b in zip(scores,fit['folds']))<1e-9
+print('PASS 900 predictions, 300 held-out neighborhoods and all three fold scores at 10 K settings')

@@ -27,26 +27,52 @@ function sales({rows,n,total,met,average,rate,guess},[band,binary]){
    `${met} ÷ ${n} ≈ ${fmt(rate)}%. At a 50% cutoff → ${guess}.`]
  }
 }
-function income({income,train,validation,fitted,near,bars},[k],step){
+function income({income,train,validation,fitted,neighborsByPerson,folds,bars},[k,offset],step,frame,person=5){
  const [learn,test]=bars.map(a=>a[1])
- const y=v=>184-v*2,x=i=>37+i*10.6
- const q=validation[4],guess=fitted[q],observed=income[q],focus=step===0||step===1
+ const y=v=>174-v*1.84,x=i=>37+i*10.6
+ const at=person-1,q=validation[at],near=neighborsByPerson[at],guess=fitted[q],observed=income[q]
+ const square=(observed-guess)**2,cv=folds.reduce((a,b)=>a+b,0)/3
+ const detail=`Person ${q+1} · guess ${fmt(guess,2)} · actual ${observed} · miss² ${fmt(square,2)}`
+ // Consecutive blocks of K training rows exchange one member exactly
+ // halfway between the departing and entering rows. At a tie, keep the left.
+ const mean=start=>train.slice(start,start+k).reduce((s,i)=>s+income[i],0)/k
+ let stairs='M'+x(0)+' '+y(mean(0))
+ for(let i=0;i<train.length-k;i++)stairs+=' H'+x((train[i]+train[i+k])/2)+' V'+y(mean(i+1))
+ stairs+=' H'+x(29)
+ const pickNeighbors=step===0,showOne=step===1
+ const hints=['Blue marks the incomes used for the ringed person.','The thick red gap is one miss. Square its length.','Average the ten squared gaps for validation MSE.']
+ const total=test*10
+ const describe=`${k} nearest · ${near.map(i=>income[i]).join(' + ')}`
  return {
   caption:'Income · 30 simulated people',
   summary:`Training MSE ${fmt(learn,2)} · Validation MSE ${fmt(test,2)}`,
+  probe:{name:'Inspect hidden person',min:1,max:10,value:person,description:detail},
   body:`<div class="scorePair errors"><span>Training MSE <b>${fmt(learn,2)}</b></span><span>Validation MSE <b>${fmt(test,2)}</b></span></div>`+
-   svg('Income against years of education. Squared errors average '+fmt(learn,2)+' for training and '+fmt(test,2)+' for validation.',
+   svg('Predicted income by education. '+detail+'. '+describe,
     grid([10,30,50,70,90],y)+
-    [10,13,16,19,22].map(v=>label(x((v-10)*29/12),189,v)).join('')+
-    `<polyline class="sweep" pathLength="1" points="${fitted.map((v,i)=>[x(i),y(v)]).join(' ')}" fill="none" stroke="${ink}" stroke-width="2.1"/>`+
-    train.map(i=>dot(x(i),y(income[i]),!focus||near.includes(i)?blue:'#bdcbdc',focus&&near.includes(i)?5:3.6)).join('')+
-    validation.map((i,j)=>`<g class="unfold" style="--i:${j}">${line(x(i),y(fitted[i]),x(i),y(income[i]),red,'stroke-width="2"')}${dot(x(i),y(income[i]),'white',3.7,red)}</g>`).join('')+
-    (focus?dot(x(q),y(observed),'none',8,ink):''),197)+
-   key('Years of education · income on vertical axis<br><span class="blueText">● Training</span>　<span class="redText">○ Hidden</span>　━ KNN prediction')+
-   (focus?key(`Ring = person ${q+1} · using ${k} training ${k===1?'neighbor':'neighbors'}`):''),
-  math:[`The ring marks person ${q+1}. The ${k} nearest training ${k===1?'income is':'incomes are'} ${near.map(i=>income[i]).join(', ')}.`,
-    `Person ${q+1} at K = ${k}. Average ≈ ${fmt(guess,2)}. Squared error = (${observed} − ${fmt(guess,2)})² ≈ ${fmt((observed-guess)**2,2)}.`,
-    `Ten squared misses total ${fmt(test*10,2)}. Divide by 10 → ${fmt(test,2)} validation MSE.`]
+    [10,13,16,19,22].map(v=>label(x((v-10)*29/12),186,v)).join('')+
+    (pickNeighbors?near.map((i,j)=>`<g class="unfold" style="--i:${j}">${line(x(i),y(income[i]),x(q),y(guess),blue,'stroke-dasharray="3 3"')}</g>`).join(''):
+    `<path class="sweep" pathLength="1" d="${stairs}" fill="none" stroke="${ink}" stroke-width="1.8"/>`)+
+    train.map(i=>dot(x(i),y(income[i]),near.includes(i)||step===2?blue:'#91aac7',near.includes(i)?4.3:3)).join('')+
+    validation.map((i,j)=>`<g data-probe="${j+1}" opacity="${(pickNeighbors||showOne)&&i!==q?.24:1}">
+     ${pickNeighbors?'':line(x(i),y(fitted[i]),x(i),y(income[i]),red,'stroke-width="'+(i===q?3:1.7)+'"')}
+     ${dot(x(i),y(income[i]),'white',3.7,red)}${dot(x(i),y(income[i]),'transparent',12)}</g>`).join('')+
+    dot(x(q),y(observed),'none',8,ink)+
+    (pickNeighbors?'':dot(x(q),y(guess),ink,3.5)),194)+
+   key('Years of education · income on vertical axis<br><span class="blueText">● Training</span>　<span class="redText">○ Hidden</span>　'+(pickNeighbors?'┄ Neighbors':'━ KNN guess'))+
+   (hints[step]?key(hints[step]):'')+
+   `<div class="probeText"><b>Inspect hidden person ${person} of 10</b><br><span>${detail}</span></div>`,
+  evidence:['Trace the error and compare all three splits',
+   `<p>${describe}. Divide their sum by ${k} to predict ${fmt(guess,2)}. For a tie, use the person with less education first.</p>
+    <p>For person ${q+1}, the squared miss is about ${fmt(square,2)}. Across ten hidden people, the sum is ${fmt(total,2)}. Divide by 10 to get ${fmt(test,2)}.</p>
+    <table class="wages"><caption>Hold out every third person · K = ${k}</caption>
+     <thead><tr><th>First hidden row</th><th>Validation MSE</th></tr></thead><tbody>
+     ${folds.map((error,i)=>`<tr class="${i===offset?'selected':''}"><th scope="row">${i+1}</th><td>${fmt(error,2)}</td></tr>`).join('')}
+     </tbody></table>
+    <p>Each person sits out once. The average of the three scores is <b>${fmt(cv,2)}</b>. This is three-fold cross-validation. If you use it to choose K, evaluate that choice on fresh data.</p>`],
+  math:[`The ring marks person ${q+1}. ${describe}.`,
+    `Person ${q+1} at K = ${k}. Average ≈ ${fmt(guess,2)}. Squared error = (${observed} − ${fmt(guess,2)})² ≈ ${fmt(square,2)}.`,
+    `Ten squared misses total ${fmt(total,2)}. Divide by 10 → ${fmt(test,2)} validation MSE.`]
  }
 }
 function repeat({distribution,center,bars},[n,percent]){

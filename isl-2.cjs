@@ -44,8 +44,8 @@ module.exports={
  {
   concept:'Overfitting',topic:'Try a closer fit',
   title:'Can a perfect score be a warning?',
-  summary:'Use the book’s simulated education and income data. Fit a rule to 20 people. Keep 10 incomes hidden until you score the guesses. Those 10 are your validation set.',
-  prompt:'Match people by years of education. Average the incomes of the K closest training people. Try 1, 5 and 19. Which gives the smallest error on hidden people?',
+  summary:'Can you guess someone’s income from their years of education? Learn from 20 people in the book’s simulation. Hide the other 10 incomes until you check the guesses. Those 10 people form the validation set.',
+  prompt:'Average the incomes of the K nearest people by education. Try K = 1, 5 and 19. Watch the red gaps on the hidden people. Smaller gaps mean closer guesses.',
   controls:[['Neighbors K',1,19,2,1,''],['Hide every third person',0,2,1,1,'',['From row 1','From row 2','From row 3']]],
   run:function run(k,offset){
     // Income1, rounded to whole income units. We space education evenly from 10 to 22 years.
@@ -55,30 +55,39 @@ module.exports={
     const train = ids.filter(i => i%3 !== offset)
     const validation = ids.filter(i => i%3 === offset)
     // Distance in row index is proportional to distance in education.
-    function neighbors(i){
-      return [...train].sort((a,b) =>
+    function neighbors(i,rows=train){
+      return [...rows].sort((a,b) =>
         Math.abs(a-i)-Math.abs(b-i) || a-b).slice(0,k)
     }
-    const fitted = ids.map(i =>
-      neighbors(i).reduce((s,j) => s+income[j],0)/k)
+    const predict = (i,rows) =>
+      neighbors(i,rows).reduce((s,j) => s+income[j],0)/k
+    const fitted = ids.map(i => predict(i,train))
     const mse = rows =>
       rows.reduce((s,i) => s+(income[i]-fitted[i])**2,0)/rows.length
     const trainError = mse(train)
     const validError = mse(validation)
+    // Refit with each of the three sets of ten people hidden in turn.
+    const folds = [0,1,2].map(start => {
+      const rows = ids.filter(i => i%3 !== start)
+      const hidden = ids.filter(i => i%3 === start)
+      return hidden.reduce((s,i) => s+(income[i]-predict(i,rows))**2,0)/10
+    })
     return {
       train,validation,fitted,income,near:neighbors(validation[4]),
+      neighborsByPerson:validation.map(i => neighbors(i)),folds,
       bars:[['Training MSE',trainError],['Validation MSE',validError]],
-      result:'Training error is '+Number(trainError.toFixed(2))+
-        '. On the 10 hidden people the error is '+Number(validError.toFixed(2))+
-        '. Smaller means closer guesses.'
+      result:'Mean squared error (MSE) averages the squared gaps. '+
+        (k===1?'Each training person can copy their own income. A hidden person cannot. ':
+         k===19?'Averaging 19 of 20 incomes gives almost everyone the same guess. ':'')+
+        'For the 10 hidden people, MSE is '+Number(validError.toFixed(2))+'.'
     }
   },
   idea:'The blue dots train the model. The hollow circles are used only for validation. With one neighbor, each training person can look up their own income. That is why training error is zero. A hidden person must borrow someone else’s income. That person may have very different pay.',
   terms:[['K-nearest neighbors','Find K similar training rows. For a number, average their answers. For a category, let them vote. Here we break a distance tie by choosing the person with less education.'],['Overfitting','The rule learns quirks of this training sample. It does better on training rows but worse on new ones than a simpler rule.'],['Underfitting','At K = 19 almost everyone receives nearly the same prediction, even though income changes with education. Both errors grow.']],
-  derive:['Pick the fifth hidden person. Order the training people by distance in years of education. We round incomes and space the 30 education values evenly from 10 to 22 years. This shifts each by less than 0.025 years. Now a difference of one row is always the same distance.',
+  derive:['Pick a hidden person. Order the training people by distance in years of education. We round incomes and space the 30 education values evenly from 10 to 22 years. This shifts each by less than 0.025 years. Now a difference of one row is always the same distance.',
    'Average the K nearest incomes, then subtract this guess from the hidden income. Square the miss. This squared error is one contribution to the average. One error of 4 counts as much as four errors of 2.',
    'Repeat that calculation for all ten hidden people and average the squared misses. This is mean squared error (MSE). Calculate training MSE separately using the 20 training people.'],
-  deeper:['When the curve gets too flexible','A straight line uses two numbers, its slope and intercept. K-nearest neighbors keeps the examples and can bend with the data. Reducing K makes it more flexible. The best K depends on the amount of noise and how quickly the underlying relationship changes. This chart joins predictions at observed inputs to help you read them. Between observations a nearest-neighbor prediction changes in steps.'],
+  deeper:['When the curve gets too flexible','A straight line uses two numbers, its slope and intercept. K-nearest neighbors keeps the examples and can bend with the data. Reducing K makes it more flexible. The best K depends on the amount of noise and how quickly the underlying relationship changes. Each flat stretch uses the same training neighbors. At a step, one person leaves the set and another joins. At the exact tie we keep the person with less education.'],
   pitfall:'Use validation errors to choose K. Since you have looked at those errors, keep a new test set to evaluate the chosen K. None of these 30 people count as untouched after trying all three splits.',
   transfer:'Try all three starting rows. Each person is held out once. Averaging the three validation scores at the same K gives a three-fold cross-validation estimate for these splits.',
   edit:'Change the tie breaker a-b to b-a. Run with K = 1. The training score is unchanged. Why can the validation score move?',
