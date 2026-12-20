@@ -30,14 +30,14 @@
   for(const d of branches){
    const group=d.querySelector('summary').textContent.toLowerCase()
    const matches=[...d.querySelectorAll('[data-row]')]
-   for(const a of matches)a.hidden=!query.split(/\s+/).every(t=>(group+' '+a.textContent.toLowerCase()).includes(t))
+   for(const a of matches)a.hidden=!query.split(/\s+/).every(t=>(group+' '+a.textContent.toLowerCase()+' '+a.dataset.row.replaceAll('-',' ')).includes(t))
    d.hidden=matches.every(a=>a.hidden)
    d.open=filtering?!d.hidden:openStates.has(d)
   }
   rail.querySelector('#noLesson').hidden=branches.some(d=>!d.hidden)
  }
  search.onkeydown=e=>{
-  if(e.key==='Enter')rows.find(a=>!a.hidden)?.click()
+  if(e.key==='Enter'){e.preventDefault();rows.find(a=>!a.hidden)?.click()}
  }
  function progress(){
   let state={}
@@ -105,6 +105,7 @@
   const paper=papers.find(p=>p.id===id)||(!id?papers[0]:null)
   if(!paper)return
   menu(false)
+  if(filtering&&push){search.value='';search.oninput()}
   if(push&&hash!==location.hash)history.pushState(null,'',hash)
   arriving=true
   select(paper)
