@@ -10,6 +10,14 @@ const close = (actual, expected, tolerance = 1e-8) =>
 const sum = xs => xs.reduce((s, x) => s + x, 0)
 const text = x => typeof x === 'string' && x.trim().length > 0
 
+// Independent expansion of the Gaussian log ratios in NumPy, using
+// the unrounded training arrays (constant, x, y, x², xy, y²).
+function marketLogOdds(x,y,separate) {
+  if(!separate)return .032213750864-.055440778179*x-.044345199898*y
+  return .043599398017-.055459720869*x-.04432836395*y+
+    .002379239479*x*x+.004642067876*x*y-.009801799508*y*y
+}
+
 function compile(lesson, slug) {
   // Match path.cjs, including shorthand methods and indentation inside template strings.
   const lines = lesson.run.toString().replace(/^run\s*\(/, 'function run(').split('\n')
@@ -201,10 +209,47 @@ const checks = {
     assert(leverage>=1/13 && leverage<1)
     if(!surprise)close(slope,original)
   },
-  'isl-linear-discriminant-analysis': values => close(sum(values), 100),
-  'isl-decision-thresholds'([tp, fn, fp, tn]) {
-    close(tp + fn, 4)
-    close(fp + tn, 8)
+  'isl-logistic-regression'([p,line], balance, step, {score,trace,multiplier}) {
+    close(p,100*Math.exp(score)/(1+Math.exp(score)))
+    close(line,100*(-.0751919588+.1298721816*balance/1000))
+    if(step===0)close(p,50)
+    if(step===9)close(score,-10.651330621+5.4989169349*balance/1000)
+    if(step>0)assert(trace[step][2]<=trace[step-1][2])
+    close(Math.log(multiplier),trace[step][1]/10)
+  },
+  'isl-confounding'([other,student,base,adjusted], balance, income, {ratio}) {
+    close(other,100*206/7056)
+    close(student,100*127/2944)
+    assert(student>other && base>adjusted)
+    close((adjusted/(100-adjusted))/(base/(100-base)),ratio)
+    close(Math.log(base/(100-base)),-10.8690452127+.0057365052658*balance+.0030334501*income)
+  },
+  'isl-linear-discriminant-analysis'(values,x,y,{weights,prior}) {
+    close(sum(values),100)
+    close(prior[1],507/998)
+    close(values[1],100*weights[1]/sum(weights))
+    // An affine log odds score has no interaction or squared terms.
+    const l=Math.log(values[1]/values[0])
+    const m=marketLogOdds(x,y,false)
+    close(l,m)
+  },
+  'isl-quadratic-discriminant-analysis'([lda,qda],x,y) {
+    close(Math.log(lda/(100-lda)),marketLogOdds(x,y,false))
+    close(Math.log(qda/(100-qda)),marketLogOdds(x,y,true))
+  },
+  'isl-decision-thresholds'([tp,fn,fp,tn],t,cost,{penalty,rule,precision,recall,accuracy}) {
+    close(tp+fn,79)
+    close(fp+tn,1921)
+    if(t===50)assert.deepEqual([tp,fp],[24,10])
+    if(t===20)assert.deepEqual([tp,fp],[49,55])
+    if(t===0)close(fn+tn,0)
+    if(t===100)close(tp+fp,0)
+    close(penalty,fp+cost*fn)
+    close(rule*cost,1-rule)
+    if(tp+fp)close(precision,tp/(tp+fp))
+    else assert.equal(precision,null)
+    close(recall,tp/79)
+    close(accuracy,1-(fn+fp)/2000)
   },
   'isl-leave-one-out': ([, shortcut, refit]) => close(shortcut, refit),
   'isl-bootstrap-sampling'([present, absent], n) {
