@@ -22,7 +22,7 @@ module.exports = [
         task: 'Now remove the target entirely. In the clustering lab, each dot has two measurements and no answer. Change the number of centers from 2 to 3. Which points move into the new group?',
         hints: ["A yes tells you the cutoff was crossed. Could it distinguish $101k from $189k?", "", "A cluster gives a group name. Your answer needs a dollar amount."],
         quiz: ['You need to predict how many dollars someone earns above $100k, with zero for anyone below it. What kind of target is that?', 'A yes or no label', 'A number, so use regression', 'A cluster identity', 1, 'Someone earning $189k is $89k over the cutoff. A yes label loses the amount. The target can be zero and still be numeric.'],
-        interview: ['Can I fit a wage regression and compare its output with $100k to predict who earns more?', 'I would check the target first. An estimated mean above $100k can coexist with most wages below $100k, as it does here. For a yes or no decision I would estimate the probability of exceeding the cutoff, choose a decision threshold based on error costs and evaluate on unseen workers. For an amount I would measure errors in dollars.'],
+        interview: ['In ISL’s Wage data, three 72-year-olds earned about $88k, $93k and $189k. Should I use their average to predict whether another earns over $100k?', 'The mean is about $123k, but only one of the three wages clears $100k. With equally costly mistakes, the majority vote says no. Regression can estimate a mean wage. For this classification task I want the probability of crossing $100k. I would use more than three workers, set a probability threshold based on the costs of both mistakes and test on unseen workers.'],
         code: `from statistics import mean
 
 wages = [88, 93, 189]  # thousands of dollars
@@ -46,7 +46,7 @@ print(round(mean(wages), 2), sum(above), mean(above) > 0.5)`
         task: 'Try the same idea with a fitted line. Change the extra car’s mileage. Watch the prediction at 173 hp. What makes one unusual car influential?',
         hints: ["The mean shares out the extra pay. Now sort the three wages and check who is still in the middle.", "Only the highest value changed. Which worker sets the median?", ""],
         quiz: ['Raise the highest wage from $189k to $219k. What changes?', 'The mean and median both rise by $10k','The median rises by $30k','The mean rises by $10k and the median stays at $93k',2,'The total grows by $30k. Splitting the extra amount three ways adds $10k each. The order stays the same.'],
-        interview: ['Which number would you use to predict one more wage?', 'I would ask how errors are charged. The median minimizes total absolute error and the mean minimizes squared error. Both are unstable with three observations. I would compare them on held-out workers and check whether pooling nearby ages helps.'],
+        interview: ['The rounded Wage observations at age 72 are $88k, $93k and $189k. Which single number would you predict for the next worker?', 'I would ask how errors are charged. The median of $93k minimizes total absolute error. The mean of about $123k minimizes squared error. Both are unstable with three observations. I would compare them on held-out workers and check whether pooling nearby ages helps.'],
         code: `from statistics import mean, median, pstdev
 
 pay = [88, 93, 189]
@@ -71,7 +71,7 @@ print(median(abs(x - middle) for x in pay))`
         task: 'Choose “Check for cracks” and open the confusion matrix. Find the 8 true alarms twice. Divide first by the 10 cracks, then by all 16 alarms. Match the results to recall and precision.',
         hints: ["", "You divided by all defaults. That answers the recall question. Which cards actually triggered alerts?", "Those 10 alerts were false. Precision counts the correct alerts in the numerator."],
         quiz: ['At 50% the model catches 24 of 79 defaults and makes 10 false alarms. Which fraction measures precision?', '24 / 34', '24 / 79', '10 / 34', 0, 'There are 24 + 10 = 34 alerts. Of those, 24 are correct. Dividing by all 79 defaults would measure recall.'],
-        interview: ['Precision fell after launch. Should we retrain?', 'I would label a representative sample that includes unflagged cards. At a fixed threshold I would compare the base rate, recall and false positive rate over time and by segment. If only the base rate fell, Bayes’ rule predicts a drop in precision even with stable detection rates. I would check label delays, score calibration, ranking and error costs before changing the model.'],
+        interview: ['A smaller share of our credit card alerts now corresponds to confirmed defaults. Precision fell. Should we retrain?', 'I would label a representative sample that includes unflagged cards. At a fixed threshold I would compare the base rate, recall and false positive rate over time and by segment. If only the base rate fell, Bayes’ rule predicts a drop in precision even with stable detection rates. I would check label delays, score calibration, ranking and error costs before changing the model.'],
         code: `caught, missed, false_alarms = 49, 30, 55
 alerts = caught + false_alarms
 recall = caught / (caught + missed)

@@ -90,7 +90,7 @@ for radius in (14,18):
         task:'Set Centers to 2. Tap on either side of a boundary and watch the assigned group change. How would the two shares of a mixture change as you crossed the same boundary?',
         hints:['Equal raw heights still need to be multiplied by each group’s share.','','Both groups have positive shares and density here. Some credit must go to B.'],
         quiz:['The two bell heights before weighting are equal and positive. A has 80% of the mixture. What credit does A get for this dot?','50%','80%','100%',1,'The common height cancels. A gets 0.8 / (0.8 + 0.2) = 0.8.'],
-        interview:['Does a better likelihood prove there are two distinct kinds of samples?','Several bells can approximate a single skewed population. Compare held-out log likelihood across component counts and check stability across starts and sample draws. With just eight points I would treat this as a demonstration. I would need independent evidence to name any groups.'],
+        interview:['A two-component Gaussian mixture fits eight observations better than a single Gaussian. Does that prove there are two kinds of samples?','Several bells can approximate a single skewed population. Compare held-out log likelihood across component counts and check stability across starts and sample draws. With just eight points I would treat this as a demonstration. I would need independent evidence to name any groups.'],
         code:`from math import exp
 x = [19.68,22.91,27.24,42.48,54.98,26.96,31.20,22.16]
 a,b,p = 20,40,0.5
@@ -120,7 +120,7 @@ for step in range(3):
         task:'Choose Along and Across for the same points. Compare Kept and Lost. Move to the ring in the next step. Can any one angle keep almost all the spread?',
         hints:['This divides the first singular value by the sum. Variance uses their squares.','You compared one singular value with the other. Add both squares in the denominator.',''],
         quiz:['A centered table has singular values 4 and 3. What fraction of variance does the first direction keep?','About 57%','75%','64%',2,'The first contributes 16 out of 16 + 9 = 25, or 64%.'],
-        interview:['Two teams get opposite signs for every first-component score. Is something broken?','Try 0° and 180°. Flipping both the axis and its scores leaves the rebuilt points unchanged. Compare explained variance and reconstruction errors, then align signs. If several singular values are nearly tied, compare their joint subspace because the axes can rotate within it.'],
+        interview:['Two teams get opposite signs for every first-component score. Is something broken?','Imagine pointing an arrow in the opposite direction. Flipping both the axis and its scores leaves the rebuilt points unchanged. Compare explained variance and reconstruction errors, then align signs. If several singular values are nearly tied, compare their joint subspace because the axes can rotate within it.'],
         code:`from math import radians, sin, cos
 r = 0.8018733117  # correlation across 50 states
 for angle,scale in [(45,1),(135,1),(45,2),(67,2)]:

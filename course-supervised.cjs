@@ -20,7 +20,7 @@ module.exports = [
         task: 'Try the Auto sample. Choose Fitted line, tap a car above it and subtract Predicted from Actual. What sign is the residual for a point below the line?',
         hints: ['That is the size of the gap. Check whether actual sales are below or above the prediction.','','RMSE summarizes all 200 markets. This question asks for the signed error in one market.'],
         quiz: ['A market sells 8,400 units. You predicted 9,000. What is its residual, actual minus predicted?', '+600','−600','3,242',1,'Subtract 9,000 from 8,400. A negative residual means the prediction was too high.'],
-        interview: ['Would spending another $10,000 on TV cause 475 extra sales per market?', 'The line associates that budget difference with about 475 units. Larger markets might both spend and sell more. I would randomize incremental spending across sufficiently separated markets, stratify by past sales and account for spillovers. I would compare the incremental margin with the campaign cost and report uncertainty.'],
+        interview: ['A line fitted to 200 markets predicts 47.5 more sales per $1,000 in TV ads. Would another $10,000 cause 475 extra sales per market?', 'The line associates that budget difference with about 475 units. Larger markets might both spend and sell more. I would randomize incremental spending across sufficiently separated markets, stratify by past sales and account for spillovers. I would compare the incremental margin with the campaign cost and report uncertainty.'],
         code: `# Summary statistics for 200 markets, with sales in units
 mean_x, mean_y = 147.0425, 14022.5
 sxx, sxy = 1466819.02875, 69727648.75
@@ -129,7 +129,7 @@ print(round(a, 3), round(b, 3))`
         lab:'classification.html#guide-1',task:'Tap near the dividing line in the simulated lab. Find a B probability between 20% and 50%. Compare the lab’s equal-cost label with the label you would choose if missing B cost four times as much.',
         hints:['That is the cutoff for a miss costing 4. Use the new cost in 1/(1 + c).','','That is the probability of the other class at the cutoff. The costlier a miss, the sooner you should flag.'],
         quiz:['A false alarm costs 1 and a miss costs 9. At which probability do the two actions cost the same on average?','20%','10%','90%',1,'At 10% the expected cost of skipping is 9 × 0.10 = 0.90. Flagging costs 1 × 0.90, also 0.90.'],
-        interview:['Why did changing the cutoff improve recall without changing the ROC curve?','The scores keep their order. Lowering the cutoff calls more cases positive and moves the operating point along the same ROC curve. Report precision, recall, workload and expected cost at the chosen point. Check calibration before translating probabilities into costs.'],
+        interview:['Why did changing the cutoff improve recall without changing the ROC curve?','Lowering the cutoff caught more of the actual positives, so recall rose. It may also have triggered more false alarms. The ROC curve already shows these two rates across all cutoffs. The scores kept their order, so we moved along the same curve. Report precision, recall, workload and expected cost at the chosen point. Check calibration before translating probabilities into costs.'],
         code:`from math import exp
 def probability(balance):
     score = -10.651330621 + 5.4989169349*balance/1000
@@ -257,7 +257,7 @@ for price,n,yes in [(95,71,52),(130,289,139)]:
         task:'Here the trees predict classes. Tap near a boundary and increase Trees from 1 to 31. Compare the average B score at your spot with accuracy over all test points. Do they always move together?',
         hints:['','A player can appear multiple times because each draw starts with all 24 names.','This counts the chance of missing one draw. The player must miss all 24 draws.'],
         quiz:['Player 1 appears exactly once in a tree’s training sample. May that tree grade this player out of bag?','No, even one copy counts','Yes, it needs two copies to learn','Yes, because most draws missed this player',0,'Out of bag means absent from the complete sample for this tree.'],
-        interview:['Why might a random forest lose to bagging?','Random inputs can make errors less correlated, which helps averaging. But if one input is much stronger than the others, hiding it can weaken individual trees. In this small sample, at 10 trees the out-of-bag error is about 0.478 with one random input versus 0.358 with both. I would repeat the comparison across seeds and validation splits.'],
+        interview:['Why might a random forest lose to bagging?','Random inputs can make errors less correlated, which helps averaging. But if one input is much stronger than the others, hiding it can weaken individual trees. On 24 Hitters players, compare two forests of 10 trees. One offers a random input per split and the other offers both. Using only trees that skipped each player, the mean squared error on log salary is about 0.478 with one input versus 0.358 with both. I would repeat the comparison across seeds and validation splits.'],
         code:`from math import log
 copies = [3,0,0]
 pred = [4.31749,5.05829,5.10595]
