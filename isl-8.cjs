@@ -1,250 +1,272 @@
-module.exports = {
-  title: 'Trees, forests and boosting',
-  intro: 'Predict how long a café order will take, then see which mistakes disappear when several trees work together.',
-  lessons: [
-    {
-      title: 'Find the first split',
-      summary: 'A regression tree asks questions that group orders with similar wait times together.',
-      prompt: 'Eight orders have between one and eight drinks. If the café can post just two wait times, where should the menu board switch from the shorter estimate to the longer one?',
-      controls: [['Split after order size', 1, 7, 1, 3, ' drinks']],
-      run: function run(cut) {
-        const waits = [2, 2, 4, 4, 8, 8, 12, 12]
-        const mean = rows => rows.reduce((sum, y) => sum + y, 0) / rows.length
-        function fit(k) {
-          const left = mean(waits.slice(0, k))
-          const right = mean(waits.slice(k))
-          const rss = waits.reduce((sum, y, i) =>
-            sum + (y - (i < k ? left : right)) ** 2, 0)
-          return { k, left, right, rss }
-        }
-        const candidates = waits.slice(1).map((_, i) => fit(i + 1))
-        const best = candidates.reduce((a, b) => a.rss <= b.rss ? a : b)
-        const { left, right, rss } = fit(cut)
-        const edge = cut + 0.5
-        return {
-          plot: { x: 'Drinks', y: 'Minutes', series: [
-            { name: 'Actual wait', type: 'dots', points: waits.map((y, i) => [i + 1, y]) },
-            { name: 'Two estimates', type: 'line', points: [[1, left], [edge, left], [edge, right], [8, right]] }
-          ] },
-          bars: [['Chosen RSS (min²)', rss], ['Best RSS (min²)', best.rss]],
-          result: `Post ${left.toFixed(2)} minutes through ${cut} drinks and ${right.toFixed(2)} above. ` +
-            (cut === best.k ? 'This split wins with ' + rss + ' min² of squared error.' :
-              `Splitting after ${best.k} drinks saves ${(rss - best.rss).toFixed(2)} min² of squared error.`)
-        }
-      },
-      idea: 'A regression tree predicts a number by following yes or no questions. A final group is a leaf. Each leaf gives everyone in it the same estimate. To grow a tree, try each feature and each cut between consecutive distinct values. Pick the split that reduces total squared error most, then repeat inside each child. This greedy search only looks one split ahead. A tree with one split is a stump.',
-      derive: [
-        'Let y be a wait and c the prediction in a leaf with n orders. Its residual sum of squares is RSS = Σ(y − c)². Differentiating with respect to c gives 2nc − 2Σy.',
-        'Setting that derivative to zero gives c = Σy/n. The second derivative 2n is positive, so the mean minimizes RSS. For orders of one to four drinks, the mean is (2 + 2 + 4 + 4)/4 = 3.',
-        'Their squared errors sum to 4. The remaining waits average 10 with squared errors totaling 16. The combined RSS is 20, down from 118 for a single prediction of 6.5 minutes.'
-      ],
-      pitfall: 'A tree can let staffing matter only for large orders, capturing an interaction. But follow its last branch beyond eight drinks and the wait stays flat. Compare with a linear model on larger orders if extrapolation matters.',
-      quiz: ['A new split reduces left-child RSS from 4 to 0 and leaves the right child unchanged. What happens to training RSS?', 'It falls to 0', 'It falls to 16', 'It stays at 20', 1, 'Each order belongs to just one leaf. The unchanged right branch still contributes 16 min², even with a perfect fit on the left.'],
-      related: 'decision-trees'
-    },
-    {
-      title: 'Price each extra leaf',
-      summary: 'Pruning removes branches when their improvement is too small to justify another prediction.',
-      prompt: 'Two more branches let the café fit all eight waits exactly. How high can the penalty per posted estimate go before the café drops its first branch?',
-      controls: [['Penalty α per leaf', 0, 100, 1, 6, ' min²']],
-      run: function run(alpha) {
-        // Each array represents the orders under one node of the grown tree.
-        const waits = [2, 2, 4, 4, 8, 8, 12, 12]
-        function prune(rows) {
-          const mean = rows.reduce((sum, y) => sum + y, 0) / rows.length
-          const rss = rows.reduce((sum, y) => sum + (y - mean) ** 2, 0)
-          const leaf = { rss, cost: rss + alpha, predictions: rows.map(() => mean), count: 1 }
-          if (rows.length === 2) return leaf
-          // The fitted tree splits at 4.5 drinks, then at 2.5 and 6.5.
-          const left = prune(rows.slice(0, rows.length / 2))
-          const right = prune(rows.slice(rows.length / 2))
-          const cost = left.cost + right.cost
-          if (leaf.cost <= cost) return leaf
-          return { cost, rss: left.rss + right.rss, count: left.count + right.count,
-            predictions: left.predictions.concat(right.predictions) }
-        }
-        const tree = prune(waits)
-        const steps = tree.predictions.flatMap((y, i) => [[i + 0.5, y], [i + 1.5, y]])
-        return {
-          plot: { x: 'Drinks', y: 'Minutes', series: [
-            { name: 'Actual wait', type: 'dots', points: waits.map((y, i) => [i + 1, y]) },
-            { name: 'Pruned fit', type: 'line', points: steps }
-          ] },
-          bars: [['Fit error (min²)', tree.rss], ['Leaf charge (min²)', alpha * tree.count], ['Total (min²)', tree.cost]],
-          result: `Keep ${tree.count} ${tree.count === 1 ? 'leaf' : 'leaves'} with a total cost of ${tree.cost} min². ` +
-            (tree.count === 4 ? 'Both lower splits still earn their keep.' :
-              tree.count === 3 ? 'Only the larger orders need a second question.' :
-              tree.count === 2 ? 'Only the original split survives.' : 'Everyone gets the same 6.5 minute estimate.')
-        }
-      },
-      idea: 'Cost-complexity pruning starts with a grown tree and replaces whole branches with leaves. Its score adds a penalty α for every leaf to the training RSS. A branch survives only if it saves enough error to pay for the extra estimates. Work upward from the bottom. At each node, compare one leaf with the sum of the two best child costs. This finds the cheapest subtree of the fixed tree for that α.',
-      derive: [
-        'The left branch predicts 2 and 4 minutes. Its two leaves cost 2α in total. Combining them gives one leaf with RSS 4, costing 4 + α. The smaller tree wins ties here, so prune when α ≥ 4.',
-        'The right branch saves 16 min², so it disappears at α = 16. At α = 6 the surviving three leaves cost 4 + 3 × 6 = 22. The unpruned tree costs 24.',
-        'The last split saves 118 − 20 = 98 min². Compare 20 + 2α with 118 + α. At α = 98 the root alone ties the two-leaf tree, so it becomes the prediction for every order.'
-      ],
-      pitfall: 'Never pick α by comparing training RSS alone. Grow a new tree inside each training fold, prune at several penalties, and average unpenalized prediction error on the held-out folds. Refit on all training rows with the chosen penalty.',
-      quiz: ['A branch with four leaves saves 15 min² over one leaf. At what α do those two options tie?', '3.75', '15', '5', 2, 'Collapsing the branch removes three leaves. The savings vanish when 3α = 15. A partially pruned branch could still beat both options.'],
-      related: 'decision-trees'
-    },
-    {
-      title: 'Measure a purer split',
-      summary: 'Two groups can share a majority label and still give you different odds.',
-      prompt: 'Sixteen of twenty orders finish on time. Move those successes between two ten-order shifts. Can the split tell you something useful even when both shifts predict on time?',
-      controls: [['On time in early shift', 6, 10, 1, 9], ['Criterion', 0, 2, 1, 0, '', ['Gini', 'Entropy', 'Error']]],
-      run: function run(early, criterion) {
-        function impurity(p) {
-          if (criterion === 0) return 2 * p * (1 - p)
-          if (criterion === 1) {
-            const term = q => q === 0 ? 0 : -q * Math.log2(q)
-            return term(p) + term(1 - p)
-          }
-          return Math.min(p, 1 - p)
-        }
-        const late = 16 - early
-        const parent = impurity(16 / 20)
-        const children = (10 * impurity(early / 10) + 10 * impurity(late / 10)) / 20
-        const gain = Math.max(0, parent - children)
-        const units = ['Gini', 'entropy in bits', 'error rate'][criterion]
-        return {
-          bars: [['Before split', parent], ['After split', children], ['Gain', gain]],
-          result: `On-time rates are ${10 * early}% and ${10 * late}%. The drop in ${units} is ${gain.toFixed(3)} because ` +
-            (criterion === 2 ? 'both shifts still predict on time.' : early === late ? 'the shifts have identical rates.' : 'the shifts have different rates.')
-        }
-      },
-      idea: 'A classification tree stores a fraction for each class in a leaf and usually predicts the largest one. Classification error ignores how strong a majority is. Gini impurity counts how often two independent labels drawn from the leaf proportions disagree. Entropy measures uncertainty, with zero for a pure group. Either can reward a useful difference between shifts before the predicted labels change.',
-      derive: [
-        'For class proportions pₖ, Gini = Σpₖ(1 − pₖ), entropy = −Σpₖ log₂ pₖ and error = 1 − max pₖ. A missing class contributes zero to entropy by continuity.',
-        'With two classes, Gini simplifies to 2p(1 − p). At p = 0.8 the parent scores 0.32. With 9 early and 7 late successes, the children score 0.18 and 0.42.',
-        'Weight by row count. The remaining impurity is (10 × 0.18 + 10 × 0.42)/20 = 0.30, a gain of 0.02. Both children still predict on time, missing 1 + 3 = 4 orders.'
-      ],
-      pitfall: 'Pure leaves can come from very few orders. Check held-out classification errors or probability quality according to how the estimates will be used. Raise the minimum leaf size if small samples make rates jump.',
-      quiz: ['Why can the second shift become more mixed while the split still helps?', 'The first shift improves enough to lower the weighted average', 'Only the purer child counts', 'The parent has fewer orders now', 0, 'In the 9 and 7 example, the first shift improves by 0.14 and the second worsens by 0.10. Equal weights leave a net gain of 0.02.'],
-      related: 'decision-trees'
-    },
-    {
-      title: 'Test with out-of-bag orders',
-      summary: 'Test each order using only the trees that never saw it during training.',
-      prompt: 'A café tracks drinks, queue length and wait. Grow trees on different samples. How much does error change when each order is scored only by trees that never saw it?',
-      controls: [['Trees', 10, 100, 5, 30], ['Features per split', 1, 2, 1, 1]],
-      run: function run(trees, features) {
-        // Each row is [drinks, queue, minutes]. Row numbers identify orders.
-        const data = [[1,2,3],[1,4,6],[2,0,3],[2,3,5],[3,2,6],[3,5,9],
-          [4,3,8],[4,1,7],[5,4,12],[5,0,8],[6,1,10],[6,5,14]]
-        const ids = data.map((_, i) => i)
-        const mean = xs => xs.reduce((sum, x) => sum + x, 0) / xs.length
-        let seed = 42
-        function random() {
-          seed = seed * 16807 % 2147483647
-          return seed / 2147483647
-        }
-        // Draw all bags first so both feature settings use the same rows.
-        const bags = Array.from({ length: trees }, () =>
-          ids.map(() => Math.floor(random() * data.length)))
-        seed = 71
-        function grow(rows) {
-          const waits = rows.map(i => data[i][2])
-          const prediction = mean(waits)
-          let best = waits.reduce((sum, y) => sum + (y - prediction) ** 2, 0)
-          let split
-          const choices = features === 2 ? [0, 1] : [Math.floor(random() * 2)]
-          for (const j of choices) {
-            for (const cut of new Set(rows.map(i => data[i][j]))) {
-              const left = rows.filter(i => data[i][j] <= cut)
-              const right = rows.filter(i => data[i][j] > cut)
-              if (!right.length) continue
-              const error = group => {
-                const center = mean(group.map(i => data[i][2]))
-                return group.reduce((s, i) => s + (data[i][2] - center) ** 2, 0)
-              }
-              const rss = error(left) + error(right)
-              if (rss < best - 1e-10) {
-                best = rss
-                split = { j, cut, left, right }
-              }
-            }
-          }
-          if (!split) return row => prediction
-          const low = grow(split.left)
-          const high = grow(split.right)
-          return row => row[split.j] <= split.cut ? low(row) : high(row)
-        }
-        const models = bags.map(grow)
-        const all = []
-        const oob = []
-        for (const i of ids) {
-          const unseen = models.filter((_, t) => !bags[t].includes(i))
-          if (!unseen.length) continue
-          const squaredError = group =>
-            (mean(group.map(predict => predict(data[i]))) - data[i][2]) ** 2
-          all.push(squaredError(models))
-          oob.push(squaredError(unseen))
-        }
-        return {
-          bars: [['All trees (min²)', mean(all)], ['Out of bag (min²)', mean(oob)]],
-          result: `${trees} trees cover ${oob.length} of 12 orders with unseen predictions. Using ${features === 2 ? 'both features' : 'one random feature'} per split, mean squared error goes from ${mean(all).toFixed(2)} to ${mean(oob).toFixed(2)} min² when we exclude trees trained on each order.`
-        }
-      },
-      idea: 'Bagging draws a fresh bootstrap sample for each tree, sampling as many rows as the original data with replacement. Average the predictions for regression, or vote for classification. A random forest also limits each split to a fresh random subset of features. Hiding a strong predictor sometimes makes trees less alike, so their mistakes can cancel. Any tree that omitted a given row can give it an out-of-bag (OOB) prediction.',
-      derive: [
-        'Each draw misses a given order with probability 11/12. All 12 draws miss it with probability (11/12)¹² ≈ 0.352. Expect about 10.6 OOB trees per order in a forest of 30.',
-        'Suppose three eligible trees predict 4, 7 and 7 minutes for a five-minute wait. Average first, then square the error. The contribution is (6 − 5)² = 1 min². Average those contributions across covered rows.',
-        'If B tree predictions have variance v and pairwise correlation ρ, their average has variance [Bv + B(B − 1)ρv]/B². At B = 30 and ρ = 0.5 this is about 0.517v. More trees alone cannot erase the shared part.'
-      ],
-      pitfall: 'OOB error can be optimistic if orders from the same rush appear in several samples. Test on entire future shifts. To explore feature importance, total the RSS reductions credited to each feature across trees and check whether the ranking survives a new sample.',
-      quiz: ['An order appears four times in one bootstrap sample and zero times in another. Which tree may score it out of bag?', 'Both trees', 'Only the second tree', 'Only the first tree', 1, 'A single appearance is enough for the order to influence training. With no eligible trees, leave the row out of both error estimates and report coverage.'],
-      related: 'random-forests'
-    },
-    {
-      title: 'Boost the residuals',
-      summary: 'Boosting improves the estimate by training each new tree to correct the mistakes so far.',
-      prompt: 'Start by quoting everyone 6.5 minutes. Each new stump can correct only part of the remaining mistake. Predict how many rounds it takes to get squared error below 10 min².',
-      controls: [['Rounds', 1, 30, 1, 4], ['Learning rate', 0.05, 1, 0.05, 0.5]],
-      run: function run(rounds, rate) {
-        const waits = [2, 2, 4, 4, 8, 8, 12, 12]
-        const mean = xs => xs.reduce((sum, x) => sum + x, 0) / xs.length
-        const fit = waits.map(() => mean(waits))
-        const rss = () => waits.reduce((sum, y, i) => sum + (y - fit[i]) ** 2, 0)
-        const history = [rss()]
-        let split
-        for (let t = 0; t < rounds; t++) {
-          const errors = waits.map((y, i) => y - fit[i])
-          let best = Infinity
-          let correction
-          for (let k = 1; k < waits.length; k++) {
-            const low = mean(errors.slice(0, k))
-            const high = mean(errors.slice(k))
-            const stump = errors.map((_, i) => i < k ? low : high)
-            const loss = errors.reduce((sum, r, i) => sum + (r - stump[i]) ** 2, 0)
-            if (loss < best) {
-              best = loss
-              correction = stump
-              split = k
-            }
-          }
-          fit.forEach((y, i) => { fit[i] = y + rate * correction[i] })
-          history.push(rss())
-        }
-        const first = history.findIndex(value => value < 10)
-        return {
-          plot: { x: 'Drinks', y: 'Minutes', series: [
-            { name: 'Observed', type: 'dots', points: waits.map((y, i) => [i + 1, y]) },
-            { name: 'Boosted fit', type: 'line', points: fit.flatMap((y, i) => [[i + 0.5, y], [i + 1.5, y]]) }
-          ] },
-          bars: [['Previous RSS (min²)', history[rounds - 1]], ['New RSS (min²)', history[rounds]]],
-          result: `Round ${rounds} splits after ${split} drinks and leaves ${Number(history[rounds].toPrecision(4))} min² of training error. ` +
-            (first < 0 ? 'The model has yet to break 10 min².' : `It first fell below 10 min² in round ${first}.`)
-        }
-      },
-      idea: 'Boosting builds trees in sequence. A residual is the actual wait minus the current prediction. Fit a small tree to those residuals, add a fraction of its prediction to the running total, then recompute the residuals. That fraction is the learning rate, also called shrinkage. Every round here sees all eight orders. Stumps can build up a staircase, while deeper trees can learn interactions between features.',
-      derive: [
-        'For a wait y and prediction f, half the squared error is (y − f)²/2. Its derivative with respect to f is f − y. The direction of steepest decrease is therefore the residual y − f.',
-        'At the initial mean of 6.5, the first four residuals average −3.5 and the last four average +3.5. With a rate of 0.5, the new predictions are 6.5 ± 1.75, or 4.75 and 8.25 minutes.',
-        'Within each group the leaf mean is still 1.75 minutes away from the new prediction. RSS is the within-group 20 plus 8 × 1.75² = 24.5, giving 44.5 min². The next stump fits the updated residuals.'
-      ],
-      pitfall: 'Training error can keep falling while predictions on new shifts worsen. Tune tree depth and learning rate together with the number of rounds. Stop at the best validation round, then evaluate once on untouched orders.',
-      quiz: ['With rate 1, can the first stump remove every residual?', 'Yes, the learning rate is 100%', 'Yes, residuals sum to zero', 'No, different waits share each leaf', 2, 'A full correction removes the average residual in each leaf. Orders within a leaf still differ, leaving 20 min² for later rounds.'],
-      related: 'gradient-boosting'
+// ISL 8. Each function runs independently, including in the isolated editor.
+// Reproduce grouped Hitters and simulated Carseats inputs in qa/tree-data.py.
+module.exports={
+ title:'Trees, forests and boosting',
+ intro:'Use yes or no questions to predict baseball pay. Decide which questions to keep. Then discover two ways of combining many trees.',
+ lessons:[
+ {
+  concept:'Regression trees',topic:'Move the dividing line',
+  title:'What should the tree ask first?',
+  summary:'Predict a baseball player’s pay from years in the major leagues. A yes or no question divides the players into two groups. Each group gets one prediction.',
+  prompt:'Move the split from four to five seasons. Watch the five-year player change sides. Then find the split with the smallest total error across all 263 players.',
+  controls:[['Split after season',1,20,1,4],['Player experience',0,2,1,1,'',['3 years','5 years','10 years']]],
+  run:function run(season,example){
+   // For each experience level: years, count, sum of log salaries, sum of squares.
+   // Salary is in $1,000. We use natural logs.
+   const rows=
+    /*years*/[[1,17,79.997306587,382.6468616206],[2,21,102.4612881064,510.4872447178],[3,24,120.8337231519,613.5234367897],[4,28,156.3187466945,882.832629272],[5,26,158.7492485156,982.2516145934],[6,28,174.1190292824,1097.2065665976],[7,19,122.7811246926,796.7995836398],[8,11,69.3052352932,442.009556605],[9,12,79.0030645528,524.1581741419],[10,12,75.5670834933,482.4665014769],[11,8,52.964403868,352.2060009043],[12,10,62.524828504,393.6334667427],[13,10,68.2776678869,470.4241968748],[14,12,79.0224047358,524.6089740669],[15,7,44.4255533835,282.6889209214],[16,4,24.6850785069,153.7794758239],[17,5,31.5093021258,200.2137214171],[18,5,31.9918869988,206.0948199009],[19,1,6.2146080984,38.621353817],[20,2,11.487607657,66.379481216],[24,1,6.6200732065,43.8253692598]]
+   function leaf(group){
+    let n=0,total=0,squares=0
+    for(const [,count,sum,ss] of group){
+     n+=count; total+=sum; squares+=ss
     }
-  ]
+    const mean=total/n
+    return {n,total,squares,mean,pay:Math.exp(mean),rss:squares-total*mean}
+   }
+   const candidates=rows.slice(0,-1).map(([a],i)=>{
+    const left=leaf(rows.slice(0,i+1)),right=leaf(rows.slice(i+1))
+    return {a,cut:(a+rows[i+1][0])/2,left,right,rss:left.rss+right.rss}
+   })
+   const best=candidates.reduce((a,b)=>a.rss<=b.rss?a:b)
+   const chosen=candidates.find(c=>c.a===season)
+   const player=[3,5,10][example],goLeft=player<chosen.cut
+   const prediction=goLeft?chosen.left:chosen.right
+   return {rows,candidates,best,chosen,player,goLeft,prediction,parent:leaf(rows),
+    bars:[['Chosen error',chosen.rss],['Lowest error',best.rss]],
+    result:'The '+player+'-year player goes '+(goLeft?'left':'right')+' and gets $'+prediction.pay.toFixed(1)+'k. '+(chosen===best?'This split has the smallest training error.':'Splitting after season '+best.a+' would cut total squared log error by '+(chosen.rss-best.rss).toFixed(2)+'.')}
+  },
+  idea:'Every split creates two groups. Predict one value for everyone in each group. If the two groups contain players with similar pay within each group, the misses will be small. Try every boundary between observed experience levels and keep the best.',
+  terms:[['Split','A yes or no question. Years below 4.5 means four or fewer completed seasons.'],['Leaf','A final group. It holds a prediction, so players in the same leaf get the same answer.'],['Log pay','ISL takes the natural logarithm of pay in thousands. This puts more emphasis on proportional differences. Exponentiating the average log gives a geometric mean.']],
+  derive:['At a proposed split, send each training player to one side. Use log pay as the target. The best constant for squared error is the mean of the targets in that group.',
+   'For each player subtract the leaf mean from log pay, then square. Add all misses in both leaves to get residual sum of squares (RSS). Smaller is better.',
+   'Try each of the 20 boundaries between the 21 observed experience levels. The smallest training RSS wins. Exponentiate the chosen leaf mean to read the prediction in thousands of dollars.'],
+  deeper:['Why does the mean win?', 'For any guess c, write each miss as (y − mean) + (mean − c). The cross term sums to zero, leaving RSS at the mean plus n(mean − c)². This also gives the shortcut Σy² − (Σy)²/n in Code. The target is log pay. Predicting average pay in dollars would require a different fit or a retransformation correction.'],
+  pitfall:'A training winner can fail on new players. Trees choose a split greedily and cannot see which first question will lead to the best later questions. Every value past the last split receives the same prediction.',
+  edit:'In leaf, replace Math.exp(mean) with mean and inspect the returned value. The fit still minimizes squared log error. The result would now need a log-pay label.',
+  quiz:['Two players have five and ten seasons. With the split after four, how do their predictions compare?', 'They match.','Ten seasons means double the pay.','The five-year player goes left.',0,'Both players reach the right leaf. Until we add a question there, the tree has only one value to give them.'],
+  hints:['','The tree has no slope within a leaf.','Five is greater than four.'],
+  interview:['Would you try every possible number as a threshold?', 'Moving a threshold between successive distinct values keeps the same rows on each side. Sort once, scan the boundaries and update counts, sums and squared sums. Compare features using the same loss and enforce minimum leaf size.'],
+  companion:['isl-subset-selection','Compare with linear models on Hitters →'],related:'decision-trees'
+ },
+ {
+  concept:'Pruning',topic:'Which branch disappears?',
+  title:'Is another question worth asking?',
+  summary:'After the first split, ask about hits on each side. One branch gives just two players a prediction of their own. Pruning lets us trade a small training gain for a simpler tree.',
+  prompt:'Raise the cost per leaf to 10, then 25. Which question disappears first? Follow a player through the smaller tree.',
+  controls:[['Cost per leaf α',0,100,1,0],['Player · years and hits',0,3,1,0,'',['3y, 12','3y, 90','8y, 90','8y, 140']]],
+  run:function run(alpha,player){
+   // Four leaf summaries: players, sum of log pay, sum of squared log pay.
+   const rows=
+    /*leaves*/[[2,14.4869980315,105.2878880935],[88,445.1240665082,2284.2022843066],[90,539.8541862668,3266.3441799414],[83,559.3940145347,3791.0235980579]]
+   const [years,hits]=[[3,12],[3,90],[8,90],[8,140]][player]
+   // A leaf can merge several original groups.
+   function merge(ids){
+    let n=0,s=0,ss=0
+    for(const i of ids){n+=rows[i][0];s+=rows[i][1];ss+=rows[i][2]}
+    return {ids,n,pay:Math.exp(s/n),rss:ss-s*s/n}
+   }
+   const options=[
+    [[0,1,2,3]],[[0,1],[2,3]],[[0],[1],[2,3]],[[0,1],[2],[3]],[[0],[1],[2],[3]]
+   ].map((groups,id)=>{
+    const leaves=groups.map(merge)
+    const rss=leaves.reduce((sum,l)=>sum+l.rss,0)
+    const charge=alpha*leaves.length
+    return {id,leaves,rss,charge,cost:rss+charge}
+   })
+   const best=options.reduce((a,b)=>a.cost<=b.cost?a:b)
+   const branch=years<4.5?(hits<15.5?0:1):(hits<117.5?2:3)
+   const leaf=best.leaves.find(l=>l.ids.includes(branch))
+   const n=best.leaves.length
+   const why=['','One prediction now costs least.','Neither hits question earns its cost.','Only the experienced group keeps its hits question.','Both hits questions earn their cost.'][n]
+   return {options,best,branch,leaf,years,hits,
+    bars:[['Training RSS',best.rss],['Complexity charge',best.charge],['Total cost',best.cost]],
+    result:why+' This $'+leaf.pay.toFixed(1)+'k prediction comes from '+leaf.n+' training players.'}
+  },
+  idea:'Start with a tree that has already grown. For the less experienced group, separating two unusual salaries reduces total squared log error by 9.34. A single extra leaf costs α. Once that cost exceeds the gain, merging wins.',
+  terms:[['Hits','The number of successful hits in 1986. Both branches can use this clue at different thresholds.'],['Pruning','Replace a branch and all the questions below it with a single prediction.'],['Cost complexity','Compare training error plus a fixed price per leaf. α is measured in squared log-pay units, not dollars.']],
+  derive:['Start with the four leaves. For a merged group, recompute its mean log pay using all the players. Larger groups get more weight.',
+   'List the five ways to prune this small tree, including the whole tree and a single leaf. Add α times the number of leaves to each training RSS.',
+   'Choose the smallest total. If costs tie, prefer fewer leaves. This gives the best subtree for the selected α. Validation is still needed to choose α itself.'],
+  deeper:['How does this scale to a large tree?', 'Weakest-link pruning compares the increase in RSS from collapsing each branch divided by the number of leaves removed. Prune at the lowest ratio, recompute ratios and repeat. The nested sequence contains optimal subtrees as α increases. A split with a small immediate gain can support valuable deeper splits.'],
+  pitfall:'These are all rooted subtrees of our two-level tree. We allowed two-player leaves to expose instability. A minimum leaf size can prevent some fragile splits. The example players you route are hypothetical, so the group counts stay fixed.',
+  edit:'Change alpha*leaves.length to alpha*(leaves.length-1). Every cost falls by the same amount. Check whether the winning tree changes.',
+  quiz:['At α = 10 a new leaf reduces training RSS by 9.34. Does it pay for itself?', 'Yes, RSS fell.','No, its cost exceeds its gain.','Only if its prediction is large.',1,'The combined cost increases by 0.66. Its predicted dollar amount does not determine the complexity charge.'],
+  hints:['Compare the reduction with the extra charge.','','Every leaf has the same price.'],
+  interview:['How would you choose α?', 'In each training fold grow a fresh tree and prune it at candidate penalty values on a common scale. Score predictions on held-out rows without adding the leaf charge. Choose a penalty using those scores, refit and report on untouched data.'],
+  related:'decision-trees'
+ },
+ {
+  concept:'Class purity',topic:'Look inside each group',
+  title:'Can the odds change while the answer stays the same?',
+  summary:'In ISL’s simulated Carseats data, 164 of 400 stores sold over 8,000 seats. Use price to predict whether a store crosses that mark. A group can lean toward “no” by a little or a lot.',
+  prompt:'At $130, compare the two shares of high sales. Switch from Gini to Error. Why does one score notice the split while the other sees no gain?',
+  controls:[['Split at price ($)',65,160,5,130],['Measure',0,2,1,0,'',['Gini','Entropy','Error']]],
+  run:function run(price,metric){
+   // Price threshold, number below it, high-sales count below it.
+   const counts=
+    /*stores*/[[65,7,6],[70,10,8],[75,19,16],[80,24,21],[85,35,28],[90,49,39],[95,71,52],[100,98,62],[105,128,77],[110,157,90],[115,186,99],[120,217,110],[125,252,127],[130,289,139],[135,326,152],[140,346,157],[145,355,159],[150,368,160],[155,379,160],[160,388,163]]
+   const [,n,yes]=counts.find(row=>row[0]===price)
+   function group(total,positive){
+    const p=positive/total,q=1-p
+    const entropy=-[p,q].reduce((s,v)=>s+(v?v*Math.log2(v):0),0)
+    const loss=[2*p*q,entropy,Math.min(p,q)][metric]
+    return {total,positive,p,loss,guess:p>.5?'Yes':'No',misses:Math.min(positive,total-positive)}
+   }
+   const left=group(n,yes),right=group(400-n,164-yes),parent=group(400,164)
+   const after=(left.total*left.loss+right.total*right.loss)/400
+   const gain=parent.loss-after
+   const misses=left.misses+right.misses
+   const name=['Gini','Entropy','Error'][metric]
+   const majority=left.guess===right.guess?'Both leaves predict '+left.guess+'.':'The leaves predict different labels.'
+   return {left,right,parent,after,gain,name,misses,
+    bars:[['Before',parent.loss],['Weighted after',after],['Gain',gain]],
+    result:majority+' '+name+(gain<1e-12?' stays the same.':' drops by '+gain.toFixed(3)+'.')+' The split makes '+misses+' label errors, compared with 164 before.'}
+  },
+  idea:'Suppose one group has almost as many yes votes as no votes and the other has very few yes votes. A majority vote can answer no twice. For planning inventory, the two probabilities might still matter a lot.',
+  terms:[['Gini impurity','Chance that two independent draws from the group’s label proportions disagree. It is zero for a single class.'],['Entropy','Average surprise, in bits here. It is highest for a 50–50 group and zero when the label is certain.'],['Classification error','Share of rows whose labels disagree with the majority. This example predicts No on a tie.']],
+  derive:['Find the share p of high sales in each group. The unsplit share is 164 / 400. Use the actual group sizes when combining scores.',
+   'Calculate impurity. Gini is 2p(1 − p). Entropy is −p log₂ p − (1 − p) log₂(1 − p), counting a zero contribution at zero. Error is min(p, 1 − p).',
+   'Multiply each child score by its fraction of stores, then add. Subtract this weighted average from the parent score to get the gain. Compare cuts using the same measure.'],
+  deeper:['Why can Gini improve without fewer wrong labels?', 'Write w for the left fraction and pL and pR for the two high-sales shares. Expanding the Gini difference gives 2w(1 − w)(pL − pR)². It rewards separation of probabilities. Classification error is linear on either side of one half, so two child rates on the same side give zero error gain.'],
+  pitfall:'A small group can be pure by chance. Check its size. To judge probabilities on new stores, look at calibration and a proper score such as log loss. If business costs differ, choose the classification threshold using those costs.',
+  edit:'Change the 0.5 majority cutoff to 0.3. Update misses to count the mistakes of that new rule. Gini and entropy still depend only on the label shares.',
+  quiz:['Both leaves predict No. Can the Gini gain be positive?', 'No, the labels match.','Only when the groups are equal in size.','Yes, if the shares differ.',2,'Gini rewards separating different class proportions even when the majority label stays fixed.'],
+  hints:['Look at the two shares rather than just the two labels.','Group size affects the weight, but unequal groups can still separate.',''],
+  interview:['Why grow a tree with Gini and then evaluate it with a different metric?', 'Gini can distinguish candidate splits that give identical majority labels. At evaluation, choose the score that represents the prediction task. For example, use expected decision cost for actions and log loss for reported probabilities.'],
+  related:'decision-trees',companion:['isl-decision-thresholds','Turn probabilities into actions →']
+ },
+ {
+  concept:'Random forests',topic:'Follow one player through the forest',
+  title:'Which trees get to grade a prediction?',
+  summary:'Each tree practices on a different sample of players. For a fairer check on player 1, only count trees that never saw that player. Those trees are out of bag.',
+  prompt:'Each tile is one tree. Switch from both inputs to one random input per split. The trees can change their guesses. Can they still vote for the same players?',
+  controls:[['Trees',5,100,5,10],['Inputs per split',1,2,1,2,'',['One random','Both']]],
+  run:function run(trees,features){
+   // 24 players. Years of experience, hits, then 1987 salary in $1,000.
+   const rows=players()
+   const ids=rows.map((_,i)=>i),y=rows.map(r=>Math.log(r[2]))
+   const mean=values=>values.reduce((s,v)=>s+v,0)/values.length
+   function random(seed){
+    return ()=>{seed=seed*16807%2147483647;return seed/2147483647}
+   }
+   // Keep the bootstrap draws fixed when changing the feature rule.
+   const draw=random(1)
+   const bags=Array.from({length:trees},()=>ids.map(()=>Math.floor(draw()*ids.length)))
+   function grow(group,depth,pick){
+    const base=mean(group.map(i=>y[i]))
+    if(depth===3||group.length<2)return ()=>base
+    const inputs=features===2?[0,1]:[Math.floor(pick()*2)]
+    let best=null
+    for(const j of inputs){
+     const order=group.slice().sort((a,b)=>rows[a][j]-rows[b][j])
+     let sum=0
+     for(let n=1;n<order.length;n++){
+      sum+=y[order[n-1]]
+      const boundary=rows[order[n-1]][j]
+      if(boundary===rows[order[n]][j])continue
+      // Reduction in squared error from two means instead of one.
+      const gain=(sum-n*base)**2*order.length/(n*(order.length-n))
+      if(gain>1e-12&&(!best||gain>best.gain+1e-12)){
+       best={gain,j,cut:(boundary+rows[order[n]][j])/2}
+      }
+     }
+    }
+    if(!best)return ()=>base
+    const goesLeft=i=>rows[i][best.j]<best.cut
+    const left=grow(group.filter(goesLeft),depth+1,pick)
+    const right=grow(group.filter(i=>!goesLeft(i)),depth+1,pick)
+    return i=>goesLeft(i)?left(i):right(i)
+   }
+   const forest=bags.map((bag,j)=>grow(bag,0,random((j+1)*7919)))
+   const records=ids.map(i=>{
+    const votes=forest.map((predict,j)=>({value:predict(i),copies:bags[j].filter(v=>v===i).length}))
+    const unseen=votes.filter(v=>!v.copies)
+    return {votes,actual:y[i],all:mean(votes.map(v=>v.value)),
+     oob:unseen.length?mean(unseen.map(v=>v.value)):null,eligible:unseen.length}
+   })
+   const scored=records.filter(r=>r.eligible>0)
+   const mse=key=>mean(scored.map(r=>(r.actual-r[key])**2))
+   const all=mse('all'),oob=mse('oob'),first=records[0]
+   return {first,all,oob,covered:scored.length,
+    bars:[['All trees MSE',all],['Out of bag MSE',oob]],
+    result:first.eligible+' trees can grade player 1. Across the '+scored.length+' players with a vote, mean squared log error is '+oob.toFixed(3)+' out of bag versus '+all.toFixed(3)+' using every tree.'}
+   function players(){return (
+    /*sample*/[[2.0,81.0,75.0],[14.0,148.0,1861.46],[9.0,83.0,600.0],[12.0,56.0,250.0],[3.0,92.0,145.0],[1.0,172.0,165.0],[4.0,76.0,240.0],[2.0,144.0,165.0],[7.0,73.0,708.333],[6.0,163.0,765.0],[4.0,86.0,250.0],[3.0,60.0,137.0],[7.0,127.0,1183.333],[3.0,108.0,215.0],[5.0,102.0,80.0],[13.0,128.0,587.5],[9.0,135.0,750.0],[4.0,46.0,180.0],[7.0,94.0,875.0],[13.0,43.0,240.0],[2.0,93.0,150.0],[7.0,147.0,1150.0],[10.0,129.0,750.0],[14.0,154.0,750.0]]
+   )}
+  },
+  idea:'We drew a fixed sample of 24 Hitters players for a small experiment. Each tree gets 24 random picks with replacement. Player 1 might appear several times, once or never. Zero appearances means the tree can make an unseen prediction for that player.',
+  terms:[['Bagging','Fit separate trees on bootstrap samples, then average predictions. Both inputs compete at every split here.'],['Random forest','Try a fresh random subset of the inputs at each split. Here one of years or hits gets a turn. This can reduce how often trees make the same mistakes.'],['Out of bag (OOB)','Use only trees whose sample omitted the row being scored. The eligible group differs for each player.']],
+  derive:['One draw misses player 1 with probability 23/24. The 24 picks are independent. Raise 23/24 to the power 24 to get the probability of staying out of one tree.',
+   'For player 1, collect the eligible predictions in log-pay units. Average those predictions first. Then square the difference between the average and actual log pay.',
+   'Repeat for each player with at least one eligible tree. Average squared errors across those players. For comparison, score the same players using every tree, including trees that practiced on them.'],
+  deeper:['Why randomize the inputs?', 'For B equally variable predictions with variance v and common pairwise correlation ρ, their average has variance v[ρ + (1 − ρ)/B]. More trees reduce the second term. Randomizing which features compete may reduce ρ, but can also weaken individual trees. Compare on held-out data.'],
+  pitfall:'This illustration caps trees at three questions per path. The sample is small. Five trees may leave some players with no eligible prediction, so check coverage before comparing. Repeated tuning on OOB error still calls for a separate test. Grouped or time-dependent rows need appropriate splits.',
+  edit:'Change the depth limit from 3 to 1. The same bootstrap samples now grow stumps. Check how the all-tree and OOB errors move.',
+  quiz:['Tree A drew player 1 twice. Tree B drew them zero times. Who can score player 1 out of bag?', 'Tree B only','Both trees','Tree A only',0,'Even one appearance can influence the fit. Only tree B learned without the player.'],
+  hints:['','The samples must omit the player entirely.','Tree A saw the player twice.'],
+  interview:['Does adding trees always improve validation accuracy?', 'It usually stabilizes the ensemble average, but individual validation scores can fluctuate. Strongly correlated errors and bias can persist. Check feature sampling, depth and minimum leaf size and evaluate on a split that matches deployment.'],
+  related:'random-forests',companion:['isl-bootstrap-sampling','Watch bootstrap sampling →']
+ },
+ {
+  concept:'Boosting',topic:'Follow one correction',
+  title:'What does the next tree learn?',
+  summary:'A forest makes separate guesses and averages them. Boosting builds one prediction in stages. Each new tree learns how far the current guesses missed.',
+  prompt:'Follow player 1. A one-question tree suggests a correction. The learning rate controls how much we accept. Try a full step, then compare training and validation error.',
+  controls:[['Rounds',1,30,1,5],['Learning rate',0,3,1,2,'',['0.1','0.25','0.5','1']]],
+  run:function run(rounds,rate){
+   // Same first 24 players as the forest. Eight more are held out.
+   const data=players(),learn=[.1,.25,.5,1][rate]
+   const y=data.map(r=>Math.log(r[2]))
+   const ids=Array.from({length:24},(_,i)=>i)
+   const mean=vs=>vs.reduce((s,v)=>s+v,0)/vs.length
+   const base=mean(y.slice(0,24))
+   let guesses=y.map(()=>base)
+   const errors=()=>guesses.map((v,i)=>(v-y[i])**2)
+   const mse=()=>mean(errors().slice(0,24))
+   const valid=()=>mean(errors().slice(24))
+   const start=mse(),initialValidation=valid()
+   const history=[]
+   for(let n=0;n<rounds;n++){
+    const target=ids.map(i=>y[i]-guesses[i])
+    let best=null
+    for(const j of [0,1]){
+     const values=[...new Set(ids.map(i=>data[i][j]))].sort((a,b)=>a-b)
+     for(let t=1;t<values.length;t++){
+      const cut=(values[t]+values[t-1])/2
+      const left=ids.filter(i=>data[i][j]<cut),right=ids.filter(i=>data[i][j]>=cut)
+      const a=mean(left.map(i=>target[i])),b=mean(right.map(i=>target[i]))
+      const loss=mean(ids.map(i=>(target[i]-(data[i][j]<cut?a:b))**2))
+      if(!best||loss<best.loss-1e-12)best={j,cut,a,b,loss}
+     }
+    }
+    const {j,cut,a,b}=best
+    const before=guesses[0],previous=mse()
+    const corrections=data.map(r=>r[j]<cut?a:b)
+    guesses=guesses.map((v,i)=>v+learn*corrections[i])
+    history.push({j,cut,a,b,before,previous,residual:target[0],correction:corrections[0],
+     after:guesses[0],train:mse(),validation:valid()})
+   }
+   const final=history.at(-1)
+   const lowest=history.reduce((best,h,i)=>h.validation<best.value?{round:i+1,value:h.validation}:best,{round:0,value:initialValidation})
+   return {history,learn,base,start,initialValidation,actual:y[0],lowest,
+    bars:[['Previous training MSE',final.previous],['Training MSE',final.train],['Validation MSE',final.validation]],
+    result:'After '+rounds+(rounds===1?' round':' rounds')+', training error is '+final.train.toFixed(3)+' and validation error is '+final.validation.toFixed(3)+'. The lowest validation error so far came at round '+lowest.round+'.'}
+   function players(){return (
+    /*boost*/[[2.0,81.0,75.0],[14.0,148.0,1861.46],[9.0,83.0,600.0],[12.0,56.0,250.0],[3.0,92.0,145.0],[1.0,172.0,165.0],[4.0,76.0,240.0],[2.0,144.0,165.0],[7.0,73.0,708.333],[6.0,163.0,765.0],[4.0,86.0,250.0],[3.0,60.0,137.0],[7.0,127.0,1183.333],[3.0,108.0,215.0],[5.0,102.0,80.0],[13.0,128.0,587.5],[9.0,135.0,750.0],[4.0,46.0,180.0],[7.0,94.0,875.0],[13.0,43.0,240.0],[2.0,93.0,150.0],[7.0,147.0,1150.0],[10.0,129.0,750.0],[14.0,154.0,750.0],[3.0,130.0,480.0],[4.0,53.0,225.0],[3.0,152.0,215.0],[12.0,78.0,416.667],[14.0,106.0,850.0],[15.0,158.0,775.0],[7.0,104.0,750.0],[3.0,73.0,100.0]]
+   )}
+  },
+  idea:'If the current guess is too high, the remaining error is negative. The next small tree groups players by experience or hits and averages those signed errors. Each group gets a correction. Individual guesses can still move the wrong way.',
+  terms:[['Residual','Actual log pay minus the current prediction. The next tree uses this as its target.'],['Stump','A tree with one question and two leaves. Its predictions here are adjustments to log pay.'],['Learning rate','The fraction of the proposed change we apply. A smaller fraction usually needs more rounds.']],
+  derive:['Start every player at the mean training log pay. Compute residuals on the 24 training rows. Keep eight additional players out of the fit.',
+   'Try the possible cuts in experience and hits. Find the stump giving the smallest squared residual-fitting error. Its two leaf values are the average residuals on the two sides.',
+   'Multiply the correction by the learning rate and add it to the previous prediction. Recompute the errors. Repeat with fresh residuals, keeping validation rows out of every fit.'],
+  deeper:['Why does this count as gradient descent?', 'For half squared error the derivative with respect to the current prediction is prediction minus actual. A tree fitted to residuals approximates the negative gradient in prediction space. Other losses produce other targets. For logistic loss the negative gradient in logit space is the label minus the current probability.'],
+  pitfall:'This is a small experiment. The best round can move when the eight validation players change. Use repeated validation to choose depth, learning rate and stopping round together. Keep a separate test set for the final estimate.',
+  edit:'Change the first learning rate from 0.1 to 0 and select it. No correction now reaches the prediction. What happens to both errors?',
+  quiz:['A player’s predicted log pay is 5. A stump suggests −0.6 and the learning rate is 0.5. What is the new prediction?', '4.4','4.7','−0.3',1,'Apply half the suggestion. The update is −0.3, so the new prediction is 5 − 0.3 = 4.7.'],
+  hints:['That takes the full step.','','That is the adjustment. Add it to the previous prediction.'],
+  interview:['Can you train every boosting tree at the same time?', 'The next target depends on predictions from the previous trees, so ordinary boosting is sequential across rounds. Split searches can still run in parallel. A bagged forest can grow independent trees concurrently.'],
+  related:'gradient-boosting'
+ }
+ ]
 }

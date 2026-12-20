@@ -388,12 +388,43 @@ const checks = {
     close(gap,high-low)
     close(gap,interaction?26.836+(age-40)*.09994:27.06954,.001)
   },
-  'isl-pruning'([error, charge, cost], alpha) {
-    // Independent enumeration of the five possible rooted subtrees.
-    close(cost, Math.min(118 + alpha, 20 + 2 * alpha, 16 + 3 * alpha, 4 + 3 * alpha, 4 * alpha))
-    close(cost, error + charge)
+  'isl-splitting-a-tree'([loss,best],k,player,{chosen,goLeft}){
+    close(best,115.0584752,1e-6)
+    assert.equal(goLeft,[3,5,10][player]<=k)
+    assert.equal(chosen.left.n+chosen.right.n,263)
+    assert.equal(loss===best,k===4)
+    close(loss,207.1537331364-chosen.left.n*chosen.right.n/263*(chosen.left.mean-chosen.right.mean)**2,1e-6)
   },
-  'isl-boosting': ([previous, next]) => assert(next <= previous + 1e-10),
+  'isl-pruning'([rss,charge,cost],alpha,id,{leaf,best}){
+    const lost=207.1537331364
+    const full=81.991369539
+    const min=Math.min(lost+alpha,115.058475199+2*alpha,91.329947702+3*alpha,105.719897036+3*alpha,full+4*alpha)
+    close(cost,min,1e-7)
+    close(cost,rss+charge)
+    close(charge,alpha*best.leaves.length)
+    assert(leaf.ids.includes(id))
+  },
+  'isl-impurity'([start,after,gain],price,metric,{left,right,misses}){
+    const w=left.total/400
+    close(left.p*w+(1-w)*right.p,.41)
+    close(gain,start-after)
+    if(!metric)close(gain,2*w*(1-w)*(left.p-right.p)**2)
+    if(metric===2)close(after,misses/400)
+    if(price===130)assert.equal(misses,164)
+  },
+  'isl-random-forests-and-out-of-bag-error'([all,oob],trees,features,{first,covered}){
+    const eligible=first.votes.filter(v=>v.copies===0)
+    assert.equal(eligible.length,first.eligible)
+    close(first.oob,sum(eligible.map(v=>v.value))/eligible.length)
+    assert.equal(covered,trees===5?22:24)
+    if(trees===30)close(oob,features===1?.382:.281,.0005)
+  },
+  'isl-boosting'([previous,next],rounds,rate,{history,learn,lowest}){
+    assert(next<=previous+1e-10)
+    assert.equal(history.length,rounds)
+    for(const h of history)close(h.before+learn*h.correction,h.after)
+    if(rounds===30)assert.equal(lowest.round,[22,15,29,9][rate])
+  },
   'isl-soft-margin'(values, penalty, budget, { plot }) {
     const [w, cost] = plot.series[1].points[0]
     close(w, Math.min(5 * penalty, 0.5) + Math.max(0, Math.min(penalty, 1) - 0.5))
