@@ -180,14 +180,14 @@ module.exports={
  {
   concept:'Curse of dimensionality',topic:'Look for close matches',
   title:'Where did all the neighbors go?',
-  summary:'Matching one feature is easy. Matching many at once can leave almost no examples to learn from. Try the book’s box experiment with 1,000 points.',
-  prompt:'Start with a band covering the middle 20% of one feature. Require the same match on a second feature, then a third. Watch how quickly the candidate pool shrinks.',
+  summary:'A neighbor has to be close on every feature we check. With 1,000 points, how many neighbors will be left after five checks?',
+  prompt:'A match falls inside the middle band on every selected feature. Start at 20%, then add features. Compare the expected count with a sample of 1,000 simulated points.',
   controls:[['Features',1,10,1,1],['Width per feature',10,100,5,20,'%']],
   run:function run(d,percent){
     const w = percent/100
     const fraction = w**d
     const count = 1000*fraction
-    const probability = 100*(1-(1-fraction)**1000)
+    const probability = -100*Math.expm1(1000*Math.log1p(-fraction))
     const needed = 100*(10/1000)**(1/d)
     return {
       count,probability,
@@ -203,7 +203,7 @@ module.exports={
    'Want 10 expected matches? Set wᵈ = 10/1,000. Take the dth root to find how wide each interval must be. Wider intervals allow less similar examples into the neighborhood.'],
   deeper:['How much data would keep the width fixed?', 'For m expected points the required sample size is m divided by wᵈ. A width of one fifth means each new independent dimension multiplies that requirement by five. Real data may lie near a lower-dimensional surface. The number of useful independent directions then matters more than a raw count of columns.'],
   pitfall:'The multiplication assumes independent uniform features. Correlation, skewed data or a query near a boundary can give different counts. Inspect actual neighbor distances after learning any scaling from training data alone.',
-  edit:'Change both occurrences of the sample size in the count and probability formulas to 500. Also use 500 in the width formula. How much wider must your search become?',
+  edit:'Change 1000 to 500 in all three formulas. How much wider must your search become? Here expm1(x) means exp(x) − 1 and log1p(x) means log(1 + x). They keep tiny probabilities accurate.',
   quiz:['What happens if you copy the same feature into a second column and apply the same filter?', 'The fraction is squared.','Twice as many points match.','Exactly the same points match.',2,'Both conditions select the same points. Multiplying the probabilities would require independence.'],
   hints:['The features are identical. Passing one guarantees passing the other.','A second condition cannot add points to the first set.',''],
   interview:['Would you always remove dimensions before using KNN?', 'Remove irrelevant features or rescale them if they drown out useful distances. Test the change on held-out examples. An extra feature that separates the classes can be worth the cost, and a projection can discard predictive information.'],

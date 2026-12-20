@@ -172,24 +172,68 @@ function vote({labels,near,votes,blue:choice,p,bars},[x,k],step){
    `Blue votes = ${votes}/${k} ≈ ${fmt(share)}%. Guess ${choice?'blue':'orange'} → ${err}% wrong here.`]
  }
 }
-function dimensions({count,probability,bars},[d,percent]){
+// Keep each row's ten coordinates fixed as the learner adds or removes filters.
+function sampleBox(seed,d,w){
+ let state=seed
+ const next=()=>((state=(Math.imul(1664525,state)+1013904223)>>>0)+.5)/4294967296
+ const paths=['','',''],counts=Array(d+1).fill(0)
+ for(let i=0;i<1000;i++){
+  const a=next(),b=next()
+  let matched=0
+  for(let j=0;j<10;j++){
+   const v=j===0?a:j===1?b:next()
+   if(matched===j&&Math.abs(v-.5)<=w/2)matched++
+  }
+  for(let j=0;j<=Math.min(d,matched);j++)counts[j]++
+  const tag=matched>=d?2:matched>=2?1:0
+  paths[tag]+=`M${(36+288*a).toFixed(2)} ${(135-125*b).toFixed(2)}h.01`
+ }
+ return {paths,counts}
+}
+function dimensions({count,probability,bars},[d,percent],step,frame,seed=1){
  const w=percent/100,p=probability>99.9&&w<1?'>99.9':short(probability)
+ const {paths,counts}=sampleBox(seed,d,w),found=counts[d],needed=bars[1][1]
+ const summary=`${short(count)} expected · ${found} in sample ${seed}`
+ const scatter=svg(summary+'. Horizontal position is feature one. Vertical position is feature two.',
+  `<rect x="36" y="10" width="288" height="125" rx="2" fill="#f5f3eb"/>
+   <rect x="${180-144*w}" y="${d===1?10:72.5-62.5*w}" width="${288*w}" height="${d===1?125:125*w}" fill="#e3ecf7" stroke="${blue}"/>`+
+   paths.map((path,i)=>path?`<path data-pool="${i}" d="${path}" fill="none" stroke="${['#bdbbb1',red,blue][i]}" stroke-width="${[2,2.6,3.6][i]}" stroke-linecap="round"/>`:'').join('')+
+   [0,.5,1].map(t=>label(36+288*t,152,t)+(t===.5?'':label(18,139-125*t,t))).join('')+
+   label(180,171,'Feature 1 →')+`<text transform="translate(16 72) rotate(-90)" text-anchor="middle" font-size="11" fill="${ink}">Feature 2</text>`,177)
+ const cascade=svg('Starting from 1000, each condition keeps '+percent+' percent on average, leaving '+short(count),
+   Array.from({length:d+1},(_,i)=>{
+    const n=1000*w**i,y=17+i*20
+    return `<g class="unfold" style="--i:${i}">${label(28,y+4,i?'After '+i:'Start')}
+     <rect x="62" y="${y-5}" width="200" height="10" rx="2" fill="#e9e8df"/>
+     <rect x="62" y="${y-5}" width="${n/5}" height="10" rx="2" fill="${i===d?red:blue}"/>
+     ${label(311,y+4,short(n),i===d?red:ink)}</g>`
+   }).join(''),Math.max(65,32+20*d))
+ const bands=svg('Interval widths. Your width '+percent+' percent. For ten matches on average '+fmt(needed,2)+' percent.',
+  [percent,needed].map((v,i)=>`<g class="unfold" style="--i:${i}">
+   ${label(180,18+60*i,(i?'For ten on average · ':'Your width · ')+fmt(v,2)+'%')}
+   <rect x="30" y="${27+60*i}" width="300" height="20" rx="3" fill="#ebe8df"/>
+   <rect x="${180-1.5*v}" y="${27+60*i}" width="${3*v}" height="20" fill="${i?red:blue}"/></g>`).join(''),117)
+ const mapKey=d===1?'Only horizontal position matters.':d===2?'Match both coordinates inside the box.':
+   `Of ${counts[2]} in this box, ${counts[2]-found} fail a later check (orange).`
+ const explanation=`<p>Each of the ${d} selected features must be between ${fmt(.5-w/2,3)} and ${fmt(.5+w/2,3)}. The plot shows the first two coordinates. Each row has 10 independent features, all uniform from 0 to 1.</p>`
  return {
-  caption:'1,000 points · uniform model',
-  summary:`${short(count)} expected matches · ${p}% chance of any`,
+  caption:'1,000 simulated points',
+  summary,
+  probe:step===1||step===2?null:{name:'Simulated sample',min:1,max:20,value:seed,description:summary},
   body:headline('Expected matches',short(count))+
-    svg('Starting from 1000, each condition keeps '+percent+' percent on average, leaving '+short(count),
-     Array.from({length:d+1},(_,i)=>{
-      const n=1000*w**i,y=17+i*20
-      return `<g class="unfold" style="--i:${i}">${label(28,y+4,i?'After '+i:'Start')}
-       <rect x="62" y="${y-5}" width="200" height="10" rx="2" fill="#e9e8df"/>
-       <rect x="62" y="${y-5}" width="${n/5}" height="10" rx="2" fill="${i===d?red:blue}"/>
-       ${label(311,y+4,short(n),i===d?red:ink)}</g>`
-     }).join(''),Math.max(100,32+20*d))+
-    key(`Chance of at least one match · ${p}%`),
+   (step===1?cascade:step===2?bands:scatter+key(`<span class="blueText">● ${d===1?'Blue falls inside the band.':'Blue passes all '+d+' checks.'}</span> ${mapKey}`)+
+    `<div class="probeText"><b>Sample ${seed} of 20 · ${found} ${found===1?'match':'matches'}</b></div>`)+
+   (step===1?key(`Chance of at least one match · ${p}%`):''),
+  evidence:['Where did the other points go?',
+   explanation+`<table class="wages"><caption>Sample ${seed} · survivors after each check</caption>
+    <thead><tr><th>Features</th><th>Expected</th><th>Observed</th></tr></thead><tbody>
+     ${counts.map((v,i)=>`<tr class="${i===d?'selected':''}"><th scope="row">${i}</th><td>${short(1000*w**i)}</td><td>${v}</td></tr>`).join('')}
+    </tbody></table>
+    <p>The chance that a fresh sample has at least one match is ${p}%. The expected count is an average across samples, so it can be fractional.</p>
+    <p>Each sample uses its number as a random seed. Changing the width or adding a feature keeps those same 1,000 points.</p>`],
   math:[`Fraction = ${w}^${d} ≈ ${short(w**d)}.`,
     `1,000 × ${short(w**d)} ≈ ${short(count)}. Chance of any match = 1 − (1 − ${w}^${d})^1000. Here that is ${p}%.`,
-    `Width = (10 ÷ 1,000)^(1/${d}) ≈ ${fmt(bars[1][1],2)}%.`]
+    `Width = (10 ÷ 1,000)^(1/${d}) ≈ ${fmt(needed,2)}%.`]
  }
 }
 return {
