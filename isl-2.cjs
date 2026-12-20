@@ -100,7 +100,7 @@ module.exports={
   concept:'Bias and variance',topic:'Repeat the study',
   title:'What if we trained all over again?',
   summary:'Imagine people with the same years of education. Even with that clue, incomes vary. Can we separate mistakes in the model from variation in people’s pay?',
-  prompt:'In this simulation, income is 46 or 54 with equal chance. The true average is 50. Start with one person and mix their income with a fixed guess of 46.',
+  prompt:'Each person earns 46 or 54 with equal chance. Mix the sample average with a fixed guess of 46. Increase the sample from 1 to 25. Do the guesses get steadier? Do they center on 50?',
   controls:[['People in each sample',1,25,1,1],['Weight on sample average',0,100,5,50,'%']],
   run:function run(n,percent){
     // A controlled simulation, independent equally likely incomes of 46 or 54.

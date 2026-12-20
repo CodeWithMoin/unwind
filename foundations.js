@@ -75,26 +75,53 @@ function income({income,train,validation,fitted,neighborsByPerson,folds,bars},[k
     `Ten squared misses total ${fmt(total,2)}. Divide by 10 → ${fmt(test,2)} validation MSE.`]
  }
 }
-function repeat({distribution,center,bars},[n,percent]){
+function repeat({distribution,center,bars},[n,percent],step,frame,index){
  const [bias,variance,noise,risk]=bars.map(a=>a[1])
- const x=v=>31+(v-46)*37,peak=Math.max(...distribution.map(p=>p[1]))
- const buckets=percent?distribution:[[46,1]]
+ const x=v=>49+(v-46)*36,y=p=>144-p*110
  const w=percent/100
+ // At zero weight every sample maps to a single atom with probability 1.
+ const buckets=percent?distribution:[[46,1]]
+ const high=Math.min(index??Math.ceil(n/2),n)
+ const sample=46+8*high/n,[guess,probability]=distribution[high]
+ const chance=p=>p<.0001?'less than 0.01%':fmt(100*p,2)+'%'
+ const description=`${high} of ${n} earn 54. Sample mean ${fmt(sample,2)}. Predict ${fmt(guess,2)}.`
+ const axis=line(49,y(0),337,y(0))+
+   [46,48,50,52,54].map(v=>label(x(v),161,v)).join('')+
+   [0,.5,1].map(p=>line(49,y(p),337,y(p))+label(22,y(p)+4,(100*p)+'%')).join('')
+ const truth=line(x(50),22,x(50),144,ink,'stroke-dasharray="3 3"')+label(x(50),14,'True mean 50')
+ const plot=step===0?
+   [46,54].map(v=>line(x(v),y(0),x(v),y(.5),blue,'stroke-width="16"')+
+     line(x(v),70,x(50),70,red,'stroke-width="2"')+label((x(v)+x(50))/2,61,'4 away',red)).join(''):
+   buckets.map(([v,p],i)=>`<g class="unfold" style="--i:${Math.min(i,8)}">${line(x(v),y(0),x(v),y(p),blue,`stroke-width="${percent?Math.min(18,190*w/n):18}"`)}</g>`).join('')+
+   (step===1?line(x(center),48,x(50),48,red,'stroke-width="3"')+label(274,47,'Bias '+fmt(center-50,2),red):'')+
+   line(x(center),25,x(center),144,red,'stroke-width="1.75"')+dot(x(center),144,red,4)+
+   (step===1?'':dot(x(guess),y(percent?probability:1),'white',4,ink))
+ const legend=step===0?'Each income has a 50% chance. Both miss 50 by 4.':
+  step===1?'Red marks the average guess. The gap to 50 gives the bias.':
+  'Blue bars show the chance of each prediction.<br><span class="redText">● Average across samples</span>　○ One sample'
+ const text=step===0?'Next person’s income':'Average across samples'
+ const selected=step!==0&&step!==1
+ const lone=16*w*w
  return {
   caption:'Repeated samples · simulation',
   summary:`Expected error ${fmt(risk,2)} · Noise ${noise}`,
-  body:headline('Mean prediction',fmt(center,2))+
-   svg('Distribution of predictions. True mean 50. Average prediction '+fmt(center,2)+'.',
-    line(31,125,327,125)+[46,48,50,52,54].map(v=>label(x(v),143,v)).join('')+
-    line(x(50),23,x(50),125,ink,'stroke-dasharray="3 3"')+label(x(50),14,'True mean')+
-    buckets.map(([v,p],i)=>`<g class="unfold" style="--i:${Math.min(i,8)}">${line(x(v),125,x(v),125-p/(percent?peak:1)*88,blue,`stroke-width="${Math.max(1,Math.min(17,209*percent/100/n))}"`)}</g>`).join('')+
-    line(x(center),28,x(center),125,red,'stroke-width="2"')+dot(x(center),125,red,4),152)+
-   key('Blue bars show how often each prediction occurs.<br><span class="redText">● Average prediction</span>')+
-   key(`If everyone sampled earns 54, predict ${fmt(1-w,2)} × 46 + ${w} × 54 = ${fmt(46+8*w,2)}.`)+
-   `<div class="dotProduct errors">${['Bias²','Variance','Noise','Total'].map((t,i)=>`<div style="--i:${i}">${t}<b>${fmt(bars[i][1],2)}</b></div>`).join('')}</div>`,
+  probe:selected?{name:'People earning 54 in one sample',min:0,max:n,value:high,description}:null,
+  body:headline(text,step===0?'46 or 54':fmt(center,2))+
+   svg(step===0?'Two equally likely incomes, 46 and 54.':
+    'Prediction probabilities. Mean '+fmt(center,2)+'. '+description,axis+truth+plot,168)+
+   key(legend)+
+   `<div class="dotProduct errors">${['Bias²','Variance','Noise','Total'].map((t,i)=>`<div style="--i:${i}" class="${[1,2,0][i]===step?'activePart':''}">${t}<b>${fmt(bars[i][1],3)}</b></div>`).join('')}</div>`+
+   (selected?`<div class="probeText"><b>One sample · ${high} of ${n} earn 54</b><br>Mean ${fmt(sample,2)} → predict ${fmt(guess,2)} · mix chance ${chance(probability)}</div>`:''),
+  evidence:['What changes with more people?',
+   `<p>${n===1?`The two possible incomes give predictions of 46 and ${fmt(46+8*w,2)}. They are equally likely, so the average prediction is ${fmt(center,2)}. `:''}The sample has ${n-high} incomes of 46 and ${high} of 54. That mix occurs with probability ${chance(probability)}. We predict ${fmt(1-w,2)} × 46 + ${fmt(w,2)} × ${fmt(sample,2)} ≈ ${fmt(guess,2)}.</p>
+   ${!percent?'<p>All mixes predict 46 because the weight is zero. That one prediction has a 100% chance.</p>':''}
+   <table class="wages"><caption>Same weight · ${percent}%</caption>
+   <thead><tr><th>People</th><th>Mean guess</th><th>Variance</th><th>Error</th></tr></thead><tbody>
+   ${[...new Set([1,n,25])].map(size=>`<tr class="${n===size?'selected':''}"><th scope="row">${size}</th><td>${fmt(center,2)}</td><td>${fmt(lone/size,3)}</td><td>${fmt(noise+bias+lone/size,3)}</td></tr>`).join('')}
+   </tbody></table><p>${w?'More people steady the sample average.':'Ignoring the sample leaves variance at zero.'} The average guess stays at ${fmt(center,2)}. The next person still earns 46 or 54, so noise remains 16.</p>`],
   math:['(46 − 50)² = (54 − 50)² = 16. Average noise = 16.',
     `Average prediction = ${fmt(center,2)}. Squared bias = (${fmt(center,2)} − 50)² ≈ ${fmt(bias,2)}.`,
-    `Variance = ${percent/100}² × 16 ÷ ${n} ≈ ${fmt(variance,2)}. Total ≈ ${fmt(bias,2)} + ${fmt(variance,2)} + ${noise} ≈ ${fmt(risk,2)}.`]
+    `Variance = ${w}² × 16 ÷ ${n} ≈ ${fmt(variance,3)}. Total ≈ ${fmt(bias,2)} + ${fmt(variance,3)} + ${noise} ≈ ${fmt(risk,3)}.`]
  }
 }
 function vote({labels,near,votes,blue:choice,p,bars},[x,k]){
