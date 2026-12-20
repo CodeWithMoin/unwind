@@ -127,31 +127,48 @@ function intervals({b,mean,s,t,h,average,single},[tv,level],step){
    `One-market margin ≈ ${fmt(t,3)} × ${fmt(s,3)} × √(1 + ${fmt(h,5)}) ≈ ${fmt(single,3)}k. That’s ${fmt(single/average)} times as wide.`]
  }
 }
-function multiple({simple,adjusted,slope,change:delta,remaining,vif},[news,adjust],step){
+function multiple({simple,adjusted,slope,change:delta,remaining,vif,limits,se},[news,adjust],step){
  const {x,y,grid,segment}=plot({xmax:100,ymin:12,ymax:18,horizontal:'Newspaper budget ($k)',ticks:4})
  const val=(b,x)=>14.0225+(x-30.554)*b
- const active=step===0?simple:step===1?adjusted:slope
+ const mode=step===0?0:step===1?1:adjust
+ const active=mode?adjusted:simple
+ const color=mode?red:blue
+ const budgets=[...new Set([30,news,...(news===30?[60]:[])])].sort((a,b)=>a-b)
+ const location=v=>28+(v+20)*2.76
+ const [low,high]=limits[mode]
+ const range=svg('95% confidence interval for the selected slope. '+fmt(low,1)+' to '+fmt(high,1)+' sales units per thousand dollars.',
+  line(28,32,331.6,32)+line(location(0),6,location(0),43,ink,'stroke-dasharray="3 3"')+
+  line(location(low),24,location(high),24,color,'stroke-width="3"')+
+  [low,high].map(v=>line(location(v),17,location(v),31,color,'stroke-width="2"')).join('')+
+  point(location(active*1000),24,color,5,'white')+
+  [-20,0,20,40,60,80].map(v=>label(location(v),53,v)).join(''),60)
  const bracket=step===2?trace(line(x(30),160,x(news),160,ink,'stroke-width="2"')+
     [30,news].map(v=>line(x(v),155,x(v),165,ink,'stroke-width="2"')).join('')+
     label((x(30)+x(news))/2,150,change(news-30)+'k budget')):''
  const models=[simple,adjusted].map((b,i)=>{
   const c=i===0?blue:red
-  const colorStep=step===0||step===1?step:adjust
+  const colorStep=mode
   return segment(val(b,0),b,c,i===colorStep?'':'stroke-dasharray="5 4" opacity=".64"')+
     point(x(news),y(val(b,news)),c,i===colorStep?5:3,'white')
  }).join('')
  return {
   caption:'Newspaper · 200 markets',
   detail:step===0?'First compare all markets using just newspaper spending.':step===1?'Now hold TV and radio fixed. The red line shows almost no predicted change.':'',
-  summary:`${change(delta)} units vs $30k`,
-  evidence:['Compare three newspaper budgets',`<p>Predicted unit sales. The adjusted column holds TV at $147,043 and radio at $23,264, close to their sample averages.</p>`+
-    compareRows(['Newspaper','Alone','Adjusted'],[0,30,60].map(v=>['$'+v+'k',units(val(simple,v)),units(val(adjusted,v))]))],
+  summary:`${change(1000*(news-30)*active)} units vs $30k`,
+  evidence:['Compare the budgets and slope uncertainty',
+    `<p>Predicted unit sales. The adjusted model holds TV at about $147,043 and radio at $23,264, their sample averages.</p>`+
+    compareRows(['Newspaper','Alone','Adjusted'],budgets.map(v=>['$'+v+'k',units(val(simple,v)),units(val(adjusted,v))]))+
+    `<p><strong>${mode?'TV and radio fixed':'Newspaper alone'}.</strong> Per $1,000, the fitted change is ${fmt(active*1000,2)} units. The model-based 95% confidence interval runs from ${fmt(low,1)} to ${fmt(high,1)} units.</p>`+
+    range+`<p>${mode?'The interval crosses zero. A small gain or loss is plausible. We have little evidence of a separate linear association.':'The whole interval sits above zero. But newspaper spending can move with the other budgets.'} The comparison cannot establish cause.</p>
+    <p>Standard error ${fmt(1000*se[mode],2)} units. Use the fitted slope ± 1.972 standard errors. These t intervals assume a linear mean with independent normal errors of constant variance.</p>`],
   body:headline('Change from $30k',change(1000*(news-30)*active)+' units')+
    interactive(100,svg(`At $${news}k, the difference from $30k in the highlighted comparison is ${change(1000*(news-30)*active)} units.`,
     grid+line(x(30),20,x(30),171,ink,'stroke-dasharray="3 3"')+
     label(x(30),12,'$30k reference')+line(x(news),y(val(active,news)),x(news),171,ink)+models+bracket+
     point(x(30),y(val(active,30)),ink,4,'white'),214))+
-   legend('Newspaper alone','TV & radio fixed')+key(step===0?'Newspaper alone':step===1?'Holding TV and radio fixed':'Solid line = selected comparison'),
+   legend('Newspaper alone','TV & radio fixed')+
+   `<div class="scorePair errors partialSlopes"><span>Alone <b>${fmt(simple*1000,1)}</b></span><span>Fixed <b>${fmt(adjusted*1000,1)}</b></span></div>`+
+   key('Predicted change in units per extra $1,000 in newspaper ads'),
   math:[`5,162.337 ÷ 94,387.357 ≈ ${fmt(simple,5)}. That’s ${fmt(simple*1000)} units per $1,000.`,
     `Leftover squared spread ≈ ${fmt(remaining,2)}. Adjusted slope ≈ ${fmt(adjusted,5)}. VIF ≈ ${fmt(vif,2)}.`,
     `(${news} − 30) × ${fmt(slope,6)} × 1,000 ≈ ${change(delta)} units.`]

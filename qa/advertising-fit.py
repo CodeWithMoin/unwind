@@ -55,6 +55,14 @@ for amount,adjust,out in cases[2]:
     partial=fit(tv,radio,news)
     simple=fit(news)
     check([out['simple'],out['adjusted']],[simple[-1],partial[-1]])
+    for j,features in enumerate([[news],[tv,radio,news]]):
+        design=np.column_stack([np.ones(len(y)),*features])
+        coef=np.linalg.lstsq(design,y,rcond=None)[0]
+        df=len(y)-len(coef)
+        residuals=y-design@coef
+        sd=np.sqrt((residuals@residuals)/df*np.linalg.inv(design.T@design)[-1,-1])
+        check(out['se'][j],sd)
+        check(out['limits'][j],1000*(coef[-1]+t.ppf([.025,.975],df)*sd))
     expected=partial@[1,tv.mean(),radio.mean(),amount] if adjust else simple@[1,amount]
     check(out['bars'][1][1],1000*expected)
 for amount,interact,out in cases[3]:

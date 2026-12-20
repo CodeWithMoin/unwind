@@ -89,7 +89,7 @@ module.exports={
   concept:'Multiple regression',topic:'Compare like with like',
   title:'Why does the newspaper slope disappear?',
   summary:'Markets that spend more on newspaper ads tend to sell more. The pattern almost vanishes when we compare markets with similar TV and radio budgets.',
-  prompt:'Compare a new newspaper budget with $30k. First use newspaper spending alone. Then hold TV and radio at their sample averages. Watch the predicted change.',
+  prompt:'Compare a newspaper budget with $30k. First ignore the other ads. Then fix TV at about $147k and radio at $23k. Watch the predicted change shrink.',
   controls:[['Newspaper budget',0,100,5,60,'k dollars'],['Comparison',0,1,1,0,'',['Newspaper alone','TV & radio fixed']]],
   run:function run(news,adjust){
     // Centered cross-products in 200 markets. T = TV, R = radio,
@@ -104,15 +104,27 @@ module.exports={
     const r = (RN*TT-TN*TR)/det
     const remaining = NN-t*TN-r*RN
     const adjusted = (NY-t*TY-r*RY)/remaining
+    // Remove what TV and radio predict, then fit the leftover newspaper effect.
+    const YY = 5417.14875
+    const tvSlope = (TY*RR-RY*TR)/det
+    const radioSlope = (RY*TT-TY*TR)/det
+    const fullRSS = YY-tvSlope*TY-radioSlope*RY-adjusted**2*remaining
+    const se = [Math.sqrt((YY-simple*NY)/198/NN),
+                Math.sqrt(fullRSS/196/remaining)]
+    // Two-sided 95% t intervals, in sales units per $1,000.
+    const limits = [simple,adjusted].map((b,i) => {
+      const margin = [1.97201748,1.97214122][i]*se[i]
+      return [1000*(b-margin),1000*(b+margin)]
+    })
     const slope = adjust ? adjusted : simple
     const predict = x => 14.0225 + slope*(x-30.554)
     const change = 1000*(predict(news)-predict(30))
     return {
-      simple,adjusted,slope,change,remaining,vif:NN/remaining,
+      simple,adjusted,slope,change,remaining,vif:NN/remaining,limits,se,
       bars:[['At $30k (units)',1000*predict(30)],['New budget (units)',1000*predict(news)]],
       result:'The model predicts '+Math.abs(Math.round(change))+
         (change<0?' fewer units.':change>0?' more units.':' units of change.')+
-        (adjust?' The adjusted slope is close to zero.':' TV and radio spending can also differ between these markets.')
+        (adjust?' With TV and radio fixed, the estimate is close to zero. This comparison alone cannot tell us whether the ads caused sales.':' TV and radio spending can also differ between these markets.')
     }
   },
   idea:'Markets with bigger newspaper budgets often spend more on radio too. A newspaper-only model gives newspaper spending credit for some of that shared pattern. Multiple regression asks a narrower question. If TV and radio stay fixed, what difference is associated with newspaper spending?',
