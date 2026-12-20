@@ -37,8 +37,8 @@ module.exports = {
     return {
       a,b,c,dots,fits,held,hp,actual,prediction,
       bars:[['Train MSE',fits],['Validation MSE',held]],
-      result:'On split '+'ABC'[split]+', the '+(degree===1?'line':'curve')+' misses by '+Math.sqrt(held).toFixed(2)+
-        ' mpg in root mean squared error. '+(held<fits?'This half was easier to predict than the training half.':'The validation error is larger than the training error.')
+      result:'On split '+'ABC'[split]+', the '+(degree===1?'line':'curve')+' has a validation RMSE of '+Math.sqrt(held).toFixed(2)+
+        ' mpg. '+(held<fits?'This half was easier to predict than the training half.':'The validation error is larger than the training error.')
     }
     // Ten training and ten validation dots, for display only.
     function preview(){return /*dots*/[[[88.0,20.2],[80.0,26.0],[88.0,19.0],[110.0,17.0],[165.0,15.0],[180.0,11.0],[88.0,23.0],[84.0,30.0],[150.0,13.0],[190.0,15.5],[103.0,20.3],[150.0,14.0],[150.0,14.0],[120.0,16.5],[100.0,16.0],[208.0,11.0],[95.0,21.1],[100.0,18.0],[93.0,26.0],[68.0,29.5]],[[110.0,15.0],[91.0,20.0],[70.0,26.0],[84.0,32.0],[65.0,34.1],[67.0,30.0],[79.0,28.0],[80.0,25.0],[97.0,22.0],[75.0,31.3],[110.0,18.6],[140.0,17.0],[175.0,13.0],[112.0,22.0],[67.0,26.0],[145.0,13.0],[170.0,15.0],[85.0,17.6],[110.0,22.4],[72.0,22.0]],[[68.0,31.5],[170.0,16.0],[145.0,13.0],[85.0,19.8],[71.0,31.9],[145.0,13.0],[65.0,31.0],[150.0,13.0],[140.0,16.0],[98.0,18.5],[70.0,26.0],[110.0,18.5],[72.0,32.4],[90.0,18.0],[100.0,32.9],[140.0,17.5],[74.0,33.0],[70.0,29.0],[49.0,29.0],[76.0,22.0]]]}
@@ -108,8 +108,8 @@ module.exports = {
   concept:'K-fold cross-validation',topic:'Rotate the hidden group',
   title:'How can every car get a fair turn?',
   summary:'Can weight predict whether a car gets at least 25 mpg? Divide 12 cars into groups called folds. Each group takes one turn as the hidden test.',
-  prompt:'Watch three rounds. Each time the orange cars sit out. Change neighbors from one to three. Now change the number of folds. Which control changes who can vote?',
-  controls:[['Folds',0,4,1,1,'',['2','3','4','6','12']],['Neighbors',1,5,2,1]],
+  prompt:'Orange cars sit out together. Blue cars with the closest weights vote. Try three voters per car. Then add folds. Which change shrinks the hidden group?',
+  controls:[['Folds',0,4,1,1,'',['2','3','4','6','12']],['Voters per car (k)',1,5,2,1]],
   run:function run(choice,k){
     // Weight in pounds, 1 if the car gets at least 25 mpg.
     const cars=/*cars*/[[1795,1],[1990,1],[2605,1],[2489,0],[2725,0],[2124,0],[2205,1],[2075,1],[3060,0],[2245,1],[2957,0],[2228,1]]
@@ -201,8 +201,8 @@ module.exports = {
   concept:'Bootstrap uncertainty',topic:'Repeat the estimate',
   title:'How much could one estimate move?',
   summary:'ISL’s simulated Portfolio table has 100 pairs of numbers, X and Y. Find the mix that varies least, then repeat with resampled pairs to see how stable that mix is.',
-  prompt:'Each estimate is one resampled table. Switch from 50 repeats to 1,000. Watch the distribution fill in. Does the spread disappear? Try another seed.',
-  controls:[['Resamples',0,3,1,1,'',['50','200','1,000','5,000']],['Random seed',0,2,1,0,'',['A','B','C']]],
+  prompt:'One repeat draws 100 pairs and estimates the mix once. Try 50 repeats, then 1,000. Does the spread disappear? The seed changes only the draws.',
+  controls:[['Resamples',0,3,1,1,'',['50','200','1,000','5,000']],['Seed for the draws',0,2,1,0,'',['A','B','C']]],
   run:function run(size,seed){
     const pairs=data()
     const B=[50,200,1000,5000][size]

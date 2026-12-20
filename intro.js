@@ -157,11 +157,12 @@ window.introLesson=(root,{q,apply})=>{
  if(!examples[root.id])return
  const [draw,prompt,answers,correct,values,why]=examples[root.id]
  const isMap=draw===clusters, playback=isMap||draw.playback
+ const replayLabel=playback?.label||'K-means step'
  const view=document.createElement('div')
  view.className='introView'
  view.innerHTML=`<div class="picture"></div>${playback?`<div class="transport">
-  <button data-move="-1" aria-label="Previous K-means step">←</button>
-  <button class="playMap">Play</button><button data-move="1" aria-label="Next K-means step">→</button></div>
+  <button data-move="-1" aria-label="Previous ${replayLabel}">←</button>
+  <button class="playMap">Play</button><button data-move="1" aria-label="Next ${replayLabel}">→</button></div>
   <div class="groupLabels"></div>`:''}`
  q('#visual').before(view)
  const evidence=document.createElement('details')
@@ -257,7 +258,7 @@ window.introLesson=(root,{q,apply})=>{
    play.parentElement.hidden=!isMap&&step>=0
    play.textContent=timer?'Pause':frame===last?'Replay':'Play'
    for(const b of view.querySelectorAll('[data-move]'))b.disabled=b.dataset.move==='1'?frame===last:frame===0
-   if(frame<last&&step<0)result=screen.summary+'. '+(frame%2?'Now compare distances again.':'Next, each diamond moves to the average position of its dots.')
+   if(!playback.last&&frame<last&&step<0)result=screen.summary+'. '+(frame%2?'Now compare distances again.':'Next, each diamond moves to the average position of its dots.')
   }else if(draw===wage&&step===0)result='Ignoring age gives everyone the same prediction. The flat line is our starting point.'
   if(q('#readingResult').textContent!==result)q('#readingResult').textContent=result
  }
@@ -272,7 +273,7 @@ window.introLesson=(root,{q,apply})=>{
   timer=setInterval(()=>{
    if(++frame>=last)pause()
    render()
-  },1100)
+  },playback.delay||1100)
   render()
  }
  if(playback){
@@ -297,7 +298,7 @@ window.introLesson=(root,{q,apply})=>{
    pause()
    data=out;params=inputs;step=tab==='derive'?part:-1
    if(playback){
-    last=out.rounds.length*2-(isMap?2:1)
+    last=playback.last?playback.last(out):out.rounds.length*2-(isMap?2:1)
     auto=stage==='explore'&&(!isMap||!inputs[1])&&!motion.matches
     frame=auto?0:isMap?(step===1?0:last):(step===0||step===1?step:last)
     if(auto&&visible){start();return}

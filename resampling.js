@@ -1,0 +1,207 @@
+// Only the original examples render as HTML here. The Code tab uses the sandbox.
+window.lessonCharts=({blue,red,green,ink,fmt,label,line,svg,headline,key})=>{
+const pct=p=>fmt(100*p)+'%'
+const row=(title,data)=>`<div class="classPair"><span>${title}</span><b>${data}</b></div>`
+const dot=(x,y,c,r=4,s='#fffdf7')=>`<circle cx="${x}" cy="${y}" r="${r}" fill="${c}" stroke="${s}" stroke-width="1.5"/>`
+const seq=(n,fn)=>Array.from({length:n},(_,i)=>fn(i))
+const trace=shape=>`<g class="mathTrace">${shape}</g>`
+const table=(labels,rows)=>`<table class="wages"><thead><tr>${labels.map(t=>`<th>${t}</th>`).join('')}</tr></thead>
+ <tbody>${rows.map(([t,...cells])=>`<tr><th>${t}</th>${cells.map(c=>`<td>${c}</td>`).join('')}</tr>`).join('')}</tbody></table>`
+const colored=(text,c)=>`<span style="color:${c}">${text}</span>`
+const thick='stroke-width="2.4"'
+function split(out,[i,degree],step){
+ const {a,b,c,hp,actual,prediction,dots,held,fits}=out
+ const x=h=>36+1.6*(h-45),y=v=>159-3.1*v
+ const grid=[0,15,30,45].map(t=>line(36,y(t),342,y(t))+label(17,y(t)+4,t)).join('')+
+  [50,100,150,200].map(t=>label(x(t),179,t)).join('')+label(190,200,'Horsepower · mpg on vertical axis')
+ const fit=seq(93,j=>{
+   const h=46+2*j,t=(h-100)/50
+   return x(h)+' '+y(a+b*t+c*t*t)
+ }).join(' L')
+ const train=dots.slice(0,10).map(([h,v])=>dot(x(h),y(v),blue)).join('')
+ const test=dots.slice(10).map(([h,v],j)=>{
+  const t=(h-100)/50
+  const gap=step===2?line(x(h),y(v),x(h),y(a+t*b+c*t*t),red):''
+  return `<g class="unfold" style="--i:${j/2}">${gap}${dot(x(h),y(v),red)}</g>`
+ }).join('')
+ const mark=line(x(hp),y(actual),x(hp),y(prediction),red,'stroke-width="3"')+
+   dot(x(hp),y(actual),'none',7,ink)+dot(x(hp),y(prediction),ink,3)
+ const summary=`Split ${'ABC'[i]} · Validation MSE ${fmt(held,2)} mpg²`
+ const miss=actual-prediction
+ const stage=step===0?'196 train · answers hidden for the other half':step===1?'Read one hidden car':step===2?'Count all validation misses':'196 train · 196 validate'
+ return {
+  summary,caption:'Auto · '+stage,
+  body:headline('Validation MSE',fmt(held,2)+' mpg²')+
+   svg(summary+'. '+hp+' hp, predicted '+fmt(prediction,2)+', recorded '+actual+' mpg.',
+    grid+`<path class="sweep" d="M${fit}" stroke="${ink}" stroke-width="2" pathLength="1" fill="none"/>`+
+    train+(step===0?'':test+trace(mark)),207)+
+   key(colored('● Train',blue)+'　'+colored('● Validate',red)+'　·　10 shown per half')+
+   row('Training MSE',fmt(fits,2)+' mpg²')+
+   row('Validation RMSE',fmt(Math.sqrt(held),2)+' mpg'),
+  detail:['Only blue cars determine this fit. The orange validation answers are hidden in this view.',
+    `The ring marks a ${hp} hp car. The fit predicts ${fmt(prediction,2)} mpg. The record says ${actual} mpg.`,
+    'The vertical gaps show the misses for the visible validation cars. The calculation includes all 196.'][step],
+  math:[
+   `Split ${'ABC'[i]} · 392 = 196 + 196. The training fit gives ${fmt(a,3)} − ${fmt(-b,3)}x${degree===2?' + '+fmt(c,3)+'x²':''}.`,
+   `${actual} − ${fmt(prediction,3)} ≈ ${fmt(miss,3)} mpg. Squaring contributes ${fmt(miss*miss,3)} mpg².`,
+   `${fmt(held*196,2)} / 196 ≈ ${fmt(held,2)} mpg². Its square root is ${fmt(Math.sqrt(held),2)} mpg.`
+  ],
+  evidence:['Inspect the ringed car',row('Horsepower',hp)+row('Prediction',fmt(prediction,2)+' mpg')+
+    row('Actual',actual+' mpg')+row('Signed miss',fmt(miss,2)+' mpg')+
+    '<p>Each letter represents a fixed half-split. Both models see the same cars for the same letter.</p>']
+ }
+}
+function leave(out,[index,degree],step){
+ const {hp,actual,full,refit,omitted,corrected,residual,mse}=out
+ const x=v=>35+5.94*v
+ const grid=seq(6,i=>line(x(i*10),28,x(i*10),169)+label(x(i*10),186,i*10)).join('')+label(185,205,'Miles per gallon')
+ const target=[0,1].map(i=>line(x(actual),55+i*76,x(actual),82+i*76,ink,'stroke-dasharray="4 3" stroke-width="1.5"')).join('')+
+   label(Math.max(43,Math.min(316,x(actual))),18,'Actual '+actual,ink,13)
+ function rail(i,title,v,c){
+  const y=60+i*76
+  const band=step===i?trace(`<rect x="4" y="${y-29}" width="352" height="62" rx="5" fill="#ecebe1"/>`):''
+  return band+label(99,y-10,title,c,13)+line(35,y+8,332,y+8)+line(x(v),y+8,x(actual),y+8,c,thick)+
+    dot(x(v),y+8,c,5)+dot(x(actual),y+8,'none',5,ink)+label(272,y-10,fmt(v,3)+' mpg',c,13)
+ }
+ const summary=`${hp} hp · Predicted ${fmt(refit.prediction,2)} mpg without it`
+ const compare=step===2?trace(label(180,102,'Shortcut and refit agree',green,13)):''
+ return {
+  caption:'Auto · '+hp+' horsepower',summary,
+  body:headline('Recorded mileage',actual+' mpg')+
+   svg(summary+'. Prediction with the car '+fmt(full.prediction,3)+' mpg.',
+    grid+rail(0,'With car · 392',full.prediction,blue)+rail(1,'Without · 391',refit.prediction,red)+target+compare,213)+
+   key('● Prediction　○ Recorded mpg　·　Bar = size of miss')+
+   row('Prediction shift',fmt(refit.prediction-full.prediction,3)+' mpg')+
+   row('Leverage',fmt(full.leverage,5))+
+   key(`Only the first fit saw this car’s mpg. Raising its recorded mpg by 1 would raise its own fitted value by ${fmt(full.leverage,4)} mpg.`),
+  math:[
+   `Original residual = ${actual} − ${fmt(full.prediction,4)} ≈ ${fmt(residual,4)} mpg.`,
+   `Direct refit · ${actual} − ${fmt(refit.prediction,4)} ≈ ${fmt(omitted,4)} mpg.`,
+   `${fmt(residual,4)} / (1 − ${fmt(full.leverage,5)}) ≈ ${fmt(corrected,4)} mpg. Across all omissions, MSE ≈ ${fmt(mse,3)} mpg².`
+  ],
+  evidence:['Compare the fit coefficients',table(['Term','392 cars','391 cars'],['a','b','c'].slice(0,degree+1).map(s=>[s,fmt(full[s],4),fmt(refit[s],4)]))+
+   '<p>Use x = (horsepower − 100) / 50 and predict a + bx'+(degree===2?' + cx²':'')+'. The overall MSE comes from 392 separate refits.</p>']
+ }
+}
+function folds(out,[choice,k],step,frame){
+ const {rounds,cars,wrong,apparent}=out
+ const n=rounds.length
+ const turn=step===0||step===1?0:frame
+ const r=rounds[turn],first=r.votes[0]
+ const visible=step===2||step===3||turn===n-1
+ const tested=rounds.slice(0,turn+1)
+ const mistakes=tested.reduce((s,t)=>s+t.misses,0)
+ const total=tested.length*r.test.length
+ const dots=cars.map(([weight,answer],i)=>{
+  const x=37+(i%6)*57,y=28+Math.floor(i/6)*54
+  const vote=r.votes.find(v=>v.id===i)
+  const ring=step===1&&first.nearest.includes(i)?dot(x,y,'none',18,green):''
+  const mark=step===0||!vote?'':label(x+21,y+3,vote.wrong?'×':'✓',vote.wrong?red:green,16)
+  return dot(x,y,vote?red:blue,13)+label(x,y+4,i+1,'white',13)+label(x,y+30,weight,ink,12)+ring+mark
+ }).join('')
+ const countBars=rounds.map((part,i)=>{
+  const dx=324/n,x=18+dx*i,h=part.misses/part.test.length*36
+  const shown=i<=turn||visible
+  return `<rect x="${x+3}" y="145" width="${dx-6}" height="36" fill="#efeee5"/>`+
+    (shown?`<rect x="${x+3}" y="${181-h}" width="${dx-6}" height="${h}" fill="${i===turn?red:blue}"/>`:'')+
+    label(x+dx/2,198,i+1)+label(x+dx/2,139,shown?part.misses:'·',ink,13)
+ }).join('')
+ const summary=`${r.train.length} train · ${r.test.length} hidden · ${k} ${k===1?'voter':'voters'} per car`
+ const arithmetic=(turn?tested.map(t=>t.misses).join(' + ')+' = ':'')+mistakes+' wrong out of '+total
+ const scores=visible?`${wrong}/12 wrong · ${pct(wrong/12)}`:`${mistakes}/${total} wrong so far`
+ return {
+  caption:'Auto · '+k+(k===1?' voter':' voters')+' per car',summary,
+  body:`<div class="round"><b>Round ${turn+1} of ${n}</b><span>${scores}</span></div>`+
+    svg(summary+'. Held out IDs '+r.test.map(i=>i+1).join(', ')+'.',
+     dots+(step===0?trace(line(19,115,342,115,red,thick)):countBars+label(180,217,'Mistakes by round'))+
+      (step===2?trace(line(19,184,342,184,green,thick)):''),step===0?122:224)+
+    key(colored('● Train '+r.train.length,blue)+'　'+colored('● Hide '+r.test.length,red)+'　·　Weights in lb')+
+    key(arithmetic)+row('Training mistakes',apparent+' of 12')+
+    (step===1?key('Green rings show who votes for the first hidden car.'):''),
+  detail:!visible?summary+'. Round '+(turn+1)+' has '+r.misses+' incorrect. The next round hides a different group.':undefined,
+  math:[
+   `Round 1 hides cars ${rounds[0].test.map(i=>i+1).join(', ')}. That leaves ${rounds[0].train.length} cars to vote.`,
+   `Car ${first.id+1} weighs ${cars[first.id][0]} lb. Green rings mark voters ${first.nearest.map(i=>i+1).join(', ')}. ${first.yes} of ${k} vote yes. The recorded answer is ${cars[first.id][1]?'yes':'no'}.`,
+   `(${rounds.map(t=>t.misses).join(' + ')}) / 12 = ${pct(wrong/12)} error.`
+  ],
+  evidence:['See the votes in round '+(turn+1),table(['Car','Voters','Guess','Actual'],r.votes.map(v=>[v.id+1,v.nearest.map(i=>i+1).join(', '),v.guess?'Yes':'No',cars[v.id][1]?'Yes':'No']))+
+    '<p>Yes means at least 25 mpg. All voters come from the blue training cars.</p>']
+ }
+}
+folds.playback={label:'validation round',last:out=>out.rounds.length-1,delay:1700}
+function sampling(out,[n,draw],step){
+ const {ids,counts,distinct,prob,absent}=out
+ const repeat=ids.map((id,i)=>ids.indexOf(id)!==i)
+ const cols=Math.min(10,n),rows=Math.ceil(n/cols)
+ const token=(id,i,copy,y)=>{
+   const x=180+((i%cols)-(cols-1)/2)*31,cy=y+Math.floor(i/cols)*30
+   const c=copy?(repeat[i]?red:blue):(counts[i]?ink:'#73736a')
+   const ring=(step===0&&id===1)||(step===1&&copy&&repeat[i])||(step===2&&!copy&&!counts[i])
+   const item=dot(x,cy,copy||counts[i]?c:'none',12,c)+label(x,cy+4,id,copy||counts[i]?'white':ink,12)
+   return `<g class="${copy?'unfold':''}" style="--i:${i*6/n}">${item}${ring?trace(dot(x,cy,'none',14,green)):''}</g>`
+ }
+ const source=counts.map((v,i)=>token(i+1,i,false,35)).join('')
+ const selected=ids.map((v,i)=>token(v,i,true,80+rows*30)).join('')
+ const original=label(180,13,'Original rows · hollow means missing',ink,13)
+ const again=label(180,57+rows*30,'Drawn with replacement',ink,13)
+ const summary=`${distinct} distinct · ${n-distinct} missing · ${n} draws`
+ const peak=Math.max(...prob),w=315/n
+ const dist=seq(n,i=>{
+  const x=31+w*i,h=prob[i+1]*65/peak
+  return `<rect x="${x+1}" y="${77-h}" width="${w-2}" height="${h}" fill="${i+1===distinct?red:blue}"/>`+
+   (n<=12||i===0||i===n-1||(i+1)%5===0?label(x+w/2,95,i+1):'')
+ }).join('')
+ return {
+  caption:'Bootstrap · draw '+'ABC'[draw],summary,
+  body:headline('Distinct rows',distinct+' of '+n)+
+    svg(summary+'. Drawn IDs '+ids.join(', '),original+source+again+selected,67+60*rows)+
+    key(colored('● First copy',blue)+'　'+colored('● Extra copy',red))+
+    row('Distinct on average',fmt(n-absent,2))+row('Missing this time',n-distinct),
+  math:[
+   `Chance to miss row 1 on one draw = ${n-1}/${n} ≈ ${pct(1-1/n)}. Row 1 appears ${counts[0]} ${counts[0]===1?'time':'times'} here.`,
+   `Chance of no copies = (${n-1}/${n}) raised to ${n} ≈ ${pct(absent/n)}. Red dots mark extra copies of any row.`,
+   `Expected missing ≈ ${fmt(absent,2)}. Expected distinct ≈ ${fmt(n-absent,2)}. This sample has ${distinct}.`
+  ],
+  evidence:['How likely is this count?',svg('Distribution of distinct row counts',dist+line(31,77,346,77)+label(188,114,'Number of distinct rows'),123)+
+    `<p>Bar height is proportional to probability. The red bar is ${distinct} distinct rows, with probability ${pct(prob[distinct])}. The chance of seeing all ${n} is ${prob[n]<.0001?'below 0.01%':fmt(100*prob[n],2)+'%'}.</p>`]
+ }
+}
+function uncertainty(out,[size,seed],step){
+ const {original,estimates,first,mean,se}=out
+ const B=estimates.length, {vx,vy,cov,share}=original
+ const counts=Array(18).fill(0)
+ for(const s of estimates)counts[Math.floor((s-.2)/.05)]++
+ const max=Math.max(...counts)
+ const x=v=>37+302*(v-.2)/.9,y=v=>152-113*v/max
+ const grid=[0,Math.floor(max/2),max].map(t=>label(17,y(t)+4,t)+line(37,y(t),339,y(t))).join('')+
+   [.2,.4,.6,.8,1].map(t=>label(x(t),171,pct(t))).join('')+label(189,193,'X share · number of estimates on vertical axis')
+ const bars=counts.map((v,i)=>`<rect class="unfold" style="--i:${i/3}" x="${x(.2+i*.05)+1}" width="${302/18-2}" y="${y(v)}" height="${152-y(v)}" fill="${blue}"/>`).join('')
+ const lineAt=(v,c)=>line(x(v),30,x(v),152,c,thick)
+ const band=line(x(mean-se),19,x(mean+se),19,green,thick)+[-1,1].map(t=>line(x(mean+t*se),13,x(mean+t*se),25,green,thick)).join('')
+ const overlay=step===0?trace(dot(x(share),28,red,5)):step===1?trace(lineAt(estimates[0],green)+dot(x(estimates[0]),28,green,5)):trace(band+line(x(mean),12,x(mean),26,green,thick))
+ const summary=`${B.toLocaleString('en-US')} estimates · SE ${fmt(se*100,2)} percentage points`
+ return {
+  caption:'Portfolio · 100 simulated pairs',summary,
+  body:headline('Original X share',pct(share))+
+    svg(summary+'. Mean share '+pct(mean),grid+bars+lineAt(share,red)+overlay,204)+
+    key(colored('━ Original',red)+(step===0?'':step===1?'　'+colored('━ First resample',green):'　'+colored('↔ Mean ± one SE',green)))+
+    row('Standard error',fmt(se*100,2)+' points')+
+    row('Bootstrap mean',pct(mean))+
+    key(`Same 100 original pairs → ${B.toLocaleString('en-US')} resampled tables → ${B.toLocaleString('en-US')} estimates.`),
+  math:[
+   `Vₓ ≈ ${fmt(vx,3)}, Vᵧ ≈ ${fmt(vy,3)}, C ≈ ${fmt(cov,3)}. The slope of variance is 2a(Vₓ + Vᵧ − 2C) − 2(Vᵧ − C).`,
+   `Original share ≈ ${fmt(vy-cov,4)} / ${fmt(vx+vy-2*cov,4)} ≈ ${pct(share)}. The first resample uses ${new Set(first).size} distinct pairs and gives ${pct(estimates[0])}.`,
+   `Mean ≈ ${fmt(mean,4)}. SE = √(${fmt(se*se*(B-1),4)} / ${B-1}) ≈ ${fmt(se,4)}, or ${fmt(se*100,2)} percentage points.`
+  ],
+  evidence:['Follow the first resample',`<p>The first ten of 100 row IDs are ${first.slice(0,10).join(', ')}. Each ID supplies both X and Y. This sample contributes one estimate of ${pct(estimates[0])} to the histogram.</p>`+
+   `<p>Each bin spans five percentage points. An unconstrained estimate can exceed 100%. The green span shows spread around the resampled mean. It is not a confidence interval.</p>`]
+ }
+}
+return {
+ 'validation-split':[split,'On split B, can validation error be lower than training error?',['Yes','No'],0,[1,1],'Split B gives 21.58 versus 26.32 mpg². This particular held-out group was easier for the line.'],
+ 'leave-one-out':[leave,'At 230 hp, does hiding the car increase the line’s absolute miss?',['Yes','No'],0,[0,1],'Its miss grows from 12.37 to 12.75 mpg. The full fit was slightly closer because the car helped fit it.'],
+ 'cross-validation':[folds,'With three folds, does going from one neighbor to three reduce mistakes?',['Yes','No'],0,[1,3],'Mistakes drop from 6 to 3 on the same folds. These 12 cars helped choose a setting, so save fresh cars for a final test.'],
+ 'bootstrap-sampling':[sampling,'On draw A with six rows, will all six IDs appear?',['Yes','No'],1,[6,0],'Rows 1 and 3 each appear twice. IDs 5 and 6 are missing. Six picks produced four distinct rows.'],
+ 'bootstrap-uncertainty':[uncertainty,'With 5,000 repeats, will the estimated spread shrink to zero?',['Yes','No'],1,[3,0],'The spread stays near nine percentage points. Each estimate still comes from 100 resampled pairs.']
+}
+}
