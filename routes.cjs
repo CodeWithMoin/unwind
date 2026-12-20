@@ -1,0 +1,107 @@
+// The same manifest powers static links and links created by search, notes and progress.
+const {modules,books}=require('./curriculum.cjs')
+const fs=require('node:fs'),path=require('node:path')
+function makeLink(aliases,clean,anchors){
+ return function link(href){
+  const [file,hash='']=href.split('#')
+  if(!/^[\w-]+\.html$/.test(file))return href
+  const id=file.slice(0,-5),[name,section]=aliases[id]||[id]
+  const fragment=section?section+(hash?'--'+hash:''):name==='course'&&Object.hasOwn(anchors,hash)?anchors[hash]:hash
+  return (clean?'/'+(name==='index'?'':name):name+'.html')+(fragment?'#'+fragment:'')
+ }
+}
+module.exports=({read,put,out,page,esc,ic})=>{
+ const clean=process.env.UNWIND_CLEAN_URLS==='1'
+ const tracks={},titles={},aliases={},anchors={},chapters=[],localIds=new Set()
+ const root={course:'course',isl:'isl',prml:'bishop',scratch:'from-scratch'}
+ for(const name of Object.keys(books))aliases[name]=[clean?root[name]:name]
+ modules.forEach((m,i)=>{
+  anchors['chapter-'+(i+1)]=m
+  anchors['milestone-'+(i+1)]='checkpoint-'+m
+ })
+ const url=makeLink(aliases,clean,anchors)
+ const file=id=>(aliases[id]?.[0]||id)+'.html'
+ function lesson(track,i,title,intro,key,label,summary,html){
+  const items=tracks[track]??=[]
+  const slug=track==='course'?modules[i]:books[track].chapters[i]
+  const name=root[track]+'-'+slug
+  const chapter=items[i]??={title,intro,name,slug,rows:[]}
+  const id=key.slice(key.indexOf('-')+1)
+  if(!slug||titles[key]||!/^[-a-z0-9]+$/.test(id))throw Error('Invalid section '+key)
+  chapter.rows.push({id,key,label,html})
+  titles[key]=label
+  aliases[name]=[clean?root[track]+'/'+slug:name]
+  aliases[key]=[aliases[name][0],id]
+ }
+ const pad=n=>String(n+1).padStart(2,'0')
+ function body({id,key,html,label},n,course){
+  // Scope labels, panel IDs, and in-lesson anchors without changing saved progress IDs.
+  const content=html.replace(/aria-label="(Lesson steps|Lesson navigation)"/g,(_,text)=>'aria-label="'+text+' · '+esc(label)+'"').replace(/ id="([\w-]+)"/g,(_,local)=>{
+   localIds.add(local)
+   return ` data-local="${local}" id="${id}--${local}"`
+  }).replace(/ (for|aria-labelledby|aria-controls)="([\w-]+)"/g,` $1="${id}--$2"`)
+   .replace(/href="#([\w-]+)"/g,`href="#${id}--$1"`)
+   .replace('<h1>','<h2 class="paperTitle">').replace('</h1>','</h2>')
+  return `<section class="paper" tabindex="-1" id="${id}" data-key="${key}" ${course?'data-current="'+id+'"':''}>
+   ${course?'':'<div class="lessonNo">Lesson '+pad(n)+'</div>'}${content}</section>`
+ }
+ function render(){
+  for(const [track,items] of Object.entries(tracks)){
+   const course=track==='course'
+   const title=course?'Learning plan':books[track].name
+   items.forEach((ch,i)=>{
+    const tree=items.map((group,k)=>`<details class="branch" ${i===k?'open data-selected':''}>
+     <summary><span>${pad(k)}</span>${esc(group.title)}${ic('down')}</summary>
+     ${group.rows.map(({id,key,label},j)=>`<a href="${key}.html" data-row="${key}"><span>${pad(j)}</span>${esc(label)}</a>`).join('')}
+     ${course?'<'+'a class="reviewChapter" href="course.html#milestone-'+(k+1)+'">Chapter checkpoint ↗</a>':''}
+     </details>`).join('')
+    const sidebar=`<aside class="bookRail">
+     <button class="railToggle" aria-expanded="false" aria-controls="bookMenu">${ic('book')} <span>Chapter ${pad(i)}</span>${ic('down')}</button>
+     <nav id="bookMenu" aria-label="Chapter navigation">
+     <div class="railHead"><a href="${track}.html" class="railBack">← ${esc(title)}</a>
+     <label>${ic('search')}<input type="search" placeholder="Find a lesson" aria-label="Find a lesson in ${esc(title)}"></label></div>
+     <div class="branches">${tree}<p id="noLesson" role="status" hidden>No lessons match. Try a shorter word.</p></div>
+     </nav></aside>`
+    const contents=course?`<nav class="pageGuide" aria-label="On this page"><b>In this lesson</b>
+     ${[['','Overview'],['how-it-works','How it works'],['derive','Theory'],['experiment','Experiment'],['pitfalls','Pitfalls'],['check','Quick check'],['defend','Interview']].map(([part,text])=>`<a data-part="${part}" href="#${ch.rows[0].id}${part?'--'+part:''}">${text}</a>`).join('')}
+     <a class="practiceLink" href="interview.html#${ch.rows[0].id}">Practice question ↗</a></nav>`:''
+    page(ch.name,ch.title+' · '+title,ch.intro,`<div class="chapterLayout ${course?'planLayout':'bookLayout'}">
+     ${sidebar}<div class="sheets ${course?'course':''}">
+     <div class="chapterHeading"><span>Chapter ${pad(i)}</span><h1>${esc(ch.title)}</h1></div>
+     ${ch.rows.map((r,n)=>body(r,n,course)).join('')}</div>${contents}</div>`,
+     `<link rel="stylesheet" href="${course?'course':'path'}.css"><link rel="stylesheet" href="chapter.css">
+      ${course?'<script defer src="course.js"></script><script defer src="mini.js"></script>':'<script defer src="path.js"></script>'}
+      <script defer src="chapter.js"></script>`)
+    chapters.push(ch.name)
+   })
+  }
+  put('chapter.css',read('chapter.css'))
+  put('chapter.js',read('chapter.js'))
+  return chapters
+ }
+ function finish(pages){
+  for(const css of ['course.css','path.css']){
+   put(css,read(css).replace(/#([\w-]+)/g,(match,id)=>localIds.has(id)?`:is(#${id},[data-local="${id}"])`:match))
+  }
+  put('routes.js',`window.unwindLink=(${makeLink})(${JSON.stringify(aliases)},${clean},${JSON.stringify(anchors)})\n`+read('scope.js'))
+  for(const id of pages){
+   const original=path.join(out,id+'.html')
+   let html=read(original)
+   if(!html.includes('src="routes.js"'))html=html.replace('<title>','<script src="routes.js"></script><title>')
+   if(id==='course')html=html.replace(/id="((?:chapter|milestone)-\d+)"/g,(_,k)=>'id="'+anchors[k]+'"')
+   html=html.replace(/href="([\w-]+\.html(?:#[\w-]+)?)"/g,(_,href)=>{
+    const to=url(href),here=url(id+'.html')
+    return 'href="'+(to.startsWith(here+'#')?to.slice(here.length):to)+'"'
+   })
+   if(clean&&chapters.includes(id))html=html.replace(/(src|href)="([\w.-]+\.(?:js|css|svg))"/g,'$1="/$2"')
+   put(file(id),html)
+   if(file(id)!==id+'.html')fs.unlinkSync(original)
+  }
+  // The browser alone can read the fragment in a bookmarked legacy URL.
+  for(const key of Object.keys(titles).filter(k=>k.startsWith('learn-'))){
+   const to=url(key+'.html')
+   put(key+'.html',`<!doctype html><html lang="en"><meta charset="utf-8"><meta name="robots" content="noindex"><title>${esc(titles[key])} · Unwind</title><script>location.replace("${to}"+(/^#[\\w-]+$/.test(location.hash)?"--"+location.hash.slice(1):""))</script><a href="${to}">Continue to ${esc(titles[key])}</a></html>`)
+  }
+ }
+ return {lesson,render,finish,titles,url,file}
+}

@@ -1,8 +1,10 @@
 // Small teaching datasets are local to each example, independent of the larger labs.
-;(()=>{
- const box=document.querySelector('#mini')
+;for(const root of document.querySelectorAll('[data-current]')){
+ const {q}=window.scopeLesson(root)
+ const load=()=>{
+ const box=q('#mini')
  if(!box)return
- const id=document.querySelector('[data-current]').dataset.current
+ const id=root.dataset.current
  const fmt=(n,d=2)=>+n.toFixed(d)
  const pc=n=>fmt(100*n,1)+'%'
  const bars=(names,nums,scale,units='')=>names.map((name,i)=>`<div class="mRow"><span>${name}</span><i><b style="width:${Math.max(0,Math.min(100,100*nums[i]/scale))}%"></b></i><strong>${fmt(nums[i],3)}${units}</strong></div>`).join('')
@@ -70,6 +72,10 @@
  const [label,min,max,step,start,end,unit,compute]=examples[id]
  const reduced=matchMedia('(prefers-reduced-motion: reduce)')
  box.innerHTML='<div id="picture"></div><p id="verdict"></p><small id="miniNote"></small><label for="miniRange">'+label+'<output for="miniRange" id="valueMini"></output></label><div class="miniRow"><input id="miniRange" type="range"><button type="button">Reset</button></div>'
+ for(const el of box.querySelectorAll('[id]')){
+  el.dataset.local=el.id;el.id=id+'--'+el.id
+ }
+ for(const el of box.querySelectorAll('[for]'))el.setAttribute('for',id+'--miniRange')
  const range=box.querySelector('input'),reset=box.querySelector('button')
  Object.assign(range,{min,max,step})
  let frame,first,previous
@@ -77,10 +83,10 @@
   if(v===previous)return
   previous=v;range.value=v
   const [picture,result,note]=compute(v)
-  document.querySelector('#picture').innerHTML=picture
-  document.querySelector('#verdict').textContent=result
-  document.querySelector('#miniNote').textContent=note
-  document.querySelector('#valueMini').textContent=v+unit
+  q('#picture').innerHTML=picture
+  q('#verdict').textContent=result
+  q('#miniNote').textContent=note
+  q('#valueMini').textContent=v+unit
   range.setAttribute('aria-valuetext',v+unit+'. '+result)
  }
  function stop(){cancelAnimationFrame(frame)}
@@ -94,9 +100,17 @@
  }
  box.hidden=false
  show(reduced.matches?end:start)
- if(!reduced.matches)frame=requestAnimationFrame(animate)
+ if(!reduced.matches){
+  const observer=new IntersectionObserver(entries=>{
+   if(entries[0].isIntersecting){observer.disconnect();frame=requestAnimationFrame(animate)}
+  })
+  observer.observe(box)
+  box.addEventListener('focusin',()=>{observer.disconnect();stop()})
+ }
  box.addEventListener('pointerdown',stop)
  range.onkeydown=stop
  range.oninput=()=>{stop();show(range.valueAsNumber)}
  reset.onclick=()=>{stop();show(end)}
-})()
+ }
+ load()
+}

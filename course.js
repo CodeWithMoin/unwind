@@ -1,6 +1,6 @@
 ;(()=>{
  const q=s=>document.querySelector(s),all=s=>[...document.querySelectorAll(s)]
- const ids=COURSEIDS,key='unwind.course.v1',here=q('[data-current]')?.dataset.current
+ const ids=COURSEIDS,key='unwind.course.v1',sections=all('[data-current]')
  let session={},persistent=true
  function restore(){
   try{
@@ -38,9 +38,8 @@
    if(passed)n.title='Check passed'
    else n.removeAttribute('title')
   }
-  if(here){
-   const link=q('.quizReminder')
-   link.textContent=done.includes(here)?'✓ Knowledge check passed':'Try this lesson’s check ↑'
+  for(const section of sections){
+   section.querySelector('.quizReminder').textContent=done.includes(section.dataset.current)?'✓ Knowledge check passed':'Try this lesson’s check ↑'
   }
   if(!q('#resume'))return
   q('[data-count]').textContent=done.length;q('.progressBox progress').value=done.length
@@ -69,7 +68,7 @@
    next.classList.add('nextStudy')
    const isLab=next.matches('.unitLink')
    const idx=ids.indexOf(next.dataset.lesson)+1
-   const chapter=next.closest('.unit').id.split('-')[1]
+   const chapter=units.indexOf(next.closest('.unit'))+1
    label.textContent=isLab?'Up next · Lesson '+idx:'Checkpoint · Chapter '+chapter
    heading.textContent=isLab?next.childNodes[1].textContent:next.querySelector('h3').textContent
    link.href=isLab?next.getAttribute('href'):'#'+next.id
@@ -82,7 +81,11 @@
 
  }
  restore()
- if(here){session.last=here;write()}else paint()
+ paint()
+ if(sections.length)addEventListener('unwind-section',e=>{
+  session.last=e.detail.slice(6)
+  write()
+ })
  addEventListener('storage',e=>{if(e.key===key){restore();paint()}})
  addEventListener('pageshow',e=>{if(e.persisted){restore();paint()}})
  if(q('#expandUnits')){
@@ -139,7 +142,8 @@
   q('#resetRisk').onclick=()=>{n.value=n.defaultValue;m.value=m.defaultValue;update()}
   update()
  }
- if(here){
+ for(const section of sections){
+  const {q,all}=window.scopeLesson(section),here=section.dataset.current
   const parts=all('.proofPart'),nextProof=q('#proofNext'),prevProof=q('#proofPrev')
   let stage=0
   q('.boardNav').hidden=false
@@ -222,7 +226,7 @@
     const heading=add('h3','One strong answer')
     heading.tabIndex=-1
     add('p',answer)
-    add('a','Review the lesson ↗','textLink').href='learn-'+id+'.html'
+    add('a','Review the lesson ↗','textLink').href=window.unwindLink('learn-'+id+'.html')
     add('p','Did you explain the reasoning and a way to check your answer?','self')
     const row=add('div','','selfRow')
     const mark=(label,value)=>{

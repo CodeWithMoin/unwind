@@ -24,7 +24,7 @@ function show(){
  }).filter(r=>!tokens.length||r.n>0).sort((a,b)=>b.n-a.n).slice(0,t?30:10)
  hits.replaceChildren();cursor=0;hits.scrollTop=0
  for(const r of rows){
-  const a=document.createElement('a');a.href=r.path;a.innerHTML='<small></small><strong></strong><p></p>'
+  const a=document.createElement('a');a.href=window.unwindLink(r.path);a.innerHTML='<small></small><strong></strong><p></p>'
   a.firstChild.textContent=r.tag;a.children[1].textContent=r.title;a.lastChild.textContent=r.sub
   a.onclick=()=>dialog.close()
   hits.append(a)

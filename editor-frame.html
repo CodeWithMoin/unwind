@@ -1,0 +1,31 @@
+<!doctype html><meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline' blob:; worker-src blob:; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<script>
+// A sandboxed, opaque-origin frame hosts one disposable worker per run.
+// The main page only accepts a bounded JSON result, never code or markup.
+addEventListener('message',event=>{
+ if(event.source!==parent||event.ports.length!==1)return
+ const port=event.ports[0]
+ const {source,values}=event.data
+ let worker,url,timeout,done=false
+ function finish(result){
+  if(done)return
+  done=true
+  clearTimeout(timeout)
+  worker?.terminate()
+  if(url)URL.revokeObjectURL(url)
+  port.postMessage(result);port.close()
+ }
+ try{
+  const body='"use strict";\nconst fn = (\n'+source+'\n);\n'+
+    'try {const value=JSON.stringify(fn(...'+JSON.stringify(values)+'));'+
+    'if(!value||value.length>100000)throw Error("Return a compact result object.");'+
+    'postMessage(value)}catch(e){throw Error(e.message)}'
+  url=URL.createObjectURL(new Blob([body],{type:'text/javascript'}))
+  worker=new Worker(url)
+  worker.onmessage=e=>finish(typeof e.data==='string'&&e.data.length<=100000?{value:e.data}:{error:'Expected a compact result.'})
+  worker.onerror=e=>{e.preventDefault();finish({error:(e.message||'Check your JavaScript.')+(e.lineno>2?' (line '+(e.lineno-2)+')':'')})}
+  timeout=setTimeout(()=>finish({error:'This run took too long. Check for a loop.'}),1700)
+ }catch{finish({error:'This browser blocked the isolated editor. The original example still works.'})}
+})
+</script>

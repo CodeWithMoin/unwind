@@ -1,0 +1,183 @@
+.pathLibrary,.classroom{max-width:1170px;overflow-wrap:anywhere;padding:clamp(24px,3vw,53px) 0 60px}
+.pathBack,.roomFoot a,#reason summary{font-size:15px;color:var(--ice);cursor:pointer}
+.pathBack:hover,.roomFoot a:hover{text-decoration:underline}
+.pathBack svg{width:16px;height:16px}
+.pathKicker,.roomCounter,.startPath small,.pathChapter summary b,.stepRow span,.pathChapter summary>span{font:13px/1.45 var(--mono);color:var(--dim)}
+.pathKicker{text-transform:uppercase;letter-spacing:.07em;color:#95422c}
+.pathLibrary>.pathKicker{margin:32px 0 10px}
+.pathLibrary h1{font-size:clamp(45px,6vw,80px);letter-spacing:-.055em}
+.pathLibrary h1 span{color:var(--heat)}
+.pathDescription{max-width:63ch;font-size:clamp(17px,1.5vw,20px);margin:18px 0 42px}
+.pathContents{display:grid;grid-template-columns:1fr minmax(240px,28%);gap:7%;align-items:start}
+.startPath{grid-column:2;grid-row:1;border:1px solid var(--hair);border-radius:8px;padding:24px;background:var(--surface);position:sticky;top:90px}
+.startPath strong{display:block;margin:12px 0 8px}
+.startPath progress{width:100%;height:12px;accent-color:var(--ice);margin-bottom:22px}
+.startPath small{display:block}
+.startPath h2{margin:8px 0 18px}
+.startPath .pathStorage{font:14px/1.5 var(--sans);margin:12px 0 18px}
+.pathLibrary .pathFlex{margin-bottom:18px}
+.pathLibrary h2{font-size:clamp(26px,2.4vw,36px)}
+.pathChapter,.sourceLine{border-top:1px solid var(--hair)}
+.pathChapter summary,.lessonMenu summary{list-style:none;cursor:pointer}
+.pathChapter summary::-webkit-details-marker,.lessonMenu summary::-webkit-details-marker{display:none}
+.pathChapter summary{display:grid;grid-template-columns:24px 1fr auto 20px;align-items:center;gap:14px;padding:22px 0}
+.pathChapter>div{padding:0 0 18px 28px}
+.pathChapter summary strong{display:block;font:normal clamp(22px,2.2vw,29px)/1.18 var(--serif);letter-spacing:-.03em}
+.pathChapter summary small,.sourceLine{display:block;font-size:15px;color:var(--dim);line-height:1.55;margin-top:7px}
+.pathChapter[open] summary svg,.lessonMenu[open] summary svg{transform:rotate(180deg)}
+.sourceLine{padding-top:20px}
+.sourceLine a{color:var(--ice);text-decoration:underline;text-underline-offset:3px}
+.pathFlex,.roomTop,.stepTabs,.stepRow,.lessonActions,.roomFoot,.lessonMenu summary,.axisNames,.modeChoices{display:flex;align-items:center;gap:12px}
+.pathFlex,.roomTop,.lessonActions,.roomFoot,.axisNames{justify-content:space-between}
+.stepRow{padding:12px 10px;border-radius:5px;font-size:16px}
+.stepRow svg{margin-left:auto;width:16px}
+.stepRow.suggested,.stepRow[aria-current]{background:#e7edf5;color:var(--ice)}
+.stepRow.passed span,.savedCheck{color:#166750}
+.stepRow:hover{background:var(--wash)}
+.roomTop{position:relative}
+.roomTop .pathBack{flex:none}
+.lessonMenu{margin-right:auto;min-width:0}
+.lessonMenu summary{font-size:15px;gap:6px}
+.lessonMenu summary span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:40vw}
+.lessonMenu summary svg{width:16px}
+.lessonMenu nav{position:absolute;top:34px;left:120px;width:min(100%,430px);max-height:65vh;overflow:auto;z-index:8;background:var(--surface);padding:14px;box-shadow:0 14px 40px #2b27141a;border:1px solid var(--hair);border-radius:8px}
+.roomIntro{margin:clamp(24px,3vw,46px) 0 24px}
+.roomIntro h1{font-size:clamp(36px,4.4vw,62px);line-height:1.06;letter-spacing:-.045em;text-wrap:balance}
+.oneLiner{color:#244e85;font:normal clamp(20px,2vw,26px)/1.33 var(--serif);letter-spacing:-.02em;margin-top:13px;text-wrap:pretty;max-width:75ch}
+.stepTabs{gap:clamp(18px,3vw,43px);border-bottom:1px solid var(--hair)}
+.stepTabs a{padding:10px 1px 13px;color:var(--dim);font-size:16px}
+.stepTabs a[aria-current]{color:var(--heat);box-shadow:inset 0 -3px var(--heat);font-weight:500}
+.stepTabs a:hover{color:var(--heat)}
+.roomBody{display:grid;grid-template-columns:42% minmax(0,1fr);gap:6%;align-items:start;margin:28px 0 40px}
+.stepCopy,#experimentSeat{min-width:0}
+#experimentSeat{position:sticky;top:87px}
+.stepPanel h2{font-size:clamp(26px,2.5vw,36px);margin-bottom:15px}
+.stepPanel h3{font-size:24px;margin:24px 0 10px}
+.stepPanel p,.stepPanel legend{line-height:1.6;font-size:clamp(17px,1.35vw,19px);color:#32332d;text-wrap:pretty}
+.stepPanel .pathBack{display:inline-block;margin-top:12px}
+.lessonActions{margin-top:28px;gap:15px}
+.lessonActions .action{margin-left:auto}
+.roomFoot{padding:16px 0;border-top:1px solid var(--hair);flex-wrap:wrap;font-size:14px}
+.savedCheck{font-size:14px}
+.knob{margin-top:22px}
+.knob .pathFlex{font-size:15px;font-weight:500}
+.knob output{font:15px var(--mono);color:var(--ice);text-align:right}
+.knob input{display:block;width:100%;margin:5px 0;height:30px;cursor:ew-resize;accent-color:var(--rust)}
+.modeChoices{margin-top:9px;padding:4px;border-radius:6px;background:#edeae0;gap:3px;flex-wrap:wrap}
+.modeChoices button{font-size:15px;flex:1 1 auto;min-width:47px;min-height:38px;padding:6px 10px;border-radius:4px}
+.modeChoices [aria-pressed=true]{background:#253e5e;color:white}
+.experiment{margin:0;padding:clamp(17px,2vw,28px);border:1px solid #d7d4c7;background:var(--surface);border-radius:9px}
+#roomReset{display:flex;align-items:center;gap:5px;font-size:14px}
+#visual svg{width:100%;max-height:225px;display:block;overflow:visible;font:12px var(--sans);fill:var(--dim)}
+.axisNames,.plotKey,.pointsList{font-size:13px;color:var(--dim)}
+.axisNames{margin-top:14px}
+.plotKey{display:flex;justify-content:center;flex-wrap:wrap;gap:4px 18px;margin-top:5px}
+.plotKey span{display:inline-flex;gap:7px;align-items:center}
+.plotKey span:before{content:"";width:9px;height:9px;border-radius:50%;background:var(--series)}
+.plotKey span.lineKey:before{height:3px;width:16px;border-radius:0}
+.pointsList{margin-top:9px}
+.pointsList summary{cursor:pointer;color:var(--ice)}
+.pointsList[open]{max-height:195px;overflow:auto}
+.pointsList p{margin-top:10px}
+#visual table{margin-top:18px;width:100%;border-collapse:collapse}
+#visual th,#visual td{font-size:15px;padding:10px 5px;text-align:center;border-bottom:1px solid var(--hair)}
+#visual .picked{background:#e4edf9;color:#154879;font-weight:bold}
+.quantity{display:grid;grid-template-columns:1fr auto;align-items:center;gap:8px;font-size:15px;margin:21px 0}
+.quantity b{font:500 18px var(--mono)}
+.track{grid-column:1/-1;background:#efede6;position:relative;height:14px;border-radius:3px}
+.track i,.track em{position:absolute;display:block;height:100%;background:var(--ice);border-radius:3px}
+.track em{width:1px;background:#4f5047}
+.quantity:nth-child(2) i{background:var(--rust)}
+.quantity:nth-child(3) i{background:#107363}
+.quantity:nth-child(4) i{background:#694f86}
+.quantity:nth-child(5) i{background:#695632}
+.compact .quantity{grid-template-columns:minmax(108px,auto) 1fr auto;margin:9px 0;gap:12px;font-size:14px}
+.compact b{grid-column:3;grid-row:1;font-size:15px}
+.compact .track{grid-column:2;grid-row:1;height:8px}
+#readingResult{margin-top:16px;padding-top:15px;border-top:1px solid var(--hair);font-size:16px;line-height:1.52}
+#secondControls .knob{margin-top:12px}
+#secondControls .modeChoices button{font-size:14px}
+.mathPart{margin-top:22px}
+.mathPart p{margin-top:10px}
+.stepPanel fieldset{padding:0;margin:0;border:0;min-width:0}
+.answerChoice{display:flex;align-items:center;gap:13px;font-size:16px;line-height:1.35;width:100%;text-align:left;border:1px solid #c4c1b5;border-radius:6px;padding:13px;margin-top:10px;background:var(--surface)}
+.answerChoice b{color:var(--ice);font:15px var(--mono)}
+.answerChoice[aria-pressed=true]{background:#e8eef6;border-color:var(--ice)}
+#answerFeedback:not(:empty),#reason{margin:16px 0}
+#answerFeedback[data-right=true]{color:#14644d}
+#reason p{margin-top:10px}
+#code .pathFlex h2{margin:0;font-size:27px}
+#code .pathBack{margin:0;flex:none}
+#code .editorHelp,#code #codeStatus{font-size:15px;margin:10px 0}
+#codeStatus.problem{color:var(--heat)}
+#codeInput{margin:7px 0 12px;width:100%;display:block;font:14px/1.55 var(--mono);border-radius:6px;color:#f8f3df;border:none;background:#202d3b;padding:15px;tab-size:2;resize:vertical}
+#fnCall{font:14px var(--mono)}
+.roomBody:has(#code:not([hidden])){grid-template-columns:52% minmax(0,1fr);gap:4%}
+@media(prefers-reduced-motion:no-preference){
+ .stepPanel,.mathPart{animation:pathEnter .28s ease-out}
+ .track i{transition:width .23s ease-out,left .23s ease-out}
+ #visual svg polyline{stroke-dasharray:1;stroke-dashoffset:0}
+ .enterPlot #visual svg polyline{animation:pathDraw .85s ease-out}
+ .enterPlot #visual svg circle{animation:pathEnter .4s both}
+}
+@keyframes pathEnter{from{opacity:.1;transform:translateY(4px)}}
+@keyframes pathDraw{from{stroke-dashoffset:1}}
+@media(max-height:800px) and (min-width:851px){
+ .classroom{padding-top:17px}
+ .roomIntro{margin:20px 0 10px}
+ .roomIntro h1{font-size:clamp(34px,3.6vw,47px)}
+ .oneLiner{font-size:21px;margin-top:8px}
+ .roomBody{margin-top:19px;gap:4%}
+ .experiment{padding:16px 21px}
+ #visual svg{max-height:175px}
+ .stepPanel h2{font-size:28px;margin-bottom:9px}
+ #readingResult{margin-top:10px;padding-top:10px}
+ .knob{margin-top:12px}
+ .lessonActions{margin-top:19px}
+}
+@media(max-width:850px){
+ .roomBody,.roomBody:has(#code:not([hidden])),.pathContents{display:block}
+ .startPath{position:static;margin-bottom:25px;padding:18px}
+ .lessonMenu summary span{display:none}
+ .lessonMenu nav{left:0}
+ .roomBody{margin-top:20px}
+ .stepCopy{display:contents}
+ #experimentSeat{position:static;margin:18px 0}
+ .roomBody,.roomBody:has(#code:not([hidden])){display:flex;flex-direction:column;align-items:stretch;gap:0}
+ .lessonActions{order:3;margin-top:8px}
+ .roomIntro{margin:21px 0 12px}
+ .pathChapter>div{padding-left:5px}
+ .roomCounter{font-size:12px}
+ .stepPanel h2{font-size:25px;margin-bottom:8px}
+ .stepPanel p{font-size:16px}
+ .knob{margin-top:13px}
+ .pathChapter summary{grid-template-columns:20px 1fr 17px;gap:8px}
+ .pathChapter summary b{display:none}
+ .stepTabs{gap:0;justify-content:space-between}
+ .stepTabs a{font-size:14px}
+ .roomTop .pathBack,.lessonMenu summary{font-size:14px}
+ #codeInput{font-size:16px}
+ .stepPanel:has(#answerFeedback)~.lessonActions{margin-top:16px}
+}
+@media(max-width:460px){
+ .classroom{padding-top:16px}
+ .roomTop{gap:6px}
+ .roomCounter{font-size:11px}
+ .oneLiner{font-size:19px}
+ .roomFoot{gap:7px}
+ .roomFoot a,.savedCheck{font-size:13px}
+ .compact .quantity{grid-template-columns:1fr auto;gap:4px;margin:11px 0}
+ .compact b{grid-column:2}
+ .compact .track{grid-column:1/-1;grid-row:2}
+ .stepTabs a{font-size:13px}
+ .plotKey{gap:4px 10px}
+ .experiment{padding:14px}
+ #visual th,#visual td{font-size:14px;padding:8px 2px}
+ .classroom .pathBack,.lessonMenu summary{font-size:13px}
+}
+@media print{.stepPanel[hidden],.mathPart[hidden]{display:block}.stepTabs,.lessonActions,.roomFoot{display:none}}
+
+.pathSwitch{display:flex;gap:10px 25px;align-items:center;flex-wrap:wrap;color:var(--ice);font-size:15px}
+.pathSwitch [aria-current]{color:var(--fg);font-weight:600}
+.pathSwitch a:hover{text-decoration:underline}
+@media(max-width:640px){.pathSwitch{font-size:14px;gap:8px 15px}.pathSwitch a:first-child{width:100%;margin-bottom:6px}}

@@ -1,5 +1,6 @@
 // Study notes and original problems only. No textbook files are included.
 module.exports=({pageFor,esc,link,fmt,search,put,read,lessons})=>{
+ const {chapterRows,books:tracks}=require('./curriculum.cjs')
  const books=[
   ['isl','ISL','An Introduction to Statistical Learning','Gareth James, Daniela Witten, Trevor Hastie and Robert Tibshirani · With Applications in R, 2013, corrected sixth printing 2015',14,require('./read-isl.cjs')],
   ['bishop','Bishop','Pattern Recognition and Machine Learning','Christopher M. Bishop · 2006',20,[...require('./read-bishop1.cjs'),...require('./read-bishop2.cjs')]],
@@ -16,11 +17,12 @@ module.exports=({pageFor,esc,link,fmt,search,put,read,lessons})=>{
   <h2>${esc(title)}</h2><p class="edition">${esc(edition)}</p>
   ${rows.map(({chapter,title,sections,lesson,question,answer,limit},idx)=>{
     const id=slug+'-'+chapter
+    const course=Object.keys(tracks).find(k=>(tracks[k].referenceId||k)===slug)
     if(chapter!==idx+1||!byId.has(lesson)||sections.length<3||![title,question,answer,limit].every(x=>typeof x==='string'&&x.length))throw Error('Check reading entry '+id+' '+lesson)
     search(title,question,'reading.html#'+id,short+' '+slug+' chapter '+chapter+' '+sections.map(r=>r[2]).join(' '),'Reading · '+short)
     const pair=grouped[slug][chapter]
     return `<details class="chapterRead" id="${id}"><summary><span class="chapterN">${fmt(chapter)}</span><span>${esc(title)}</span></summary>
-    <div class="readBody"><ol>
+    <div class="readBody">${course?link(chapterRows(course,chapter-1)[0]+'.html','Learn this chapter in Unwind','primary'):''}<ol>
     ${sections.map(([ref,page,idea])=>{
      if(offset?!Number.isInteger(page)||page<=offset||page>(index?758:440):!page.startsWith('https://dafriedman97.github.io/mlbook/'))throw Error('Check reading reference '+page)
      return `<li>${offset?`<small>${String(ref).startsWith('Fig.')?'':'Section '}${esc(String(ref))}　·　p. ${page-offset}　·　PDF ${page}</small>`:`<a href="${esc(page)}" class="textLink">${esc(ref)} ↗</a>`}<p>${esc(idea)}</p></li>`
@@ -38,7 +40,7 @@ module.exports=({pageFor,esc,link,fmt,search,put,read,lessons})=>{
  <small data-storage>Saved in this browser</small></div></aside>
  <article class="lecture"><div class="folio">Reading guide · 31 chapters</div><h1>Read with a question<span>.</span></h1>
  <p class="leadText">Start with a problem in ISL, follow the mathematics in Bishop, then build the model with Friedman.</p>
- <p>Open a chapter for selected sections, then close your book and try the question. Page numbers refer to the printed page and the PDF counter. Use your own copies of the first two books. The third links to <a class="textLink" href="https://dafriedman97.github.io/mlbook/content/introduction.html">Danny Friedman’s online book ↗</a>.</p>
+ <p>Learn directly in <a class="textLink" href="isl.html">Unwind’s interactive ISL course →</a>. The reading references below are optional. Page numbers refer to the printed page and the PDF counter. The third links to <a class="textLink" href="https://dafriedman97.github.io/mlbook/content/introduction.html">Danny Friedman’s online book ↗</a>.</p>
  ${contents}</article></div>`)
  search('Reading guide','Study ISL, Bishop and Friedman chapter by chapter.','reading.html','books textbook PRML ISLR chapters reference companion study guide','Reading')
  const pairLink=x=>`<a href="#${x[0]}">${esc(x[2])}</a>`

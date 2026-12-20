@@ -17,7 +17,7 @@ module.exports=({ids,subs,names,ic,page,read,put,cta,article,search})=>{
  </div>
  <div id="cosmos"><canvas id="stars" tabindex="0" aria-label="Rotating map of 6,000 words. Drag or use arrow keys to rotate. Press Enter to open the word explorer."></canvas>
  <div class="cosbar"><a href="embeddings.html"><span>Fig. 01</span> 6,000 words in 3D ${ic('arrow')}</a><button id="motion" aria-label="Pause rotation"></button></div></div></div></section>
- <div class="wrap practiceJump"><a href="interview.html">Mock interview ${ic('arrow')}</a><a href="design.html">System design ${ic('arrow')}</a><a href="coding.html">Coding practice ${ic('arrow')}</a><a href="case-study.html">Launch case study ${ic('arrow')}</a></div>
+ <div class="wrap practiceJump"><a href="isl.html">Interactive ISL course ${ic('arrow')}</a><a href="interview.html">Mock interview ${ic('arrow')}</a><a href="design.html">System design ${ic('arrow')}</a><a href="coding.html">Coding practice ${ic('arrow')}</a><a href="case-study.html">Launch case study ${ic('arrow')}</a></div>
  <section id="library" class="wrap"><div class="sectiontitle"><h2>The experiments</h2>
  <div id="filters" role="group" aria-label="Filter labs"><button aria-pressed="true" data-show="all">All labs</button><button data-show="classic" aria-pressed="false">Classical ML</button><button data-show="neural" aria-pressed="false">Neural &amp; language</button><button aria-pressed="false" data-show="saved">Saved</button></div></div>
  <div class="lablist">${cards}</div>

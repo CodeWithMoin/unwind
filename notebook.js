@@ -1,5 +1,5 @@
 ;(()=>{
- const page=document.currentScript.dataset.page
+ let page=document.currentScript.dataset.page
  const storeKey='unwind.notes.v1',progressKey='unwind.course.v1'
  const pages=BOOKPAGES
  const labs=BOOKLABS
@@ -35,7 +35,7 @@
  }
  const dialog=document.createElement('dialog')
  dialog.id='noteBox';dialog.setAttribute('aria-labelledby','noteTitle')
- dialog.innerHTML=`<div class="noteHead"><a href="notebook.html" class="textLink">Notebook ↗</a><button aria-label="Done, close notes" id="closeNote">Done</button></div>
+ dialog.innerHTML=`<div class="noteHead"><a href="${window.unwindLink('notebook.html')}" class="textLink">Notebook ↗</a><button aria-label="Done, close notes" id="closeNote">Done</button></div>
  <h2 id="noteTitle"></h2>
  <textarea id="noteText" rows="8" maxlength="50000" placeholder="What clicked? What would you explain differently next time?" aria-label="Study note"></textarea>
  <div class="noteFlags"><label><input type="checkbox" id="saveTopic"> Save topic</label><label><input type="checkbox" id="flagTopic"> Review later</label></div>
@@ -63,7 +63,7 @@
    if(n.page==='notebook')h.textContent='Personal note'
    else{
     const link=document.createElement('a')
-    link.href=n.page+'.html'+(n.question||n.chapter?'#'+(n.question||n.chapter):'');link.textContent=describe(n)+' ↗';h.append(link)
+    link.href=window.unwindLink(n.page+'.html'+(n.question||n.chapter?'#'+(n.question||n.chapter):''));link.textContent=describe(n)+' ↗';h.append(link)
    }
    const p=document.createElement('p')
    p.textContent=n.text
@@ -155,6 +155,7 @@
   if(e.key==='Escape'&&dialog.open){e.stopImmediatePropagation();e.preventDefault();close()}
  },true)
  addEventListener('storage',e=>{if(e.key===storeKey)render()})
+ addEventListener('unwind-section',e=>{page=e.detail;render()})
  addEventListener('pageshow',render)
  render()
  if(!list)return
@@ -196,7 +197,12 @@
    const merge=(a,b,test)=>[...new Set([a,b].flatMap(v=>Array.isArray(v)?v.filter(test):[]))]
    const ratings={}
    for(const from of [src.ratings,p.ratings])for(const [id,v] of Object.entries(from||{}))if(lesson(id)&&['ready','again'].includes(v))ratings[id]=v
-   const record={reading:merge(p.reading,src.reading,chapterKey),done:merge(p.done,src.done,lesson),applied:merge(p.applied,src.applied,k=>typeof k==='string'&&/^[1-9]$/.test(k)),ratings,last:lesson(p.last)?p.last:lesson(src.last)?src.last:null}
+   const inPath=id=>typeof id==='string'&&/^(isl|prml|scratch)-/.test(id)&&Object.hasOwn(pages,id)
+   const cursors={}
+   for(const from of [src.cursors,p.cursors])for(const [track,v] of Object.entries(from||{})){
+    if(['isl','prml','scratch'].includes(track)&&inPath(v?.id)&&v.id.startsWith(track+'-')&&['explore','explain','derive','code','check'].includes(v.view))cursors[track]={id:v.id,view:v.view}
+   }
+   const record={study:merge(p.study,src.study,inPath),cursors,reading:merge(p.reading,src.reading,chapterKey),done:merge(p.done,src.done,lesson),applied:merge(p.applied,src.applied,k=>typeof k==='string'&&/^[1-9]$/.test(k)),ratings,last:lesson(p.last)?p.last:lesson(src.last)?src.last:null}
    if(!persist(all))return
    try{localStorage.setItem(progressKey,JSON.stringify(record))}catch{message.textContent='Notes imported. Progress could not be saved.';return}
    q('#bookFind').value='';filters[0].click()

@@ -2,7 +2,7 @@ const fs=require('fs'),path=require('path')
 process.chdir(__dirname)
 const out=process.argv[2]?path.resolve(process.argv[2]):path.resolve('dist')
 fs.mkdirSync(out,{recursive:true})
-const read=f=>fs.readFileSync(f,'utf8'),has=f=>fs.existsSync(f),put=(f,t)=>fs.writeFileSync(path.join(out,f),t),b64=f=>fs.readFileSync(f).toString('base64')
+const read=f=>fs.readFileSync(f,'utf8'),has=f=>fs.existsSync(f),put=(f,t)=>{const dest=path.join(out,f);fs.mkdirSync(path.dirname(dest),{recursive:true});fs.writeFileSync(dest,t)},b64=f=>fs.readFileSync(f).toString('base64')
 const lessons=require('./lessons.json'),ML=require('./models.js'),cases=require('./cases.json')
 const more={
  validation:['Model validation','Test a defect detector. See how a 95% score can hide every cracked stone.'],
@@ -22,7 +22,7 @@ const paths={
 const ic=n=>`<svg aria-hidden="true" class="iconSvg" viewBox="0 0 24 24"><path d="${paths[n]}"/></svg>`
 const mark=read('mark.svg').trim()
 const favicon=Buffer.from(mark.replace('<svg ','<svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke-linecap="round" ')).toString('base64')
-const global=`<link rel="icon" href="data:image/svg+xml;base64,${favicon}"><link rel="stylesheet" href="site.css"><script defer src="search.js"></script><script defer src="questions.js"></script>`
+const global=`<link rel="icon" href="data:image/svg+xml;base64,${favicon}"><link rel="stylesheet" href="site.css"><script src="routes.js"></script><script defer src="search.js"></script><script defer src="questions.js"></script>`
 const referenceLinks=[['index','Labs'],['course','Learning plan'],['interview','Interview'],['notebook','Notebook'],['primer','Start here'],['debug','Troubleshoot'],['glossary','Glossary']]
 const brand=`<a class="brand" href="index.html" aria-label="Unwind home">${mark}<span>Unwind</span></a>`
 function switcher(id,labPage){
@@ -110,9 +110,11 @@ for(const [id,L] of Object.entries(lessons)){
  page(id,titles[id],L.description,body+`<article class="wrap read" id="notes"><div class="eyebrow">Field guide</div><h2>${titles[id]}</h2><p>${L.intro} ${subs[id]}</p><div class="callout"><b>Predict, then try</b><p>${invites[id]}</p><p>Choose a plot tool, then click on the chart. With a keyboard, focus the chart, use the arrows and press Enter.</p></div>
  <p>Each sample is synthetic and repeatable. Noise controls the amount of scatter. Resample changes the seed, while Reset restores seed 47. ${['clustering','pca'].includes(id)?'This is an unsupervised experiment. There is no target label to predict.':'Hollow points come from a separate draw. If you repeatedly use their scores to choose settings, treat them as validation data. Keep a fresh test set for a final check.'}</p>${require('./questions.cjs')(id)}${toolset}${cards}${next(id)}</article>`+codes,'<link rel="stylesheet" href="lab.css"><link rel="stylesheet" href="walk.css">')
 }
-const coursePages=require('./course.cjs')({read,put,has,ic,page,search,esc,names})
+const routes=require('./routes.cjs')({read,put,out,page,esc,ic})
+const {lesson}=routes
+const coursePages=require('./course.cjs')({lesson,read,put,has,ic,page,search,esc,names})
 page('notebook','Notebook','Search your notes, save topics for review and back up your Unwind progress.',read('notebook.html'))
-coursePages.push('notebook')
+coursePages.push('notebook',...require('./path.cjs')({lesson,page,put,read,search,esc,ic,has}))
 search('Notebook','Find your notes and saved topics or export your learning progress.','notebook.html','notebook bookmarks save review backup import notes','Study tools')
 if(has('extras.cjs'))require('./extras.cjs')({out,lessons,read,put,has,ids,names,subs,index,terms,issues,search,ic,mark,page,article,global,header,footer,controller,caption,audio,cta,next,esc,b64})
 
@@ -124,13 +126,15 @@ for(const id of ids){
  put(f,read(path.join(out,f)).replace('<body',()=>'<script>'+cue+'</script><body'))
 }
 
+coursePages.push(...routes.render())
 const pages=['index','primer',...ids,...coursePages,'overfitting','debug','glossary','about']
-const titlesByPage={}
+const titlesByPage=routes.titles
 for(const slug of pages){
  const file=slug+'.html',html=read(path.join(out,file))
  titlesByPage[slug]=html.match(/<title>([^<]*)<\/title>/)[1].split(' · ')[0].replaceAll('&amp;','&')
  put(file,html.replace('</title>',()=>`</title><link rel="stylesheet" href="notebook.css"><script defer data-page="${slug}" src="notebook.js"></script>`))
 }
+routes.finish(pages)
 put('notebook.css',read('notebook.css'))
 put('notebook.js',read('notebook.js').replace('BOOKLABS',()=>JSON.stringify(ids)).replace('BOOKPAGES',()=>JSON.stringify(titlesByPage)))
 
@@ -142,7 +146,7 @@ if(process.env.UNWIND_URL){
  if(root.protocol!=='https:'||root.search||root.hash||root.username||root.password)throw Error('Use an HTTPS site root with no query or fragment')
  if(!root.pathname.endsWith('/'))root.pathname+='/'
  const locations=pages.map(id=>{
-   const href=esc(new URL(id==='index'?'':process.env.UNWIND_CLEAN_URLS==='1'?id:id+'.html',root).href),file=id+'.html'
+   const href=esc(new URL(id==='index'?'':routes.url(id+'.html'),root).href),file=routes.file(id)
    put(file,read(path.join(out,file)).replace('<title>','<link rel="canonical" href="'+href+'"><title>'))
    return '<url><loc>'+href+'</loc></url>'
  })

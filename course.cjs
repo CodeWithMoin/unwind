@@ -1,5 +1,5 @@
 // Compile lessons as static, searchable documents. No runtime content fetches.
-module.exports=({read,put,has,ic,page,search,esc,names})=>{
+module.exports=({read,put,has,ic,page,lesson,search,esc,names})=>{
  const modules=name=>require('./course-'+name+'.cjs')
  const [data,evaluation]=modules('data'),[unsup,applied]=modules('applied')
  const proofs=Object.assign({},...['whiteboard','theory-foundations','theory-models','theory-inference'].map(name=>require('./'+name+'.cjs')))
@@ -28,7 +28,7 @@ module.exports=({read,put,has,ic,page,search,esc,names})=>{
  const syllabus=groups.map((g,i)=>`<details id="chapter-${i+1}" class="unit" ${i===0?'open':''}>
  <summary><span class="unitNo">${fmt(i+1)}</span><span><strong>${esc(g.title)}</strong><small>${esc(g.summary)}</small></span><span class="unitN">${g.lessons.length} lessons</span>${ic('down')}</summary>
  <div>${g.lessons.map(row).join('')}${milestone(i)}</div></details>`).join('')
- const utility=`<div class="studyTools"><h2>Study tools</h2><a href="theory.html">Theory &amp; derivations ${ic('arrow')}</a><a href="reading.html">Reading guide ${ic('arrow')}</a><a href="notebook.html">My notebook ${ic('arrow')}</a>
+ const utility=`<div class="studyTools"><h2>Study tools</h2><a href="isl.html">Statistical learning ${ic('arrow')}</a><a href="prml.html">Pattern recognition ${ic('arrow')}</a><a href="scratch.html">Build ML from scratch ${ic('arrow')}</a><a href="theory.html">Theory &amp; derivations ${ic('arrow')}</a><a href="reading.html">Reading guide ${ic('arrow')}</a><a href="notebook.html">My notebook ${ic('arrow')}</a>
  <a href="interview.html">Mock interview ${ic('arrow')}</a>
  <a href="design.html">ML system design ${ic('arrow')}</a>
  <a href="coding.html">Coding problems ${ic('arrow')}</a>
@@ -43,7 +43,7 @@ module.exports=({read,put,has,ic,page,search,esc,names})=>{
  pageFor('course','Classical machine learning course','Learn classical ML from data and probability through supervised and unsupervised models, evaluation, inference and deployment. Practice applied scientist interviews.',`
  <div class="courseIntro"><div class="folio">Your learning plan &nbsp; / &nbsp; ${lessons.length} lessons</div>
  <h1>Classical machine learning<span>.</span></h1>
- <p>Start with the basics. Each lesson builds on the last, with a hands-on checkpoint at the end of every chapter. Pick up where you left off or jump to a topic.</p></div>
+ <p>Start with the basics. Each lesson builds on the last, with a hands-on checkpoint at the end of every chapter. Pick up where you left off or jump to a topic.</p><a class="textLink" href="isl.html">Study by textbook chapter · Interactive ISL course →</a></div>
  <div class="catalog"><aside>${stats}${utility}</aside>
  <section><div class="courseHead"><h2>Learning path</h2><button id="expandUnits" class="textLink">Expand all</button></div>${syllabus}
  <div class="courseTail"><h2>Put it to work</h2><p>Your model flags risky transactions. Pick an operating point, check who gets hurt and defend your launch decision on unseen data.</p>${link('case-study.html','Start the case study','primary')}</div>
@@ -68,21 +68,17 @@ module.exports=({read,put,has,ic,page,search,esc,names})=>{
   if(!/^[a-z0-9-]+$/.test(l.id)||l.quiz.length!==6||![0,1,2].includes(l.quiz[4])||!Array.isArray(l.interview)||l.interview.length!==2)throw Error('Invalid lesson '+l.id)
   const g=groups[l.m],before=lessons[n-1],after=lessons[n+1],checkpoint=after?.m!==l.m
   const lab=names[l.lab.split('.')[0]]||'Worked example'
-  const aside=`<aside class="lpMenu"><a class="backCourse" href="course.html#chapter-${l.m+1}">← Learning path</a>
-   <div class="folio">Chapter ${fmt(l.m+1)}</div><h2>${esc(g.title)}</h2>
-   <nav aria-label="Lessons in chapter">${g.lessons.map(item=>item.id===l.id?row(item).replace('<a ','<a aria-current="page" '):row(item)).join('')}</nav>
-   <div class="sidePractice"><a href="interview.html#${l.id}">Practice this interview question ↗</a></div></aside>`
   const proof=proofs[l.id]
-  const figure='<figure id="mini" hidden></figure><script src="mini.js" defer></script>'
+  const figure='<figure id="mini" hidden></figure>'
   const drill={
    'logistic-regression':'logistic-gradient','decision-trees':'best-split','thresholds-roc-and-precision-recall':'roc-auc',
    'probability-calibration':'choose-threshold','ranking-recommendations':'ndcg-at-k',forecasting:'time-folds',
    'paired-and-clustered-data':'paired-bootstrap','vectors':'cosine-top-k'
   }[l.id]
-  pageFor('learn-'+l.id,l.title+' · Classical ML',l.intro,`<div class="lessonGrid" data-current="${l.id}">${aside}
+  lesson('course',l.m,g.title,g.summary,'learn-'+l.id,l.title,l.intro,`
   <article class="lecture"><div class="readingHead"><div class="folio">Lesson ${fmt(n+1)} of ${lessons.length}</div><a class="textLink" href="#derive">Theory ↓</a></div><h1>${esc(l.title)}</h1><p class="leadText">${esc(l.intro)}</p>
   ${figure}<p>${esc(l.story)}</p>
-  <section><h2>How it works</h2><ol class="how">${l.steps.map(t=>'<li>'+esc(t)+'</li>').join('')}</ol></section>
+  <section id="how-it-works"><h2>How it works</h2><ol class="how">${l.steps.map(t=>'<li>'+esc(t)+'</li>').join('')}</ol></section>
   <section id="derive" aria-labelledby="proofTitle">
    <div class="readingHead"><div class="folio">Theory</div><a class="textLink" href="theory.html#arguments">All derivations ↗</a></div>
    <h2 id="proofTitle">${esc(proof[0])}</h2>
@@ -95,15 +91,15 @@ module.exports=({read,put,has,ic,page,search,esc,names})=>{
   </section>
   ${l.code?`<details class="lpMath"><summary>Try it in Python</summary><pre tabindex="0"><code>${esc(l.code)}</code></pre></details>`:''}
   ${drill?'<a class="textLink" href="coding.html#'+drill+'">Practice the implementation ↗</a>':''}
-  <section class="tryLab"><div class="folio">Experiment · ${esc(lab)}</div><p>${esc(l.task)}</p><a class="action" id="taskLink" href="${l.lab}">Open experiment ${ic('arrow')}</a></section>
-  <section><h2>What could go wrong?</h2><p>${esc(l.watch)}</p></section>
+  <section class="tryLab" id="experiment"><div class="folio">Experiment · ${esc(lab)}</div><p>${esc(l.task)}</p><a class="action" id="taskLink" href="${l.lab}">Open experiment ${ic('arrow')}</a></section>
+  <section id="pitfalls"><h2>What could go wrong?</h2><p>${esc(l.watch)}</p></section>
   ${check(l,n)}
   <section id="defend"><div class="folio">Applied scientist interview</div><h2>${esc(l.interview[0])}</h2>
   <details><summary>Compare your answer</summary><p>${esc(l.interview[1])}</p></details></section>
   <a href="#check" class="quizReminder">Check your reasoning ↑</a>
   <nav class="chapterNav" aria-label="Lesson navigation">${before?'<a href="'+path(before)+'">← Previous</a>':'<a href="course.html">← Course</a>'}${link(checkpoint?'course.html#milestone-'+(l.m+1):path(after),checkpoint?'Checkpoint':'Next lesson','primary')}</nav>
   <p class="upNext">Up next · ${esc(checkpoint?tasksByChapter[l.m][0]:after.title)}</p>
-  </article></div>${guided}`)
+  </article>${guided}`)
   search(proof[0],l.title+' · Step-by-step reasoning',path(l)+'#derive','theory derive derivation whiteboard assumptions '+l.title+' '+proof[1].slice(0,100),'Theory')
   search(l.title,l.intro,path(l),g.title+' '+l.interview[0]+' '+l.math.slice(0,110),'Lesson '+fmt(n+1))
  }

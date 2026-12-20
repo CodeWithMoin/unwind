@@ -1,0 +1,89 @@
+.chapterLayout{width:min(94%,1490px);margin:24px auto 65px;display:grid;grid-template-columns:clamp(235px,21vw,307px) minmax(0,1fr);gap:clamp(28px,3.7vw,68px);align-items:start}
+.planLayout{grid-template-columns:clamp(236px,21vw,307px) minmax(0,775px) minmax(156px,1fr);max-width:1390px}
+.bookRail,.pageGuide{position:sticky;top:89px;min-width:0}
+.bookRail{height:calc(100dvh - 100px);border-right:1px solid var(--hair)}
+.railToggle{display:none}
+#bookMenu{height:100%;display:flex;flex-direction:column}
+.railHead{padding:0 20px 15px 0}
+.railBack,.pageGuide .practiceLink{font-size:15px;color:var(--ice)}
+.railHead label{display:flex;gap:9px;align-items:center;padding:9px 12px;background:var(--surface);border:1px solid var(--hair);border-radius:6px;margin-top:18px;color:var(--dim)}
+.railHead input{width:100%;min-width:0;font:15px var(--sans);color:var(--fg);background:none;border:none;outline:none}
+.railHead label:focus-within{outline:2px solid var(--ice)}
+.railHead svg,.branch svg{width:17px;height:17px;flex:none}
+.branches{overflow:auto;scrollbar-width:thin;scrollbar-color:var(--hair) transparent;overscroll-behavior:contain;padding:0 16px 22px 0}
+.branch{padding:5px 0 8px;border-top:1px solid var(--hair)}
+.branch summary,.branch a{display:grid;grid-template-columns:20px minmax(0,1fr) auto;gap:8px;align-items:baseline;font-size:14px;line-height:1.38;padding:9px 7px;border-radius:5px}
+.branch summary{font-weight:550;cursor:pointer;list-style:none;font-size:15px}
+.branch summary::-webkit-details-marker{display:none}
+.branch summary svg{align-self:start;margin-top:2px}
+.branch[open] svg{transform:rotate(180deg)}
+.branch [hidden],.branch[hidden]{display:none}
+.branch a{color:#484940}
+.branch a:hover,.branch summary:hover{background:var(--wash)}
+.branch a[aria-current]{color:#1d508c;background:#e4ebf3;font-weight:600}
+.branch span,.lessonNo,.chapterHeading span{font:12px/1.5 var(--mono);color:var(--dim)}
+.branch[data-selected] summary span,.lessonNo,.chapterHeading span{color:var(--rust)}
+.branch a.passed span{color:#126a50}
+.branch .reviewChapter{display:block;padding-left:35px;color:var(--ice)}
+#noLesson{font-size:15px;color:var(--dim)}
+.sheets{min-width:0;overflow-wrap:anywhere;padding:0}
+.chapterHeading{display:flex;gap:15px;align-items:baseline;border-bottom:1px solid var(--hair);padding:0 0 16px}
+.chapterHeading span,.lessonNo,.pageGuide b{text-transform:uppercase;letter-spacing:.06em;flex:none}
+.chapterLayout .chapterHeading h1{margin:0;font:400 clamp(20px,1.62vw,26px)/1.15 var(--serif);letter-spacing:-.023em}
+.paper{padding-top:20px;outline:none}
+.paper+.paper{margin-top:45px;border-top:1px solid #bcb9ad}
+.paper .classroom{padding:0;max-width:none}
+.paper .roomIntro{margin:12px 0 20px}
+.paper .paperTitle{font:400 clamp(34px,3.4vw,52px)/1.07 var(--serif);letter-spacing:-.042em;text-wrap:balance;margin:12px 0}
+.paper .leadText,.paper .oneLiner{font-size:clamp(20px,1.75vw,25px)}
+.paper .lecture .leadText{margin-bottom:16px}
+.paper .roomFoot{border-top:0;padding:5px 0}
+.paper .stepPanel[hidden],.paper .lessonActions [hidden]{display:none}
+.pageGuide{font-size:14px;border-left:1px solid var(--hair);padding-left:20px;line-height:1.35}
+.pageGuide b{font:13px/1.4 var(--mono);color:var(--dim);display:block;margin-bottom:12px}
+.pageGuide a{display:block;padding:7px 0;color:var(--dim)}
+.pageGuide .practiceLink{margin-top:16px;padding-top:16px;border-top:1px solid var(--hair)}
+.pageGuide a:hover,.pageGuide a[aria-current]{color:var(--ice)}
+.pageGuide a[aria-current]{font-weight:600;box-shadow:-2px 0 var(--ice);margin-left:-20px;padding-left:20px}
+@media(max-width:1150px){
+ .planLayout{grid-template-columns:245px minmax(0,1fr);max-width:1040px}
+ .pageGuide{display:none}
+}
+@media(max-width:1020px){
+ .bookLayout{display:block;max-width:910px}
+ .bookLayout .bookRail{--compact:1}
+}
+@media(max-width:850px){.planLayout{display:block;max-width:760px}}
+@media(max-width:1020px){
+ html:has(.bookLayout){scroll-padding-top:135px}
+ .bookLayout .bookRail{height:auto;top:67px;border:0;background:var(--paper);z-index:15}
+ .bookLayout .railToggle{display:flex}
+ .bookLayout #bookMenu{display:none}
+ .bookLayout .expanded #bookMenu{display:flex}
+}
+@media(max-width:850px){
+ html:has(.chapterLayout){scroll-padding-top:119px}
+ .chapterLayout{margin-top:0;width:92%}
+ .chapterLayout .bookRail{height:auto;top:56px;border:0;background:var(--paper);z-index:15}
+ .chapterLayout .railToggle{display:flex}
+ .chapterLayout #bookMenu{display:none}
+ .chapterLayout .expanded #bookMenu{display:flex}
+ .paper .roomIntro{margin:10px 0}
+ .paper+.paper{margin-top:28px}
+ .paper .paperTitle{font-size:clamp(31px,6vw,42px)}
+ .paper .leadText,.paper .oneLiner{font-size:20px}
+ .chapterHeading{margin-top:18px;padding:0;display:block;border:0}
+ .chapterLayout .chapterHeading h1{margin-top:4px}
+ .paper{padding-top:14px}
+}
+@media(max-width:1020px){
+ .railToggle{gap:10px;align-items:center;font-size:15px;padding:12px 0;width:100%;color:var(--ice);border-bottom:1px solid var(--hair);text-align:left}
+ .railToggle span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+ .railToggle svg{flex:none;width:19px;height:19px}
+ .railToggle svg:last-child{margin-left:auto}
+ .expanded #bookMenu{position:absolute;top:100%;left:0;width:min(100%,420px);max-height:calc(100dvh - 145px);height:auto;background:var(--surface);box-shadow:0 14px 40px #382d1824;padding:15px 0 0 16px;border:1px solid var(--hair);border-radius:0 0 10px 10px}
+ .railHead input{font-size:16px}
+}
+@media print{.chapterLayout{display:block}.bookRail,.pageGuide{display:none}.paper+.paper{break-before:page}}
+
+.pageGuide .practiceLink{font-size:14px;text-wrap:balance}.chapterLayout .branch a:focus-visible{outline-offset:-2px}
