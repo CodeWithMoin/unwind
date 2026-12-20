@@ -119,3 +119,20 @@
  [data-stage=explore] .modeChoices{margin-top:4px}
  [data-stage=explore] .prediction button,.transport button{min-height:42px}
 }
+
+.chartMath{margin-top:12px}
+.chartMath summary{font-size:14px;cursor:pointer;color:var(--ice);padding:3px 0}
+.chartMath p{font-size:15px;line-height:1.5;margin-top:8px}
+.chartMath .wages{font-size:14px;margin-top:8px}
+.introPlot[data-span]{cursor:crosshair}
+.marketMath{display:flex;align-items:center;justify-content:space-between;gap:4px;font-size:14px;color:var(--dim)}
+.marketMath span{text-align:center}
+.marketMath b{display:block;color:var(--fg);font:500 clamp(16px,1.55vw,22px)/1.5 var(--mono)}
+.marketMath span:last-child b{color:var(--rust)}
+.intervalReadout div{display:flex;gap:6px;justify-content:space-between;font-size:15px;line-height:1.65;flex-wrap:wrap}
+.intervalReadout b{font:500 15px/1.65 var(--mono)}
+@media(max-width:390px){
+ .intervalReadout div,.intervalReadout b,.chartMath .wages{font-size:13px}
+ .marketMath b{font-size:15px}
+ .marketMath{font-size:13px}
+}

@@ -45,6 +45,11 @@ module.exports=({read,put,out,page,esc,ic})=>{
   return `<section class="paper" tabindex="-1" id="${id}" data-key="${key}"${oldId!==id?` data-old-id="${oldId}"`:'' } ${course?'data-current="'+id+'"':''}>
    ${course?'':'<div class="lessonNo">Lesson '+pad(n)+(concept?'　/　'+esc(concept):'')+'</div>'}${content}</section>`
  }
+ const illustrations={
+  'isl-introduction':{source:`<p class="sourceLine">Examples from <cite>An Introduction to Statistical Learning</cite>, Chapter 1. We computed summaries, a two-dimensional projection and prediction scores from <a href="https://cran.r-project.org/package=ISLR">ISLR 1.4</a> by James, Witten, Hastie and Tibshirani (GPL-2). <a href="https://github.com/CodeWithMoin/unwind/blob/main/qa/isl-data.py">See the calculations</a>.</p>`},
+  'isl-statistical-learning':{asset:'foundations.js',source:`<p class="sourceLine">Based on Chapter 2 of <cite>An Introduction to Statistical Learning</cite> by James, Witten, Hastie and Tibshirani. Sales statistics are grouped from Advertising. Income1 comes from the book’s simulation, rounded for arithmetic. The later simulations are original teaching examples. <a href="https://www.statlearning.com/resources-first-edition">Dataset sources</a>.</p>`},
+  'isl-linear-regression':{asset:'advertising.js',source:`<p class="sourceLine">Chapter 3 of <cite>An Introduction to Statistical Learning</cite> by James, Witten, Hastie and Tibshirani. We calculated fits from <a href="https://www.statlearning.com/resources-first-edition">Advertising</a>. Background dots use rounded display coordinates. The final lesson uses 12 markets and an invented point to test influence. <a href="https://github.com/CodeWithMoin/unwind/blob/main/qa/advertising-fit.py">Verify the fits</a>.</p>`}
+ }
  function render(){
   for(const [track,items] of Object.entries(tracks)){
    const course=track==='course'
@@ -65,13 +70,13 @@ module.exports=({read,put,out,page,esc,ic})=>{
     const contents=course?`<nav class="pageGuide" aria-label="On this page"><b>In this lesson</b>
      ${[['','Overview'],['how-it-works','How it works'],['derive','Theory'],['experiment','Experiment'],['pitfalls','Pitfalls'],['check','Quick check'],['defend','Interview']].map(([part,text])=>`<a data-part="${part}" href="#${ch.rows[0].id}${part?'--'+part:''}">${text}</a>`).join('')}
      <a class="practiceLink" href="interview.html#${ch.rows[0].id}">Practice question ↗</a></nav>`:''
-    const fundamentals=ch.name==='isl-statistical-learning'
-    const extension=fundamentals?'<link rel="stylesheet" href="intro.css"><script defer src="foundations.js"></script><script defer src="intro.js"></script>':ch.name==='isl-introduction'?'<link rel="stylesheet" href="intro.css"><script defer src="intro.js"></script>':''
+    const extra=illustrations[ch.name]
+    const extension=extra?`<link rel="stylesheet" href="intro.css">${extra.asset?`<script defer src="${extra.asset}"></script>`:''}<script defer src="intro.js"></script>`:''
     page(ch.name,ch.title+' · '+title,ch.intro,`<div class="chapterLayout ${course?'planLayout':'bookLayout'}">
      ${sidebar}<div class="sheets ${course?'course':''}">
      <div class="chapterHeading"><span>Chapter ${pad(i)}</span><h1>${esc(ch.title)}</h1></div>
      ${ch.rows.map((r,n)=>body(r,n,course)).join('')}
-     ${fundamentals?`<p class="sourceLine">Based on Chapter 2 of <cite>An Introduction to Statistical Learning</cite> by James, Witten, Hastie and Tibshirani. Sales statistics are grouped from Advertising. Income1 comes from the book’s simulation, rounded for arithmetic. The later simulations are original teaching examples. <a href="https://www.statlearning.com/resources-first-edition">Dataset sources</a>.</p>`:extension?`<p class="sourceLine">Examples from <cite>An Introduction to Statistical Learning</cite>, Chapter 1. We computed summaries, a two-dimensional projection and prediction scores from <a href="https://cran.r-project.org/package=ISLR">ISLR 1.4</a> by James, Witten, Hastie and Tibshirani (GPL-2). <a href="https://github.com/CodeWithMoin/unwind/blob/main/qa/isl-data.py">See the calculations</a>.</p>`:''}</div>${contents}</div>`,
+     ${extra?.source||''}</div>${contents}</div>`,
      `<link rel="stylesheet" href="${course?'course':'path'}.css"><link rel="stylesheet" href="chapter.css">
       ${extension}${course?'<script defer src="course.js"></script><script defer src="mini.js"></script>':'<script defer src="path.js"></script>'}
       <script defer src="chapter.js"></script>`)
@@ -79,6 +84,7 @@ module.exports=({read,put,out,page,esc,ic})=>{
    })
   }
   for(const asset of ['intro.js','intro.css','foundations.js'])put(asset,read(asset))
+  put('advertising.js',read('advertising.js').replace('ADVERTISING_DOTS',read('ad-dots.json').trim()))
   put('chapter.css',read('chapter.css'))
   put('chapter.js',read('chapter.js'))
   return chapters

@@ -29,9 +29,9 @@ module.exports={
     return {
       xMean,yMean,xx,xy,slope,intercept,predicted,miss,
       bars:[['Your squared error',trial],['Best line',best],['Mean alone',yy]],
-      result:'At $230,100 in TV ads, your line predicts '+Math.round(predicted*1000)+
+      result:'At $230,100 in TV ads, your line predicts '+Math.round(predicted*1000).toLocaleString('en-US')+
         ' sales. The market sold 22,100 units. '+
-        (Math.abs(miss)<.0005?'An exact match for this market.':'You are '+Math.round(Math.abs(miss)*1000)+' units '+(miss>0?'low.':'high.'))
+        (Math.abs(miss)<.0005?'An exact match for this market.':'You are '+Math.round(Math.abs(miss)*1000).toLocaleString('en-US')+' units '+(miss>0?'low.':'high.'))
     }
   },
   idea:'Start at the left end of your line. That height is your prediction at zero TV spending. Now step right by $1,000. The extra units you predict are the slope. A straight line uses the same step every time.',
@@ -42,7 +42,7 @@ module.exports={
   deeper:['Derive the two coefficients','Write S = Σ(yᵢ − a − bxᵢ)². The derivatives with respect to a and b are −2Σeᵢ and −2Σxᵢeᵢ. Setting the first to zero gives a = ȳ − bx̄. Substitute into the second. Since Σ(xᵢ − x̄) = 0, the slope is Σ(xᵢ − x̄)(yᵢ − ȳ) divided by Σ(xᵢ − x̄)². It is unique when budgets vary. For simple least squares with an intercept, R² equals the squared correlation if sales also vary.'],
   pitfall:'The intercept is a prediction at zero spending. The lowest observed TV budget was $700. A fitted relationship outside the observed range needs evidence. More sales in high-budget markets also cannot establish the effect of buying extra ads.',
   transfer:'A $1,000 step on this line adds about 47.5 predicted units. A $10,000 step adds about 475. Actual sales can move in either direction.',
-  edit:'Set start to 14.0225 and gain to 0 at the top of run. Run the code and compare your total squared error with the mean-only total.',
+  edit:'Set start = 14.0225 and gain = 0 inside run, before the calculations. Run the code and compare your total squared error with the mean-only total.',
   quiz:['Hold the best slope fixed. Lift its intercept by 1,000 units. How much does RSS rise when sales are in thousands?','Zero. The slope stayed fixed.','200 squared units.','We need the signs of all 200 residuals.',1,'Each e becomes e − 1. The change is Σ(1 − 2e). The fitted residuals sum to zero, so the total increase is 200.'],
   hints:['Moving the line changes every residual.','','What does least squares with an intercept guarantee about the sum of residuals?'],
   interview:['Why square the misses instead of adding their absolute sizes?', 'Both are legitimate losses. Squaring penalizes large misses strongly and gives a differentiable objective with a simple solution. Absolute error puts less weight on extremes and targets a conditional median when the model can represent it. Choose the loss to match the cost of mistakes.'],
@@ -52,7 +52,7 @@ module.exports={
   concept:'Confidence and prediction',topic:'Compare the two ranges',
   title:'How much can one market surprise us?',
   summary:'One forecast, two questions. What are average sales at this budget? What might one new market sell? The second question needs a wider range.',
-  prompt:'Move away from a typical budget of about $147k. Watch the blue range widen. Then ask for more coverage. What happens to both ranges?',
+  prompt:'A single market can differ from the average even if we know the line. Tap a budget or use the slider. Ask for 99% coverage. Which range grows more?',
   controls:[['TV budget',10,310,5,150,'k dollars'],['Coverage',0,2,1,1,'',['90%','95%','99%']]],
   run:function run(tv,level){
     const n = 200, xx = 1466819.02875
@@ -65,11 +65,10 @@ module.exports={
     const t = [1.65258578,1.97201748,2.60088728][level]
     const average = t*s*Math.sqrt(h)
     const single = t*s*Math.sqrt(1+h)
-    const range = m => Math.round(1000*(mean-m))+' to '+Math.round(1000*(mean+m))
     return {
       b,mean,t,h,s,average,single,
       bars:[['Mean margin (k units)',average],['One market margin (k units)',single]],
-      result:'The interval for average sales is '+range(average)+' units. For one new market the interval is '+range(single)+' units.'+
+      result:'At $'+tv+'k, the interval for one market is '+(single/average).toFixed(1)+' times as wide as the one for the mean.'+
         (tv>296.4?' This budget is outside the sample.':'')
     }
   },

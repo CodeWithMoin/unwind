@@ -146,7 +146,7 @@ function clusters({points,rounds,labels},[k,reveal],frame){
  }
 }
 
-const examples=window.foundationExamples?.({blue,red,ink,fmt,label,line,svg,headline,key})||{
+const examples=window.lessonCharts?.({blue,red,green,ink,fmt,label,line,svg,headline,key})||{
  'wage-regression':[wage,'At age 70, what will adding nearby ages do to the number of workers?', ['More','Fewer'],0,[70,5],'At 70 there are just 6 workers. Including ages 65–75 adds observations, but those workers can differ in other ways.'],
  'market-classification':[market,'Yesterday was Up. With a 50% cutoff, what will we predict?', ['Up','Down'],1,[1,50],'Only 240 of 507 days were Up. About 47% falls short of 50%.'],
  'gene-expression-clustering':[clusters,'If we reveal the recorded types, will any dots change groups?', ['Yes','No'],1,[4,1],'We only peek at labels after K-means has finished. They never enter its distance calculation.'],
@@ -154,6 +154,7 @@ const examples=window.foundationExamples?.({blue,red,ink,fmt,label,line,svg,head
  'testing-on-future-days':[testDays,'Across all of 2005, does Yesterday beat Always Up?', ['Yes','No'],1,[1,252],'Yesterday scores 140. Always Up scores 141. Knowing more did not help this rule.']
 }
 window.introLesson=(root,{q,apply})=>{
+ if(!examples[root.id])return
  const [draw,prompt,answers,correct,values,why]=examples[root.id]
  const isMap=draw===clusters
  const view=document.createElement('div')
@@ -163,6 +164,10 @@ window.introLesson=(root,{q,apply})=>{
   <button class="playMap">Play</button><button data-move="1" aria-label="Next K-means step">→</button></div>
   <div class="groupLabels"></div>`:''}`
  q('#visual').before(view)
+ const evidence=document.createElement('details')
+ evidence.className='chartMath'
+ evidence.innerHTML='<summary></summary><div></div>'
+ view.append(evidence)
  const challenge=document.createElement('div')
  challenge.className='prediction'
  challenge.innerHTML=`<b>Predict first</b> ${prompt}<div>${answers.map(t=>`<button aria-pressed="false">${t}</button>`).join('')}</div><p role="status"></p>`
@@ -190,7 +195,16 @@ window.introLesson=(root,{q,apply})=>{
    slider.value=range.dataset.range
    slider.dispatchEvent(new Event('input'))
   }
-  if(draw!==wage)return
+  if(draw!==wage){
+   const plot=e.target.closest('svg[data-span]')
+   if(!plot)return
+   const pt=new DOMPoint(e.clientX,e.clientY).matrixTransform(plot.getScreenCTM().inverse())
+   if(pt.x<30||pt.x>351||pt.y>190)return
+   const slider=q('.knob input')
+   slider.value=Number(plot.dataset.span)*(pt.x-36)/308
+   slider.dispatchEvent(new Event('input'))
+   return
+  }
   const plot=e.target.closest('svg')
   if(!plot)return
   const pt=new DOMPoint(e.clientX,e.clientY).matrixTransform(plot.getScreenCTM().inverse())
@@ -202,6 +216,11 @@ window.introLesson=(root,{q,apply})=>{
  function render(){
   const screen=draw(data,params,isMap?frame:step)
   mobile.textContent=screen.summary
+  evidence.hidden=!screen.evidence
+  if(screen.evidence){
+   evidence.firstChild.textContent=screen.evidence[0]
+   evidence.lastChild.innerHTML=screen.evidence[1]
+  }
   q('#roomCaption').textContent=screen.caption
   q('.picture').innerHTML=screen.body
   maths.forEach((el,i)=>{if(el.textContent!==screen.math[i])el.textContent=screen.math[i]})

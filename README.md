@@ -33,6 +33,10 @@ The lessons work offline. To reproduce the statistics, extract [ISLR 1.4](https:
 
 [How do we know a model works?](https://unwind.moinuddin.app/isl/statistical-learning) includes grouped Advertising sales, rounded simulated Income1 responses, and separate controlled examples of repeated sampling, classification and feature matching. With Advertising.csv and Income1.csv from the [authors’ resources](https://www.statlearning.com/resources-first-edition) in one folder, run `python3 qa/check-advertising.py /path/to/folder` to verify the lesson inputs. Run `node qa/foundations.cjs` on the portable build for Chapter 2 interaction checks.
 
+## ISL Chapter 3
+
+[Linear regression](https://unwind.moinuddin.app/isl/linear-regression) uses fitted statistics from Advertising. The background scatterplot rounds TV budgets to the nearest $5k and sales to the nearest 500 units, except the highlighted market. The calculations use the original measurements. The last example combines a 12-market subset with a hypothetical observation. With NumPy and SciPy installed, run `python3 qa/advertising-fit.py /path/to/Advertising.csv` to compare the lesson results with independent fits. Run `node qa/foundations.cjs 3` to exercise the chapter in Chrome.
+
 ## Continuous chapters
 
 Each chapter is a single static HTML page. The chapter sidebar filters by heading and topic. A lesson link scrolls the existing page and leaves edits and controls intact. Use the URL fragment to open a particular exercise or step, for example [row features in code](https://unwind.moinuddin.app/isl/introduction#rows-and-features--code). A refresh starts the example over. Legacy learn-* links redirect to the right section. On a phone the lesson picker is under the main navigation.

@@ -1,5 +1,5 @@
 // ISL Chapter 2. Each picture and its math are computed from the untouched lesson result.
-window.foundationExamples=({blue,red,ink,fmt,label,line,svg,headline,key})=>{
+window.lessonCharts=({blue,red,ink,fmt,label,line,svg,headline,key})=>{
 const dot=(x,y,c,r=4,stroke='none')=>`<circle cx="${x}" cy="${y}" r="${r}" fill="${c}" stroke="${stroke}" stroke-width="2"/>`
 const number=n=>Number(n.toFixed(1)).toLocaleString('en-US')
 const short=n=>String(Number(n.toPrecision(3)))
