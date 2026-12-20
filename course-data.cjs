@@ -20,6 +20,7 @@ module.exports = [
         companion: ['isl-how-many-bikes-will-we-need.html','Explore all 3,000 workers in ISL Chapter 1'],
         lab: 'clustering.html#guide-1',
         task: 'Now remove the target entirely. In the clustering lab, each dot has two measurements and no answer. Change the number of centers from 2 to 3. Which points move into the new group?',
+        hints: ["A yes tells you the cutoff was crossed. Could it distinguish $101k from $189k?", "", "A cluster gives a group name. Your answer needs a dollar amount."],
         quiz: ['You need to predict how many dollars someone earns above $100k, with zero for anyone below it. What kind of target is that?', 'A yes or no label', 'A number, so use regression', 'A cluster identity', 1, 'Someone earning $189k is $89k over the cutoff. A yes label loses the amount. The target can be zero and still be numeric.'],
         interview: ['Can I fit a wage regression and compare its output with $100k to predict who earns more?', 'I would check the target first. An estimated mean above $100k can coexist with most wages below $100k, as it does here. For a yes or no decision I would estimate the probability of exceeding the cutoff, choose a decision threshold based on error costs and evaluate on unseen workers. For an amount I would measure errors in dollars.'],
         code: `from statistics import mean
@@ -43,6 +44,7 @@ print(round(mean(wages), 2), sum(above), mean(above) > 0.5)`
         companion: ['isl-how-many-bikes-will-we-need.html','See why the Wage curve jumps at older ages'],
         lab: 'regression.html#guide-2',
         task: 'Try the same idea with a fitted line. Move one day’s sales up and down. Watch the prediction at 33.7 °C. What makes one unusual day influential?',
+        hints: ["The mean shares out the extra pay. Now sort the three wages and check who is still in the middle.", "Only the highest value changed. Which worker sets the median?", ""],
         quiz: ['Raise the highest wage from $189k to $219k. What changes?', 'The mean and median both rise by $10k','The median rises by $30k','The mean rises by $10k and the median stays at $93k',2,'The total grows by $30k. Splitting the extra amount three ways adds $10k each. The order stays the same.'],
         interview: ['Which number would you use to predict one more wage?', 'I would ask how errors are charged. The median minimizes total absolute error and the mean minimizes squared error. Both are unstable with three observations. I would compare them on held-out workers and check whether pooling nearby ages helps.'],
         code: `from statistics import mean, median, pstdev
@@ -67,6 +69,7 @@ print(median(abs(x - middle) for x in pay))`
         companion: ['isl-decision-thresholds.html','Compare the cost of these mistakes in ISL Chapter 4'],
         lab: 'validation.html#imbalance',
         task: 'Choose “Check for cracks” and open the confusion matrix. Find the 8 true alarms twice. Divide first by the 10 cracks, then by all 16 alarms. Match the results to recall and precision.',
+        hints: ["", "You divided by all defaults. That answers the recall question. Which cards actually triggered alerts?", "Those 10 alerts were false. Precision counts the correct alerts in the numerator."],
         quiz: ['At 50% the model catches 24 of 79 defaults and makes 10 false alarms. Which fraction measures precision?', '24 / 34', '24 / 79', '10 / 34', 0, 'There are 24 + 10 = 34 alerts. Of those, 24 are correct. Dividing by all 79 defaults would measure recall.'],
         interview: ['Precision fell after launch. Should we retrain?', 'I would label a representative sample that includes unflagged cards. At a fixed threshold I would compare the base rate, recall and false positive rate over time and by segment. If only the base rate fell, Bayes’ rule predicts a drop in precision even with stable detection rates. I would check label delays, score calibration, ranking and error costs before changing the model.'],
         code: `caught, missed, false_alarms = 49, 30, 55
@@ -90,6 +93,7 @@ print(recall, precision)`
         companion: ['isl-generalized-additive-models.html','Compare wages at the same age and year in ISL Chapter 7'],
         lab: 'classification.html#folds',
         task: 'Open “Compare with five-fold validation”, then “Inspect individual folds”. The folds preserve class proportions. Would the scores reveal an entire group missing from every fold?',
+        hints: ["A difference in the group shares is exactly what the weights correct. Look for a problem inside a group.", "", "Different group averages make the mix matter. Which situation would make one of those averages unreliable?"],
         quiz: ['Which change would make weighting by education alone unreliable?', 'The share with degrees differs from the survey.', 'Within each group, mainly higher earners replied.', 'The two groups have different average wages.', 1, 'The weights correct the group mix. They still rely on each measured group average representing its counterpart in the population.'],
         interview: ['You only observe clicks on items the old recommender displayed. Can you evaluate a new ranking?', 'I would first check coverage. Did the old policy ever show each item the new one would choose in comparable contexts? If we logged display probabilities, weighting by the new probability divided by the old can estimate policy value under appropriate assumptions. Inspect effective sample size and uncertainty. Missing coverage needs exploration or an explicit model assumption.'],
         code: `shares = [0.40, 0.60]
@@ -115,6 +119,7 @@ print(round(estimate, 2), round(ess))`
         companion: ['isl-choosing-a-distance.html','See a nearest match change in ISL Chapter 10'],
         lab: 'validation.html#scaling',
         task: 'Under “Raw units”, drag Cloudiness scale between its endpoints and record accuracy. Repeat under “Standard units”. Explain why the second set of guesses stays fixed.',
+        hints: ["The gap has shrunk by a factor of 1,000. Keeping the old spread would shrink the ratio too.", "Multiplying the denominator while shrinking the numerator changes the ratio twice. How could the factors cancel?", ""],
         quiz: ['Weight changes from pounds to thousands of pounds. What must happen to its training spread to keep standardized distances unchanged?', 'Keep it unchanged.', 'Multiply it by 1,000.', 'Divide it by 1,000.', 2, 'The weight gap and spread both shrink by the same factor, so their ratio stays fixed.'],
         interview: ['My nearest-neighbor model changed after a units migration. How do I debug it?', 'I would replay a fixed query through both pipelines. Compare units, imputed values, training means and scales, then inspect each feature’s contribution to squared distance. Check both the query and the stored index. Migrating only one side can leave incompatible coordinates even when the training code is correct.'],
         code: `from math import hypot
@@ -140,6 +145,7 @@ for unit in [1, 1000]:
         companion: ['isl-testing-on-future-days.html','Test a fitted model on the same 252 days in ISL Chapter 1'],
         lab: 'validation.html#leakage',
         task: 'Compare “With report” and “Without report” at 7 similar gems. Count the new mistakes. Lock the rule without the report and explain why these last 200 gems must stay separate.',
+        hints: ["", "You need to predict before day 5 opens. When will that closing price become available?", "A statistic inherits the timing of its latest input. When would you know every number in that average?"],
         quiz: ['At the start of trading day 5, which feature can we safely use?', 'The return published at the close of day 4', 'The return at the close of day 5', 'An average that includes day 5’s final return', 0, 'The fourth day has ended. Combining today’s unavailable answer with earlier returns would still leak future information.'],
         interview: ['A random split gives 96% accuracy and a time split gives 72%. What would you check?', 'First reproduce the deployment timeline, including delayed labels and publication times. Then compare random, grouped and chronological splits to separate repeated entities from time drift. Compare class mix, missingness and errors across periods. A grouped split tests unseen entities, which may be too pessimistic if deployment mostly involves returning users.'],
         code: `# First eight days of 2005. Returns in percentage points.
@@ -169,6 +175,7 @@ print(sum(a == g for a, g in zip(actual, guess)), "of", len(actual))`
         watch: 'Trying hundreds of settings can overfit the fold scores. Compare the selected pipeline on untouched data or use nested validation, where each outer split evaluates the full inner search. This costs many extra fits. Training sets overlap, so the spread across folds is a poor substitute for a confidence interval.',
         lab: 'trees.html#folds',
         task: 'Open “Compare with five-fold validation” and “Inspect individual folds”. Find a fold on which the highest-mean method loses or ties. If it wins every fold, compare its smallest and largest margins.',
+        hints: ["Each setting needs its own five fits. Count the combinations before the final refit.", "You counted every validation fit. What model will you train once the winner is known?", ""],
         quiz: ['You compare 12 settings across five folds and refit the winner once. How many fits are needed, assuming one fit per setting per fold?', '17', '60', '61', 2, 'The search takes 12 × 5 = 60 fits. Training the selected configuration on all development rows adds one.'],
         interview: ['How would you tune a forecast that runs every Monday for the next seven days?', 'I would reproduce Monday prediction times with expanding or sliding training windows and score each following week. Each fit uses only labels and forecasts actually available that Monday, with a gap where reporting is delayed. I would compare settings on the same dates and include holidays and other difficult weeks. A final later period estimates performance after selection, and retraining frequency should match production.'],
         code: `from statistics import mean, pstdev
@@ -193,6 +200,7 @@ print([x - y for x, y in zip(a, b)])`
         watch: 'A curve across tree depths measures complexity, while a learning curve changes training size. Keep one variable fixed when testing the other. Repeat with several samples before paying for more labels. More examples from the wrong population may leave the gap intact.',
         lab: 'trees.html#guide-2',
         task: 'Set Maximum depth to 1, then 5, then 7. Write down training and test accuracy at each depth. Which change helps training more than testing? Identify what you would vary next to build a learning curve.',
+        hints: ["", "The bias is in the original units. Square it before combining it with the variances.", "Variance and noise variance already have squared units. Only the bias needs squaring."],
         quiz: ['A model has bias 2, prediction variance 3 and noise variance 1. What is its expected squared error?', '8', '6', '14', 0, 'Square the bias only. The other terms are already variances, so the total is 2² + 3 + 1 = 8.'],
         interview: ['A learning curve plateaus far below the product target. What evidence would justify another labeling round?', 'I would check whether the training metric is also poor and compare a richer model under the same split. I would audit ambiguous labels and look for missing signals by segment. A flat overall curve can hide a group that still improves with sample size. I would run a small targeted labeling trial and measure marginal benefit on a representative, reserved set before scaling it up.']
       },
@@ -210,6 +218,7 @@ print([x - y for x, y in zip(a, b)])`
         watch: 'The evaluation mean is known only afterward. Compare with an operational baseline such as the previous week’s sales too. R² has a zero denominator when actual values are constant. Percentage errors also break down at zero sales. For uneven costs, score overorders and shortages separately.',
         lab: 'regression.html#guide-4',
         task: 'Compare “Straight line” and “Curve”. Select a hollow dot and look at its gap under both fits. Does a smaller test RMSE guarantee a smaller miss on every day?',
+        hints: ["Both errors get the same weight in MAE. In RMSE, square each error before taking their average.", "", "Average the absolute errors for MAE. For RMSE take the square root of your mean squared error."],
         quiz: ['Two misses are 0 and 6 boxes. Which pair gives MAE and RMSE?', '3 and 3', '3 and about 4.24', '6 and 18', 1, 'MAE is (0 + 6) / 2 = 3. RMSE is √((0 + 36) / 2) = √18 ≈ 4.24.'],
         interview: ['Each unsold box costs $1 and each unmet order costs $4. What demand forecast would you optimize?', 'With linear costs and no other constraints, I would target the conditional 80th percentile because the shortage cost share is 4 / (4 + 1). I would fit a quantile model and compare realized costs against current ordering on future dates. Recorded sales understate demand when stock runs out, so I would estimate lost orders or model censoring. Shared storage constraints would require a joint allocation step.'],
         code: `from statistics import mean
@@ -237,6 +246,7 @@ for forecast in ([2, 4, 10], [4, 6, 8]):
         watch: 'A low false positive rate can still flood reviewers when most examples are negative. Inspect precision at your required recall and compare with the positive base rate, 5% here for a random ranking in expectation. ROC area summarizes ranking over cutoffs. It cannot tell you whether 21 daily reviews fit a team with 16 slots.',
         lab: 'validation.html#imbalance',
         task: 'Start checking for cracks at 7 votes, then lower the cutoff to 4. In the confusion matrix, add the two numbers under Flagged at each cutoff. Which setting fits a 16-review limit?',
+        hints: ["Four votes gives 11 false alarms. Check the cost per false alarm.", "Count each kind of error separately. The two rules trade different numbers of misses and false alarms.", ""],
         quiz: ['If each missed crack costs $1 and each false alarm costs $2, which rule costs less?', '4 votes, costing $11', 'Both cost $20', '7 votes, costing $18', 2, 'At 7 votes the cost is 2 × $1 + 8 × $2 = $18. At 4 it is 0 × $1 + 11 × $2 = $22.'],
         interview: ['A model has higher ROC area but lower precision among the first 100 alerts. Which would you deploy?', 'For a team that can investigate exactly 100 alerts, I would compare expected benefit at that budget on representative future batches. ROC area can improve because of rankings far below the top 100. I would compare daily precision, severity-weighted benefit and uncertainty across matched days. Labels gathered only for historical alerts can bias the comparison, so I would audit a sample outside the old policy.'],
         code: `# Each row holds the cutoff, true alarms, false alarms and misses.
@@ -260,6 +270,7 @@ for cutoff, tp, fp, fn in [(7, 8, 8, 2), (4, 10, 11, 0)]:
         watch: 'A constant forecast equal to the population event rate can be calibrated and still rank every case equally. Check ranking as well as reliability. Brier score reflects both calibration and how informative predictions are. Small bins reveal detail but make random swings look like systematic errors.',
         lab: 'classification.html#guide-1',
         task: 'Choose the left and right examples, then tap near the boundary. Record a B score near 0.5 and one above it. What additional outcomes would you need to test whether a score near 0.8 means 8 in 10?',
+        hints: ["", "Squaring positive scores preserves their order. Calculate 0.8 × 0.8 rather than dividing by two.", "Rank depends on order. Calibration depends on the actual scores. Is 0.8 × 0.8 still 0.8?"],
         quiz: ['Every score is squared, with no rounding. What happens to the ranking and a score of 0.8?', 'The ranking stays the same and the score becomes 0.64', 'The ranking reverses and the score becomes 0.4', 'The ranking and probabilities both stay unchanged', 0, 'Squaring increases strictly across 0 to 1, so all orderings and ties remain. But 0.8² = 0.64. The same ranking can give quite different risk estimates.'],
         interview: ['Would you use a sigmoid or isotonic calibration for a small dataset?', 'I would begin with a simple sigmoid mapping if the observed distortion is smooth and roughly sigmoid-shaped on the chosen score scale. Isotonic regression learns a flexible nondecreasing mapping but can overfit sparse regions and introduce ties. I would train the mapping on held-out or out-of-fold scores and compare reliability, log loss and decision cost on later data. I would also monitor changes in prevalence after launch.']
       },
@@ -277,6 +288,7 @@ for cutoff, tp, fp, fn in [(7, 8, 8, 2), (4, 10, 11, 0)]:
         watch: 'Filtering to pages that loaded can remove a real treatment failure. Compare reporting coverage by group, device, version and day. Treat an absent click as zero only if another record confirms that no click occurred. A clean assignment split can coexist with broken outcome logging.',
         lab: 'classification.html#guide-4',
         task: 'Choose 1 neighbor. Inspect a hollow dot marked as a mistake. Write down the test accuracy. If the report silently dropped every wrong guess, what accuracy would remain? Switch to 7 neighbors and compare on the original full set.',
+        hints: ["That rate uses the incomplete log. Include all assigned visitors in the denominator.", "", "The nine new clicks belong to the 200 missing visitors. Add both the clicks and the people before dividing."],
         quiz: ['An independent log confirms that 9 of the 200 missing visitors clicked. What is the corrected new-page click rate?', '10%', '9%', '11%', 1, 'There were 90 + 9 = 99 visitors who clicked out of 1,100 assigned. The corrected rate is 9%, one percentage point above the old page.'],
         interview: ['The intended split is 50–50, but the analysis table is 55–45. Would reweighting the table solve it?', 'I would first compare unique IDs in the assignment service with the analysis rows and localize where the imbalance appears. A chance imbalance at assignment and selective disappearance after assignment are different problems. Weights that restore the group totals cannot recover unobserved outcomes when disappearance depends on the experience. I would reconstruct the assigned population, investigate logging and eligibility, then rerun the experiment if the lost data cannot support a reliable decision.'],
         code: `assigned = 1100

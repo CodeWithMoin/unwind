@@ -58,7 +58,7 @@ module.exports=({read,put,has,ic,page,lesson,search,esc,names})=>{
  search('Classical machine learning course','Learning plan from first principles to applied scientist practice.','course.html','curriculum roadmap statistics course foundations path applied scientist','Course')
  const check=(l,n)=>`<section class="lpCheck" id="check"><h2>Check your reasoning</h2>
  <fieldset data-correct="${l.quiz[4]}"><legend>${esc(l.quiz[0])}</legend>
- ${l.quiz.slice(1,4).map((a,i)=>`<button type="button" aria-pressed="false"><b>${'ABC'[i]}</b>${esc(a)}</button>`).join('')}</fieldset>
+ ${l.quiz.slice(1,4).map((a,i)=>`<button type="button" aria-pressed="false" data-hint="${esc(l.hints[i])}"><b>${'ABC'[i]}</b>${esc(a)}</button>`).join('')}</fieldset>
  <div role="status" class="response" tabindex="-1"></div>
  <details class="explanation"><summary>See the reasoning</summary><p>${esc(l.quiz[5])}</p></details></section>`
  const guided=`<dialog id="experimentDialog"><div><button class="action tiny" id="leaveLab">← Return to lesson</button><a id="openFull">Full lab ↗</a></div><iframe title="Linked interactive experiment"></iframe></dialog>`
@@ -66,6 +66,7 @@ module.exports=({read,put,has,ic,page,lesson,search,esc,names})=>{
  if(new Set(links).size!==links.length)throw Error('Repeated lesson slug')
  for(const [n,l] of lessons.entries()){
   if(!/^[a-z0-9-]+$/.test(l.id)||l.quiz.length!==6||![0,1,2].includes(l.quiz[4])||!Array.isArray(l.interview)||l.interview.length!==2)throw Error('Invalid lesson '+l.id)
+  if(l.hints?.length!==3||l.hints.some((hint,i)=>typeof hint!=='string'||(i===l.quiz[4])!==!hint.trim()))throw Error('Check answer hints for '+l.id)
   const g=groups[l.m],before=lessons[n-1],after=lessons[n+1],checkpoint=after?.m!==l.m
   const lab=names[l.lab.split('.')[0]]||'Worked example'
   const proof=proofs[l.id]

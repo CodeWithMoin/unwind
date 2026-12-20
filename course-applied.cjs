@@ -17,6 +17,7 @@ module.exports = [
         watch: 'A few distant points can pull a centre away from most users. Check the longest walks as well as J. If total walking distance is what matters, try medians along a straight wall. They minimise absolute distance and may choose different locations.',
         lab: 'clustering.html#guide-2',
         task: 'Move Iterations from 1 to 3. Follow the crosses and read Total moved. When the crosses stop, do the groups follow the two curved arms? Go to the next step to test a different rule.',
+        hints: ["The median minimizes absolute distance. Check how much the long walk from 9 costs when squared.", "", "Moving toward 9 increases both shorter walks. Compare the sum of all three squared distances."],
         quiz: [
           'Three benches sit at 1, 2 and 9. Which single station has the lowest squared cost?',
           '2, the middle bench',
@@ -54,6 +55,7 @@ for _ in range(2):
         watch: 'Early merges cannot be undone later in the same tree. A trail of songs at intermediate tempos can join two distinct styles under single linkage. Compare the groups under average or complete linkage and listen to songs near the joins. Tighter groups may split a genuine gradual transition.',
         lab: 'clustering.html#try-hierarchical',
         task: 'Keep the same dots and set Clusters to 4, then 3, then 2. Look for two groups that become one at each step. Track the positions of the dots because the colours may change. This lab uses average linkage.',
+        hints: ["Five is the closest pair, used by single linkage. List every cross-group pair.", "Nine is the farthest pair, used by complete linkage. Use the other three distances too.", ""],
         quiz: [
           'One group contains 1 and 3. Another contains 8 and 10. What is their average-linkage distance?',
           '5',
@@ -81,6 +83,7 @@ for _ in range(2):
         watch: 'One radius can join two dense groups through a narrow bridge while missing a sparse group elsewhere. Sweep the radius and inspect both the group count and the unassigned fraction. If no useful setting survives small changes, test several density levels or revisit the distance measure.',
         lab: 'clustering.html#guide-4',
         task: 'Set Radius to 0.30, then 0.15, then 0.06. At each setting record Groups and Noise dots. Tap a point on the inside of a bend and see how much of the other arm its circle reaches.',
+        hints: ["", "Count the point itself and the two others. Has the required count of four been reached?", "A nearby core point can bring a non-core point into the group."],
         quiz: [
           'A dot has two other dots in reach. One of them is a core point. The required count is four. What is the dot?',
           'A border point',
@@ -108,6 +111,7 @@ for _ in range(2):
         watch: 'A component can collapse around one observation and give it an enormous density. Check for tiny spreads or components with almost no credit. Set a minimum spread and try different starting points. A large minimum can blur a real narrow group.',
         lab: 'clustering.html#guide-1',
         task: 'Set Centers to 2 and tap on either side of a boundary. K-means gives each point just one group. Imagine giving a point near the boundary partial credit for both. The lab shows hard assignments, so use the formula above for each component’s credit.',
+        hints: ["The density values match, but the two routes supply different numbers of waits. Multiply by the route shares.", "", "Both routes have positive weight and positive density. Route B must receive some credit."],
         quiz: [
           'At a new wait the two curves have equal positive heights. Route A supplies 80% of the waits. How much credit does A receive?',
           '50%',
@@ -135,6 +139,7 @@ for _ in range(2):
         watch: 'Large spread can come from units or background noise. A small difference between two sensors might be the very signal that detects a fault. Compare original and compressed inputs on held-out faults. Fit the average, scaling and directions on training rows only.',
         lab: 'pca.html#guide-3',
         task: 'Choose Along and Across for the same points. Compare Kept and Lost. Move to the ring in the next step and rotate the line. Can any one angle keep almost all the spread?',
+        hints: ["That is the ratio of the first singular value to their sum. Variance uses their squares.", "You compared the second singular value with the first. The denominator should contain both squared values.", ""],
         quiz: [
           'A centred table has two singular values, 4 and 3. How much variance does the first direction keep?',
           'About 57%',
@@ -162,6 +167,7 @@ for _ in range(2):
         watch: 'A rare gift pack can be perfectly correct. Inspect false alarms by product type and compare each type with its own usual weight when there is enough history. Auditing only alarms hides misses. If you sample the rest, account for the sampling rate when estimating total misses.',
         lab: 'validation.html#imbalance',
         task: 'Choose Check for cracks. Compare alarm settings 4 and 10 out of 25. Add cracks caught and false alarms to count inspections. Which setting needs less work? This detector learns from labelled examples, but its review budget works like the box example.',
+        hints: ["", "One more error was caught. Count how many extra boxes had to be opened to find it.", "Higher recall says more mistakes were found. Inspect the change in the total number of flags."],
         quiz: [
           'A new cutoff flags 40 boxes and catches 9 of the same 10 mistakes. How much extra work buys the extra catch?',
           '20 additional inspections for one more catch',
@@ -195,6 +201,7 @@ for _ in range(2):
         watch: 'Monday’s actual rainfall is unavailable on Sunday. Rebuild the feature using the weather forecast saved on Sunday. If those snapshots are missing, compare with a model that leaves weather out. Also flag days when bread sold out because recorded sales can understate demand.',
         lab: 'validation.html#leakage',
         task: 'Compare With report and Without report on the same gems. Record the change in accuracy. The report arrives too late, just like Monday’s measured rainfall. The gem lab illustrates that timing mistake. It does not simulate a series of dates.',
+        hints: ["A random split can give the model days that were still in the future at the order date.", "", "A one-day forecast has six more days of information than this supplier can use."],
         quiz: [
           'A supplier needs seven days of notice. Which check best matches that decision?',
           'Fit on a random 80% of days and predict the rest.',
@@ -228,6 +235,7 @@ for name, guesses in [("Previous Monday", previous), ("Second method", logged)]:
         watch: 'People click high positions more often because they see them first. A model trained on clicks can learn to repeat yesterday’s order. Compare with independent judgements or a small randomised ordering test. Track new items separately because they have had fewer chances to collect clicks.',
         lab: 'embeddings.html#words/tennis',
         task: 'Read the first three words under Closest to tennis. Count only names of sports. Extend to five, where volleyball and Wimbledon appear. How does precision change? This list uses word similarity alone, so it knows nothing about the individual reader.',
+        hints: ["Precision at three only counts how many of the first three items are useful. Did that count double?", "Moving an item changes its rank. Was a new useful item actually added to the three?", ""],
         quiz: [
           'A useful result moves from third place to first. The same three suggestions remain. What happens to precision@3?',
           'It doubles.',
@@ -255,6 +263,7 @@ for name, guesses in [("Previous Monday", previous), ("Second method", logged)]:
         watch: 'People who open a reminder may already be more likely to return a book. Comparing openers with everyone else breaks the random assignment. Estimate the effect of offering reminders first. If messages reach family members in the other group, consider assigning whole households and accounting for the smaller number of independent units.',
         lab: 'validation.html#scaling',
         task: 'Keep the same 200 gems and change Cloudiness scale from 0–1,000 to 0–1 in Raw units. Repeat in Standard units. Which guesses change? Here you can run both rules on every gem. Explain why one reader cannot simultaneously receive and skip the same reminder. That missing comparison motivates a randomised trial.',
+        hints: ["", "Six percentage points is the absolute gain. Divide it by the starting rate for a relative gain.", "That is the final rate. Calculate the change first and compare it with the starting rate."],
         quiz: [
           'The return rate rose from 20% to 26%. What is the relative increase?',
           '30%',
@@ -288,6 +297,7 @@ print("Approximate 95% interval", [round(100 * (effect + z * se), 1) for z in (-
         watch: 'A change in inputs is a reason to investigate. It may reflect seasonality, a broken data feed or different customers. Check the raw records and wait for equally complete outcomes before comparing error. Even if group rates stay fixed, plan for the extra 60 errors because the workload is real.',
         lab: 'validation.html#imbalance',
         task: 'Choose Check for cracks and set the alarm to 4. Write down missed cracks and false alarms. Select Lock rule and test, then compare both counts on the new batch. Differences between two finite samples can happen by chance. This lab changes the sample without simulating a time trend.',
+        hints: ["That rate uses the earlier mix. This time half of all labels are handwritten.", "", "That is the error rate for handwritten labels alone. Include the other half of the traffic."],
         quiz: [
           'Suppose half the labels next week are handwritten. The two error rates stay at 5% and 25%. What overall error should the team plan for?',
           '7%',

@@ -169,7 +169,7 @@
    const correct=i===answer
    buttons.forEach(e=>e.setAttribute('aria-pressed',e===b))
    q('#check').dataset.result=correct?'right':'wrong'
-   response.textContent=correct?'Correct. '+q('.explanation p').textContent:'Try again. Revisit the example above or open the reasoning below.'
+   response.textContent=correct?'Correct. '+q('.explanation p').textContent:'Try again. '+b.dataset.hint
    q('.explanation').open=false;q('.explanation').hidden=correct
    if(!correct)session.ratings[here]='again'
    if(correct&&!session.done.includes(here))session.done.push(here)

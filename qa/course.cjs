@@ -196,7 +196,17 @@ async function test(){
         assert.equal(await choices.count(),3)
         const right=+(await local('#check fieldset').getAttribute('data-correct'))
         assert([0,1,2].includes(right))
-        await choices.nth((right+1)%3).click()
+        const hints=new Set()
+        for(const index of [(right+1)%3,(right+2)%3]){
+          const wrong=choices.nth(index)
+          await wrong.click()
+          const hint=await wrong.getAttribute('data-hint')
+          assert(hint&&hint.length>=20,id+' should explain this mistake')
+          assert.equal(await localText('#check .response'),'Try again. '+hint)
+          hints.add(hint)
+        }
+        assert.equal(hints.size,2)
+        assert.equal(await choices.nth(right).getAttribute('data-hint'),'')
         assert.equal(await local('#check').getAttribute('data-result'),'wrong')
         assert(!(await done()).includes(id))
         assert.equal(await p.evaluate(id=>JSON.parse(localStorage.getItem('unwind.course.v1')).ratings[id],id),'again')

@@ -17,6 +17,7 @@ module.exports = [
         watch: 'A straight line can have small average error while missing every hot weekend. Compare weekday and weekend residuals at similar temperatures. A weekend indicator can shift the level, and a temperature × weekend term can change the slope. Both need enough examples in each group.',
         lab: 'regression.html#guide-1',
         task: 'Select Fit the line. Tap a day above the line and one below it. For each, subtract Predicted from Sold. Which day has a positive residual?',
+        hints: ["You found the mean squared error. Its units are liters squared. How do you return to liters?", "", "That is the sum of squared misses across three days. Average them before taking the root."],
         quiz: [
           'What is the root mean squared error on the three days, in liters?',
           '0.50',
@@ -52,6 +53,7 @@ print(slope, intercept, (sum(e ** 2 for e in errors) / len(y)) ** 0.5)`
         watch: 'If the loss jumps up and down, run from the same starting point with a smaller rate. Standardize inputs using training data if one direction is much steeper than another. Smaller updates can be stable but may need many more passes.',
         lab: 'descent.html#guide-3',
         task: 'Compare 0.03, 0.50 and 0.95 after the same 12 steps. Record the loss at each rate. Which gets closest to Best line loss, and which jumps past the target?',
+        hints: ["A large step can cross the minimum. Substitute the new slope and intercept into both predictions.", "That loss belongs to a smaller learning rate. Apply the full gradients −4 and −6 this time.", ""],
         quiz: [
           'On the two routes, what happens after one update from zero with a learning rate of 1?',
           'The loss becomes zero.',
@@ -88,6 +90,7 @@ for step in range(5):
         watch: 'A curve that passes through every training point can swing wildly just beyond the last one. Test on the temperature range you expect to serve. A lower degree or a spline with controlled tails can reduce the swing at the cost of extra assumptions about shape.',
         lab: 'regression.html#guide-4',
         task: 'Switch between Straight line and Curve. Compare both RMSE values, then tap a hollow dot near an edge. Does the fit with lower overall test error also win at that one dot?',
+        hints: ["", "The fitted curve keeps going past the observed temperatures. Substitute x = 2 instead of copying a previous day.", "A real count cannot be negative, but this polynomial has no such constraint. Evaluate the formula as written."],
         quiz: [
           'What does the fitted quadratic predict at 30 °C?',
           '−60 rentals, a warning about extrapolation',
@@ -115,6 +118,7 @@ for step in range(5):
         watch: 'A lasso coefficient can swap between near-duplicate features after a small data change. Check how often each feature survives across folds. Ridge or a mixture of the two penalties can stabilize predictions, though the model may retain more inputs.',
         lab: 'regression.html#try-lasso',
         task: 'Keep Curve and Degree 5. Compare L1 penalty 0.2 with 0.01. Then choose Ridge and repeat with the L2 penalty. Watch the peaks and record test RMSE. Compare the two strengths within each method.',
+        hints: ["Dividing by 1 + λ is the ridge update here. Lasso subtracts from the magnitude.", "", "Soft thresholding stops at zero. It cannot turn a negative weight positive."],
         quiz: [
           'In the same standardized, uncorrelated example, what does lasso do to a least squares weight of −0.15 at λ = 0.2?',
           'It becomes −0.125.',
@@ -148,6 +152,7 @@ for step in range(5):
         watch: 'A strong ranking can still give badly biased probabilities after the urgent-ticket rate changes. Group recent predictions by score and compare each group with its actual urgent fraction. Recalibration can repair a probability scale, but a broken ranking calls for revisiting features or training data.',
         lab: 'classification.html#guide-1',
         task: 'Try Left example and Right example, then tap close to the dividing line. Find a B score between 0.2 and 0.5. The lab chooses A there. What would the ticket rule choose if B meant urgent?',
+        hints: ["", "A 50% cutoff assumes symmetric costs. Compare the cost of reviewing a routine ticket with the cost of missing a positive.", "Check which mistake costs four times as much. A costly miss makes review worthwhile at lower risk."],
         quiz: [
           'If correct decisions cost zero, at which probability are review and skip equally costly?',
           '0.20',
@@ -180,6 +185,7 @@ print(review, sum(benefit[i] for i in review))`
         watch: 'With k = 1, training accuracy can reach 100% because each point finds itself. Check held-out accuracy and inspect the distance to the last voter. A larger k smooths isolated label errors but can erase small groups or pull in distant examples.',
         lab: 'classification.html#guide-4',
         task: 'Keep the highlighted hollow dot selected. Switch from 1 neighbor to 7 neighbors. Compare the training and test scores. Explain how training accuracy can fall while the new dots get easier to classify.',
+        hints: ["The larger neighborhood counts every one of its seven votes equally. Add both new votes to B.", "There are seven votes split between two groups. Check whether an exact tie is possible.", ""],
         quiz: [
           'A sixth and seventh neighbor both vote B. What happens to the original five-part vote?',
           'A still wins because it won among the first five.',
@@ -207,6 +213,7 @@ print(review, sum(benefit[i] for i in review))`
         watch: 'Two sensors derived from the same signal can count the same evidence twice. Check within-class correlations and calibration on unseen machines. Remove redundant readings or estimate a joint covariance if there are enough examples to estimate it reliably.',
         lab: 'classification.html#fix-bayes',
         task: 'Compare Before and Try fix. The variance floor moves from 0 to 0.08. Find a region where the decision changes and compare test accuracy. Why might a broader bell curve still miss the shape of a crescent?',
+        hints: ["That is close to the result with one reading. The model treats the duplicate as another independent contribution.", "", "The prior odds are still 1 to 9. Apply the likelihood ratio twice and convert odds back to probability."],
         quiz: [
           'If you accidentally copy the reading into a second column, what probability does this model now report?',
           'About 45%',
@@ -234,6 +241,7 @@ print(review, sum(benefit[i] for i in review))`
         watch: 'A large γ and high C can carve tiny islands around unusual training points. Inspect the train–validation gap and tune both parameters together. A smoother boundary might miss real small clusters. The lab maps margins through a sigmoid for display, so check calibration separately before treating scores as probabilities.',
         lab: 'classification.html#fix-svm',
         task: 'Compare Before with Try fix on the same noisy rings. Record the change in test accuracy. Then raise only RBF gamma back to 20 while leaving Cost C at 2. Do any small islands return?',
+        hints: ["", "Doubling a distance changes its square by a different factor. The exponent uses squared distance.", "The distances grew. To offset that, γ must shrink."],
         quiz: [
           'You multiply all input coordinates by 2. What γ keeps the same RBF similarities if it was originally 4?',
           '1',
@@ -267,6 +275,7 @@ print(review, sum(benefit[i] for i in review))`
         watch: 'A very deep tree can give a score of 1 to a leaf holding only one late parcel. Inspect leaf counts and errors on later shipments. Increase minimum leaf size or prune the tree, then check whether rare but useful routes have been merged away.',
         lab: 'trees.html#guide-2',
         task: 'Move Maximum depth from 5 to 7. Compare the training and test scores. Find one small region where extra questions change the prediction. Which score would you expect to improve just by isolating more training dots?',
+        hints: ["Equal group sizes do not guarantee pure groups. Compute 2p(1 − p) inside each child first.", "The parent is shared. What changes between the splits is the weighted impurity of their children.", ""],
         quiz: [
           'A competing split creates two equal groups with late fractions 0.8 and 0.4. Which split wins by Gini gain?',
           'The equal split because both groups are equally large',
@@ -301,6 +310,7 @@ for left, right in [((4, 4), (2, 6)), ((4, 5), (2, 5))]:
         watch: 'A forest can make the same mistake hundreds of times if a leaked field dominates every tree. Check which inputs existed at prediction time and evaluate by customer or time when rows depend on one another. Randomizing more features can reduce correlation but can also weaken individual trees.',
         lab: 'trees.html#guide-4',
         task: 'Tap near a boundary and keep that spot fixed. Increase Trees from 1 to 31. Compare the B score at your spot with accuracy over all test points. Do those two numbers always move together?',
+        hints: ["More trees average away independent variation. What happens to the component shared by every tree?", "", "Four is the variance of one tree. Look for the part of that variance multiplied by 1/T."],
         quiz: [
           'Under the variance model above, what happens as the number of trees grows without bound?',
           'Variance approaches 0.',
@@ -328,6 +338,7 @@ for left, right in [((4, 4), (2, 6)), ((4, 5), (2, 5))]:
         watch: 'Training loss can keep falling as validation loss starts rising. Track validation loss by round and stop near its minimum. A smaller learning rate often needs more rounds. Shallower trees limit interactions, which can either reduce noise or miss a genuine combined effect.',
         lab: 'trees.html#try-boosting',
         task: 'Choose Moons and set Data noise to 30. Leave Max depth at 2 and Learning rate at 0.35. Compare 1 and 16 trees. Check whether more correct training predictions produce more correct test predictions.',
+        hints: ["", "That is the observed leaf fraction. A single update starts in log odds. Convert its new score with the sigmoid.", "A score of 1 is a log odds value. A finite log odds value corresponds to a probability below 1."],
         quiz: [
           'With the same four tickets and the same first tree, what probability results if the learning rate is 1?',
           'About 0.731',
@@ -365,6 +376,7 @@ for step in range(4):
         watch: 'Shuffling departure time can pair a route with a time it never runs. Inspect the resulting combinations. Shuffling within route estimates reliance on timing beyond route, while shuffling route and time together estimates reliance on the pair. Those experiments answer different questions.',
         lab: 'trees.html#try-forest',
         task: 'Select a point near a boundary and scroll to the explanation below the plot. Compare the first tree’s leaf share with Final class B score. Repeat for a second point. Why can the first tree disagree with the forest?',
+        hints: ["You used the first shuffle alone. Average all three changes.", "That is the mean shuffled accuracy. How far did it fall from 88%?", ""],
         quiz: [
           'Three shuffles produce accuracies of 72%, 76% and 74%. With 88% original accuracy, what is the mean importance?',
           '16 percentage points',
