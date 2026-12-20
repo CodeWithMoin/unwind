@@ -13,6 +13,7 @@ const lessons=require('../isl-'+chapter+'.cjs').lessons
   page.on('pageerror',e=>issues.push(e.message))
   page.on('response',r=>{if(r.status()>=400)issues.push(r.url())})
   page.setDefaultTimeout(5000)
+  if(url.startsWith('https://'))page.setDefaultNavigationTimeout(25000)
   await page.goto(url)
   for(const width of [1366,390,320,1024]){
    await page.setViewportSize({width,height:820})
@@ -29,11 +30,11 @@ const lessons=require('../isl-'+chapter+'.cjs').lessons
     assert.equal(original,l.run(...l.controls.map(c=>c[4])).result)
     const shot=async type=>{if(process.env.SHOTS)await page.screenshot({path:path.join(process.env.SHOTS,'step-ch'+chapter+'-'+width+'-'+i+type+'.jpg')})}
     await shot('start')
-    if([3,4,10].includes(chapter)){
+    if([3,4,5,10].includes(chapter)){
      const details=r.locator('.chartMath')
      await details.locator('summary').click()
      assert(await details.locator('div').first().isVisible())
-     if((chapter===3?[1,2,4]:chapter===10?[0,3]:[0,2,3,4]).includes(i)){
+     if(({3:[1,2,4],4:[0,2,3,4],10:[0,3]})[chapter]?.includes(i)){
       const el=r.locator('.picture .introPlot')
       const before=await r.locator('.knob input').first().inputValue()
       const rect=await el.boundingBox()
@@ -81,7 +82,7 @@ const lessons=require('../isl-'+chapter+'.cjs').lessons
      diagrams.add(await r.locator('.picture svg').innerHTML())
      if(n===1)await shot('math')
     }
-    if([3,4,10].includes(chapter))assert.equal(diagrams.size,3,'Each step should show the corresponding calculation in '+l.title)
+    if([3,4,5,10].includes(chapter))assert.equal(diagrams.size,3,'Each step should show the corresponding calculation in '+l.title)
     await r.locator('[data-view=check]').click()
     const wrong=(l.quiz[4]+1)%3
     await r.locator('.answerChoice').nth(wrong).click()

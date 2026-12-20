@@ -12,6 +12,7 @@ const lessons=require('../isl-1.cjs').lessons
   page.on('pageerror',e=>issues.push(e.message))
   page.on('response',r=>{if(r.status()>=400)issues.push(r.url())})
   page.setDefaultTimeout(5000)
+  if(url.startsWith('https://'))page.setDefaultNavigationTimeout(25000)
   await page.goto(url)
   const shot=async name=>{if(process.env.SHOTS)await page.screenshot({path:path.join(process.env.SHOTS,'step-'+name+'.jpg')})}
   await shot('actual')
