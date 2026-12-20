@@ -425,17 +425,53 @@ const checks = {
     for(const h of history)close(h.before+learn*h.correction,h.after)
     if(rounds===30)assert.equal(lowest.round,[22,15,29,9][rate])
   },
-  'isl-soft-margin'(values, penalty, budget, { plot }) {
-    const [w, cost] = plot.series[1].points[0]
-    close(w, Math.min(5 * penalty, 0.5) + Math.max(0, Math.min(penalty, 1) - 0.5))
-    close(cost, w ** 2 / 2 + penalty * values[0])
-    close(values[1], budget)
-  },
-  'isl-kernel-trick'(values, pitch, gamma, { plot }) {
-    for (const x of [-1, 0, 1]) {
-      const point = plot.series[0].points.find(([v]) => v === x)
-      close(point[1], x === 0 ? 1 : -1)
+  'isl-maximum-margin'([gap,best],slope,shift,{rows,optimal,safe,nearest}) {
+    close(best,Math.sqrt(.125))
+    assert.equal(optimal,slope===1&&shift===0)
+    assert(gap<=best+1e-10)
+    assert.equal(safe,rows.filter(p=>p.distance>1e-9).length)
+    for(const {x,y,label,foot:[a,b],distance,id} of rows){
+      close(b,2.5+shift+slope*(a-3))
+      close((a-x)+slope*(b-y),0)
+      close(distance,Math.sign((y-2.5-shift-slope*(x-3))*label)*Math.hypot(x-a,y-b))
+      assert.equal(nearest.some(p=>p.id===id),Math.abs(distance-gap)<1e-8)
     }
+    if(optimal)assert.equal(nearest.map(r=>r.id).join(','),'2,3,5,6')
+  },
+  'isl-soft-margin'([cost,price,objective],id,k,{width,rows,point,total,C}){
+    close(cost,.5/width**2)
+    close(total,[5.09375,4.1875,23/6,11/3,3][k],1e-7)
+    close(price,total*C)
+    close(objective,cost+price)
+    assert.equal(point.id,id)
+    for(const p of rows)close(p.slack,Math.max(0,1-p.label*p.score),1e-7)
+    if(k===4)close(point.slack,id===8?3:0)
+  },
+  'isl-kernel-trick'([correct,missed],x,k,{similarity,score,predict,radius,gamma}){
+    close(correct,k===0?12:21)
+    close(correct+missed,21)
+    close(score,predict(-2-x,2),1e-6)
+    close(similarity,Math.exp(-((x+1)**2)/radius**2))
+    close(gamma*radius**2,1)
+    if(x===.7)assert.equal(score>0,k===1)
+  },
+  'isl-multiclass-svm'(votes,x,y,{byVote,byScore,scores,matches}){
+    const exact=[-8*x+14*y-11,4*x+2*y-9,4*x-7]
+    const totals=[0,0,0]
+    for(const [i,[a,b]] of [[0,1],[0,2],[1,2]].entries()){
+      if(exact[i]!==0)totals[exact[i]>0?a:b]++
+      else assert.equal(matches[i].winner,-1)
+    }
+    assert.deepEqual(votes,totals)
+    scores.forEach((s,i)=>close(s,[y-3,x-y-1,3-(4*x+2*y)/3][i]))
+    if(x===1.5&&y===2){assert.equal(byVote,'Red');assert.equal(byScore,'Green')}
+    if(x===2&&y===2)assert.equal(byScore,'Tie (Red, Blue, Green)')
+  },
+  'isl-hinge-and-logistic-loss'([hit,alarm],score,t,{hinge,logistic}){
+    close(hinge,score<1?1-score:0)
+    close(logistic,-Math.log(Math.exp(score)/(1+Math.exp(score))))
+    close(hit,100-25*[-4,5,12,18].filter(s=>s<Math.round(t*10)).length)
+    close(alarm,100-25*[-17,-11,-3,7].filter(s=>s<Math.round(t*10)).length)
   },
   'isl-principal-components'([trial,best],angle,scale,{dots,scores,shadow,u,v,kept}) {
     close(best/(1+scale**2)*100,scale===1?90.093665586:93.918120325)

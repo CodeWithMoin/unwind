@@ -1,0 +1,177 @@
+// Geometry for the five ISL 9 experiments. The lesson functions supply every fitted score.
+window.lessonCharts=({blue,red,green,ink,fmt,label,line,svg,headline,key})=>{
+ const palette=[red,blue,green],f=n=>fmt(n,3)
+ const sweep='stroke-width="2.2" class="sweep" pathLength="1"'
+ const dash='stroke-dasharray="4 3" stroke-width="1.5"'
+ const X=x=>80+40*x,Y=y=>220-40*y
+ const glyph=(x,y,k,r=6)=>k===0?`<circle cx="${x}" cy="${y}" r="${r}" fill="${red}"/>`:
+  k===1?`<rect x="${x-r}" y="${y-r}" width="${2*r}" height="${2*r}" rx="1.5" fill="${blue}"/>`:
+  `<path d="M${x} ${y-r-1}l${r+1} ${2*r+1}h-${2*r+2}Z" fill="${green}"/>`
+ const ring=(x,y,r=13,color=ink)=>`<circle cx="${x}" cy="${y}" r="${r}" stroke="${color}" stroke-width="2" fill="none"/>`
+ const probe=(x,y)=>ring(x,y,9)+ring(x,y,7,'white')+line(x-12,y,x+12,y,ink)+line(x,y-12,x,y+12,ink)
+ const grid=Array.from({length:6},(_,i)=>line(X(i),20,X(i),220)+line(80,Y(i),280,Y(i))+label(X(i),236,i)+label(66,Y(i)+4,i)).join('')+label(297,224,'x')+label(80,12,'y')
+ function square(id,alt,background,marks){
+  return svg(alt,grid+`<clipPath id="${id}"><rect x="80" y="20" width="200" height="200"/></clipPath><g clip-path="url(#${id})">${background}</g>`+marks,240)
+ }
+ function band(u,v,b,gap){
+  const at=(x,t)=>Y((t-u*x-b)/v)
+  const edge=(t,c,attr)=>line(80,at(0,t),280,at(5,t),c,attr)
+  return (gap>0?`<polygon points="80,${at(0,-gap)} 280,${at(5,-gap)} 280,${at(5,gap)} 80,${at(0,gap)}" fill="#e4cf94" opacity=".38"/>`+edge(gap,red,dash)+edge(-gap,blue,dash):'')+edge(0,ink,sweep)
+ }
+ function numbered(rows,chosen,tappable){
+  return rows.map(({x,y,label:k,id})=>`<g ${tappable?'data-range="'+id+'"':''} class="unfold" style="--i:${id-1}">
+    <circle cx="${X(x)}" cy="${Y(y)}" r="16" fill="transparent"/>
+    ${chosen.includes(id)?ring(X(x),Y(y)):''}${glyph(X(x),Y(y),k===1?0:1,9)}${label(X(x),Y(y)+4,id,'white',12)}</g>`).join('')
+ }
+ const table=(heading,heads,rows)=>`<table class="wages"><caption>${heading}</caption><thead><tr>${heads.map(h=>'<th>'+h+'</th>').join('')}</tr></thead><tbody>${rows.map(row=>'<tr>'+row.map(x=>'<td>'+x+'</td>').join('')+'</tr>').join('')}</tbody></table>`
+ function margin({w,b,length,rows,nearest,optimal,gap,safe},[slope,shift],step){
+  const test=nearest[0],ids=nearest.map(p=>p.id)
+  const feet=nearest.map(({x,y,foot:[a,b]})=>line(X(x),Y(y),X(a),Y(b),green,'stroke-width="4"')+ring(X(a),Y(b),2,green)).join('')
+  const hulls=line(X(2),Y(2),X(4),Y(4),red,'stroke-width="3"')+line(X(2),Y(1),X(4),Y(3),blue,'stroke-width="3"')+line(X(2.5),Y(2.5),X(3),Y(2),green,sweep)
+  // Show the perpendicular in a magnified inset. Near the optimum it is shorter than the dot radius.
+  const [a,c]=test.foot
+  const ratio=Math.min(10,27/(40*Math.abs(gap)||1))
+  const dx=(test.x-a)*40*ratio,dy=(c-test.y)*40*ratio
+  const inset=gap===0?'':label(321,63,'Point '+test.id)+
+   line(321-28/length,123+28*slope/length,321+28/length,123-28*slope/length,ink,'stroke-width="1.8"')+
+   line(321,123,321+dx,123+dy,green,sweep)+glyph(321+dx,123+dy,test.label>0?0:1,4)+
+   label(321,169,f(Math.abs(gap)),green,13)+label(321,184,'units')
+  const summary=gap>0?'Margin '+f(gap)+' · '+(optimal?'widest possible':'7 of 7 correct'):safe+' of 7 strictly correct'
+  const note=step===0?'Point '+test.id+' has raw score '+f(test.score)+'. Above is positive.':step===2?'The green bridge between the two segments bounds the strip width.':gap>0?'Rings limit the strip. The close-up shows the shortest path, perpendicular to the line.':'Rings mark the worst signed distance. A point on the wrong side makes it negative.'
+  return {
+   caption:'ISL exercise 9.3 · seven observations',summary,
+   body:headline(gap>0?'Margin · half the strip width':'Smallest signed distance',f(gap))+
+    square('hard-strip',summary+'. Limiting points '+ids.join(', '),band(...w,b,step===0?0:gap*length)+(step===2?hulls:step===0?'':feet),numbered(rows,step===0?[test.id]:ids,false)+(step===0||step===2?'':inset))+
+    key(note),
+   math:[`Point ${test.id} at (${test.x}, ${test.y}) → ${test.y} − ${slope} × ${test.x} + (${f(b)}) = ${f(test.score)}. Multiply by ${test.label} → ${f(test.label*test.score)}.`,
+    `‖w‖ = √(${slope}² + 1) ≈ ${f(length)}. Point ${test.id} → ${f(test.label*test.score)} / ${f(length)} ≈ ${f(gap)}.`,
+    `From (2.5, 2.5) to (3, 2) the gap is √0.5. Half is 0.354. ${optimal?'Your line reaches the bound.':gap>0?'Your margin is '+f(gap)+'.':'Your line has no clear strip.'}`],
+   evidence:['Check all seven distances',table('Positive means on the intended side.',['Point','Score','Label','Distance'],rows.map(p=>[p.id,f(p.score),p.label,f(p.distance)]))]
+  }
+ }
+ function soft({rows,point:p,total,size,price,width,u,v,b,C},[id],step){
+  const limit=step===0?0:1
+  const shortfall=rows.filter(r=>r.slack>0&&(step!==1||r.id===id)).map(r=>{
+   const t=r.slack*r.label*width**2
+   return line(X(r.x),Y(r.y),X(r.x+t*u),Y(r.y+t*v),green,r.id===id?'stroke-width="3"':'opacity=".7" stroke-width="2"')
+  }).join('')
+  const summary='Point '+id+' · '+p.state+' · '+f(p.slack)+' slack'
+  return {
+   summary,caption:'Seven original points + one red outlier',
+   body:headline('Point '+id+' · '+p.state,f(p.slack)+' slack')+
+    square('soft-strip',summary,band(u,v,b,limit)+(step===0?'':shortfall),numbered(rows,[id],true)+(step===2?
+     label(40,98,'Weights')+label(40,118,f(size),blue,15)+label(320,98,'Slack × C')+label(320,118,f(price),red,15):''))+
+    key(step===0?'Black is score zero. The ring marks your point.':'Dashed lines mark the red and blue targets. Green runs to the target for '+(step===1?'your point when it falls short.':'each shortfall.'))+
+    `<div class="scorePair"><span>All 8 points · ${f(total)} slack</span><span>× ${C} = ${f(price)} penalty</span></div>`,
+   math:[`Point ${id} → (${f(u)}) × ${p.x} + ${f(v)} × ${p.y} + (${f(b)}) ≈ ${f(p.score)}. Signed score = ${p.label} × (${f(p.score)}) ≈ ${f(p.signed)}.`,
+    `Point ${id} needs max(0, 1 − (${f(p.signed)})) ≈ ${f(p.slack)}. Sum across all points ≈ ${f(total)}.`,
+    `Weight cost ${f(size)} + penalty ${C} × ${f(total)} ≈ ${f(size+price)}. Half-width ≈ ${f(width)} plot units.`],
+   evidence:['Who uses the slack?',table('Slack at the starting price and your price',['Point','C = 0.25','C = '+C,'Now costs'],rows.map(p=>[p.id,f(p.initial),f(p.slack),f(C*p.slack)]))]
+  }
+ }
+ // The shaded region is a grid of model evaluations, cached per fitted model.
+ const maps=new Map()
+ function surface({gamma,predict}){
+  if(maps.has(gamma))return maps.get(gamma)
+  let path=''
+  for(let j=0;j<100;j++){
+   let left=-1
+   for(let i=0;i<=100;i++){
+    const inside=i<100&&predict(-4+(i+.5)*.06,5-(j+.5)*.06)>0
+    if(inside&&left<0)left=i
+    if(!inside&&left>=0){
+     path+=`M${80+2*left} ${20+2*j}h${2*(i-left)}v2H${80+2*left}Z`
+     left=-1
+    }
+   }
+  }
+  const result=`<rect x="80" y="20" width="200" height="200" fill="#dceaf6"/><path d="${path}" fill="#ffdbce" shape-rendering="crispEdges"/>`
+  maps.set(gamma,result)
+  return result
+ }
+ function radial(o,[x],step){
+  const {points,weights,b,gamma,correct,similarity,score,red:positive,radius,distance}=o
+  const scale=200/6,xx=v=>180+scale*(v+1),yy=v=>120-scale*(v-2)
+  const summary=(positive?'Red':'Blue')+' · score '+f(score)+' · '+correct+'/21 correct'
+  const circle=(r,color)=>`<circle cx="180" cy="120" r="${r*scale}" stroke="${color}" stroke-width="1.6" stroke-dasharray="4 3" fill="none"/>`
+  const dots=points.map(([a,b],i)=>glyph(xx(a),yy(b),i<9?0:1,4.5)).join('')
+  const axis=[-4,-3,-2,-1,0,1,2].map(t=>label(xx(t),237,t)+label(65,yy(t+3)+4,t+3)).join('')
+  const plot=svg(summary+' at x = '+x+', y = 2.',(step===0||step===1?'':surface(o))+
+   line(80,120,280,120,ink,'opacity=".4"')+axis+circle(2,ink)+
+   (step===1?circle(radius,green):'')+dots+(step===0||step===1?line(180,120,xx(x),120,green,sweep):'')+
+   probe(xx(x),120)+label(296,223,'x')+label(80,11,'y'),240).replace('<svg ','<svg data-kernel-map="" ')
+  const sums=`<div class="contributions">${[['Start',b],['Red',o.redSum],['Blue',o.blueSum],['Score',score]].map(([name,n],i)=>`<span class="unfold" style="--i:${i*2}">${name}<b>${n>0?'+':''}${f(n)}</b></span>`).join('')}</div>`
+  const note=step===0?'Dashed circle = original rule. Cross = probe.':step===1?'Green ring = where center similarity falls to 0.37. It may extend off the plot.':'Shading = model predictions. Dashed circle = original rule. Tap to move the cross along y = 2.'
+  return {
+   caption:'ISL circle · 21 illustrative training points',summary,
+   body:headline('Score '+f(score)+' · '+correct+'/21 correct',positive?'Red':'Blue')+plot+key(note)+(step===0||step===1?'':sums),
+   math:[`d² = (${x} + 1)² + (2 − 2)² ≈ ${f(distance**2)}. ${Math.abs(distance-2)<1e-9?'On the circle.':distance<2?'Inside the circle.':'Outside the circle.'}`,
+    `Center similarity = exp(−${gamma} × ${f(distance**2)}) ≈ ${f(similarity)}. Reach ≈ ${f(radius)} units.`,
+    `Intercept ${f(b)} + weighted similarities (${f(score-b)}) ≈ ${f(score)}. ${weights.filter(v=>v!==0).length} of 21 points contribute.`],
+   evidence:['Inspect the weighted similarities',table('Signed contributions at x = '+x+' and y = 2',['Point','Weight','Similarity','Adds'],points.map(([a,c],i)=>{
+    const k=Math.exp(-gamma*((x-a)**2+(2-c)**2))
+    return [i+1,f(weights[i]),f(k),f(weights[i]*k)]
+   }))+key('Rows 1–9 are red. Add the intercept '+f(b)+' to the last column’s sum. Small entries round to zero.')]
+  }
+ }
+ function three({points,colors,pairwise,matches,scores,votes,byVote,byScore},[x,y],step){
+  const summary='Votes → '+byVote+' · Scores → '+byScore
+  const matchName=m=>m.winner<0?'No vote':colors[m.winner]
+  const dots=points.map(([a,b],i)=>glyph(X(a),Y(b),i<4?0:i<7?1:2)).join('')
+  const lines=pairwise.map(([a,b,c],i)=>{
+   if(step===0&&i!==0)return ''
+   if(step===2||step===-1||step===3)return ''
+   return b?line(80,Y(-c/b),280,Y((-5*a-c)/b),ink,i?dash:sweep):line(X(-c/a),20,X(-c/a),220,ink,dash)
+  }).join('')
+  const tally=matches.map((m,i)=>`<g class="unfold" style="--i:${i*2}">${label(30,58+i*60,colors[m.i])}${label(30,72+i*60,'vs '+colors[m.j])}${label(30,88+i*60,m.winner<0?'No vote':'→ '+matchName(m),palette[m.winner]||ink,13)}</g>`).join('')
+  const board=colors.map((c,i)=>label(321,58+i*60,c,palette[i],13)+label(321,74+i*60,(c===byVote?'✓ ':'')+votes[i]+' vote'+(votes[i]===1?'':'s'))+label(321,91+i*60,(c===byScore?'✓ ':'')+f(scores[i]),ink,13)).join('')
+  // Labels flank the axes. Fit the y ticks next to the pair results.
+  const base=grid.replaceAll('x="66"','x="69"')
+  const plot=svg(summary,base+`<clipPath id="pair-box"><rect x="80" y="20" width="200" height="200"/></clipPath><g clip-path="url(#pair-box)">${lines}</g>`+
+   dots+probe(X(x),Y(y))+label(30,29,'Pairs')+tally+label(321,29,'Totals')+board,240).replace('<svg ','<svg data-pair-map="" ')
+  const m=matches[0]
+  return {
+   caption:'Three colors · six separate fits',summary,
+   body:plot+key(step===0?'The line separates red from blue. Green sits out this vote.':step===1?'Each line runs one contest. A probe on a line gets no vote from that pair.':'✓ marks a winner. Most votes wins the first comparison. Highest score wins the second.')+
+    `<div class="scorePair"><span>Votes → <b>${byVote}</b></span><span>Scores → <b>${byScore}</b></span></div>`,
+   math:[`Red vs blue → −0.615 × ${x} + 1.077 × ${y} − 0.846 ≈ ${f(m.value)} using full precision. ${matchName(m)}.`,
+    `Red, blue, green → ${votes.join(', ')} votes. ${matches.filter(m=>m.winner===-1).length} abstentions. Result → ${byVote}.`,
+    `Against the rest → ${scores.map(f).join(', ')}. Top score ${f(Math.max(...scores))} → ${byScore}.`],
+   evidence:['Trace the three contests',table('Positive favors the first color. Negative favors the second.',['Pair','Score','Vote'],matches.map(m=>[colors[m.i]+' / '+colors[m.j],f(m.value),matchName(m)]))]
+  }
+ }
+ function losses({hinge,logistic,red:rs,blue:bs,hits,alarms},[z,t],step){
+  const summary='Hinge '+f(hinge)+' · Logistic '+f(logistic)+' · '+hits+' hits, '+alarms+' false alarms'
+  const x=s=>37+(s+3)*49,y=l=>121-l*25,cut=s=>37+(s+2)*73.5
+  function curve(fn,color,loss){
+   const pts=Array.from({length:121},(_,i)=>[x(i/20-3),y(fn(i/20-3))])
+   return `<polyline fill="none" points="${pts.join(' ')}" stroke="${color}" ${sweep}/>`+ring(x(z),y(loss),4.5,color)
+  }
+  const graph=[0,1,2,3,4].map(l=>line(37,y(l),331,y(l))+label(23,y(l)+4,l)).join('')+
+   [-3,-2,-1,0,1,2,3].map(s=>label(x(s),137,s)).join('')+
+   label(180,13,'Training loss at score '+z)+line(x(z),21,x(z),121,ink,dash)+
+   (step===1?'':curve(v=>Math.max(0,1-v),red,hinge))+
+   (step===0?'':curve(v=>Math.log1p(Math.exp(-v)),blue,logistic))
+  const strip=label(180,163,'Validation · predict red from '+t+' upward')+
+   `<rect x="${cut(t)}" y="172" width="${331-cut(t)}" height="42" fill="#f6dfd6"/>`+
+   line(37,214,331,214)+[-2,-1,0,1,2].map(s=>label(cut(s),229,s)).join('')+
+   [rs,bs].map((scores,i)=>scores.map(s=>glyph(cut(s),183+20*i,i,5)).join('')).join('')+
+   line(cut(t),170,cut(t),216,ink,sweep)
+  return {
+   summary,caption:'One training point · eight validation points',
+   body:`<div class="scorePair"><b class="redText">Hinge ${f(hinge)}</b><b class="blueText">Logistic ${f(logistic)}</b></div>`+
+    svg(summary,graph+strip,234)+key('Shaded = predicted red. Count the red circles caught and the blue squares mistakenly included.'),
+   math:[`z = 1 × ${z}. Hinge = max(0, 1 − (${z})) ≈ ${f(hinge)}.`,
+    `Probability assigned to red by a logistic model ≈ ${f(Math.exp(-logistic))}. Negative log ≈ ${f(logistic)}.`,
+    `Cutoff ${t} → ${alarms}/4 false alarms, ${hits}/4 hits. ROC point = (${alarms/4}, ${hits/4}).`],
+   evidence:['Which predictions changed?',table('Scores at or above '+t+' predict red.',['Actual','Raw score','Prediction'],[rs,bs].flatMap((row,i)=>row.map(s=>[i?'Blue':'Red',s,s>=t?'Red':'Blue'])))]
+  }
+ }
+ return {
+  'maximum-margin':[margin,'From slope 0.75, rotate to slope 1 with zero shift. Does the smallest gap grow?',['Yes','No'],0,[1,0],'The closest distance grows from 0.200 to 0.354. Four points now touch the edges.'],
+  'soft-margin':[soft,'Raise C from 0.25 to 8. Will point 8 use less slack?',['Yes','No'],1,[8,4],'Its slack grows from 1.375 to 3. The other seven need zero. Total slack drops from 4.188 to 3.'],
+  'kernel-trick':[radial,'At x = 0.7, raise γ from 0.2 to 1. Will the probe stay red?',['Yes','No'],1,[.7,2],'Both fits classify all 21 training points correctly. The probe between them changes from +0.056 to −0.106. A narrower reach moves the boundary.'],
+  'multiclass-svm':[three,'At (2, 2) will the three one-vs-rest models pick a unique winner?',['Yes','No'],1,[2,2],'All three score −1 here. The pairwise contests still give red two votes.'],
+  'hinge-and-logistic-loss':[losses,'Move only the cutoff from 0 to 0.8. Will the training losses change?',['Yes','No'],1,[.5,.8],'The training score stays at 0.5. One false alarm disappears, but we miss one additional red.']
+ }
+}

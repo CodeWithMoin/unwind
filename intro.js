@@ -210,13 +210,19 @@ window.introLesson=(root,{q,apply})=>{
    slider.value=range.dataset.range
    slider.dispatchEvent(new Event('input'))
   }
-  const map=e.target.closest('svg[data-market-map]')
+  const map=e.target.closest('svg[data-market-map],svg[data-pair-map],svg[data-kernel-map]')
   if(map){
    const pt=new DOMPoint(e.clientX,e.clientY).matrixTransform(map.getScreenCTM().inverse())
-   if(pt.x<80||pt.x>296||pt.y<17||pt.y>233)return
+   const market=map.hasAttribute('data-market-map')
+   if(pt.x<80||pt.x>(market?296:280)||pt.y<(market?17:20)||pt.y>(market?233:220))return
    const controls=q('.knobs').querySelectorAll('input')
-   controls[0].value=(pt.x-188)/36
-   controls[1].value=(125-pt.y)/36
+   if(map.hasAttribute('data-kernel-map')){
+    controls[0].value=-4+(pt.x-80)*6/200
+    controls[0].dispatchEvent(new Event('input'))
+    return
+   }
+   controls[0].value=market?(pt.x-188)/36:(pt.x-80)/40
+   controls[1].value=market?(125-pt.y)/36:(220-pt.y)/40
    view.classList.add('adjusting')
    feedback.textContent=''
    choices.forEach(b=>b.setAttribute('aria-pressed','false'))

@@ -1,4 +1,4 @@
-/* ISL chapter one. Only loaded alongside the five data stories. */
+/* Shared interactive chapter illustrations. */
 .paper .roomIntro{margin:8px 0 13px}
 .paper .paperTitle{font-size:clamp(32px,3vw,46px);margin:6px 0 10px}
 .paper .oneLiner{font-size:clamp(18px,1.45vw,22px);line-height:1.4;max-width:76ch}
@@ -174,3 +174,12 @@
  .matches div,.matches b{font-size:12px}
  .treeGroups span{font-size:13px;padding:2px 4px}
 }
+
+.introPlot:is([data-pair-map],[data-kernel-map]){cursor:crosshair}
+:is(#maximum-margin,#soft-margin,#kernel-trick,#multiclass-svm,#hinge-and-logistic-loss) .introPlot{max-height:290px}
+.contributions{display:grid;grid-template-columns:repeat(4,1fr);font-size:13px;text-align:center;margin-top:10px}
+.contributions b{display:block;font:500 14px/1.6 var(--mono);letter-spacing:-.035em}
+.contributions span:nth-child(2){color:#b43b1c}
+.contributions span:nth-child(3){color:#205894}
+.contributions span:last-child{border-left:1px solid var(--hair)}
+@media(max-width:375px){.contributions b{font-size:12px}}
