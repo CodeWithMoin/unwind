@@ -119,17 +119,37 @@ function matrix({X,y,miss,bars,guesses},[row,w]){
  }
 }
 
-function testDays({hits,training,correct,baseline,bars},[rule,n]){
+function testDays({hits,training,correct,baseline,bars,actualUp},[rule,n]){
+ const wins=hits.filter((hit,i)=>hit&&!actualUp[i]).length
+ const losses=hits.filter((hit,i)=>!hit&&actualUp[i]).length
+ const same=n-wins-losses
+ const names=['Always Up','Reversal','QDA']
+ const explain=['Guess Up every day, ignoring yesterday.',
+  'At a 50% cutoff, guess Down after a rise and Up otherwise.',
+  'QDA uses the size and sign of the last two changes.'][rule]
+ const tags=hits.map((hit,i)=>rule&&hit===actualUp[i]?'same':hit?'gain':'loss')
+ const legend=rule?
+   `<span class="blueText">■ ${wins} gained</span>　<span class="redText">× ${losses} lost</span>　<span>▧ ${same} same guess</span>`:
+   `<span class="blueText">■ ${correct} correct</span>　<span class="redText">× ${n-correct} wrong</span>`
+ const help=rule?`Start with ${baseline} correct for Always Up. Add ${wins} days it missed and subtract ${losses} days it got right. ${names[rule]} gets ${correct} right. Gray days cancel out because both rules made the same guess.`:
+   `There were ${baseline} Up days in this period. Always Up gets every one of those right and misses every Down day.`
+ const counts=rule?`${wins} gains, ${losses} losses, ${same} agreements`:`${correct} correct, ${n-correct} wrong`
  return {
   caption:'Smarket · 2005',
-  summary:`${correct} / ${n} correct · ${fmt(bars[1][1])}% accuracy`,
-  body:headline('Test accuracy',fmt(bars[1][1])+'%')+
-   `<div class="daysGrid" role="img" aria-label="${correct} correct, ${n-correct} wrong. Each row shows 21 trading days.">${hits.map((v,i)=>`<i class="${v?'hit':'miss'}" style="--i:${Math.floor(i/21)}"></i>`).join('')}</div>`+
-   key(`<span class="blueText">■ ${correct} correct</span>　<span class="redText">× ${n-correct} wrong</span>　·　21 days per row`)+
-   `<div class="scorePair"><span>Training　${fmt(bars[0][1])}%</span><span>Always Up on test　${fmt(100*baseline/n)}%</span></div>`,
+  summary:`${names[rule]} · ${correct} / ${n} correct · ${fmt(bars[1][1])}% accuracy`,
+  body:headline(names[rule]+' · test accuracy',fmt(bars[1][1])+'%')+
+   key(explain)+
+   `<div class="daysGrid" role="img" aria-label="${counts}. Each row shows 21 trading days.">${hits.map((v,i)=>`<i class="${v?'hit':'miss'} ${tags[i]}" style="--i:${Math.floor(i/21)}" data-day="${i+1}"></i>`).join('')}</div>`+
+   key(legend)+
+   `<div class="inspectDay"><input type="range" aria-label="Inspect trading day" min="1" max="${n}" value="1"><span></span></div>`,
+  evidence:!rule?['Why does this baseline work?',`<p>${help} During training, it got 507 of 998 right (50.8%).</p>`]:['Compare with Always Up',
+   `<p>${help}</p><table class="wages"><thead><tr><th>Period</th><th>Always Up</th><th>${names[rule]}</th></tr></thead><tbody>
+   <tr><th>Train · 2001–04</th><td>50.8%</td><td>${fmt(bars[0][1])}%</td></tr>
+   <tr><th>Test · 2005</th><td>${fmt(100*baseline/n)}%</td><td>${fmt(bars[1][1])}%</td></tr>
+   </tbody></table>`],
   math:[`${training} ÷ 998 ≈ ${fmt(bars[0][1])}% right in 2001–04.`,
    `${correct} ÷ ${n} ≈ ${fmt(bars[1][1])}% right on the selected days in 2005.`,
-   `(${correct} − ${baseline}) ÷ ${n} × 100 ≈ ${fmt(100*(correct-baseline)/n)} percentage points.`]
+   `(${wins} gains − ${losses} losses) ÷ ${n} × 100 ≈ ${fmt(100*(correct-baseline)/n)} percentage points.`]
  }
 }
 
@@ -177,7 +197,7 @@ const examples=window.lessonCharts?.({blue,red,green,ink,fmt,label,line,svg,head
  'market-classification':[market,'', ['Up','Down']],
  'gene-expression-clustering':[clusters,'If we reveal the recorded types, will any dots change groups?', ['Yes','No'],1,[4,1],'We only peek at labels after K-means has finished. They never enter its distance calculation.'],
  'rows-and-features':[matrix,'From the starting values, will setting the age weight to zero make row 2’s guess rise or fall?', ['Rise','Fall'],0,[2,0],'Row 2 is younger than 40. Removing the original $11.2k subtraction raises the prediction.'],
- 'testing-on-future-days':[testDays,'Across all of 2005, does Yesterday beat Always Up?', ['Yes','No'],1,[1,252],'Yesterday scores 140. Always Up scores 141. Knowing more did not help this rule.']
+ 'testing-on-future-days':[testDays,'Across all of 2005, does Reversal beat Always Up?', ['Yes','No'],1,[1,252],'Reversal gains 70 correct days but loses 71. It finishes one behind Always Up.']
 }
 window.introLesson=(root,{q,apply})=>{
  if(!examples[root.id])return
@@ -277,9 +297,26 @@ window.introLesson=(root,{q,apply})=>{
  mobile.setAttribute('aria-hidden','true')
  q('#roomControls').before(mobile)
  const play=q('.playMap')
+ let day=1
+ function inspectDay(number){
+  const slider=q('.inspectDay input')
+  day=Math.min(number,data.hits.length)
+  slider.value=day
+  q('.daysGrid .inspected')?.classList.remove('inspected')
+  const dot=q('[data-day="'+day+'"]')
+  dot.classList.add('inspected')
+  const actual=data.actualUp[day-1],hit=data.hits[day-1]
+  const outcome=params[0]?(hit===actual?(hit?'both right':'both wrong'):hit?'gain':'loss'):(hit?'correct':'wrong')
+  const text='Day '+day+' · guessed '+(hit===actual?'Up':'Down')+' · actual '+(actual?'Up':'Down')+' · '+outcome
+  q('.inspectDay span').textContent=text
+  slider.setAttribute('aria-valuetext',text)
+ }
+ if(draw===testDays)q('#roomReset').addEventListener('click',()=>{day=1})
  let data,params,stage,step,frame=0,last=0,timer,visible=false,auto=false
  // The standard buttons and range controls remain the keyboard equivalents.
  q('.picture').onclick=e=>{
+  const cell=e.target.closest('[data-day]')
+  if(cell){inspectDay(+cell.dataset.day);return}
   const controlPlot=e.target.closest('svg[data-pca-angle],svg[data-tree-cut]')
   if(controlPlot){
    const pt=new DOMPoint(e.clientX,e.clientY).matrixTransform(controlPlot.getScreenCTM().inverse())
@@ -349,6 +386,10 @@ window.introLesson=(root,{q,apply})=>{
   }
   q('#roomCaption').textContent=screen.caption
   q('.picture').innerHTML=screen.body
+  if(draw===testDays){
+   inspectDay(day)
+   q('.inspectDay input').oninput=e=>inspectDay(e.target.valueAsNumber)
+  }
   maths.forEach((el,i)=>{if(el.textContent!==screen.math[i])el.textContent=screen.math[i]})
   let result=screen.detail||data.result
   if(playback){

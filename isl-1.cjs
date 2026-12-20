@@ -176,8 +176,8 @@ module.exports={
   slug:'testing-on-future-days',concept:'Training and testing',topic:'Test on new days',
   title:'Did the market model beat a simple guess?',
   summary:'Learn from 2001–04, then test on 2005. A fair test asks about days the model never saw during training.',
-  prompt:'One square is one day. Try guessing Up every day, then use yesterday’s direction or a model called QDA that uses the last two percentage changes.',
-  controls:[['Prediction rule',0,2,1,0,'',['Always Up','Yesterday','QDA']],['First trading days of 2005',21,252,21,252,' days']],
+  prompt:'Each square is a day. Always Up sets the score to beat. Try Reversal from lesson 2, then QDA. Count the days each rule gains and loses.',
+  controls:[['Prediction rule',0,2,1,0,'',['Always Up','Reversal','QDA']],['First trading days of 2005',21,252,21,252,' days']],
   run:function run(rule,n){
     const days = predictions()
     const train = days.slice(0,998)
@@ -190,11 +190,12 @@ module.exports={
     }
     const hits = [...test].map(score)
     const correct = hits.filter(Boolean).length
-    const baseline = [...test].filter(d => d & 1).length
+    const actualUp = [...test].map(d => Boolean(d & 1))
+    const baseline = actualUp.filter(Boolean).length
     const difference = correct-baseline
     const training = [...train].filter(score).length
     return {
-      training,hits,correct,baseline,
+      training,hits,correct,baseline,actualUp,
       bars:[['Training accuracy (%)',100*training/998],['Test accuracy (%)',100*correct/n]],
       result:correct+' of '+n+' correct. '+(rule===0?'This is the score to beat.':
         difference===0?'A tie with Always Up.':Math.abs(difference)+(difference>0?' more':' fewer')+' correct than Always Up.')
@@ -202,17 +203,17 @@ module.exports={
     function predictions(){return /*days*/"51075503510675074746667467466667027475110670747066711027466703503035106671103107426667551150274667511074674666751066670302674671074746671107514674675467474747026674666746666710750310346710274675035106671110354711470671067427102667475110747510751066746747467514675026667103426747503471030350667034746751466747474747027466666750666702710350675066674750674746710667467026750267466746667031110667111067103035074666670711067546674671067026670711103110347027471110667471067103470266674750670267106675503027127466667467507506667466710274747506747467511111107066675035467471070310671067034671027466751110711510675107106747474675071067506674750702674747511507551074755551114746754703027466747111107475074754747510750674667026674751147027474671075503547511471154747514746706747547503506746666755507554666747502666703107510667467554751074667514667506674755511475475107475474750667546674755466674746711554666750275110347515475507475554754746747507107467466750754671115551106671027547475467034675071146751147474666747474750666751475107034751554747510747510674746746674747027555475466750703474750702747467511075475475074674755554674667067507511555475074755075546674747474754674747507107466750667555551066674666750707502671075154751067511115474750746755506667554746"}
   },
   idea:'Training means learning from examples with known outcomes. Testing means freezing the rule, making predictions on fresh examples and only then checking the answers. Accuracy is the fraction we got right.',
-  terms:[['Always Up','A baseline that ignores all inputs. If most days go up, it can get over half right without learning anything.'],['Yesterday','The classifier from lesson 2 at its original 50% cutoff. It uses just the sign of yesterday’s return.'],['QDA','Quadratic discriminant analysis uses the sizes of the last two returns. It learns what pairs tend to look like before Up days and Down days. It chooses the more likely group.']],
+  terms:[['Always Up','A baseline that ignores all inputs. If most days go up, it can get over half right without learning anything.'],['Reversal','At a 50% cutoff, lesson 2 predicts Down after an Up day and Up after a drop or no change. The training data gave us this rule. Copying yesterday would do the opposite.'],['QDA','Quadratic discriminant analysis uses the sizes of the last two returns. It learns what pairs tend to look like before Up days and Down days. It chooses the more likely group.']],
   derive:['Train on 998 days. For each method count how many predictions match the actual directions on these same days. This is training accuracy.',
     'Freeze the model. Predict each selected day in 2005 using only information available before that day. Divide correct predictions by all selected days.',
-    'Compare with Always Up on those exact days. Subtract the two percentages. This gap in percentage points tells you how much the model added over the baseline.'],
+    'Compare with Always Up on those exact days. Subtract the two percentages. If the rules agree, that day contributes nothing to their difference. Count gains minus losses on days they disagree. Divide by the test size and multiply by 100 for the gap in percentage points.'],
   deeper:['How QDA makes the prediction','Plot yesterday’s return against the previous day’s return, separately for days ending Up and Down. Fit each cloud with a bell-shaped distribution using its own means and covariance matrix. Multiply each density at the new pair by its class frequency. Choose the larger score. On the first day of 2005 the inputs were −0.134% and +0.008%. The fitted Up score divided by the sum of both scores was 51.27%. QDA guessed Up. The market fell. A weak preference still leads to a definite guess. We computed these predictions in advance on Smarket using Lag1 and Lag2. This editor scores the saved predictions.'],
   pitfall:'One good year is weak evidence of a lasting pattern. For a fair comparison, you could train through 2003, use 2004 to choose a model (validation) and only then score the winner on 2005 (test). If you already chose using 2005, you need later data. Correct direction also says nothing about the size of gains or losses.',
   transfer:'To choose a method, ask what answer you need. A wage is a number, so use regression. Up or Down is a category, so use classification. If there are no target answers and you want to discover groups, try clustering.',
   edit:'Replace guess === actual with guess !== actual. Run the code. The bars now measure errors, so change the labels and result sentence too.',
   quiz:['You try 30 rules and keep the one that does best on 2005. How can you fairly estimate its performance?','Test it on a later, untouched period.','Report the best 2005 result.','Use the days it learned from.',0,'Using 2005 to choose the winner makes it part of model selection. A later period tests whether the choice holds up.'],
   hints:['','Picking the best of 30 gives lucky guesses a chance to win.','The rule has already learned from those days.'],
-  interview:['Is 151 correct versus 141 convincing evidence?', 'That is ten extra correct days out of 252, about four percentage points. The two rules see the same days. Compare the days only one got right, check whether wins bunch together in time and repeat on other untouched periods. A single year cannot establish a lasting advantage.'],
+  interview:['Is 151 correct versus 141 convincing evidence?', 'QDA gets 30 right that Always Up missed but loses 20 that Always Up got right. That is ten extra correct days out of 252, about four percentage points. Check whether wins bunch together in time and repeat on untouched periods. A single year cannot establish a lasting advantage.'],
   companion:['isl-quadratic-discriminant-analysis','See how QDA draws its boundary in Chapter 4'],
   lab:'validation',labTitle:'Explore model evaluation'
  }
