@@ -115,7 +115,7 @@ module.exports = {
   concept:'K-fold cross-validation',topic:'Rotate the hidden group',
   title:'How can every car get a fair turn?',
   summary:'Can weight predict whether a car gets at least 25 mpg? Divide 12 cars into groups called folds. Each group takes one turn as the hidden test.',
-  prompt:'Orange cars sit out together. Blue cars with the closest weights vote. Try three voters per car. Then add folds. Which change shrinks the hidden group?',
+  prompt:'Tap any car to pause on its hidden round. The closest blue cars by weight vote. Try three voters. Does the same car get a different answer?',
   controls:[['Folds',0,4,1,1,'',['2','3','4','6','12']],['Voters per car (k)',1,5,2,1]],
   run:function run(choice,k){
     // Weight in pounds, 1 if the car gets at least 25 mpg.

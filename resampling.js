@@ -109,11 +109,19 @@ function leave(out,[index,degree],step,frame,change=1){
    '<p>Use x = (horsepower − 100) / 50 and predict a + bx'+(degree===2?' + cx²':'')+'. The overall MSE comes from 392 separate refits.</p>']
  }
 }
-function folds(out,[choice,k],step,frame){
+function folds(out,[choice,k],step,frame,selected){
  const {rounds,cars,wrong,apparent}=out
  const n=rounds.length
  const turn=step===0||step===1?0:frame
  const r=rounds[turn],first=r.votes[0]
+ const picked=(step<0&&r.votes.find(v=>v.id+1===selected))||first
+ const focus=step===1||step===-1
+ const car=picked.id
+ const weight=cars[car][0]
+ const yn=n=>n?'Yes':'No'
+ const decision=`Car ${car+1} · ${weight} lb · Guess ${yn(picked.guess)}, actual ${yn(cars[car][1])}`
+ const votes=picked.nearest.map(i=>[i+1,cars[i][0],Math.abs(cars[i][0]-weight),yn(cars[i][1])])
+ const count=`Yes votes for 25+ mpg · ${picked.yes} of ${k}`
  const visible=step===2||step===3||turn===n-1
  const tested=rounds.slice(0,turn+1)
  const mistakes=tested.reduce((s,t)=>s+t.misses,0)
@@ -121,9 +129,12 @@ function folds(out,[choice,k],step,frame){
  const dots=cars.map(([weight,answer],i)=>{
   const x=37+(i%6)*57,y=28+Math.floor(i/6)*54
   const vote=r.votes.find(v=>v.id===i)
-  const ring=step===1&&first.nearest.includes(i)?dot(x,y,'none',18,green):''
+  const ring=focus&&picked.nearest.includes(i)?dot(x,y,'none',18,green):
+   focus&&i===car?dot(x,y,'none',17,ink):''
   const mark=step===0||!vote?'':label(x+21,y+3,vote.wrong?'×':'✓',vote.wrong?red:green,16)
-  return dot(x,y,vote?red:blue,13)+label(x,y+4,i+1,'white',13)+label(x,y+30,weight,ink,12)+ring+mark
+  return `<g class="foldCar" ${step<0?'data-probe="'+(i+1)+'"':''}>`+
+   dot(x,y,vote?red:blue,13)+label(x,y+4,i+1,'white',13)+label(x,y+30,weight,ink,12)+ring+mark+
+   `<rect x="${x-24}" y="${y-20}" width="48" height="52" fill="transparent"/></g>`
  }).join('')
  const countBars=rounds.map((part,i)=>{
   const dx=324/n,x=18+dx*i,h=part.misses/part.test.length*36
@@ -137,23 +148,30 @@ function folds(out,[choice,k],step,frame){
  const scores=visible?`${wrong}/12 wrong · ${pct(wrong/12)}`:`${mistakes}/${total} wrong so far`
  return {
   caption:'Auto · '+k+(k===1?' voter':' voters')+' per car',summary,
+  probe:step<0?{name:'Inspect a car in its held-out round',min:1,max:12,value:car+1,description:decision+'. '+count}:undefined,
   body:`<div class="round"><b>Round ${turn+1} of ${n}</b><span>${scores}</span></div>`+
     svg(summary+'. Held out IDs '+r.test.map(i=>i+1).join(', ')+'.',
      dots+(step===0?trace(line(19,115,342,115,red,thick)):countBars+label(180,217,'Mistakes by round'))+
       (step===2?trace(line(19,184,342,184,green,thick)):''),step===0?122:224)+
     key(colored('● Train '+r.train.length,blue)+'　'+colored('● Hide '+r.test.length,red)+'　·　Weights in lb')+
-    key(arithmetic)+row('Training mistakes',apparent+' of 12')+
-    (step===1?key('Green rings show who votes for the first hidden car.'):''),
+    (step===0?'':key(arithmetic))+
+    (focus?`<div class="probeText voterTrace"><b>${decision}</b><br>Green rings · ${count}</div>`:
+      step===0?'':row('Mistakes when cars can vote for themselves',apparent+' of 12')),
   detail:!visible?summary+'. Round '+(turn+1)+' has '+r.misses+' incorrect. The next round hides a different group.':undefined,
   math:[
    `Round 1 hides cars ${rounds[0].test.map(i=>i+1).join(', ')}. That leaves ${rounds[0].train.length} cars to vote.`,
    `Car ${first.id+1} weighs ${cars[first.id][0]} lb. Green rings mark voters ${first.nearest.map(i=>i+1).join(', ')}. ${first.yes} of ${k} vote yes. The recorded answer is ${cars[first.id][1]?'yes':'no'}.`,
    `(${rounds.map(t=>t.misses).join(' + ')}) / 12 = ${pct(wrong/12)} error.`
   ],
-  evidence:['See the votes in round '+(turn+1),table(['Car','Voters','Guess','Actual'],r.votes.map(v=>[v.id+1,v.nearest.map(i=>i+1).join(', '),v.guess?'Yes':'No',cars[v.id][1]?'Yes':'No']))+
-    '<p>Yes means at least 25 mpg. All voters come from the blue training cars.</p>']
+  evidence:step===0?null:['Check the voters and training score',
+    '<p>Closest training cars to car '+(car+1)+' ('+weight+' lb). Yes means at least 25 mpg.</p>'+
+    table(['Voter','Weight','Gap (lb)','Vote'],votes)+
+    '<p>Round '+(turn+1)+' · Only blue cars vote. Orange cars have to wait for their answers to be checked.</p>'+table(['Car','Voters','Guess','Actual'],r.votes.map(v=>[v.id+1,v.nearest.map(i=>i+1).join(', '),v.guess?'Yes':'No',cars[v.id][1]?'Yes':'No']))+
+    row('Mistakes using all 12 cars to train and score',apparent+' of 12')+
+    (k===1?'<p>With one voter, each car can pick itself at distance zero. That perfect score disappears when we hide its answer.</p>':'<p>When the same cars train and score the rule, each gets to vote for itself. Judge the rule on the held-out cars.</p>')]
  }
 }
+folds.seek=(out,number)=>out.rounds.findIndex(r=>r.test.includes(number-1))
 folds.playback={label:'validation round',last:out=>out.rounds.length-1,delay:1700}
 function sampling(out,[n,draw],step){
  const {ids,counts,distinct,prob,absent}=out

@@ -268,6 +268,7 @@ window.introLesson=(root,{q,apply})=>{
  }
  choices.forEach((btn,i)=>btn.onclick=()=>{
   replay?.stop()
+  if(draw.seek)probeValue=undefined
   stopWidening()
   choices.forEach(b=>b.setAttribute('aria-pressed',String(btn===b)))
   if(draw===market)return answerMarket(i)
@@ -406,7 +407,14 @@ window.introLesson=(root,{q,apply})=>{
     probe=document.createElement('input')
     probe.type='range'
     probe.className='chartProbe'
-    probe.oninput=()=>{probeValue=probe.valueAsNumber;render()}
+    probe.oninput=()=>{
+     probeValue=probe.valueAsNumber
+     if(draw.seek){
+      pause()
+      frame=draw.seek(data,probeValue)
+     }
+     render()
+    }
     q('.picture').after(probe)
    }
    Object.assign(probe,{min,max,value})
@@ -446,6 +454,7 @@ window.introLesson=(root,{q,apply})=>{
  }
  function start(){
   pause()
+  if(draw.seek)probeValue=undefined
   if(frame===last)frame=0
   timer=setInterval(()=>{
    if(++frame>=last)pause()
@@ -457,6 +466,7 @@ window.introLesson=(root,{q,apply})=>{
   play.onclick=()=>{if(timer){pause();render()}else start()}
   for(const b of view.querySelectorAll('[data-move]'))b.onclick=()=>{
    pause()
+   if(draw.seek)probeValue=undefined
    frame=Math.min(last,Math.max(0,frame+Number(b.dataset.move)))
    render()
   }
@@ -483,8 +493,9 @@ window.introLesson=(root,{q,apply})=>{
    if(draw===market&&!marketQuestion)askMarket()
    if(playback){
     last=playback.last?playback.last(out):out.rounds.length*2-(isMap?2:1)
-    auto=last>0&&stage==='explore'&&(!isMap||!inputs[1])&&!motion.matches
-    frame=auto?0:isMap?(step===1?0:last):(step===0||step===1?Math.min(step,last):last)
+    const follow=stage==='explore'&&draw.seek&&probeValue!==undefined
+    auto=!follow&&last>0&&stage==='explore'&&(!isMap||!inputs[1])&&!motion.matches
+    frame=follow?draw.seek(data,probeValue):auto?0:isMap?(step===1?0:last):(step===0||step===1?Math.min(step,last):last)
     if(auto&&visible){start();return}
    }
    render()
