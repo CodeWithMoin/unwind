@@ -4,6 +4,7 @@ module.exports = [{
   lessons: [
     {
       id: 'testing-a-claim',
+      companion: ['isl-prediction-and-inference.html','Contrast prediction with an explanation in ISL'],
       title: 'How surprising is this result?',
       intro: 'Fifteen of twenty people prefer a new search result. Could an even contest produce a win that large?',
       story: 'Before running the study, a team agrees to test whether the new version wins more than half the time. Twenty independently sampled people each see a randomly ordered pair and must choose one. If each choice is as likely as a fair coin toss, the chance of 15 or more wins is about 2.07%. That is the one-sided p-value.',
@@ -28,6 +29,7 @@ print("Two-sided for this symmetric example", round(2 * tail, 5))`
     },
     {
       id: 'power-and-sample-size',
+      companion: ['isl-confidence-and-prediction-intervals.html','See how uncertainty changes the range of predictions'],
       title: 'How much data is enough?',
       intro: 'A two-minute improvement would justify a redesign. How many people should try it?',
       story: 'A delivery team cares about mean waiting time. Earlier observations suggest a standard deviation of 10 minutes within each group. The team wants an 80% chance of detecting a real two-minute difference using a two-sided 5% test. With equal independent groups, a normal approximation gives about 393 people per group, or 786 total.',
@@ -56,6 +58,7 @@ print("Detectable at 200", round(sigma * factor * sqrt(2 / 200), 2))`
     },
     {
       id: 'multiple-tests-and-stopping',
+      companion: ['isl-high-dimensional-data.html','Watch a search through noise produce a convincing winner'],
       title: 'How many chances did you give luck?',
       intro: 'If a dashboard tracks twenty metrics, how surprising is one apparent win?',
       story: 'Imagine 20 independent tests of effects that are all zero. Each has a 5% chance of a false positive. The chance all 20 stay quiet is 0.95²⁰, about 36%. The chance of at least one false headline is about 64%. Looking repeatedly during an experiment creates additional opportunities to stop on an unusually good day.',
@@ -83,6 +86,7 @@ print("BH rejections", last)`
     },
     {
       id: 'confounding-and-standardization',
+      companion: ['isl-confounding.html','Compare similar cardholders in the Default data'],
       title: 'When the comparison reverses',
       intro: 'How can a support service look worse overall when it looks better for both easy and hard cases?',
       story: 'Agents give extra help mainly on difficult requests. With help, 45 of 90 hard cases and 9 of 10 easy cases succeed. Without help, 4 of 10 hard cases and 72 of 90 easy cases succeed. Overall success is 54% with help versus 76% without. Within hard cases it is 50% versus 40%. Within easy cases it is 90% versus 80%. The mix of cases reverses the comparison.',
@@ -108,6 +112,7 @@ for hard_share in (0.5, 0.8):
     },
     {
       id: 'paired-and-clustered-data',
+      companion: ['isl-bootstrap-sampling.html','Explore what a resampling unit represents'],
       title: 'Which observations belong together?',
       intro: 'Two models face the same hundred questions. How many questions actually separate them?',
       story: 'Both models answer 78 questions correctly and both miss 10. The new one alone gets 10 right. The old one alone gets 2 right. Accuracy rises from 80% to 88%. The direction of the improvement comes entirely from the 12 disagreements. If the two directions are equally likely, 10 or more wins out of 12, or the equally extreme opposite, has probability about 3.86%.',
@@ -133,6 +138,7 @@ print("Exact paired p-value", round(p, 5))`
     },
     {
       id: 'censoring-and-survival',
+      companion: ['isl-testing-on-future-days.html','Check which outcomes are available at prediction time'],
       title: 'When the ending is still unknown',
       intro: 'If a subscriber has stayed for three days so far, can you count them as a seven-day success?',
       story: 'Five subscriptions start together. One cancels on day 2. One is last seen active on day 3. Another cancels on day 4, a third cancels on day 6 and the last is still active when tracking ends on day 7. Losing sight of an active subscriber is right censoring. We know they lasted up to that point, but their later outcome is unknown.',

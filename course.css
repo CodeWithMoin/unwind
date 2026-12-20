@@ -417,3 +417,13 @@ body:has(#experimentDialog[open]){overflow:hidden}
 .nearCount b{color:var(--fg)}
 .nearCount>:nth-child(9n+1){text-align:left}
 .nearCount>:nth-child(9n+5){background:#efe8d3;border-radius:2px}
+
+.mixCase{width:100%;border-collapse:collapse;font-size:14px;line-height:1.3;font-variant-numeric:tabular-nums}
+.mixCase :is(th,td){padding:6px 4px;text-align:right;border-bottom:1px solid var(--hair)}
+.mixCase th:first-child{text-align:left;font-weight:500}
+.mixCase tbody tr:last-child{background:#e8eff8;color:var(--ice);font-weight:600}
+:is(#multiple-tests-and-stopping,#testing-a-claim,#censoring-and-survival) .miniChoices{flex-wrap:wrap}
+@media(max-width:470px){
+ :is(#multiple-tests-and-stopping,#testing-a-claim,#censoring-and-survival) .miniChoices button{padding-inline:6px;flex:1;white-space:nowrap}
+ .mixCase{font-size:13px}
+}

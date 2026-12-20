@@ -5,6 +5,7 @@ const {pathToFileURL}=require('node:url')
 const path=require('node:path')
 const chapter=process.argv[2]||'data-foundations'
 const cases={
+ 'statistical-inference':[119,['prediction-and-inference', 'confidence-and-prediction-intervals', 'high-dimensional-data', 'confounding', 'bootstrap-sampling', 'testing-on-future-days']],
  'model-evaluation':[347,['cross-validation','bias-variance-and-noise','validation-split','decision-thresholds','logistic-regression','prediction-and-inference']],
  'trees-and-ensembles':[79,['impurity','random-forests-and-out-of-bag-error','boosting','boosting']],
  'unsupervised-learning':[313,['k-means','hierarchical-clustering','choosing-a-distance','k-means','principal-components','decision-thresholds']],
@@ -14,7 +15,7 @@ const cases={
  classification:[197,['logistic-regression','bayes-error','quadratic-discriminant-analysis','kernel-trick']]
 }
 const [expectedCount,links]=cases[chapter]
-const source={'data-foundations':'foundations','unsupervised-learning':'groups','trees-and-ensembles':'models','model-evaluation':'evaluation'}[chapter]||chapter
+const source={'statistical-inference':'stat','data-foundations':'foundations','unsupervised-learning':'groups','trees-and-ensembles':'models','model-evaluation':'evaluation'}[chapter]||chapter
 const {examples,calculate,data}=require('../mini-'+source+'.cjs')
 const fmt=(n,d=2)=>+n.toFixed(d)
 const pc=v=>fmt(v*100,1)+'%'
@@ -103,7 +104,7 @@ const url=process.env.COURSE_URL||pathToFileURL(path.resolve('dist/course-'+chap
       }
      }
     }
-    if((chapter==='classification'||source==='groups'||source==='models'||source==='evaluation')&&task[9]){
+    if((source==='stat'||chapter==='classification'||source==='groups'||source==='models'||source==='evaluation')&&task[9]){
      const choices=mini.locator('.miniChoices button')
      for(const [i,value] of task[9][1].entries()){
       await choices.nth(i).press('Enter')
