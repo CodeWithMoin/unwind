@@ -30,22 +30,22 @@ module.exports = {
     'For a 30-day outcome and training at the start of day 121, the last eligible day is 90. Marking all unfinished cases as negative understates events. Including early positive cases while discarding unfinished ones can bias the sample the other way. Wait for the same observation period for every row.'
   ],
   vectors: [
-    'Which changes leave a prediction alone?',
-    'The courier’s estimate for 5 km and 2 stops is 4 + 3 × 5 + 2 × 2 = 23 minutes. A route of 3 km with 5 stops also takes 23 predicted minutes. The shorter distance saves six minutes and the extra stops add six.',
-    'Let x be the vector of measurements, w the matching weights and b the fixed preparation time. When the route changes by a vector h, the predicted change is [b + wᵀ(x + h)] − [b + wᵀx] = wᵀh. Here wᵀh means multiply matching entries and add. With w = (3, 2) and h = (−2, 3), the result is zero. Every change perpendicular to w leaves this prediction fixed.',
-    'Suppose all training routes had exactly one stop per kilometer. Weights (3, 2) and (2, 3) would fit those routes equally well. For 5 km and 2 stops they predict 23 and 20 minutes. To learn the two effects separately, compare trips of equal length with different stop counts and trips with equal stop counts but different lengths.'
+    'Which budget changes leave the prediction alone?',
+    'Raising TV by $10k adds 0.46 thousand predicted sales. To cancel that change, reduce radio by 0.46/1.88 ≈ 0.245 blocks, about $2,447. We use the rounded model throughout.',
+    'Write x for the budgets, w for weights and h for a change in the budgets. The difference [b + wᵀ(x + h)] − [b + wᵀx] equals wᵀh. Multiply the matching entries and add. Here 0.46 × 1 + 1.88 × (−0.46/1.88) = 0. The change is perpendicular to the weight vector.',
+    'Imagine every training market spent the same amount on TV as on radio. The prediction would depend only on the sum of the two weights. We would need markets that vary the relative budgets to learn the separate weights.'
   ],
   distributions: [
-    'Count the ways two deliveries can fail',
-    'Each of 20 independent deliveries has a 10% chance of failure. The expected count is two. How often will exactly two fail? They could be the first two trips, the last two or any other pair.',
-    'A particular pair failing while all 18 others succeed has probability 0.1² × 0.9¹⁸. There are 20 choices for the first member and 19 for the second. Divide by 2 because reversing the pair gives the same outcome. The events for these 190 different pairs are mutually exclusive, so P(exactly two failures) = 190 × 0.1² × 0.9¹⁸ ≈ 28.5%.',
-    'Suppose instead a depot closes on 10% of days and every delivery fails together on those days. The mean is still 0.1 × 20 = 2 failures, yet exactly two is impossible. Check for shared causes before using independent-trial probabilities.'
+    'How many ways can the market fall twice?',
+    'In three days, Down–Down–Up, Down–Up–Down and Up–Down–Down each have two Downs. Under independent 50/50 draws each sequence has probability ⅛. Adding those three gives ⅜, or 37.5%.',
+    'There are three choices for the first Down position and two for the second. Divide by two because choosing the same positions in reverse counts them twice. More generally P(X = k) = C(n, k) pᵏ (1 − p)ⁿ⁻ᵏ, where C counts the sets of k positions among n.',
+    'Now imagine all three days always move together, with equal chances of three Ups or three Downs. The average stays at 1.5 Down days. Exactly two is now impossible. The mean alone cannot tell you the shape of the distribution.'
   ],
   gradients: [
     'How much can a local slope promise?',
-    'With input 2, target 5 and weight w, the squared miss is L(w) = (2w − 5)². At w = 1 the error is −3. Adding a small amount h to the weight changes the error to −3 + 2h.',
-    'Square the new error and subtract the old loss. L(1 + h) − L(1) = (−3 + 2h)² − 9 = −12h + 4h². For nonzero h, dividing by h gives the average slope −12 + 4h. Let h approach zero to get the derivative −12. At h = 0.01 the linear estimate predicts a drop of 0.12 and the quadratic term adds back 0.0004.',
-    'At h = 3 the two terms cancel and the loss returns to 9. A still larger positive step increases it. A negative derivative tells you that sufficiently small increases help, but you must check the size of the update too.'
+    'At 0.46 the prediction misses by −1. A change h in the weight changes the error to −1 + 5h. Squaring gives the exact change in loss, L(0.46 + h) − L(0.46) = −10h + 25h².',
+    'Divide by nonzero h. The average slope is −10 + 25h. Let h shrink to zero to get the derivative −10. At h = 0.01 the local slope predicts a drop of 0.10. The quadratic term adds back 0.0025, so the loss drops by 0.0975.',
+    'At h = 0.4 the terms cancel and the loss returns to 1. Any bigger positive jump increases it. A negative derivative only promises that sufficiently small increases help.'
   ],
   'polynomial-regression': [
     'Why three perfect predictions prove so little',

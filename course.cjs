@@ -144,8 +144,10 @@ module.exports=({read,put,has,ic,page,lesson,search,esc,names})=>{
  put('course.js',read('course.js').replace('COURSEIDS',()=>encode(links)))
  const extra=['stat','models','applied','decisions'].filter(n=>has('mini-'+n+'.cjs')).map(n=>
   'Object.assign(examples,('+require('./mini-'+n+'.cjs').toString()+')({fmt,pc,bars,svg,dots}))').join('\n')
- const first=require('./mini-foundations.cjs')
- const foundation='Object.assign(examples,('+first.examples.toString()+')({fmt,pc},('+first.calculate.toString()+')('+encode(first.data)+')))'
- put('mini.js',read('mini.js').replace('//EXAMPLES',()=>extra+'\n'+foundation))
+ const worked=['foundations','math'].map(name=>{
+  const mini=require('./mini-'+name+'.cjs')
+  return 'Object.assign(examples,('+mini.examples.toString()+')({fmt,pc},('+mini.calculate.toString()+')('+encode(mini.data)+')))'
+ }).join('\n')
+ put('mini.js',read('mini.js').replace('//EXAMPLES',()=>extra+'\n'+worked))
  return pages
 }

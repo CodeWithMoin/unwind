@@ -46,22 +46,6 @@
  const examples={
  'frame-the-problem':['Pay cutoff',70,200,1,80,100,'',target],
  'center-and-spread':['Worker C’s pay',93,400,1,93,189,'',typical],
- vectors:['Distance',1,10,1,2,5,' km',v=>[bars(['Collection','Distance','Two stops'],[4,v*3,4],30,' min'),4+v*3+4+' minutes in total. Each kilometre adds 3 minutes.','The other measurements stay fixed.']],
- distributions:['Deliveries',10,100,10,50,20,'',n=>{
-  const p=[.9**n]
-  for(let k=1;k<=20;k++)p.push(p[k-1]*(n-k+1)/(9*k))
-  const m=Math.max(...p)
-  return [svg(p.map((v,i)=>`<rect x="${i*20+2}" y="${118-v*105/m}" width="15" height="${v*105/m}" fill="${i===n/10?'#b63920':'#2659a0'}"/>${i%5===0?'<text text-anchor="middle" x="'+(i*20+9)+'" y="138">'+i+'</text>':''}`).join(''),'Binomial probabilities for zero through twenty failures. Mean '+n/10),n/10+' expected failures. Chance of none is '+(.9**n<.001?'under 0.1%':pc(.9**n))+'.','Failures per batch, 0 to 20. Taller bars mean higher probability. The red bar marks the mean.']
- }],
- likelihood:['On-time orders',1,30,1,1,3,'',v=>[bars(['Observed rate','Posterior mean'],[100,100*(2+v)/(v+4)],100,'%'),v+' successes, no late orders. Posterior prediction is '+(2+v)+' / '+(v+4)+'.','The prior contributes two successes and two failures to this calculation.']],
- gradients:['Weight',0,5,.1,0,1,'',v=>{
-  const y=w=>126-4.35*(2*w-5)**2
-  return [svg(`<path d="M20 126H400" stroke="#999"/><path d="M20 ${y(0)}Q210 ${126+4.35*25} 400 ${y(5)}" fill="none" stroke="#2659a0" stroke-width="3"/><circle cx="${20+76*v}" cy="${y(v)}" r="7" fill="#b63920"/><text x="206" y="142" text-anchor="middle">2.5</text>`,'Squared loss as weight increases, minimized at 2.5'),'Loss '+fmt((2*v-5)**2)+' · Gradient '+fmt(4*(2*v-5))+'. '+(v===2.5?'Minimum reached.':v<2.5?'Increase the weight.':'Decrease the weight.'),'Move across the bowl. Lower height means a smaller squared miss.']
- }],
- uncertainty:['Trips',100,2000,100,100,400,'',v=>{
-  const e=1.96*Math.sqrt(.16/v)
-  return [bars(['Margin of error'],[100*e],10,' pp'),'Approximate 95% interval from '+pc(.8-e)+' to '+pc(.8+e)+'.','Measured accuracy stays at 80%. The margin is in percentage points.']
- }],
  'linear-regression':['Slope',0,3,.1,.3,1.5,'',v=>{
   const ys=[2,5,5],pred=[4-v,4,4+v],loss=ys.reduce((s,y,i)=>s+(pred[i]-y)**2,0)
   return [svg(`<path d="M50 ${137-17*pred[0]}L370 ${137-17*pred[2]}" stroke="#23241f" stroke-width="3"/>`+ys.map((y,i)=>`<path d="M${50+i*160} ${137-17*y}V${137-17*pred[i]}" stroke="#b63920" stroke-width="2"/><circle fill="#2659a0" cx="${50+i*160}" cy="${137-17*y}" r="6"/><text x="${50+i*160}" y="139" text-anchor="middle">${20+i}°</text>`).join(''),'Line through mean. Vertical gaps represent misses.'),'Sum of squared misses = '+fmt(loss)+'. '+(v===1.5?'This slope minimizes the sum.':'Can you make the sum smaller?'),'The line pivots around the average day, 21 °C and 4 liters.']
@@ -92,7 +76,7 @@
  }]
  }
  //EXAMPLES
- const [label,min,max,step,start,end,unit,compute,challenge]=examples[id]
+ const [label,min,max,step,start,end,unit,compute,challenge,choiceSet]=examples[id]
  const reduced=matchMedia('(prefers-reduced-motion: reduce)')
  box.innerHTML='<div id="picture"></div><p id="verdict"></p><small id="miniNote"></small><label for="miniRange">'+label+'<output for="miniRange" id="valueMini"></output></label><div class="miniRow"><input id="miniRange" type="range"><button type="button">Reset</button></div>'
  for(const el of box.querySelectorAll('[id]')){
@@ -129,11 +113,11 @@
   box.append(twice)
  }
  Object.assign(range,{min,max,step})
- let frame,first,previous
+ let frame,first,previous,choice=choiceSet?.[1][0]
  function show(v){
   if(v===previous)return
   previous=v;range.value=v
-  const [picture,result,note]=compute(v)
+  const [picture,result,note]=compute(v,choice)
   q('#picture').innerHTML=picture
   if(pay&&box.querySelector('.twice'))box.querySelector('.twice').setAttribute('aria-pressed',String(v===378))
   q('#verdict').textContent=result
@@ -177,6 +161,25 @@
   const response=test.lastElementChild
   const select=index=>buttons.forEach((b,i)=>b.setAttribute('aria-pressed',String(i===index)))
   function clear(){select(-1);response.textContent=''}
+  if(choiceSet){
+   const [title,values]=choiceSet
+   const options=document.createElement('div')
+   options.className='miniChoices'
+   options.setAttribute('role','group')
+   options.setAttribute('aria-label',title)
+   options.innerHTML='<span>'+title+'</span>'+values.map(v=>'<button type="button">'+v+'</button>').join('')
+   q('#picture').before(options)
+   const items=Array.from(options.querySelectorAll('button'))
+   const selectChoice=v=>{
+    choice=v
+    items.forEach((item,i)=>item.setAttribute('aria-pressed',String(values[i]===v)))
+   }
+   selectChoice(choice)
+   items.forEach((item,i)=>item.onclick=()=>{
+    stop();clear();selectChoice(values[i]);previous=undefined;show(range.valueAsNumber)
+   })
+   reset.addEventListener('click',()=>{selectChoice(values[0]);previous=undefined;show(end)})
+  }
   range.addEventListener('input',clear)
   reset.addEventListener('click',clear)
   buttons.forEach((b,i)=>b.onclick=()=>{
