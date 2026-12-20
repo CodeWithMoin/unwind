@@ -140,3 +140,15 @@
 @media(prefers-reduced-motion:no-preference){
  .watching:not(.adjusting) .mathTrace{animation:readData .32s ease-out both}
 }
+
+.classPair{display:flex;justify-content:space-between;gap:6px;flex-wrap:wrap;margin-top:8px;font-size:15px;color:var(--dim)}
+.classPair b{font:500 15px var(--mono);color:var(--fg)}
+.introPlot[data-market-map]{max-height:298px;cursor:crosshair}
+.alertGrid{font-size:14px;margin:3px 0 14px;table-layout:fixed}
+.alertGrid b{display:block;font:500 22px/1.4 var(--mono);color:var(--ice)}
+.alertGrid tr:first-child td:last-child b,.alertGrid tr:last-child td:first-of-type b{color:var(--rust)}
+@media(max-width:390px){
+ .alertGrid{font-size:12px}
+ .alertGrid b{font-size:19px}
+ .classPair,.classPair b{font-size:14px}
+}

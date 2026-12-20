@@ -1,0 +1,222 @@
+// Chart inputs come only from the built-in examples. The editable sandbox uses path.js.
+window.lessonCharts=({blue,red,green,ink,fmt,label,line,svg,headline,key})=>{
+const pct=(p,d=2)=>(p*100).toFixed(d)+'%'
+const dollars=n=>'$'+n.toLocaleString('en-US')
+const dot=(x,y,c,r=4)=>`<circle cx="${x}" cy="${y}" r="${r}" fill="${c}" stroke="#fffdf7" stroke-width="1.6"/>`
+const trace=s=>`<g class="mathTrace">${s}</g>`
+const table=(titles,rows)=>`<table class="wages"><thead><tr>${titles.map(t=>`<th>${t}</th>`).join('')}</tr></thead>
+ <tbody>${rows.map(([t,...row])=>`<tr><th>${t}</th>${row.map(c=>`<td>${c}</td>`).join('')}</tr>`).join('')}</tbody></table>`
+const path=(coords,color,extra='')=>`<path class="sweep" pathLength="1" fill="none" stroke="${color}" stroke-width="2.4" d="M${coords.map(([x,y])=>x.toFixed(2)+' '+y.toFixed(2)).join(' L')}" ${extra}/>`
+const range=(n,f)=>Array.from({length:n},(_,i)=>f(i))
+const dashed='stroke-dasharray="3 3"'
+const track=(title,value)=>`<div class="classPair"><span>${title}</span><b>${value}</b></div>`
+function logistic(out,[balance,iteration],step){
+ const {p,score,a,b,loss,straight,start,rise,trace:steps}=out
+ const x=v=>36+308*v/2500,y=v=>159-139*v
+ const at=x(balance),height=y(p)
+ const base=[0,.5,1].map(t=>line(36,y(t),344,y(t))+label(16,y(t)+4,pct(t,0))).join('')+
+   range(6,i=>label(x(500*i),187,500*i)).join('')+label(190,205,'Card balance ($)')
+ const curve=range(101,i=>[x(i*25),y(1/(1+Math.exp(-a-b*i/40)))])
+ const highlight=[
+  line(at,159,at,height,blue,'stroke-width="3"')+dot(at,159,blue),
+  line(36,height,at,height,blue,'stroke-width="3"')+dot(36,height,blue),
+  path(range(iteration+1,i=>[40+i*33,153-125*steps[i][2]/.7]),green)
+ ][step]
+ const plot=step===2?
+   [0,.35,.7].map(v=>line(40,153-125*v/.7,337,153-125*v/.7)+label(17,157-125*v/.7,fmt(v,2))).join('')+
+   range(10,i=>label(40+i*33,175,i)).join('')+label(190,199,'Fitting step · lower loss is better')+
+   trace(highlight+dot(40+iteration*33,153-125*loss/.7,green,5)):
+   base+path(curve,blue)+line(36,y(start),344,y(start+2.5*rise),red,'stroke-width="2"')+
+   line(at,159,at,height,ink,dashed)+line(36,height,at,height,ink,dashed)+trace(highlight||'')+
+   dot(at,y(straight),red)+dot(at,height,blue,5)
+ const summary=`${dollars(balance)} → ${pct(p)} chance of default`
+ const title=step===2?'Average log loss '+loss.toFixed(4):summary+'. Straight line '+pct(straight)
+ const chart=svg(title,plot,213)
+ const prev=steps[Math.max(0,iteration-1)]
+ const odds=Math.exp(score)
+ return {
+  caption:'Default · 10,000 simulated cards',
+  summary,
+  body:headline(step===2?'Average log loss':'Chance of default',step===2?loss.toFixed(4):pct(p))+
+    (step===2?chart:chart.replace('<svg ','<svg data-span="2500" '))+
+    (step===2?key('Each step uses all 10,000 outcomes.'):
+    key(`<span class="blueText">● Curve ${pct(p)}</span>　<span class="redText">● Straight line ${pct(straight)}</span>`))+
+    track(`Step ${iteration} of 9`,`Log loss ${loss.toFixed(4)}`),
+  detail:step===2?'The points replay a recorded fit. Early steps cut the loss quickly. By step 8 the change is smaller than the displayed precision.':undefined,
+  math:[
+   `${fmt(a,4)} + ${fmt(b,4)} × ${balance/1000} ≈ ${fmt(score,4)}. Follow the vertical line from your balance.`,
+   `Odds ≈ ${fmt(odds,6)}. Divide by ${fmt(1+odds,6)} to get ${pct(p)}. Read across from the blue dot.`,
+   iteration?`Step ${iteration-1} → ${iteration}. Average loss goes from ${prev[2].toFixed(7)} to ${loss.toFixed(7)}.`:'At zero, −ln(0.5) ≈ 0.6931 for every card. Advance the fitting step.'
+  ],
+  evidence:['See the fitted numbers',table(['Parameter','Start','Now','Final'],['Intercept','Slope','Log loss'].map((t,i)=>[t,...[0,iteration,9].map(j=>fmt(steps[j][i],4))]))+
+   '<p>The slider replays Newton updates calculated on the original simulation. The red line stays at its own least squares fit throughout.</p>']
+ }
+}
+function compare(out,[balance,income],step){
+ const {groups,overall,fitted,base,d,ratio,a,b,c}=out
+ const max=[.05,.125,.25,.5,1].find(v=>v>=Math.max(...overall,...fitted))
+ function pair(title,values,top,index){
+  const lines=values.map((v,i)=>{
+   const color=i===0?blue:red,h=top+26+i*26,w=v/max*158
+   return `<g class="unfold" style="--i:${index*2+i}">${label(48,h+4,i?'Students':'Others',color,13)}
+    <rect x="99" y="${h-7}" width="${w}" height="14" rx="2" fill="${color}"/>
+    ${label(305,h+4,pct(v,3),color,13)}</g>`
+  }).join('')
+  return (step===index?trace(`<rect x="2" y="${top-15}" width="356" height="82" rx="5" fill="#e7eff7"/>`):'')+label(180,top,title,ink,13)+lines
+ }
+ const overallTitle='Observed · all balances and incomes'
+ const modelTitle=`Fitted · ${dollars(balance)} balance, ${dollars(income*1000)} income`
+ const summary=`Same inputs · Students ${pct(fitted[1],3)}, others ${pct(fitted[0],3)}`
+ return {
+  caption:'Default · two different questions',
+  summary,
+  body:svg('Overall, students '+pct(overall[1])+' and others '+pct(overall[0])+'. '+summary,
+    pair(overallTitle,overall,18,0)+
+    label(180,95,'Mean balance · Others $772, students $988',ink,13)+
+    line(19,109,341,109)+pair(modelTitle,fitted,135,1)+
+    (step===2?trace(label(180,219,'Student odds ÷ other odds ≈ '+fmt(ratio,3),green,14)):''),step===2?231:205)+
+    key('All four bars run from 0 to '+pct(max,1)+'. Only the fitted pair uses the same inputs.'),
+  math:[
+   `Students 127 / 2,944 = ${pct(overall[1])}. Others 206 / 7,056 = ${pct(overall[0])}.`,
+   `Others ≈ ${fmt(a,3)} + ${fmt(b,3)} × ${balance/1000} + ${fmt(c,5)} × ${income} ≈ ${fmt(base,3)}. Students ≈ ${fmt(base+d,3)}.`,
+   `Score difference ≈ ${fmt(d,4)}. The odds ratio is exp(${fmt(d,4)}) ≈ ${fmt(ratio,3)}. The probability gap here is ${fmt(100*(fitted[0]-fitted[1]),4)} percentage points.`
+  ],
+  evidence:['Where did the overall rates come from?',table(['Observed','Students','Others'],
+   ['Cards','Defaults','Mean balance'].map((name,j)=>[name,...[1,0].map(i=>j===2?dollars(groups[i][j]):groups[i][j].toLocaleString('en-US'))]))+
+   '<p>These counts describe the whole sample. The sliders only change the two predictions below them in the chart.</p>']
+ }
+}
+
+// Find the equal-score contour in the training summaries. For these two fits
+// the Up log odds decrease in x over the entire [-3,3] square.
+function boundary(groups,shared){
+ const params=groups.map(([n,u,v,a,b,c])=>{
+  if(shared)[a,b,c]=shared
+  const det=a*c-b*b
+  return (x,y)=>Math.log(n)-.5*(Math.log(det)+(c*(x-u)**2-2*b*(x-u)*(y-v)+a*(y-v)**2)/det)
+ })
+ const gap=(x,y)=>params[1](x,y)-params[0](x,y)
+ return range(121,i=>{
+  const y=3-i/20
+  if(gap(-3,y)<0)return [-3,y]
+  if(gap(3,y)>0)return [3,y]
+  let low=-3,high=3
+  for(let j=0;j<22;j++){
+   const mid=(low+high)/2
+   if(gap(mid,y)>0)low=mid
+   else high=mid
+  }
+  return [(low+high)/2,y]
+ })
+}
+function map(out,[x,y],step){
+ const {groups,shared,prior,densities,weights,lda,qda}=out
+ const linear=lda?.up??out.up
+ const xx=u=>188+u*36,yy=v=>125-v*36
+ const contour=cov=>boundary(groups,cov).map(([u,v])=>[xx(u),yy(v)])
+ const straight=contour(shared),bent=qda&&contour(null)
+ const visible=points=>points.filter(([x])=>x>80&&x<296)
+ const line1=path(visible(straight),blue),line2=qda?path(visible(bent),red):''
+ const px=xx(x),py=yy(y)
+ const grid=[-3,-2,-1,0,1,2,3].map(k=>
+   line(xx(k),17,xx(k),233,k?'#d8d6ca':'#a7a498')+
+   line(80,yy(k),296,yy(k),k?'#d8d6ca':'#a7a498')+
+   label(xx(k),250,k+'%')+label(60,yy(k)+4,k+'%')).join('')
+ const names=label(188,267,'Yesterday',ink,14)+
+  `<g transform="translate(24,125) rotate(-90)">${label(0,0,'Two days ago',ink,14)}</g>`
+ const selected=line(px,py,px,233,ink,dashed)+line(80,py,px,py,ink,dashed)+dot(px,py,ink,5.4)
+ const summary=qda?`LDA ${linear>=.5?'Up':'Down'} · QDA ${qda.up>=.5?'Up':'Down'} · ${(linear>=.5)===(qda.up>=.5)?'agree':'disagree'}`:`LDA · Up ${pct(linear)}, Down ${pct(1-linear)}`
+ const zones=label(118,203,'Up',green,17)+label(252,52,'Down',red,17)
+ const display=(step===0&&qda?line1:step===1&&qda?line2:line1+line2)
+ // Highlight the points classified as Up. XOR gives the disagreement region.
+ const region=points=>'M80 17 L'+points.map(([a,b])=>a.toFixed(2)+' '+b.toFixed(2)).join(' L')+' L80 233 Z'
+ const left=region(qda&&step===1?bent:straight)
+ const compare=qda&&step!==0&&step!==1
+ const art=`<rect x="80" y="17" width="216" height="216" fill="#faeee5"/>
+  <path d="${left}" fill="#e1f2eb"/>`+
+  (compare?`<path d="${left} ${region(bent)}" fill-rule="evenodd" fill="#f7d67e"/>`:'')
+ const graph=svg(`${summary}. Yesterday ${x}%, two days ago ${y}%.`,
+   art+grid+names+zones+display+selected,274).replace('<svg ','<svg data-market-map="true" ')
+ const chance=p=>`${p>=.5?'Up':'Down'} · ${pct(p>=.5?p:1-p)}`
+ if(!qda){
+  const p=[prior,densities,weights],labels=['Prior','Density','Weight']
+  const active=step>=0&&step<3?step:2
+  const readout=step>=0&&step<3?trace(label(180,292,labels[active]+` · Down ${fmt(p[active][0],6)}　Up ${fmt(p[active][1],6)}`,ink,13)):''
+  const f=v=>fmt(v,7)
+  return {
+   caption:'Smarket · 998 training days', summary,
+   body:headline('LDA predicts',chance(linear))+
+    (readout?graph.replace('360 274','360 302').replace('</svg>',readout+'</svg>'):graph)+key('Tap the map or use the sliders. Blue line = 50% Up.'),
+   math:[
+    `Down 491 / 998 = ${pct(prior[0])}. Up 507 / 998 = ${pct(prior[1])}.`,
+    `Up weight ≈ ${fmt(prior[1],5)} × ${f(densities[1])} ≈ ${f(weights[1])}. Down weight ≈ ${f(weights[0])}.`,
+    `Up ≈ ${f(weights[1])} / (${f(weights[0])} + ${f(weights[1])}) ≈ ${pct(linear)}.`
+   ],
+   evidence:['Follow both probabilities',table(['Step','Down','Up'],[
+    ...p.map((row,j)=>[labels[j],...row.map(f)]),['Share',pct(1-linear),pct(linear)]])+
+    '<p>Each weight is the prior times the density. Divide by the sum of both weights for the final row.</p>']
+  }
+ }
+ const both=compare
+ const legend=(step!==1?`<span class="blueText">━ LDA ${pct(linear)}</span>`:'')+
+   (both?'　':'')+(step!==0?`<span class="redText">━ QDA ${pct(qda.up)}</span>`:'')
+ return {
+  caption:'Smarket · chance of Up', summary,
+  body:track('LDA · '+(linear>=.5?'Up':'Down'),'QDA · '+(qda.up>=.5?'Up':'Down'))+graph+key(legend)+
+   key(both?'Gold marks disagreement. Tap the map to move the dot.':'Green side predicts Up. Tap to move the dot.'),
+  math:[
+   `LDA log weights · Down ${fmt(lda.scores[0],5)}, Up ${fmt(lda.scores[1],5)}. LDA picks ${chance(linear)}.`,
+   `QDA log weights · Down ${fmt(qda.scores[0],5)}, Up ${fmt(qda.scores[1],5)}. QDA picks ${chance(qda.up)}.`,
+   `Up minus Down · LDA ${fmt(lda.gap,6)}, QDA ${fmt(qda.gap,6)}. A gap of zero is the 50% boundary.`
+  ],
+  detail:step===0?'The blue line uses one shared shape. Each side gets a different label.':step===1?'The red curve allows separate shapes. Watch near the edges where the change is most visible.':undefined,
+  evidence:['Compare the two shapes',table(['Shape','Down','Up'],['Var. yesterday','Covariance','Var. earlier'].map((t,i)=>[t,...groups.map(g=>fmt(g[3+i],4))]))+
+    `<p>LDA shares ${shared.map(v=>fmt(v,4)).join(', ')} in that order. QDA uses the columns separately. Both log scores omit the same constant.</p>`]
+ }
+}
+function decisions(out,[t,cost],step){
+ const {tp,fp,tn,fn,penalty,recall,precision,rule,accuracy,bins}=out
+ const f=precision===null?'No alerts':pct(precision,1)
+ const summary=`${tp} caught · ${fn} missed · ${fp} false alarms · ${penalty} points lost`
+ const highlight=(i,j)=>(step===0&&i===0)||(step===1&&j===0)||(step===2&&i!==j)
+ const cell=(i,j,value,name)=>`<td class="${highlight(i,j)?'selected ':''}unfold" style="--i:${i*2+j}"><b>${value.toLocaleString('en-US')}</b>${name}</td>`
+ const matrix=`<table class="wages alertGrid"><thead><tr><th>Outcome</th><th>Alert</th><th>Quiet</th></tr></thead>
+   <tbody><tr><th>Default</th>${cell(0,0,tp,'Caught')}${cell(0,1,fn,'Missed')}</tr>
+   <tr><th>Paid</th>${cell(1,0,fp,'False alarm')}${cell(1,1,tn,'Correct')}</tr></tbody></table>`
+ const x=v=>36+v*3.08
+ const demo=step===2?rule*100:step===0?100*recall:step===1?100*(precision??0):t
+ const mark=step===0?'Recall':step===1?'Precision':step===2?'Cost cutoff':'Alert cutoff'
+ const note=step===1&&precision===null?'No alerts':fmt(demo,1)+'%'+(step<0?' · '+(tp+fp).toLocaleString('en-US')+' alerts':'')
+ const strip=svg(mark+' '+note,
+   line(36,32,344,32,'#dfded4','stroke-width="7"')+
+   (step===0||step===1?line(36,32,x(demo),32,blue,'stroke-width="7"'):line(x(demo),32,344,32,green,'stroke-width="7"'))+
+   label(36,51,'0%')+label(344,51,'100%')+trace(label(188,16,mark+' · '+note,ink,14)+
+    (step===1&&precision===null?'':dot(x(demo),32,ink,5)))+
+   (step<0?label(190,51,'Alert from '+t+'% →',green):''),55)
+ const curve=range(21,i=>[36+308*bins[1].slice(i).reduce((a,b)=>a+b,0)/1921,159-137*bins[0].slice(i).reduce((a,b)=>a+b,0)/79])
+ const roc=svg('False alarm rate '+pct(fp/1921)+', recall '+pct(recall),
+   line(36,159,344,22,ink,dashed)+path(curve,blue)+dot(...curve[t/5],red,5)+
+   [0,.5,1].map(p=>label(16,163-137*p,pct(p,0))+label(36+308*p,178,pct(p,0))).join('')+
+   label(190,198,'False alarm rate · recall on vertical axis'),205)
+ return {
+  caption:'Default · 2,000 held-out cards',summary,
+  body:(step<0?strip.replace('<svg ','<svg data-span="100" '):strip)+matrix+
+   track('Points lost',fp+' + '+fn+' × '+cost+' = '+penalty)+track('Recall',pct(recall,1))+track('Precision',f)+track('Accuracy',pct(accuracy))+
+   key(`Example · a 20% score ${t<=20?'triggers an alert':'stays quiet'} at your ${t}% cutoff.`),
+  math:[
+   `Caught / actual defaults = ${tp} / (${tp} + ${fn}) = ${pct(recall,1)} recall.`,
+   precision===null?'You sent no alerts. There is no denominator for precision.':`Caught / alerts = ${tp} / (${tp} + ${fp}) = ${f} precision.`,
+   `${fp} × 1 + ${fn} × ${cost} = ${penalty} points lost. Expected costs tie at 1 / (1 + ${cost}) ≈ ${pct(rule,1)}.`
+  ],
+  evidence:['Trace the ROC curve',roc+
+   `<p>Each point comes from one cutoff in 5-point steps. The red dot is yours. You flag ${fp} / 1,921 = ${pct(fp/1921)} of cards that paid, and catch ${pct(recall)} of defaults. The diagonal shows random guessing.</p>`]
+ }
+}
+return {
+ 'logistic-regression':[logistic,'For a $0 balance, can the straight line give a negative chance?',['Yes','No'],0,[0,9],'The line reaches about −7.5%. The fitted curve stays just above zero.'],
+ 'confounding':[compare,'At $1,500 and $30,000 income, which group has the higher fitted chance?',['Students','Others'],1,[1500,30],'At the same inputs the student coefficient lowers the score. The overall rates above mix different balances.'],
+ 'linear-discriminant-analysis':[map,'Both previous days rose 2%. Which way does LDA lean?',['Up','Down'],1,[2,2],'Up falls below 50%. This model only has a slight preference, even after two large rises.'],
+ 'quadratic-discriminant-analysis':[map,'Yesterday fell 2% after a 3% rise. Do both models pick Up?',['Yes','No'],1,[-2,3],'At this dot LDA is just above 50% Up and QDA is below it. See how the two lines separate near the top.'],
+ 'decision-thresholds':[decisions,'From 50% to 20%, do false alarms rise or fall?',['Rise','Fall'],0,[20,5],'We catch 25 extra defaults and send 45 extra false alarms. At five points per miss, the total loss drops from 285 to 205.']
+}
+}

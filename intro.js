@@ -195,6 +195,19 @@ window.introLesson=(root,{q,apply})=>{
    slider.value=range.dataset.range
    slider.dispatchEvent(new Event('input'))
   }
+  const map=e.target.closest('svg[data-market-map]')
+  if(map){
+   const pt=new DOMPoint(e.clientX,e.clientY).matrixTransform(map.getScreenCTM().inverse())
+   if(pt.x<80||pt.x>296||pt.y<17||pt.y>233)return
+   const controls=q('.knobs').querySelectorAll('input')
+   controls[0].value=(pt.x-188)/36
+   controls[1].value=(125-pt.y)/36
+   view.classList.add('adjusting')
+   feedback.textContent=''
+   choices.forEach(b=>b.setAttribute('aria-pressed','false'))
+   apply(Array.from(controls,s=>s.valueAsNumber))
+   return
+  }
   if(draw!==wage){
    const plot=e.target.closest('svg[data-span]')
    if(!plot)return

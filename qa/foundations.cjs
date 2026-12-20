@@ -29,16 +29,21 @@ const lessons=require('../isl-'+chapter+'.cjs').lessons
     assert.equal(original,l.run(...l.controls.map(c=>c[4])).result)
     const shot=async type=>{if(process.env.SHOTS)await page.screenshot({path:path.join(process.env.SHOTS,'step-ch'+chapter+'-'+width+'-'+i+type+'.jpg')})}
     await shot('start')
-    if(chapter===3){
+    if([3,4].includes(chapter)){
      const details=r.locator('.chartMath')
      await details.locator('summary').click()
      assert(await details.locator('div').first().isVisible())
-     if([1,2,4].includes(i)){
-      const el=r.locator('.introPlot')
+     if((chapter===3?[1,2,4]:[0,2,3,4]).includes(i)){
+      const el=r.locator('.picture .introPlot')
       const before=await r.locator('.knob input').first().inputValue()
       const rect=await el.boundingBox()
-      await el.click({position:{x:rect.width*.25,y:rect.height*.5}})
+      await el.click({position:{x:rect.width*.35,y:rect.height*.5}})
       assert.notEqual(await r.locator('.knob input').first().inputValue(),before)
+      if(chapter===4){
+       const values=await r.locator('.knob input').evaluateAll(els=>els.map(el=>el.valueAsNumber))
+       if(i===2||i===3)assert(Math.abs(values[1])<.6)
+       assert.equal(await find('readingResult').textContent(),l.run(...values).result)
+      }
      }
      assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth),width)
      assert(!/NaN|undefined/.test(await details.textContent()))
@@ -72,7 +77,7 @@ const lessons=require('../isl-'+chapter+'.cjs').lessons
      diagrams.add(await r.locator('.picture svg').innerHTML())
      if(n===1)await shot('math')
     }
-    if(chapter===3)assert.equal(diagrams.size,3,'Each step should show the corresponding calculation in '+l.title)
+    if([3,4].includes(chapter))assert.equal(diagrams.size,3,'Each step should show the corresponding calculation in '+l.title)
     await r.locator('[data-view=check]').click()
     const wrong=(l.quiz[4]+1)%3
     await r.locator('.answerChoice').nth(wrong).click()

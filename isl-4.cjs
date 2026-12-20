@@ -68,7 +68,7 @@ module.exports = {
       bars:[['All others %',overall[0]*100],['All students %',overall[1]*100],
             ['Others at inputs %',100*fitted[0]],['Students at inputs %',100*fitted[1]]],
       result:'At these inputs the model estimates '+(100*fitted[1]).toFixed(3)+'% for students and '+
-        (100*fitted[0]).toFixed(3)+'% for others. The observed groups have different average balances.'
+        (100*fitted[0]).toFixed(3)+'% for others. Students carry more debt on average. Holding balance fixed removes that difference.'
     }
   },
   idea:'The students in this simulation carry about $988 on average. Other customers carry $772. A higher balance goes with more defaults. Combining everyone within each group mixes that balance difference into the comparison.',
@@ -88,7 +88,7 @@ module.exports = {
   concept:'Linear discriminant analysis',topic:'Pick a day',
   title:'Will the market close Up or Down today?',
   summary:'Imagine two clouds of past days, one for each outcome. Linear discriminant analysis (LDA) gives them the same shape. A straight line separates its guesses.',
-  prompt:'In Smarket we know the last two daily percentage changes. Place a new dot using the sliders. Move it across the line. Does the chance jump when the label changes?',
+  prompt:'Each dot represents two past returns. Move yours across the blue line. Does the chance jump when the label changes?',
   controls:returns,
   run:function run(x,y){
     // 2001–04. One row each for Down, Up. Columns: count, two
@@ -130,8 +130,8 @@ module.exports = {
  {
   concept:'Quadratic discriminant analysis',topic:'Compare two boundaries',
   title:'What makes the boundary bend?',
-  summary:'Let each cloud have its own spread and tilt. Quadratic discriminant analysis (QDA) can now draw a curve. Watch for dots where the models disagree.',
-  prompt:'Start with yesterday up 2% after a 2% fall. Read both guesses for that dot. Move toward the center, then try the upper left. Which rule changes its mind?',
+  summary:'Quadratic discriminant analysis (QDA) lets each cloud have its own shape. The red boundary can bend.',
+  prompt:'Move the dot from the gold strip to the center. Which model changes its mind?',
   controls:returns.map((c,i)=>[...c.slice(0,4),i?-2:2,'%']),
   run:function run(x,y){
     // Down and Up: count, two means, then the three covariance entries.
@@ -169,13 +169,14 @@ module.exports = {
   quiz:['Suppose the two class covariances are identical. What happens?', 'QDA and LDA give identical probabilities here.','QDA still has to draw a curve.','Both predict Up for every dot.',0,'Both methods use the same priors and centers. Identical covariances make the two score calculations coincide.'],
   hints:['','A squared term can cancel out.','The centers still differ.'],
   interview:['Can QDA lose even when the true boundary curves?', 'Yes. Estimating many parameters from small groups adds variance. A slightly biased shared shape may predict new examples better. Compare out-of-sample log loss and decision costs on the same splits.'],
+  companion:['isl-testing-on-future-days','Replay the 252 test days in Chapter 1'],
   related:'gaussian-mixtures'
  },
  {
   concept:'Decision thresholds',topic:'Choose a cutoff',
   title:'Can 96% accuracy miss every default?',
   summary:'A model gives a chance. You choose when it triggers an alert. If only 79 of 2,000 cards default, staying silent is 96.05% accurate.',
-  prompt:'At 50%, count the missed defaults. Lower the cutoff to 20%. How many more defaults do you catch, and how many extra false alarms do you send?',
+  prompt:'At 50%, count the missed defaults. Lower the cutoff to 20%. Changing the cost only changes the points you lose.',
   controls:[['Alert at or above',0,100,5,50,'%'],['Cost of one miss',1,20,1,5,' points']],
   run:function run(cutoff,cost){
     // Fit on 8,000 rows. Hold out every fifth card for this exercise.
