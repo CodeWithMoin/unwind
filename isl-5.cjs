@@ -161,8 +161,8 @@ module.exports = {
   concept:'Bootstrap sampling',topic:'Draw a row, put it back',
   title:'Why does the same row show up twice?',
   summary:'The bootstrap makes a new sample from the rows you already have. After every draw, put the chosen row back. It can be picked again.',
-  prompt:'Each number is a row ID. Try another draw. Which rows appear twice? Which never appear? Increase the table size and compare a single sample with the long-run average.',
-  controls:[['Rows in the table',2,30,1,6],['Repeatable draw',0,2,1,0,'',['A','B','C']]],
+  prompt:'Watch row 1 on picks 3 and 4 of sample A. Nothing leaves the original table. Which rows never get copied? Try another sample.',
+  controls:[['Rows in the table',2,30,1,6],['Repeatable sample',0,2,1,0,'',['A','B','C']]],
   run:function run(n,draw){
     // Draw n times from the same n IDs. Fixed seeds keep the lesson repeatable.
     let state=[12,45,878][draw]

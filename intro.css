@@ -273,3 +273,10 @@
 .foldCar[data-probe]{cursor:pointer}
 .voterTrace{margin-top:5px}
 .voterTrace b{font-weight:550}
+@keyframes drawCopy{
+ from{transform:translate(var(--fromX),var(--fromY))}
+ to{transform:translate(0,0)}
+}
+@media(prefers-reduced-motion:no-preference){
+ .watching .drawnRow.newCopy{animation:drawCopy .32s ease-out both}
+}

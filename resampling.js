@@ -173,22 +173,39 @@ function folds(out,[choice,k],step,frame,selected){
 }
 folds.seek=(out,number)=>out.rounds.findIndex(r=>r.test.includes(number-1))
 folds.playback={label:'validation round',last:out=>out.rounds.length-1,delay:1700}
-function sampling(out,[n,draw],step){
+function sampling(out,[n,draw],step,frame){
  const {ids,counts,distinct,prob,absent}=out
+ const picks=step<0?frame:n
+ const done=picks===n
+ const visible=ids.slice(0,picks)
+ const seen=new Set(visible)
+ const last=visible.at(-1)
  const repeat=ids.map((id,i)=>ids.indexOf(id)!==i)
  const cols=Math.min(10,n),rows=Math.ceil(n/cols)
- const token=(id,i,copy,y)=>{
-   const x=180+((i%cols)-(cols-1)/2)*31,cy=y+Math.floor(i/cols)*30
-   const c=copy?(repeat[i]?red:blue):(counts[i]?ink:'#73736a')
-   const ring=(step===0&&id===1)||(step===1&&copy&&repeat[i])||(step===2&&!copy&&!counts[i])
-   const item=dot(x,cy,copy||counts[i]?c:'none',12,c)+label(x,cy+4,id,copy||counts[i]?'white':ink,12)
-   return `<g class="${copy?'unfold':''}" style="--i:${i*6/n}">${item}${ring?trace(dot(x,cy,'none',14,green)):''}</g>`
- }
- const source=counts.map((v,i)=>token(i+1,i,false,35)).join('')
- const selected=ids.map((v,i)=>token(v,i,true,80+rows*30)).join('')
- const original=label(180,13,'Original rows · hollow means missing',ink,13)
- const again=label(180,57+rows*30,'Drawn with replacement',ink,13)
- const summary=`${distinct} distinct · ${n-distinct} missing · ${n} draws`
+ const x=i=>180+((i%cols)-(cols-1)/2)*31
+ const y=i=>35+Math.floor(i/cols)*30
+ const offset=45+rows*30
+ const source=counts.map((_,i)=>{
+  const missing=done&&!seen.has(i+1)
+  const picked=step<0&&last===i+1
+  const ring=picked||(step===0&&i===0)||(step===2&&missing)
+  return `<g class="originalRow">${dot(x(i),y(i),missing?'none':ink,12,missing?'#73736a':ink)}
+   ${label(x(i),y(i)+4,i+1,missing?ink:'white',12)}${ring?dot(x(i),y(i),'none',14,green):''}</g>`
+ }).join('')
+ const selected=ids.map((id,i)=>{
+  const cy=y(i)+offset
+  if(i>=picks)return dot(x(i),cy,'none',12,'#d1cfc4')
+  const c=repeat[i]?red:blue
+  const moving=step<0&&i===picks-1
+  const from=`--fromX:${x(id-1)-x(i)}px;--fromY:${y(id-1)-cy}px`
+  return `<g class="drawnRow${moving?' newCopy':''}" style="${from}">
+   ${dot(x(i),cy,c,12,c)}${label(x(i),cy+4,id,'white',12)}
+   ${step===1&&repeat[i]?trace(dot(x(i),cy,'none',14,green)):''}</g>`
+ }).join('')
+ const original=label(180,13,done?'Original rows · hollow means missing':'Original rows · all can be picked again',ink,13)
+ const again=label(180,57+rows*30,picks?'Pick '+picks+' of '+n+' · copy row '+last+(repeat[picks-1]?' again':''):'Start with an empty sample',ink,13)
+ const summary=`${seen.size} distinct · ${n-seen.size} missing · ${picks} of ${n} picks`
+ const soFar=n*(1-(1-1/n)**picks)
  const peak=Math.max(...prob),w=315/n
  const dist=seq(n,i=>{
   const x=31+w*i,h=prob[i+1]*65/peak
@@ -196,20 +213,23 @@ function sampling(out,[n,draw],step){
    (n<=12||i===0||i===n-1||(i+1)%5===0?label(x+w/2,95,i+1):'')
  }).join('')
  return {
-  caption:'Bootstrap · draw '+'ABC'[draw],summary,
-  body:headline('Distinct rows',distinct+' of '+n)+
-    svg(summary+'. Drawn IDs '+ids.join(', '),original+source+again+selected,67+60*rows)+
+  caption:'Bootstrap · sample '+'ABC'[draw],summary,
+  detail:done?undefined:!picks?'Pick one of the original rows at random. Every row has the same chance.':
+    `Row ${last} ${repeat[picks-1]?'came up again. The distinct count stays at':'is new to this sample. The distinct count rises to'} ${seen.size}. All ${n} rows can still be picked.`,
+  body:headline('Distinct rows so far',seen.size+' of '+n)+
+    svg(summary+'. Drawn IDs '+visible.join(', '),original+source+again+selected,67+60*rows)+
     key(colored('● First copy',blue)+'　'+colored('● Extra copy',red))+
-    row('Distinct on average',fmt(n-absent,2))+row('Missing this time',n-distinct),
+    row('Average after '+picks+(picks===1?' pick':' picks'),fmt(soFar,2))+row('Missing so far',n-seen.size),
   math:[
    `Chance to miss row 1 on one draw = ${n-1}/${n} ≈ ${pct(1-1/n)}. Row 1 appears ${counts[0]} ${counts[0]===1?'time':'times'} here.`,
    `Chance of no copies = (${n-1}/${n}) raised to ${n} ≈ ${pct(absent/n)}. Red dots mark extra copies of any row.`,
    `Expected missing ≈ ${fmt(absent,2)}. Expected distinct ≈ ${fmt(n-absent,2)}. This sample has ${distinct}.`
   ],
-  evidence:['How likely is this count?',svg('Distribution of distinct row counts',dist+line(31,77,346,77)+label(188,114,'Number of distinct rows'),123)+
+  evidence:!done?null:['How likely is this count?',svg('Distribution of distinct row counts',dist+line(31,77,346,77)+label(188,114,'Number of distinct rows'),123)+
     `<p>Bar height is proportional to probability. The red bar is ${distinct} distinct rows, with probability ${pct(prob[distinct])}. The chance of seeing all ${n} is ${prob[n]<.0001?'below 0.01%':fmt(100*prob[n],2)+'%'}.</p>`]
  }
 }
+sampling.playback={label:'bootstrap pick',last:out=>out.ids.length,delay:n=>Math.max(350,Math.min(1050,7000/n))}
 function uncertainty(out,[size,seed],step){
  const {original,estimates,first,mean,se}=out
  const B=estimates.length, {vx,vy,cov,share}=original

@@ -459,7 +459,7 @@ window.introLesson=(root,{q,apply})=>{
   timer=setInterval(()=>{
    if(++frame>=last)pause()
    render()
-  },playback.delay||1100)
+  },typeof playback.delay==='function'?playback.delay(last):playback.delay||1100)
   render()
  }
  if(playback){
