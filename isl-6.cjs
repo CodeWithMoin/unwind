@@ -99,7 +99,7 @@ module.exports={
   concept:'Ridge and lasso',topic:'Turn down two weights',
   title:'What happens when two clues overlap?',
   summary:'Players with more chances to bat tend to get more hits. A model using both can give them large, opposing weights. Shrink those weights and watch one reach zero.',
-  prompt:'The penalty sets the price of large weights. Raise it to 0.05 with Lasso, then switch to Ridge. Does either model ignore at-bats?',
+  prompt:'Try penalties of 0.01 and 0.02. Which model stops using at-bats? Now try 0.10. Follow the dashed line on the Ridge chart.',
   controls:[['Penalty λ',0,.5,.01,0],['Follow the weights',0,1,1,1,'',['Ridge','Lasso']]],
   run:function run(lambda,method){
    // Standardized training columns H = hits, A = at-bats, Y = salary.

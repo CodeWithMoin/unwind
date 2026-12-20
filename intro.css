@@ -286,3 +286,10 @@
 .statInfo{border-top:1px solid var(--hair);padding-top:6px;font-size:14px}
 .statInfo b{font-weight:550}
 .chosenInputs{font-size:14px;font-weight:550;color:var(--fg)}
+.lambdaPicks{gap:6px;margin-bottom:8px}
+.lambdaPicks button{padding:5px 0;flex:1;font-variant-numeric:tabular-nums}
+.lambdaPicks button[aria-pressed=true]{border-color:var(--ice);color:#174875;background:#eff4fb;font-weight:600}
+.weightPair .wages{font-size:14px}
+.weightPair :is(th,td){padding:7px 2px}
+.weightPair[data-method="0"] tbody tr:first-child,.weightPair[data-method="1"] tbody tr:last-child{background:#edf3fa;color:#174875}
+@media(max-width:420px){.weightPair .wages{font-size:13px}}

@@ -111,6 +111,16 @@ window.lessonCharts=({blue,red,green,ink,fmt,label,line,svg,headline,key})=>{
   const at=x(lambda*100)
   const curve=(j,c)=>trace(path.map((v,i)=>x(i)+','+y(v[j])).join(' '),c,j===1)
   const summary=`${name} · Hits ${fmt(a,3)} · At-bats ${fmt(b,3)}`
+  const candidates=[out.ridge,out.lasso]
+  const kept=candidates[method].filter(v=>v!==0).length
+  const picks=[.01,.02,.1,.41].map(v=>`<button data-range="${v}" aria-pressed="${lambda===v}">${v.toFixed(2)}</button>`).join('')
+  const compare=table(['Model','Hits','At-bats','RMSE'],candidates.map(([h,t],i)=>
+   [i?'Lasso':'Ridge',h===0?'0':fmt(h,4),t===0?'0':fmt(t,4),money(errors[i])]))
+  const contrast=lambda===0?'No penalty. Both fit ordinary least squares.':
+   out.lasso[0]===0?'Lasso ignores both inputs and predicts the training mean.':
+   out.lasso[1]!==0?'Both keep at-bats. Try the next step to 0.02.':
+   out.ridge[1]<0?'Lasso drops at-bats. Ridge still gives it a negative weight.':
+   'Lasso drops at-bats. Ridge has crossed zero and now gives it a positive weight.'
   const charge=method?lambda*(Math.abs(a)+Math.abs(b)):lambda*(a*a+b*b)/2
   const scale=v=>180+v*270
   const raw=q-r*a
@@ -122,13 +132,16 @@ window.lessonCharts=({blue,red,green,ink,fmt,label,line,svg,headline,key})=>{
    show(circle(scale(b),135,red,6)+label(scale(b),165,'After '+fmt(b,3),red,13),3)+
    label(180,188,method?'Inside the shaded band → zero':'Divide by 1 + λ')
   return {summary,caption:'Hitters · standardized weights',
-   body:headline(paint('Hits   '+fmt(a,3),blue),paint('At-bats   '+fmt(b,3),red))+
+   body:headline(name+' · λ = '+lambda.toFixed(2),kept+' of 2 kept')+
     (step===1?svg(name+' adjusts '+fmt(raw,3)+' to '+fmt(b,3),update,194):svg(summary,grid+line(at,6,at,150,ink,'stroke-dasharray="2 3"')+curve(0,blue)+curve(1,red)+
      circle(at,y(a),blue,6)+circle(at,y(b),red,4.5)+label(180,188,'Penalty λ')+
      (step===0?label(211,24,'Correlation = '+fmt(r,3)):step===2?label(222,24,'66 validation players'):''),
      194).replace('<svg ','<svg data-span="0.5" '))+
-     key(step===1?'Total penalty charge on both weights = '+fmt(charge,4):'Solid · Hits　 Dashed · At-bats　 Zero means ignored. Lower validation error wins.')+
-     row('Ridge validation RMSE',money(errors[0]))+row('Lasso validation RMSE',money(errors[1])),
+     key(step===1?'Total penalty charge on both weights = '+fmt(charge,4):
+      paint('Solid · Hits '+fmt(a,4),blue)+'　'+paint('Dashed · At-bats '+fmt(b,4),red))+
+     (step<0?`<div class="transport lambdaPicks" role="group" aria-label="Try a penalty">${picks}</div>`:'')+
+     `<div class="weightPair" data-method="${method}">${compare}</div>`+
+     key('RMSE on 66 validation players. Lower is better.')+key(contrast),
    math:[
     'One training standard deviation is '+fmt(sh)+' hits, '+fmt(sa)+' at-bats or '+money(sy)+' of pay. The two counts have correlation '+fmt(r,3)+'.',
     method?'For at-bats, '+fmt(q,4)+' − '+fmt(r,4)+' × '+fmt(a,4)+' ≈ '+fmt(q-r*a,4)+'. Shrinking by '+lambda+' toward zero gives '+fmt(b,4)+'.':
