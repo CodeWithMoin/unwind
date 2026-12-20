@@ -45,15 +45,7 @@
  // label, min, max, step, starting value, worked value, units, renderer
  const examples={
  'frame-the-problem':['Pay cutoff',70,200,1,80,100,'',target],
- 'center-and-spread':['Worker C’s pay',93,400,1,93,189,'',typical],
- 'decision-trees':['Late parcels isolated',0,6,1,0,4,'',v=>{
-  const remain=6-v,acc=v+Math.max(4,remain)
-  return [dots(['L','L','L','L','L','L','T','T','T','T'],i=>i<v),v===2?'6 of 10 correct. Either prediction ties in the second group.':v===0?'6 of 10 correct before any split.':acc+' of 10 correct using the majority in each group.','Outlined group · '+v+' late. Others · '+remain+' late and 4 on time. This changes the hypothetical split.']
- }],
- 'random-forests':['First tree score',0,1,.01,.25,.99,'',v=>{
-  const mean=(v+.6)/3
-  return [bars(['Tree 1','Tree 2','Tree 3','Mean'],[v,.3,.3,mean],1),'Mean score '+fmt(mean,3)+' predicts '+(v>=.9?'late':'on time')+'. The majority vote predicts on time.','Scores of 0.5 or more count as late.']
- }]
+ 'center-and-spread':['Worker C’s pay',93,400,1,93,189,'',typical]
  }
  //EXAMPLES
  const [label,min,max,step,start,end,unit,compute,challenge,choiceSet,playback]=examples[id]

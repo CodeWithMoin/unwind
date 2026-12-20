@@ -3,6 +3,7 @@ From project root: python qa/tree-data.py path/to/ISLR/data [--write]
 Requires numpy, rdata and node. Data: ISLR 1.4 (GPL-2), Hitters and Carseats.
 https://cran.r-project.org/src/contrib/ISLR_1.4.tar.gz
 """
+import itertools
 import json
 import re
 import sys
@@ -73,13 +74,16 @@ else:
 # Independent enumeration using the original rows, rather than grouped sufficient statistics.
 out=json.loads(subprocess.check_output(['node','-e',"""
 const [one,two,three,four,five]=require('./isl-8.cjs').lessons.map(l=>l.run)
+const models=require('./mini-models.cjs'),course=models.calculate(models.data)
 const seq=(n,f)=>Array.from({length:n},(_,i)=>f(i))
 console.log(JSON.stringify([
  one(4,0).candidates,
  seq(101,i=>two(i,0).best),
  seq(20,i=>seq(3,m=>three(65+5*i,m).gain)),
  seq(2,j=>seq(20,i=>four(5*(i+1),j+1))),
- seq(4,j=>five(30,j).history)
+ seq(4,j=>five(30,j).history),
+ ["One random","Both"].map(mode=>seq(20,j=>course.bag(j+1,mode))),
+ ["Years","Hits"].map(key=>seq(8,i=>course.shuffle(i,key)))
 ]))
 """],cwd=path.parent))
 for item in out[0]:
@@ -140,6 +144,18 @@ for mode,settings in enumerate(out[3],1):
         bag=np.array([int(next(generator)*24) for _ in train])
         preds.append(grow(bag,3,rng((i+1)*7919),mode))
         omitted.append(~np.isin(train,bag))
+        if i<20:
+            result=out[5][mode-1][i]
+            covered=np.any(omitted,axis=0)
+            assert result['covered']==covered.sum()
+            assert result['first']['votes'][i]['copies']==(bag==0).sum()
+            pred=np.ma.array(preds,mask=~np.array(omitted)).mean(axis=0)
+            if covered[0]:
+                np.testing.assert_allclose(result['first']['oob'],pred[0])
+            else:
+                assert result['first']['oob'] is None
+            np.testing.assert_allclose(result['oob'],np.mean((pred[covered]-target[:24][covered])**2))
+            np.testing.assert_allclose(result['all'],np.mean((np.mean(preds,axis=0)[covered]-target[:24][covered])**2))
         if (i+1)%5==0:
             result=settings[i//5]
             valid=np.any(omitted,axis=0)
@@ -160,3 +176,30 @@ for step,trace in zip([.1,.25,.5,1.],out[4]):
         np.testing.assert_allclose([stage['after'],stage['train'],stage['validation']],
                                    [guess[0],squared_loss[:24].mean(),squared_loss[24:].mean()],atol=1e-9)
 print('PASS 20 experience splits, 101 pruning costs, 60 impurity gains, 40 forest settings and 120 boosting rounds')
+
+# Independently refit the five stumps. Evaluate all possible reassignments
+# of one validation column and compare the mean against eight cyclic shifts.
+guess=np.full(len(train),target[train].mean())
+stumps=[]
+for _ in range(5):
+    residual=target[train]-guess
+    _,col,cut,a,b=stump(train,residual,[0,1])
+    left,right=residual[a].mean(),residual[b].mean()
+    stumps.append((col,cut,left,right))
+    guess+=.5*np.where(features[train,col]<cut,left,right)
+perms=np.array(list(itertools.permutations(range(8))))
+for column,shifts in enumerate(out[6]):
+    rows=np.broadcast_to(features[24:],(len(perms),8,2)).copy()
+    rows[:,:,column]=features[24:,column][perms]
+    fitted=np.full(rows.shape[:2],target[train].mean())
+    for col,cut,left,right in stumps:
+        fitted+=.5*np.where(rows[:,:,col]<cut,left,right)
+    errors=np.mean((fitted-target[24:])**2,axis=1)
+    for shift,item in enumerate(shifts):
+        order=np.roll(np.arange(8),-shift)
+        idx,=np.flatnonzero((perms==order).all(axis=1))
+        np.testing.assert_allclose([r['pred'] for r in item['rows']],fitted[idx])
+        np.testing.assert_allclose([r['actual'] for r in item['rows']],target[24:])
+        np.testing.assert_allclose([item['baseline'],item['loss'],item['importance']],
+                                   [errors[0],errors[idx],errors.mean()-errors[0]])
+print('PASS 40 small forest fits and agreement with all 40,320 shuffles of each input.')

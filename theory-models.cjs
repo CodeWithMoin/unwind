@@ -6,10 +6,10 @@ module.exports = {
     'The gain turns negative below p = 0.5. Near a boundary, a wider neighborhood may draw mostly of the other color. Independence also matters. Three copies of the same record give precisely one vote’s worth of information.'
   ],
   'model-interpretation': [
-    'Could the model do without an important feature?',
-    'Imagine 100 parcels, half late. Two scanners record the same departure warning, which happens to predict every outcome correctly. A fitted tree uses only the first scanner. How much accuracy would it lose if we shuffled that column?',
-    'Let p be the late fraction. After a uniform shuffle, a late parcel has probability p of receiving a warning. An on-time parcel has probability 1 − p of receiving no warning. Expected accuracy is p² + (1 − p)². At p = 0.5 that is 50%, a drop of 50 percentage points. Shuffling the unused copy costs zero.',
-    'A fresh tree trained without the first scanner could still get every parcel right using the second. To decide whether to retire a scanner, retrain without it and compare on future parcels. The shuffle measured reliance by the current tree.'
+    'Why can just eight shifts recover the average over 40,320 shuffles?',
+    'Focus on the first validation player. In a uniform random permutation each of the eight possible donors is equally likely, including the player themself. Running shifts 0 through 7 puts each donor in that first position exactly once.',
+    'The same argument works for every player. For each one, the average squared error over the eight shifts equals the expected squared error over all 8! permutations. Add those averages and divide by eight. Linearity of expectation works even though players receive their values without replacement.',
+    'This shortcut works for a fixed model and a mean of row losses. It does not give the distribution of errors across shuffles. Metrics that compare rows, such as AUC, need a different calculation.'
   ],
   'cross-validation-and-tuning': [
     'How much can tuning win by luck?',

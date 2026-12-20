@@ -5,6 +5,7 @@ const {pathToFileURL}=require('node:url')
 const path=require('node:path')
 const chapter=process.argv[2]||'data-foundations'
 const cases={
+ 'trees-and-ensembles':[79,['impurity','random-forests-and-out-of-bag-error','boosting','boosting']],
  'unsupervised-learning':[313,['k-means','hierarchical-clustering','choosing-a-distance','k-means','principal-components','decision-thresholds']],
  'data-foundations':[134,['decision-thresholds','generalized-additive-models','choosing-a-distance','testing-on-future-days']],
  math:[1112,['multiple-regression','testing-on-future-days','testing-on-future-days','least-squares','bootstrap-sampling']],
@@ -12,7 +13,7 @@ const cases={
  classification:[197,['logistic-regression','bayes-error','quadratic-discriminant-analysis','kernel-trick']]
 }
 const [expectedCount,links]=cases[chapter]
-const source={'data-foundations':'foundations','unsupervised-learning':'groups'}[chapter]||chapter
+const source={'data-foundations':'foundations','unsupervised-learning':'groups','trees-and-ensembles':'models'}[chapter]||chapter
 const {examples,calculate,data}=require('../mini-'+source+'.cjs')
 const fmt=(n,d=2)=>+n.toFixed(d)
 const pc=v=>fmt(v*100,1)+'%'
@@ -101,7 +102,7 @@ const url=process.env.COURSE_URL||pathToFileURL(path.resolve('dist/course-'+chap
       }
      }
     }
-    if((chapter==='classification'||source==='groups')&&task[9]){
+    if((chapter==='classification'||source==='groups'||source==='models')&&task[9]){
      const choices=mini.locator('.miniChoices button')
      for(const [i,value] of task[9][1].entries()){
       await choices.nth(i).press('Enter')
@@ -129,6 +130,10 @@ const url=process.env.COURSE_URL||pathToFileURL(path.resolve('dist/course-'+chap
      if(id==='gaussian-mixtures')assert.match(await mini.locator('.mathStep').innerText(),/64.1%/)
      if(id==='pca-svd')assert.match(await mini.locator('[data-local=verdict]').innerText(),/9.9%/)
      if(id==='anomaly-detection')assert.match(await mini.locator('[data-local=verdict]').innerText(),/85%/)
+     if(id==='decision-trees')assert.match(await mini.locator('.mathStep').innerText(),/164 → 164/)
+     if(id==='random-forests')assert.match(await mini.locator('.mathStep').first().innerText(),/2 \/ 3/)
+     if(id==='gradient-boosting')assert.match(await mini.locator('[data-local=picture]').textContent(),/Validation 0.165/)
+     if(id==='model-interpretation')assert.match(await mini.locator('[data-local=verdict]').innerText(),/0.606/)
      if(id==='dbscan')assert.match(await mini.locator('.mathStep').innerText(),/4 · Core/)
      if(id==='logistic-regression')assert.match(await mini.locator('[data-local=verdict]').innerText(),/Skip/)
      if(id==='nearest-neighbors')assert.match(await mini.locator('[data-local=verdict]').innerText(),/Predict blue/)

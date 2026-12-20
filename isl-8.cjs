@@ -248,7 +248,7 @@ module.exports={
    }
    const final=history.at(-1)
    const lowest=history.reduce((best,h,i)=>h.validation<best.value?{round:i+1,value:h.validation}:best,{round:0,value:initialValidation})
-   return {history,learn,base,start,initialValidation,actual:y[0],lowest,
+   return {history,learn,base,start,initialValidation,actual:y[0],lowest,heldOut:data.slice(24),
     bars:[['Previous training MSE',final.previous],['Training MSE',final.train],['Validation MSE',final.validation]],
     result:'After '+rounds+(rounds===1?' round':' rounds')+', training error is '+final.train.toFixed(3)+' and validation error is '+final.validation.toFixed(3)+'. The lowest validation error so far came at round '+lowest.round+'.'}
    function players(){return (

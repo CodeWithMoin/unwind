@@ -217,133 +217,105 @@ for gamma in (.03, .2, 1, 5):
     summary: 'Split a group with one question, combine trees in two different ways and test whether a model depends on a particular input.',
     lessons: [
       {
-        id: 'decision-trees',
-        title: 'Decision trees',
-        intro: 'Which yes-or-no question would help a warehouse predict whether a parcel arrives late?',
-        story: 'Six of ten parcels are late. Splitting by departure time sends four late parcels to one side. The other side contains two late and four on-time parcels. One group is now pure and the other mostly on time. Predicting each group’s majority gets eight right, compared with six before the split.',
-        steps: [
-          'Try thresholds between distinct values of each feature. Each threshold divides the training rows into two groups.',
-          'Measure how much each split reduces class mixing, weighting child groups by their sizes. Keep the split with the largest reduction.',
-          'Repeat inside each child until a stopping rule applies. Each final group, called a leaf, predicts its observed class proportions.'
+        id:'decision-trees',title:'Decision trees',
+        intro:'Which price question best separates stores with high sales from the rest?',
+        story:'In the simulated Carseats data, 164 of 400 stores sold more than 8,000 units. A tree with no questions predicts No for everyone. It gets 236 right and misses all 164 high sellers. Give it one question about price.',
+        companion:['isl-impurity.html','Compare Gini, entropy and error in ISL Chapter 8'],
+        steps:[
+          'At $95, follow the left branch. Of the 71 stores below that price, 52 had high sales. The majority says Yes. The other 329 stores form a second leaf that predicts No.',
+          'Slide to $130. Both groups now vote No, but their chances of high sales differ. Switch between Gini and Error. Only Gini notices that difference.',
+          'Try other cuts. A tree compares candidate questions, keeps the largest improvement and repeats within each branch. Stop or prune when more questions hurt validation performance.'
         ],
-        math: 'For late fraction p, binary Gini impurity G(p) = 1 − p² − (1 − p)². A split gains G(parent) − (nₗ/n)G(left) − (nᵣ/n)G(right), where nₗ and nᵣ are child counts and n is their sum. Here the gain is 0.48 − 0.4 × 0 − 0.6 × 4/9 ≈ 0.213.',
-        watch: 'A very deep tree can give a score of 1 to a leaf holding only one late parcel. Inspect leaf counts and errors on later shipments. Increase minimum leaf size or prune the tree, then check whether rare but useful routes have been merged away.',
-        lab: 'trees.html#guide-2',
-        task: 'Move Maximum depth from 5 to 7. Compare the training and test scores. Find one small region where extra questions change the prediction. Which score would you expect to improve just by isolating more training dots?',
-        hints: ["Equal group sizes do not guarantee pure groups. Compute 2p(1 − p) inside each child first.", "The parent is shared. What changes between the splits is the weighted impurity of their children.", ""],
-        quiz: [
-          'A competing split creates two equal groups with late fractions 0.8 and 0.4. Which split wins by Gini gain?',
-          'The equal split because both groups are equally large',
-          'They tie because the parent late rate is unchanged',
-          'The original split with one pure group',
-          2,
-          'The equal split has weighted impurity 0.5 × 0.32 + 0.5 × 0.48 = 0.40. Its gain is 0.08, smaller than the original gain of about 0.213.'
-        ],
-        interview: [
-          'Two binary features perfectly predict the label when they differ, yet neither feature helps alone. Why might a tree fail?',
-          'In balanced exclusive-or data, either first split leaves the same class proportions in both children. A greedy training rule that requires positive immediate gain will stop at the root. A depth-two tree can solve the problem if it takes a zero-gain first split and then uses the other feature. I would test an explicit interaction feature or carefully relax the stopping rule and validate the result on fresh examples.'
-        ],
-        code: `def gini(p):
-    return 2 * p * (1 - p)
+        math:'Gini impurity measures how mixed a group is. If its high-sales share is p, two independent draws disagree with probability p(1 − p) + (1 − p)p. Before a split, p = 164 / 400 and Gini is 0.4838. At $95, the weighted score is (71 × 0.3920 + 329 × 0.4491) / 400 ≈ 0.4389. Subtract for a gain of 0.0449, the largest Gini gain among these 20 price cuts.',
+        watch:'A tiny leaf can look perfect by chance. Set a minimum leaf size, then compare depths on validation data. A rule based on price can predict sales without telling you what would happen if you changed a price.',
+        lab:'trees.html#guide-2',
+        task:'Move Maximum depth from 5 to 7. Compare training and test scores. Find a small region where extra questions change the prediction. Which score can improve by isolating individual training dots?',
+        hints:['You found the mistakes below $95. Count high sellers in the other leaf too.','','This counts the high sellers before asking the question. The cheaper stores now predict Yes.'],
+        quiz:['At $95 the cheaper group predicts Yes for 71 stores, 52 correctly. The other group predicts No and misses 112. How many mistakes remain?','19','131','164',1,'The first leaf misses 71 − 52 = 19. Add 112 from the second leaf to get 131.'],
+        interview:['Can the first split have zero gain even if a tree can classify perfectly?','Yes. Imagine two binary inputs with all four combinations equally common. Mark a row positive exactly when the inputs differ. Splitting on either input alone leaves both groups half positive. A second question on the other input separates them perfectly. A greedy rule requiring positive gain at every split misses this interaction.'],
+        code:`def gini(yes,n):
+    p = yes/n
+    return 2*p*(1-p)
 
-parent = gini(6 / 10)
-for left, right in [((4, 4), (2, 6)), ((4, 5), (2, 5))]:
-    remaining = sum(n * gini(late / n) for late, n in [left, right]) / 10
-    print(round(parent - remaining, 3))`
+for price,n,yes in [(95,71,52),(130,289,139)]:
+    after = (n*gini(yes,n)+(400-n)*gini(164-yes,400-n))/400
+    print(price,round(gini(164,400)-after,4))`
       },
       {
-        id: 'random-forests',
-        title: 'Bagging and random forests',
-        intro: 'When would averaging many noisy trees help more than growing one careful tree?',
-        story: 'Three trees estimate the late fraction for one parcel as 0.99, 0.30 and 0.30. Averaging gives 0.53, above the lab’s 0.5 threshold. A vote on the three hard decisions would pick on time, two to one. Keeping the scores changes the answer.',
-        steps: [
-          'Draw a bootstrap sample for each tree by sampling as many rows as the training set contains, with replacement. Some rows repeat and some are left out.',
-          'Train one tree per sample. Bagging averages those trees. A random forest also offers each split a random subset of the features to reduce similarity between trees.',
-          'Average the class scores across trees. Check how the held-out result and prediction time change as you add trees.'
+        id:'random-forests',title:'Bagging and random forests',
+        intro:'Grow a forest from 24 players. Which ones can fairly grade a prediction for player 1?',
+        story:'In the Hitters data, we want to predict a baseball player’s salary from years of experience and hits. Give each tree 24 draws from 24 players. Put each name back after drawing it. Player 1 appears three times in the first tree and never in the next two.',
+        companion:['isl-random-forests-and-out-of-bag-error.html','Grow up to 100 trees in ISL Chapter 8'],
+        steps:[
+          'Set Trees to 3. Each circle counts copies of player 1. A zero means the tree trained without this player. Average just those two predictions for an out-of-bag grade.',
+          'Move to 10. Now all 24 players have at least one eligible tree. Measure each player’s error with their own eligible trees. Compare with the score that lets trees grade players they already saw.',
+          'Choose Both to try both inputs at each split. That is bagging. One random offers just one input per split, the random forest variant here. The player draws stay the same.'
         ],
-        math: 'Suppose T predictions have equal variance σ² and equal pairwise correlation ρ across repeated training samples at one fixed input. Their average has variance σ²[ρ + (1 − ρ)/T]. For trees predicting delay in minutes, let σ² = 4 square minutes, ρ = 0.25 and T = 25. The variance falls to 1.12 square minutes. The shared component remains as T grows.',
-        watch: 'A forest can make the same mistake hundreds of times if a leaked field dominates every tree. Check which inputs existed at prediction time and evaluate by customer or time when rows depend on one another. Randomizing more features can reduce correlation but can also weaken individual trees.',
-        lab: 'trees.html#guide-4',
-        task: 'Tap near a boundary and keep that spot fixed. Increase Trees from 1 to 31. Compare the B score at your spot with accuracy over all test points. Do those two numbers always move together?',
-        hints: ["More trees average away independent variation. What happens to the component shared by every tree?", "", "Four is the variance of one tree. Look for the part of that variance multiplied by 1/T."],
-        quiz: [
-          'Under the variance model above, what happens as the number of trees grows without bound?',
-          'Variance approaches 0.',
-          'Variance approaches 1.',
-          'Variance approaches 4.',
-          1,
-          'The term 0.75/T tends to zero. The remaining variance is 4 × 0.25 = 1 because the trees make some of the same errors.'
-        ],
-        interview: [
-          'Can out-of-bag performance replace a held-out evaluation for a model that predicts repeat purchases?',
-          'A bootstrap sample of n rows omits a particular row with probability (1 − 1/n)ⁿ, about 37% for large n. Out-of-bag scores predict each row using only trees that omitted it. Purchases by the same customer or later events can still be in those trees. I would use a future time window for repeat purchases and a customer-disjoint split if the target is new customers.'
-        ]
+        math:'A tree skips player 1 on one draw with probability 23 / 24. On 24 draws the chance is (23 / 24)²⁴ ≈ 36%. These trees predict the natural logarithm of salary in thousands of dollars. With One random and 3 trees, the two eligible predictions average (5.058 + 5.106) / 2 = 5.082. Compare with log(75) ≈ 4.317, then square the gap. Average these squared gaps across players with an eligible tree.',
+        watch:'The players with a grade change at small tree counts. Compare settings on the same rows. If several records belong to one person, a tree that skipped one row may still know that person. Set aside whole people when testing on new people.',
+        lab:'trees.html#guide-4',
+        task:'Here the trees predict classes. Tap near a boundary and increase Trees from 1 to 31. Compare the B score at your spot with accuracy over all test points. Do they always move together?',
+        hints:['','A player can appear multiple times because each draw starts with all 24 names.','This counts the chance of missing one draw. The player must miss all 24 draws.'],
+        quiz:['Player 1 appears exactly once in a tree’s training sample. May that tree grade this player out of bag?','No, even one copy counts','Yes, it needs two copies to learn','Yes, because most draws missed this player',0,'Out of bag means absent from the complete sample for this tree.'],
+        interview:['Why might a random forest lose to bagging?','Random inputs can make errors less correlated, which helps averaging. But if one input is much stronger than the others, hiding it can weaken individual trees. In this small sample, at 10 trees the out-of-bag error is about 0.478 with one random input versus 0.358 with both. I would repeat the comparison across seeds and validation splits.'],
+        code:`from math import log
+copies = [3,0,0]
+pred = [4.31749,5.05829,5.10595]
+eligible = [v for v,n in zip(pred,copies) if n == 0]
+if eligible:
+    avg = sum(eligible)/len(eligible)
+    print(round(avg,3), round((avg-log(75))**2,3))
+print(round((23/24)**24,3))`
       },
       {
-        id: 'gradient-boosting',
-        title: 'Gradient boosting',
-        intro: 'How can a new tree improve a prediction that earlier trees already made?',
-        story: 'Four tickets share a leaf. Three were urgent, yet the current model assigns each a probability of 0.5. Their signed corrections sum to 3 − 4 × 0.5 = 1. The local curvature also sums to 1. A tree suggests adding 1 to the log odds. With a learning rate of 0.5, the model adds only 0.5 and the probability rises to about 0.622.',
-        steps: [
-          'Start with a constant score equal to the log odds of the training class frequency.',
-          'For each row, subtract the predicted probability from its binary label. Fit a small regression tree to these corrections, grouping rows that need similar changes.',
-          'Estimate a score adjustment inside each leaf, multiply by the learning rate and add it to the current log odds. Recompute probabilities before fitting the next tree.'
+        id:'gradient-boosting',title:'Gradient boosting',
+        intro:'The first guess pays player 1 too much. What should the next tree learn?',
+        story:'Start the same 24 players at one prediction, the average log salary. A player earning $75,000 has log pay 4.317 and we guessed 5.860. The correction we want is negative. Can a small tree learn which players need a downward adjustment?',
+        companion:['isl-boosting.html','Inspect the residuals and split in ISL Chapter 8'],
+        steps:[
+          'Choose rate 0.5 and round 1. The first tree asks whether experience is below 5.5 years. Player 1 has two years. That group needs an average correction of −0.825.',
+          'Take half the correction. The prediction moves to about 5.448. Subtract the updated prediction from the real answer to get a fresh error for each player.',
+          'Advance from round 3 to 4. Training error falls while error on eight separate players rises. Compare rates and watch where the validation curve reaches its lowest point.'
         ],
-        math: 'For log odds Fᵢ, probability pᵢ = 1/(1 + exp(−Fᵢ)) and label yᵢ, the negative log-loss gradient is yᵢ − pᵢ. A Newton leaf update is Δ = Σ(yᵢ − pᵢ)/Σpᵢ(1 − pᵢ) over its rows. Add ηΔ to each Fᵢ in the leaf. The lab stabilizes the denominator and caps extreme updates.',
-        watch: 'Training loss can keep falling as validation loss starts rising. Track validation loss by round and stop near its minimum. A smaller learning rate often needs more rounds. Shallower trees limit interactions, which can either reduce noise or miss a genuine combined effect.',
-        lab: 'trees.html#try-boosting',
-        task: 'Choose Moons and set Data noise to 30. Leave Max depth at 2 and Learning rate at 0.35. Compare 1 and 16 trees. Check whether more correct training predictions produce more correct test predictions.',
-        hints: ["", "That is the observed leaf fraction. A single update starts in log odds. Convert its new score with the sigmoid.", "A score of 1 is a log odds value. A finite log odds value corresponds to a probability below 1."],
-        quiz: [
-          'With the same four tickets and the same first tree, what probability results if the learning rate is 1?',
-          'About 0.731',
-          'Exactly 0.75',
-          'Exactly 1',
-          0,
-          'The initial log odds are zero. The full correction gives log odds of 1 and probability 1/(1 + e⁻¹) ≈ 0.731. One local Newton step need not reach the exact leaf frequency.'
-        ],
-        interview: [
-          'A boosted classifier improves log loss but leaves accuracy unchanged. How do you establish whether it is useful?',
-          'Accuracy sees only which side of a threshold each score falls on. Log loss can improve when scores move toward the observed outcomes without crossing that threshold. I would check calibration by segment and compare the two models under the actual decision rule, such as precision at a fixed review capacity. I would estimate uncertainty with paired resampling at the unit of deployment, then weigh any gain against serving cost.'
-        ],
-        code: `from math import exp
-
-labels = [1, 1, 1, 0]
-score = 0.0
-for step in range(4):
-    p = 1 / (1 + exp(-score))
-    correction = sum(y - p for y in labels)
-    curvature = len(labels) * p * (1 - p)
-    score += 0.5 * correction / curvature
-    print(step + 1, round(1 / (1 + exp(-score)), 4))`
+        math:'The residual is actual minus predicted. For half squared loss, L = (y − f)² / 2, the slope with respect to the prediction f is f − y. Following the negative slope gives y − f, exactly the residual. Fit a one-question tree h to these residuals and update f to f + ηh. The learning rate η controls how much of the suggested change we accept.',
+        watch:'An individual player can get a worse prediction even while average error falls. The leaf fits the group. Use a validation set to choose rounds and learning rate, then estimate final performance on fresh data. Eight validation players make this curve noisy.',
+        lab:'trees.html#try-boosting',
+        task:'In this classification lab choose Moons and set Data noise to 30. Use Max depth 2 and Learning rate 0.35. Compare 1 and 16 trees. Does better training accuracy guarantee better test accuracy?',
+        hints:['That takes the entire correction. First multiply it by 0.5.','That adds the magnitude. A negative correction should lower the current prediction.',''],
+        quiz:['A tree suggests −0.8 at a prediction of 5.0. At rate 0.5, what is the next prediction?','4.2','5.4','4.6',2,'The update is 5.0 + 0.5 × (−0.8) = 4.6.'],
+        interview:['Can every boosting tree train in parallel like a forest?','Each new target depends on earlier predictions. Ordinary boosting builds trees in sequence, although one tree can search many split candidates in parallel. For binary log loss the negative gradient with respect to the raw log odds is y − p. Fit corrections on that scale and convert the final score to a probability.'],
+        code:`from math import log
+guess = 5.860388
+for correction in [-0.825438,-0.412719]:
+    print("residual",round(log(75)-guess,3))
+    guess += 0.5*correction
+    print("prediction",round(guess,3))`
       },
       {
-        id: 'model-interpretation',
-        title: 'Explain a prediction',
-        intro: 'A team asks why a parcel was flagged and whether departure time matters across the whole network. Are those the same question?',
-        story: 'One parcel reaches a leaf with eight late deliveries out of ten, giving a score of 0.8. That path explains one prediction. To study broader reliance, keep the model fixed and shuffle departure time across 100 unseen parcels. Correct predictions fall from 88 to 72. This shuffle costs 16 percentage points of accuracy.',
-        steps: [
-          'Trace the actual comparisons for one example. For an ensemble, check how its final score combines trees before attributing the decision to one path.',
-          'Choose a representative evaluation set and a metric. Measure the untouched model, then shuffle one input across rows and score the same model again.',
-          'Repeat the shuffle and report the mean change and its spread. Inspect separate groups if the overall number hides important differences.'
+        id:'model-interpretation',title:'Explain a prediction',
+        intro:'Which does our model lean on more, years of experience or hits? Mix up one column to find out.',
+        story:'Freeze the five trees from the previous exercise at learning rate 0.5. Keep the eight validation players and their real salaries in order. Pass only their years of experience from one player to another. The model has lost a clue. How much worse does it predict?',
+        companion:['isl-boosting.html','Rebuild the five-tree fit in ISL Chapter 8'],
+        steps:[
+          'Set the shift to zero. Everyone keeps their own values. The average squared log error is 0.157. The first validation player has three years and 130 hits.',
+          'Shift Years by 3 places. The fourth player lends 12 years to the first. Follow the blue line. For the first player the log prediction moves from 5.473 to 6.616. The true log pay stays 6.174. This prediction gets closer even though average error rises.',
+          'Switch to Hits. The model now gets the real years back while the hits move. Compare average increases in error across all eight shifts. A larger increase means stronger reliance on that column for these players.'
         ],
-        math: 'For a higher-is-better score S, permutation importance of feature j is Iⱼ = S(X,y) − averageᵣ S(Xⱼ⁽ʳ⁾,y). The fitted model stays fixed. Xⱼ⁽ʳ⁾ is the full input table with only column j shuffled in repeat r, and y keeps its original order. For a loss, subtract the original loss from the shuffled loss.',
-        watch: 'Shuffling departure time can pair a route with a time it never runs. Inspect the resulting combinations. Shuffling within route estimates reliance on timing beyond route, while shuffling route and time together estimates reliance on the pair. Those experiments answer different questions.',
-        lab: 'trees.html#try-forest',
-        task: 'Select a point near a boundary and scroll to the explanation below the plot. Compare the first tree’s leaf share with Final class B score. Repeat for a second point. Why can the first tree disagree with the forest?',
-        hints: ["You used the first shuffle alone. Average all three changes.", "That is the mean shuffled accuracy. How far did it fall from 88%?", ""],
-        quiz: [
-          'Three shuffles produce accuracies of 72%, 76% and 74%. With 88% original accuracy, what is the mean importance?',
-          '16 percentage points',
-          '74 percentage points',
-          '14 percentage points',
-          2,
-          'The mean shuffled accuracy is 74%. Subtracting it from 88% gives 14 percentage points. The first shuffle alone suggested a larger drop.'
-        ],
-        interview: [
-          'Departure time has the highest permutation importance. Should operations move all departures an hour earlier?',
-          'The shuffle measures how a fitted model relies on a feature under one perturbation. Time may stand in for route difficulty, staffing or congestion, so moving it could have a different effect from the observed association. I would define the intervention, check schedule constraints and test an earlier departure on comparable routes with random assignment where possible. If routes share vehicles, I would randomize groups of linked routes and measure downstream delays as well.'
-        ]
+        math:'Permutation importance for a loss equals the average error after shuffling minus the original error. Moving years three places gives 0.961 − 0.157 = 0.804 for this one arrangement. Averaging over all shifts gives an increase of 0.606 for years and 0.077 for hits. We use squared error on log salaries throughout.',
+        watch:'Mixing a column can create unlikely players. Two related columns can also substitute for each other. Try moving them together, or compare retrained models that omit a feature. The average effect across players can hide large individual changes.',
+        lab:'trees.html#try-forest',
+        task:'Select a point near a boundary. Compare the first tree’s leaf share with Final class B score. Repeat at another point. What does the first tree tell you about one prediction? What would you need to measure importance across the test set?',
+        hints:['The experiment only changes inputs to the frozen model. Actual pay never changes.','','A larger average increase does not imply a larger change for each individual player.'],
+        quiz:['Shuffling years raises error more than shuffling hits. What follows?','Extra years cause higher pay','This fitted model relies more on years on average here','Years matter more for every player',1,'The estimate concerns the fitted model, the validation rows and the loss used. It cannot establish a causal effect.'],
+        interview:['Can you drop an input with low permutation importance?','Check whether another feature duplicates it and whether the effect differs across subgroups. Then retrain without it and compare held-out performance, uncertainty and cost. Shuffling asks how the existing predictor behaves with disrupted information. Retraining lets it adapt.'],
+        code:`from math import log
+# Five fitted splits. Each stores column, cut, left and right correction.
+trees = [(0,5.5,-.825438,.698448),(0,5.5,-.412719,.349224),
+         (1,105,-.254885,.301228),(1,66.5,-.406565,.081313),
+         (0,2.5,-.408548,.081710)]
+for row in [(3,130),(12,130)]:
+    pred = 5.860388 + .5*sum(a if row[j]<cut else b for j,cut,a,b in trees)
+    print(round(pred,3),round((pred-log(480))**2,3))`
       }
     ]
   }

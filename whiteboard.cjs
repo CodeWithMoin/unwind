@@ -39,7 +39,7 @@ module.exports={
  'decision-trees':['Derive the gain from a binary split',
  'Let p be the positive fraction, pₗ and pᵣ the child fractions, and a the proportion sent left. Binary Gini impurity is 1 − p² − (1 − p)² = 2p(1 − p).',
  'Use p = apₗ + (1 − a)pᵣ. Subtract the weighted child impurities from the parent. The linear terms cancel and the gain simplifies to 2a(1 − a)(pₗ − pᵣ)².',
- 'Here a = 0.4, pₗ = 1 and pᵣ = 1/3. Gain is about 0.213. A perfectly pure but tiny child may contribute little because the weight a(1 − a) is small.'],
+ 'At $95 use a = 71/400, pₗ = 52/71 and pᵣ = 112/329. Gain is about 0.0449. A perfectly pure but tiny child may contribute little because the weight a(1 − a) is small.'],
  'random-forests':['Separate the benefit of more trees from diversity',
  'Suppose T tree prediction errors share variance σ² and each pair has correlation ρ. Add the T variances and the T(T − 1) ordered covariances, then divide by T².',
  'The mean prediction’s error variance is σ²[ρ + (1 − ρ)/T]. With ρ = 0.2, moving from one to ten trees leaves 28% of the initial variance. One hundred trees leave 20.8%.',
