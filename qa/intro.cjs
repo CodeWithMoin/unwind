@@ -53,7 +53,7 @@ const lessons=require('../isl-1.cjs').lessons
       if(n>0)await find('stepNext').click()
       const math=r.locator('.mathPart:visible output')
       assert((await math.textContent()).length>10)
-      if(i===1&&n===0)assert.equal(await r.locator('.wages tr.selected').count(),4)
+      if(i===1&&n===0)assert.equal(await r.locator('.picture .wages tr.selected').count(),4)
      }
      await r.locator('[data-view=check]').click()
      const wrong=(l.quiz[4]+1)%3

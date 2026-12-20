@@ -134,13 +134,13 @@ for unit in [1, 1000]:
         id: 'split-without-leakage',
         title: 'Keep future answers hidden',
         intro: 'One rule gets all 252 trading days right. Could you have used it before the market opened?',
-        story: 'In ISL’s Smarket data, the label Up means that day’s return was positive. Suppose we must guess before the opening bell. Yesterday’s return is available. Today’s final return arrives after the close. Giving it to a model leaks the answer, even if all the rows came from a separate test year.',
+        story: 'In the 2005 rows of ISL’s Smarket data, every day labeled Up has a positive return. Suppose we must guess before the opening bell. Yesterday’s return is available. Today’s final return arrives after the close. Giving it to a model leaks the answer, even if all the rows came from a separate test year.',
         steps: [
           'Set the prediction time first. For day 4, the last known return was −0.363%. Copying its sign gives Down.',
           'Wait for the close. The return was +0.351%, so Up is the answer. The valid guess missed. A rule that reads today’s final return is just restating the label.',
           'Train on earlier dates and tune on a later validation window. Rebuild every input as it was known at prediction time. Freeze the rule and check it on an untouched future period.'
         ],
-        math: 'Let rₜ be today’s final return. The target yₜ equals 1 if rₜ > 0 and 0 otherwise. Using rₜ as the input reproduces yₜ by definition. Using yesterday’s sign instead gets 112/252 ≈ 44.4% in 2005. The simple always-Up baseline gets 141/252 ≈ 56%. These are fixed rules, without fitted parameters.',
+        math: 'Let rₜ be today’s final return. For these 252 days, the target yₜ equals 1 if rₜ > 0 and 0 otherwise. Using rₜ as the input reproduces yₜ by definition. Using yesterday’s sign instead gets 112/252 ≈ 44.4% in 2005. The simple always-Up baseline gets 141/252 ≈ 56%. These are fixed rules, without fitted parameters.',
         watch: 'A time split alone cannot repair a column that contains the answer. Check when each input was available, including publication delays and later corrections. If labels take 30 days to settle, allow that full window before training. Calling pending cases negative creates another error, incomplete labels.',
         companion: ['isl-testing-on-future-days.html','Test a fitted model on the same 252 days in ISL Chapter 1'],
         lab: 'validation.html#leakage',

@@ -67,20 +67,30 @@ function wage({rows,count,total,guess,bars},[age,radius],step){
 
 function market({up,days,percent,prediction,groups},[rose,cutoff],step){
  const down=days-up
+ const decisions=groups.map(([n,u])=>u/n*100>=cutoff)
+ const right=groups.map(([n,u],i)=>decisions[i]?u:n-u)
+ const correct=right[0]+right[1]
+ const evidence=['How often is the rule right?',
+  `<p>The blue share counts Up labels in one row. Accuracy counts correct guesses across both rows.</p>
+   <table class="wages"><caption>Practice on the same 998 days</caption>
+    <thead><tr><th>Yesterday</th><th>Guess</th><th>Correct</th></tr></thead><tbody>
+    ${groups.map(([n],i)=>`<tr class="${i===rose?'selected':''}"><th scope="row">${i?'Up':'Down or flat'}</th><td>${decisions[i]?'Up':'Down'}</td><td>${right[i]} of ${n}</td></tr>`).join('')}
+    </tbody></table>
+   <p>${right[0]} + ${right[1]} = ${correct} correct out of 998. That’s ${fmt(100*correct/998)}% training accuracy. Lesson 5 tests the 50% rule on new days.</p>`]
  const strip=(i,[n,u])=>`<div data-pick="${i}" class="marketRow ${i===rose?'selected':''}">
   <div class="marketLabel"><b>${i?'Up':'Down or flat'} yesterday</b><span>${n} days</span></div>
-  <div class="splitBar"><div style="width:${100*u/n}%">${u} up</div><div>${n-u} down</div></div></div>`
+  <div class="splitBar"><div style="width:${100*u/n}%">${u} Up next</div><div>${n-u} Down next</div></div></div>`
  const gauge=svg(`${fmt(percent)} percent Up. Your cutoff is ${cutoff} percent.`,
    line(20,31,340,31,'#d4d2c7','stroke-width="5"')+
    line(20,31,20+3.2*percent,31,blue,'stroke-width="5"')+
    `<circle cx="${20+3.2*percent}" cy="31" r="5" fill="${blue}"/>`+
-   line(20+3.2*cutoff,20,20+3.2*cutoff,41,ink,'stroke-width="2"')+
-   label(20+3.2*cutoff,14,cutoff+'% cutoff')+label(20,50,'0%')+label(340,50,'100%'),54)
+   '<g class="cutMark">'+line(20+3.2*cutoff,20,20+3.2*cutoff,41,ink,'stroke-width="2"')+
+   label(20+3.2*cutoff,14,cutoff+'% cutoff')+'</g>'+label(20,50,'0%')+label(340,50,'100%'),54)
  return {
   caption:'Smarket · 2001–04',
-  summary:fmt(percent)+'% Up → guess '+prediction,
+  summary:'Past Up share '+fmt(percent)+'% → guess '+prediction,evidence,
   body:groups.map((g,i)=>strip(i,g)).join('')+gauge+
-   headline(`${fmt(percent)}% ended Up`,`Guess ${prediction}`)+
+   headline(`Past Up share · ${fmt(percent)}%`,`Guess ${prediction}`)+
    (step===0||step===3?`<table class="wages"><caption>First five days · matching rows shaded</caption><thead><tr><th>Yesterday</th><th>Today</th><th>Use?</th></tr></thead><tbody>
     ${[.381,.959,1.032,-.623, .614].map((v,i)=>{
      const match=Number(v>0)===rose
@@ -164,7 +174,7 @@ function clusters({points,rounds,labels},[k,reveal],frame){
 
 const examples=window.lessonCharts?.({blue,red,green,ink,fmt,label,line,svg,headline,key})||{
  'wage-regression':[wage,'At 70, will $90.8k rise or fall if we include ages 65–75?', ['Rise','Fall'],0,[70,5],'It rises from $90.8k for 6 workers to $102.5k for 64. More people smooth out bumps, but we mix different career stages.'],
- 'market-classification':[market,'Yesterday was Up. With a 50% cutoff, what will we predict?', ['Up','Down'],1,[1,50],'Only 240 of 507 days were Up. About 47% falls short of 50%.'],
+ 'market-classification':[market,'', ['Up','Down']],
  'gene-expression-clustering':[clusters,'If we reveal the recorded types, will any dots change groups?', ['Yes','No'],1,[4,1],'We only peek at labels after K-means has finished. They never enter its distance calculation.'],
  'rows-and-features':[matrix,'From the starting values, will setting the age weight to zero make row 2’s guess rise or fall?', ['Rise','Fall'],0,[2,0],'Row 2 is younger than 40. Removing the original $11.2k subtraction raises the prediction.'],
  'testing-on-future-days':[testDays,'Across all of 2005, does Yesterday beat Always Up?', ['Yes','No'],1,[1,252],'Yesterday scores 140. Always Up scores 141. Knowing more did not help this rule.']
@@ -187,9 +197,28 @@ window.introLesson=(root,{q,apply})=>{
  view.append(evidence)
  const challenge=document.createElement('div')
  challenge.className='prediction'
- challenge.innerHTML=`<b>Predict first · optional</b> ${prompt}<div>${answers.map(t=>`<button aria-pressed="false">${t}</button>`).join('')}</div><p role="status"></p>`
+ challenge.innerHTML=`<b>Predict first · optional</b> <span>${prompt}</span><div>${answers.map(t=>`<button aria-pressed="false">${t}</button>`).join('')}</div><p role="status"></p>`
  q('#roomControls').after(challenge)
  const choices=challenge.querySelectorAll('button'),feedback=challenge.querySelector('p')
+ let marketQuestion
+ function askMarket(){
+  const [rose,cutoff]=params
+  const target=data.percent>=cutoff?55:45
+  const up=data.percent>=target
+  marketQuestion={rose,target,up}
+  challenge.querySelector('span').textContent=`Keep the highlighted row. If the cutoff ${target>cutoff?'rises':'falls'} to ${target}%, what will we predict?`
+ }
+ function answerMarket(i){
+  const {rose,target,up}=marketQuestion
+  const previous=params[1]
+  apply([rose,target])
+  const mark=q('.cutMark')
+  if(previous!==target&&!motion.matches&&mark?.animate){
+   mark.animate([{transform:'translateX('+3.2*(previous-target)+'px)'},{transform:'translateX(0)'}],{duration:500,easing:'ease-out'})
+  }
+  feedback.textContent=(up===(i===0)?'Right. ':'Look again. ')+
+   `The same ${fmt(data.percent)}% ${up?'clears':'falls short of'} ${target}%. The guess is ${data.prediction}. Only the cutoff changed.`
+ }
  let widening
  function stopWidening(){
   if(!widening)return
@@ -220,6 +249,7 @@ window.introLesson=(root,{q,apply})=>{
  choices.forEach((btn,i)=>btn.onclick=()=>{
   stopWidening()
   choices.forEach(b=>b.setAttribute('aria-pressed',String(btn===b)))
+  if(draw===market)return answerMarket(i)
   const reply=(i===correct?'Right. ':'Look again. ')+why
   if(draw!==wage||motion.matches){
    view.classList.remove('adjusting')
@@ -364,10 +394,11 @@ window.introLesson=(root,{q,apply})=>{
    if(widening){stopWidening();apply(values);feedback.textContent=why}
    pause();view.classList.remove('adjusting');view.hidden=name==='code';stage=name
   },
-  touched(){stopWidening();view.classList.add('adjusting');feedback.textContent='';choices.forEach(b=>b.setAttribute('aria-pressed','false'))},
+  touched(){stopWidening();marketQuestion=null;view.classList.add('adjusting');feedback.textContent='';choices.forEach(b=>b.setAttribute('aria-pressed','false'))},
   paint(out,inputs,tab,part){
    pause()
    data=out;params=inputs;step=tab==='derive'?part:-1
+   if(draw===market&&!marketQuestion)askMarket()
    if(playback){
     last=playback.last?playback.last(out):out.rounds.length*2-(isMap?2:1)
     auto=last>0&&stage==='explore'&&(!isMap||!inputs[1])&&!motion.matches

@@ -55,8 +55,8 @@ module.exports={
  {
   slug:'market-classification',concept:'Classification',topic:'Predict up or down',
   title:'Will the market go up or down?',
-  summary:'Classification predicts a category. The S&P 500 tracks US stocks. Can yesterday’s move tell us whether it will rise today?',
-  prompt:'Choose what happened yesterday. We’ll find every matching day and count what happened next. Move the cutoff to see when the guess flips.',
+  summary:'Classification means picking a label. Before the market opens, can we use yesterday’s change in the S&P 500 stock index to guess today’s label, Up or Down?',
+  prompt:'Choose yesterday’s direction. The highlighted row shows what happened the next day. Guess Up if the blue share reaches your cutoff.',
   controls:[['Yesterday’s market',0,1,1,0,'',['Down or flat','Up']],['Predict Up at or above',40,60,1,50,'%']],
   run:function run(rose,cutoff){
     // 2001–04. Each pair counts matching days and how many ended Up.
@@ -67,11 +67,11 @@ module.exports={
     return {
       days,up,percent,prediction,groups,
       bars:[['Up days',up],['Down days',days-up]],
-      result:up+' of '+days+' days ended Up. That is '+(percent>=cutoff?'at or above':'below')+' your '+cutoff+'% cutoff, so we predict '+prediction+'.'
+      result:'After '+(rose?'a rise':'a drop or no change')+', '+up+' of '+days+' days had the Up label. '+percent.toFixed(1)+'% is '+(percent>=cutoff?'at or above':'below')+' your '+cutoff+'% cutoff. We predict '+prediction+'.'
     }
   },
-  idea:'Take the 491 days after a drop or no change. The market rose on 267 of them. Our estimated chance of Up is 267 ÷ 491, about 54 in 100. Always choosing Up in that group would still miss nearly half. Classification can give you a label even when the evidence is weak.',
-  terms:[['Class','One possible answer, Up or Down. The actual answer recorded for a day is its label.'],['Estimated probability','The fraction of matching days that ended Up. We assume the past is informative about future days.'],['Threshold','The cutoff that turns a score into a decision. Changing it leaves the evidence alone.']],
+  idea:'Take the 491 days after a drop or no change. On 267 of them the market rose. Our estimate for a new day like these is 267 ÷ 491, about 54 in 100. That is how often Up appeared in this group. To measure accuracy, we must count how often the guesses match the answers across both groups. Classification can give you a label even when the evidence is weak.',
+  terms:[['Class','One possible answer, Up or Down. We use the recorded labels. One day in 2003 shows 0.000% in the data and is labeled Up.'],['Estimated probability','The fraction of matching days that ended Up. We assume the past is informative about future days.'],['Threshold','The cutoff that turns a score into a decision. Changing it leaves the evidence alone.']],
   derive:['Use the 998 trading days in 2001–04. Separate them by whether the previous return was positive. Yesterday is known before today ends. Today’s own return would give away the answer.',
     'Count today’s Up labels in the selected group and divide by its size. This simple classifier learns one probability per group.',
     'Compare the percentage with the cutoff. If mistakes cost the same, choosing the more likely class makes sense. Requiring stronger evidence for Up reduces false Up calls but can miss more real rises.'],
