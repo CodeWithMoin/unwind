@@ -8,7 +8,7 @@ module.exports = {
   concept:'Validation split',topic:'Hold back half the cars',
   title:'Would the same model pass a different test?',
   summary:'A car’s horsepower is a clue to its miles per gallon (mpg). Fit a line on half the cars. Only the other half can tell you how well it predicts unseen cars.',
-  prompt:'Try split B, then C. The same 392 cars change roles. Did the validation error move even with a straight line both times? Try a curve on the same split.',
+  prompt:'Follow the ringed 180 hp car. Switch from A to B. Its mileage stays at 12 mpg, but now it helps fit the line. Does the validation error move?',
   controls:[['Split',0,2,1,0,'',['A','B','C']],['Model',1,2,1,1,'',['Line','Curve']]],
   run:function run(split,degree){
     // Sums over n cars: n, x, x², x³, x⁴, y, y², xy, x²y.
@@ -30,18 +30,21 @@ module.exports = {
               2*b*c*xxx-2*(a*y+b*xy+c*xxy))/n
     }
     const fits=mse(train), held=mse(valid)
-    const dots=preview()[split]
-    const [hp,actual]=dots[10]
+    const dots=preview()
+    // Prefer the 180 hp car unless it was part of the training set.
+    const focus=dots.findIndex(row=>row[0]===180)
+    const hidden=dots[focus][split+2]?dots.findIndex(row=>!row[2+split]):focus
+    const [hp,actual]=dots[hidden]
     const u=(hp-100)/50
     const prediction=a+b*u+c*u*u
     return {
-      a,b,c,dots,fits,held,hp,actual,prediction,
+      a,b,c,dots,fits,held,hp,actual,prediction,hidden,focus,
       bars:[['Train MSE',fits],['Validation MSE',held]],
       result:'On split '+'ABC'[split]+', the '+(degree===1?'line':'curve')+' has a validation RMSE of '+Math.sqrt(held).toFixed(2)+
         ' mpg. '+(held<fits?'This half was easier to predict than the training half.':'The validation error is larger than the training error.')
     }
-    // Ten training and ten validation dots, for display only.
-    function preview(){return /*dots*/[[[88.0,20.2],[80.0,26.0],[88.0,19.0],[110.0,17.0],[165.0,15.0],[180.0,11.0],[88.0,23.0],[84.0,30.0],[150.0,13.0],[190.0,15.5],[103.0,20.3],[150.0,14.0],[150.0,14.0],[120.0,16.5],[100.0,16.0],[208.0,11.0],[95.0,21.1],[100.0,18.0],[93.0,26.0],[68.0,29.5]],[[110.0,15.0],[91.0,20.0],[70.0,26.0],[84.0,32.0],[65.0,34.1],[67.0,30.0],[79.0,28.0],[80.0,25.0],[97.0,22.0],[75.0,31.3],[110.0,18.6],[140.0,17.0],[175.0,13.0],[112.0,22.0],[67.0,26.0],[145.0,13.0],[170.0,15.0],[85.0,17.6],[110.0,22.4],[72.0,22.0]],[[68.0,31.5],[170.0,16.0],[145.0,13.0],[85.0,19.8],[71.0,31.9],[145.0,13.0],[65.0,31.0],[150.0,13.0],[140.0,16.0],[98.0,18.5],[70.0,26.0],[110.0,18.5],[72.0,32.4],[90.0,18.0],[100.0,32.9],[140.0,17.5],[74.0,33.0],[70.0,29.0],[49.0,29.0],[76.0,22.0]]]}
+    // 20 display rows. Horsepower, mpg, then training indicators for A, B and C.
+    function preview(){return /*dots*/[[53.0,33.0,0.0,1.0,1.0],[54.0,23.0,0.0,1.0,0.0],[65.0,46.6,1.0,1.0,0.0],[65.0,34.4,1.0,0.0,0.0],[70.0,26.0,0.0,1.0,0.0],[72.0,15.0,1.0,0.0,1.0],[75.0,36.0,0.0,1.0,1.0],[85.0,21.0,1.0,0.0,1.0],[90.0,29.8,1.0,0.0,0.0],[100.0,16.0,0.0,0.0,0.0],[100.0,23.7,1.0,0.0,1.0],[115.0,25.0,1.0,0.0,0.0],[130.0,18.0,1.0,1.0,1.0],[132.0,32.7,0.0,0.0,1.0],[140.0,13.0,0.0,0.0,0.0],[145.0,19.2,0.0,1.0,1.0],[153.0,14.0,1.0,1.0,1.0],[180.0,12.0,0.0,1.0,0.0],[200.0,10.0,0.0,0.0,1.0],[230.0,16.0,1.0,1.0,0.0]]}
   },
   idea:'Imagine covering the mpg column for 196 cars in ISL’s Auto data. Learn the relationship using the other 196. Freeze that rule and use it to guess the hidden values. Only then uncover them and measure the misses.',
   terms:[['Training set','The only cars that decide where the line goes. Changing the split refits the model.'],['Validation set','The cars used to compare choices such as a line or a quadratic curve. Each split here is a fixed shuffle, so you can repeat a comparison.'],['MSE and RMSE','Square each miss and average the squares to get mean squared error. Its square root, RMSE, puts the result back in mpg. Large misses count heavily.']],

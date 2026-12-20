@@ -9,8 +9,16 @@ const table=(labels,rows)=>`<table class="wages"><thead><tr>${labels.map(t=>`<th
  <tbody>${rows.map(([t,...cells])=>`<tr><th>${t}</th>${cells.map(c=>`<td>${c}</td>`).join('')}</tr>`).join('')}</tbody></table>`
 const colored=(text,c)=>`<span style="color:${c}">${text}</span>`
 const thick='stroke-width="2.4"'
-function split(out,[i,degree],step){
- const {a,b,c,hp,actual,prediction,dots,held,fits}=out
+function split(out,[i,degree],step,frame,selection){
+ const {a,b,c,dots,held,fits}=out
+ const exploring=step<0
+ const selected=(selection??(out.focus+1))-1
+ const index=exploring||!dots[selected][2+i]?selected:out.hidden
+ const [hp,actual]=dots[index]
+ const training=!!dots[index][2+i]
+ const t=(hp-100)/50
+ const prediction=a+b*t+c*t*t
+ const role=training?'Train':'Validate'
  const x=h=>36+1.6*(h-45),y=v=>159-3.1*v
  const grid=[0,15,30,45].map(t=>line(36,y(t),342,y(t))+label(17,y(t)+4,t)).join('')+
   [50,100,150,200].map(t=>label(x(t),179,t)).join('')+label(190,200,'Horsepower · mpg on vertical axis')
@@ -18,26 +26,31 @@ function split(out,[i,degree],step){
    const h=46+2*j,t=(h-100)/50
    return x(h)+' '+y(a+b*t+c*t*t)
  }).join(' L')
- const train=dots.slice(0,10).map(([h,v])=>dot(x(h),y(v),blue)).join('')
- const test=dots.slice(10).map(([h,v],j)=>{
+ const points=dots.map(([h,v,...flags],j)=>{
+  const training=flags[i]
+  if(step===0&&!training)return ''
   const t=(h-100)/50
-  const gap=step===2?line(x(h),y(v),x(h),y(a+t*b+c*t*t),red):''
-  return `<g class="unfold" style="--i:${j/2}">${gap}${dot(x(h),y(v),red)}</g>`
+  const gap=step===2&&!training?line(x(h),y(v),x(h),y(a+t*b+c*t*t),red):''
+  const shape=training?dot(x(h),y(v),blue,4.5):`<rect x="${x(h)-4}" y="${y(v)-4}" width="8" height="8" fill="${red}" stroke="#fffdf7"/>`
+  return `<g class="autoSample" data-role="${training?'Train':'Validate'}" ${exploring?'data-probe="'+(j+1)+'"':''}>
+    ${gap}${shape}<circle cx="${x(h)}" cy="${y(v)}" r="8" fill="transparent"/></g>`
  }).join('')
- const mark=line(x(hp),y(actual),x(hp),y(prediction),red,'stroke-width="3"')+
-   dot(x(hp),y(actual),'none',7,ink)+dot(x(hp),y(prediction),ink,3)
- const summary=`Split ${'ABC'[i]} · Validation MSE ${fmt(held,2)} mpg²`
+ const mark=`<g pointer-events="none">${line(x(hp),y(actual),x(hp),y(prediction),ink,'stroke-width="2" stroke-dasharray="3 2"')}${dot(x(hp),y(actual),'none',8,ink)}${dot(x(hp),y(prediction),ink,3)}</g>`
+ const read=`${hp} hp · ${actual} mpg · ${role}`
+ const summary=step===0?'196 training cars · 196 cars held back':`Split ${'ABC'[i]} · Validation RMSE ${fmt(Math.sqrt(held),2)} mpg`
  const miss=actual-prediction
  const stage=step===0?'196 train · answers hidden for the other half':step===1?'Read one hidden car':step===2?'Count all validation misses':'196 train · 196 validate'
  return {
   summary,caption:'Auto · '+stage,
-  body:headline('Validation MSE',fmt(held,2)+' mpg²')+
-   svg(summary+'. '+hp+' hp, predicted '+fmt(prediction,2)+', recorded '+actual+' mpg.',
+  probe:exploring?{name:'Inspect a displayed car by horsepower',min:1,max:20,value:index+1,description:read}:undefined,
+  body:(step===0?headline('Training RMSE',fmt(Math.sqrt(fits),2)+' mpg'):headline('Validation RMSE',fmt(Math.sqrt(held),2)+' mpg'))+
+   svg(step===0?summary:summary+'. '+hp+' hp, predicted '+fmt(prediction,2)+', recorded '+actual+' mpg.',
     grid+`<path class="sweep" d="M${fit}" stroke="${ink}" stroke-width="2" pathLength="1" fill="none"/>`+
-    train+(step===0?'':test+trace(mark)),207)+
-   key(colored('● Train',blue)+'　'+colored('● Validate',red)+'　·　10 shown per half')+
-   row('Training MSE',fmt(fits,2)+' mpg²')+
-   row('Validation RMSE',fmt(Math.sqrt(held),2)+' mpg'),
+    points+(step===0?'':trace(mark)),207)+
+   key(colored('● Train',blue)+(step===0?' · 10 of 196 shown':'　'+colored('■ Validate',red)+'　·　10 shown per half'))+
+   (step===0?'':row('Training RMSE',fmt(Math.sqrt(fits),2)+' mpg'))+
+   (exploring?`<div class="probeText carRole">Inspect a car · <b>${read}</b><br>Prediction ${fmt(prediction,2)} mpg · ${training?'used to fit':'used to score'}</div>`:
+   step===0?key('Validation answers stay hidden until the fit is fixed.'):row('Validation MSE',fmt(held,2)+' mpg²')),
   detail:['Only blue cars determine this fit. The orange validation answers are hidden in this view.',
     `The ring marks a ${hp} hp car. The fit predicts ${fmt(prediction,2)} mpg. The record says ${actual} mpg.`,
     'The vertical gaps show the misses for the visible validation cars. The calculation includes all 196.'][step],
@@ -46,9 +59,11 @@ function split(out,[i,degree],step){
    `${actual} − ${fmt(prediction,3)} ≈ ${fmt(miss,3)} mpg. Squaring contributes ${fmt(miss*miss,3)} mpg².`,
    `${fmt(held*196,2)} / 196 ≈ ${fmt(held,2)} mpg². Its square root is ${fmt(Math.sqrt(held),2)} mpg.`
   ],
-  evidence:['Inspect the ringed car',row('Horsepower',hp)+row('Prediction',fmt(prediction,2)+' mpg')+
+  evidence:step===0?null:['Compare the split errors',row('Training MSE',fmt(fits,2)+' mpg²')+row('Validation MSE',fmt(held,2)+' mpg²')+
+    '<p>RMSE is the square root of the average squared miss. That puts the number back in miles per gallon.</p>'+
+    row('Horsepower',hp)+row('Prediction',fmt(prediction,2)+' mpg')+
     row('Actual',actual+' mpg')+row('Signed miss',fmt(miss,2)+' mpg')+
-    '<p>Each letter represents a fixed half-split. Both models see the same cars for the same letter.</p>']
+    '<p>The same 20 cars stay visible to make the changes easy to follow. The fit uses all 196 training cars, and the validation score uses all 196 held back.</p>']
  }
 }
 function leave(out,[index,degree],step){
@@ -198,7 +213,7 @@ function uncertainty(out,[size,seed],step){
  }
 }
 return {
- 'validation-split':[split,'On split B, can validation error be lower than training error?',['Yes','No'],0,[1,1],'Split B gives 21.58 versus 26.32 mpg². This particular held-out group was easier for the line.'],
+ 'validation-split':[split,'On split B, can validation error be lower than training error?',['Yes','No'],0,[1,1],'On split B the line misses by 4.65 mpg on validation versus 5.13 mpg in training, measured by RMSE. This particular held-out group was easier.'],
  'leave-one-out':[leave,'At 230 hp, does hiding the car increase the line’s absolute miss?',['Yes','No'],0,[0,1],'Its miss grows from 12.37 to 12.75 mpg. The full fit was slightly closer because the car helped fit it.'],
  'cross-validation':[folds,'With three folds, does going from one neighbor to three reduce mistakes?',['Yes','No'],0,[1,3],'Mistakes drop from 6 to 3 on the same folds. These 12 cars helped choose a setting, so save fresh cars for a final test.'],
  'bootstrap-sampling':[sampling,'On draw A with six rows, will all six IDs appear?',['Yes','No'],1,[6,0],'Rows 1 and 3 each appear twice. IDs 5 and 6 are missing. Six picks produced four distinct rows.'],

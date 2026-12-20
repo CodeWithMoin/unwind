@@ -267,3 +267,5 @@
 @media(min-width:1021px){
  #decision-thresholds [data-stage=explore] .selectionSummary{display:block;font-size:16px;line-height:1.45;font-weight:550;color:var(--ice);margin:13px 0}
 }
+.autoSample[data-probe]{cursor:pointer}
+.carRole{border-top:1px solid var(--hair);padding-top:8px}

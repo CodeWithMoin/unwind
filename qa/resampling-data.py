@@ -5,6 +5,7 @@ Requires numpy, pandas and rdata. Input: ISLR 1.4 (GPL-2)
 https://cran.r-project.org/src/contrib/ISLR_1.4.tar.gz
 """
 import json
+import subprocess
 from pathlib import Path
 import re
 import sys
@@ -35,16 +36,21 @@ def show(ids):
 
 
 facts = dict(allCars=moments(np.arange(392)))
-splits, dots = [], []
+# Keep the illustration stable across splits. These 20 rows were chosen
+# for separated marks and balanced roles. The fit always uses the full half.
+preview_ids = np.array([196,58,320,347,55,153,375,17,316,131,331,178,0,330,73,260,39,41,26,115])
+splits, membership = [], []
 for seed in [1, 7, 2]:
     order = np.random.default_rng(seed).permutation(392)
     train, valid = np.split(order, 2)
     splits.append(moments(train))
-    dots.append(show(np.r_[train[:10], valid[:10]]))
+    membership.append(np.isin(preview_ids, train).astype(int))
+    assert membership[-1].sum() == 10
     for k in [2, 3]:
         beta = np.linalg.lstsq(X[train, :k], y[train], rcond=None)[0]
         mse = [np.mean((y[g]-X[g,:k]@beta)**2) for g in [train, valid]]
         print('Split', seed, 'degree', k-1, 'train, validation', *mse)
+dots = np.column_stack((hp[preview_ids], y[preview_ids], *membership))
 facts.update(splits=splits, dots=dots)
 ids = [int(hp.argmax()), 320, 0, 330]
 facts['chosen'] = show(ids)
@@ -116,4 +122,22 @@ if '--write' in sys.argv:
     source.write_text(code)
 else:
     assert source.read_text()==code, 'Summary drift. Verify the dataset version.'
+
+# Compare each displayed prediction with independent least squares on raw rows.
+js = """
+const fn = require('./isl-5.cjs').lessons[0].run
+console.log(JSON.stringify([0,1,2].flatMap(split=>[1,2].map(d=>fn(split,d)))))
+"""
+runs = json.loads(subprocess.check_output(['node','-e',js], cwd=source.parent))
+for j, run in enumerate(runs):
+    split, degree = divmod(j,2)
+    train = np.random.default_rng([1,7,2][split]).permutation(392)[:196]
+    beta = np.linalg.lstsq(X[train,:degree+2], y[train], rcond=None)[0]
+    prediction = X[preview_ids,:degree+2] @ beta
+    shown = np.asarray(run['dots'])
+    u = (shown[:,0]-100)/50
+    np.testing.assert_allclose(run['a']+run['b']*u+run['c']*u**2,prediction,atol=1e-8)
+    np.testing.assert_array_equal(shown[:,2+split],np.isin(preview_ids,train))
+    assert shown[run['hidden'],2+split] == 0
+print('PASS 120 Auto predictions and roles across three splits and two fits')
 
