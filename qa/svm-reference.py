@@ -125,3 +125,21 @@ for result,model in zip(js['kernel'],models):
 probes=np.array([(x/4,y/4) for y in range(21) for x in range(21)])
 np.testing.assert_allclose(js['multi'],np.stack([m.decision_function(probes) for m in ovo+ova],axis=1),atol=1e-7)
 print('PASS 40 JavaScript shortfalls, 244 kernel scores and 2,646 multiclass scores vs scikit-learn')
+
+# The shorter learning plan uses the same weights and a separate map renderer.
+short=json.loads(subprocess.check_output(['node','-e',"""
+const {data,calculate}=require('./mini-classification.cjs')
+const c=calculate(data)
+console.log(JSON.stringify([0,1,2,3].map(i=>{
+ const {score,correct,support,predict}=c.kernel(.7,i)
+ const map=Array.from({length:156*156},(_,j)=>Number(predict(-4+(j%156+.5)/26,5-(Math.floor(j/156)+.5)/26)>0))
+ return {score,correct,support,map}
+})))
+"""],cwd=path.parent))
+grid=np.array([(-4+(i+.5)/26,5-(j+.5)/26) for j in range(156) for i in range(156)])
+for result,model in zip(short,models):
+    assert result['correct']==np.sum(model.predict(radial_x)==radial_y)
+    assert result['support']==len(model.support_)
+    np.testing.assert_allclose(result['score'],model.decision_function([[.7,2]])[0],atol=1e-7)
+    np.testing.assert_array_equal(result['map'],model.predict(grid)>0)
+print('PASS four probes and 97,344 plan SVM map cells vs scikit-learn')

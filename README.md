@@ -25,7 +25,7 @@ For the live deployment, the Worker is named `unwind-ml`. Its build output confi
 
 ## Learning plan experiments
 
-The first three [course chapters](https://unwind.moinuddin.app/course) reuse ISL examples. Advertising uses the original fit statistics and rounded background dots. For Auto, `auto-curves.json` contains derived coefficients and errors for degrees 1–8 on split C. The chapter uses these fits to draw predictions locally. Hitters uses the same split and penalty definitions as the ISL model selection lab. All values in the Smarket bootstrap use a reproducible seed. The independence assumption is for illustration.
+The first four [course chapters](https://unwind.moinuddin.app/course) reuse ISL examples. Advertising uses the original fit statistics and rounded background dots. For Auto, `auto-curves.json` contains derived coefficients and errors for degrees 1–8 on split C. The chapter uses these fits to draw predictions locally. Hitters uses the same split and penalty definitions as the ISL model selection lab. All values in the Smarket bootstrap use a reproducible seed. The independence assumption is for illustration.
 
 To verify the calculations use Python with NumPy and rdata, the [Advertising CSV](https://www.statlearning.com/resources-first-edition) and the ISLR data directory described below. The browser checks use Playwright and Chrome after a local build.
 
@@ -33,10 +33,13 @@ To verify the calculations use Python with NumPy and rdata, the [Advertising CSV
 python3 qa/course-inputs.py /path/to/ISLR/data
 python3 qa/course-math.py Advertising.csv /path/to/ISLR/data
 python3 qa/course-regression.py Advertising.csv /path/to/ISLR/data
+python3 qa/course-classification.py /path/to/ISLR/data
+python3 qa/svm-reference.py  # also requires scikit-learn
 node qa/wage-start.cjs
 node qa/course-foundations.cjs
 node qa/course-foundations.cjs math
 node qa/course-foundations.cjs regression
+node qa/course-foundations.cjs classification
 node qa/plan-feedback.cjs
 ```
 

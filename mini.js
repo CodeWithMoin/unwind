@@ -46,12 +46,6 @@
  const examples={
  'frame-the-problem':['Pay cutoff',70,200,1,80,100,'',target],
  'center-and-spread':['Worker C’s pay',93,400,1,93,189,'',typical],
- 'logistic-regression':['Urgency probability',0,100,1,5,30,'%',v=>[
-  bars(['Review cost','Skip cost'],[1-v/100,4*v/100],4),v===20?'Both actions have the same expected cost.':v>20?'Review is cheaper.':'Skipping is cheaper.','Expected cost per ticket at the selected probability.']],
- 'nearest-neighbors':['Neighbors',1,5,2,1,5,'',k=>{
-  const list=['B','A','A','B','A'],a=list.slice(0,k).filter(q=>q==='A').length
-  return [dots(list,i=>i<k),a+' votes for A, '+(k-a)+' for B. Choose '+(a>k-a?'A':'B')+'.','The closest example is on the left. Only outlined neighbors vote.']
- }],
  'decision-trees':['Late parcels isolated',0,6,1,0,4,'',v=>{
   const remain=6-v,acc=v+Math.max(4,remain)
   return [dots(['L','L','L','L','L','L','T','T','T','T'],i=>i<v),v===2?'6 of 10 correct. Either prediction ties in the second group.':v===0?'6 of 10 correct before any split.':acc+' of 10 correct using the majority in each group.','Outlined group · '+v+' late. Others · '+remain+' late and 4 on time. This changes the hypothetical split.']
@@ -106,7 +100,7 @@
   box.append(twice)
  }
  Object.assign(range,{min,max,step})
- let frame,first,previous,choice=choiceSet?.[1][0]
+ let frame,first,previous,choice=choiceSet?.[2]??choiceSet?.[1][0]
  function show(v){
   if(v===previous)return
   previous=v;range.value=v
@@ -156,7 +150,7 @@
   function clear(){select(-1);response.textContent=''}
   let selectChoice
   if(choiceSet){
-   const [title,values]=choiceSet
+   const [title,values,initial=values[0]]=choiceSet
    const options=document.createElement('div')
    options.className='miniChoices'
    options.setAttribute('role','group')
@@ -172,7 +166,7 @@
    items.forEach((item,i)=>item.onclick=()=>{
     stop();clear();selectChoice(values[i]);previous=undefined;show(range.valueAsNumber)
    })
-   reset.addEventListener('click',()=>{selectChoice(values[0]);previous=undefined;show(end)})
+   reset.addEventListener('click',()=>{selectChoice(initial);previous=undefined;show(end)})
   }
   range.addEventListener('input',clear)
   reset.addEventListener('click',clear)

@@ -1,17 +1,21 @@
-// Run after node build.cjs dist, or set COURSE_URL to the hosted chapter. Pass math or regression for the following chapters.
+// Run after node build.cjs dist, or set COURSE_URL to the hosted chapter. Pass a chapter slug for the following chapters.
 const assert=require('node:assert/strict')
 const {chromium}=require('playwright')
 const {pathToFileURL}=require('node:url')
 const path=require('node:path')
 const chapter=process.argv[2]||'data-foundations'
-const math=chapter==='math',regression=chapter==='regression'
-assert(['data-foundations','math','regression'].includes(chapter))
+const cases={
+ 'data-foundations':[134,['decision-thresholds','generalized-additive-models','choosing-a-distance','testing-on-future-days']],
+ math:[1112,['multiple-regression','testing-on-future-days','testing-on-future-days','least-squares','bootstrap-sampling']],
+ regression:[267,['least-squares','least-squares','validation-split','ridge-and-lasso']],
+ classification:[197,['logistic-regression','bayes-error','quadratic-discriminant-analysis','kernel-trick']]
+}
+const [expectedCount,links]=cases[chapter]
 const {examples,calculate,data}=require('../mini-'+(chapter==='data-foundations'?'foundations':chapter)+'.cjs')
 const fmt=(n,d=2)=>+n.toFixed(d)
 const pc=v=>fmt(v*100,1)+'%'
 const tasks=examples({fmt,pc},calculate(data))
 const url=process.env.COURSE_URL||pathToFileURL(path.resolve('dist/course-'+chapter+'.html')).href
-const links=regression?['least-squares','least-squares','validation-split','ridge-and-lasso']:math?['multiple-regression','testing-on-future-days','testing-on-future-days','least-squares','bootstrap-sampling']:['decision-thresholds','generalized-additive-models','choosing-a-distance','testing-on-future-days']
 ;(async()=>{
  const b=await chromium.launch({channel:'chrome'})
  try{
@@ -91,6 +95,21 @@ const links=regression?['least-squares','least-squares','validation-split','ridg
       }
      }
     }
+    if(chapter==='classification'&&task[9]){
+     const choices=mini.locator('.miniChoices button')
+     for(const [i,value] of task[9][1].entries()){
+      await choices.nth(i).press('Enter')
+      const outputs=await mini.evaluate(el=>{
+       const input=el.querySelector('input')
+       return Array.from({length:Math.round((input.max-input.min)/input.step)+1},(_,i)=>{
+        input.value=Number(input.min)+i*input.step
+        input.dispatchEvent(new Event('input'))
+        return [input.valueAsNumber,el.querySelector('[data-local=verdict]').innerText]
+       })
+      })
+      for(const [v,result] of outputs)assert.equal(compute(v,value)[1],result)
+     }
+    }
     const buttons=mini.locator('.miniPredict button')
     const status=mini.locator('.miniPredict [role=status]')
     for(let i=0;i<2;i++){
@@ -98,6 +117,10 @@ const links=regression?['least-squares','least-squares','validation-split','ridg
      assert.equal(await slider.inputValue(),String(challenge[3]))
      assert.equal(await status.innerText(),(i===challenge[2]?'Right. ':'Look again. ')+challenge[4])
      assert.equal(await buttons.nth(i).getAttribute('aria-pressed'),'true')
+     if(id==='logistic-regression')assert.match(await mini.locator('[data-local=verdict]').innerText(),/Skip/)
+     if(id==='nearest-neighbors')assert.match(await mini.locator('[data-local=verdict]').innerText(),/Predict blue/)
+     if(id==='gaussian-naive-bayes')assert.match(await mini.locator('[data-local=verdict]').innerText(),/49.21/)
+     if(id==='kernel-svm')assert.match(await mini.locator('[data-local=picture]').textContent(),/Predict blue/)
      if(id==='uncertainty')assert.equal(await mini.locator('.again').innerText(),'141')
      if(id==='gradients')assert.match(await mini.locator('.mathSum').innerText(),/1 now → 0.25 next/)
      if(id==='gradient-descent')assert.equal(await mini.locator('.miniChoices [aria-pressed=true]').innerText(),'0.75')
@@ -109,15 +132,15 @@ const links=regression?['least-squares','least-squares','validation-split','ridg
     }
     await mini.locator('.miniRow button').click()
     assert.equal(await slider.inputValue(),String(end))
-    if(task[9])assert.equal(await mini.locator('.miniChoices button').first().getAttribute('aria-pressed'),'true')
+    if(task[9])assert.equal(await mini.locator('.miniChoices [aria-pressed=true]').innerText(),String(task[9][2]??task[9][1][0]))
     await root.locator('.pairedLesson').click()
     await p.waitForURL(new RegExp('#'+links[index]+'$'))
     assert(await p.locator('#'+links[index]+' .picture').isVisible())
     index++
    }
-   assert.equal(count,regression?267:math?1112:134)
+   assert.equal(count,expectedCount)
    assert.deepEqual(errors,[])
-   console.log('PASS',count,regression?'settings, 5 learning rates, 8 prediction answers, keyboard, reset and 4 ISL links at':math?'settings, 2 priors, highlighted repeat, 10 prediction answers, keyboard, reset and 5 ISL links at':'settings, unit invariance, no-alert precision, 8 prediction answers, keyboard, reset and 4 ISL links at',width)
+   console.log('PASS',chapter,count,'slider settings, choices, keyboard, reset,',2*links.length,'prediction answers and',links.length,'ISL links at',width)
    await p.close()
   }
  }finally{await b.close()}

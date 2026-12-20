@@ -115,121 +115,100 @@ print(round(a, 3), round(b, 3))`
     summary: 'Turn evidence into decisions. Compare a probability model, a local vote, a model of each class and a boundary built from similarities.',
     lessons: [
       {
-        id: 'logistic-regression',
-        title: 'Logistic regression',
-        intro: 'A support team can review only some tickets. How should a probability become a decision?',
-        story: 'Suppose a model gives a ticket a 30% chance of needing urgent help. An unnecessary review costs one unit and missing an urgent case costs four. Reviewing costs 0.70 units in expectation. Skipping costs 0.30 × 4 = 1.20. Review is cheaper even though urgent is the less likely class.',
-        steps: [
-          'Combine the inputs into a score. A positive coefficient raises the score when its input increases and other inputs stay fixed.',
-          'Use a sigmoid to map the score into a probability. Fit coefficients by minimizing log loss, which penalizes confident errors heavily.',
-          'Check that predicted probabilities match observed frequencies on fresh data. Choose a decision threshold using error costs and available capacity.'
+        id:'logistic-regression',title:'Logistic regression',
+        intro:'Can a 32% chance be high enough to flag a card?',
+        story:'The Default dataset simulates 10,000 cardholders. A default means a debt went unpaid. The curve estimates that chance from the card balance. A second decision follows. If a missed default is four times as costly as a false alarm, we may want to flag even below 50%.',
+        companion:['isl-logistic-regression.html','Replay the nine steps that fitted this curve'],
+        steps:[
+          'Read across from the balance to the curve. At $1,800 the fitted score is −10.6513 + 5.4989 × 1.8 ≈ −0.753. Balances enter the formula in thousands of dollars.',
+          'A score can be negative. Turn it into a probability with the S-shaped sigmoid function. Here 1/(1 + exp(0.753)) ≈ 0.320. In a well calibrated model, about 32 out of 100 similar cases would default.',
+          'A correct action costs zero in this exercise. Flagging costs 1 if the card would have repaid, for an expected cost of 0.68. Skipping costs 4 if it defaults, or 4 × 0.32 = 1.28 on average. Change the cost of a miss to 1 and the decision flips.'
         ],
-        math: 'For score z = b + wᵀx, p = 1/(1 + exp(−z)) estimates the chance of class 1. The log odds ln(p/(1 − p)) equal z. For label y equal to 0 or 1, log loss is −y ln p − (1 − y) ln(1 − p). The vector w holds feature weights and b is the intercept.',
-        watch: 'A strong ranking can still give badly biased probabilities after the urgent-ticket rate changes. Group recent predictions by score and compare each group with its actual urgent fraction. Recalibration can repair a probability scale, but a broken ranking calls for revisiting features or training data.',
-        lab: 'classification.html#guide-1',
-        task: 'Try Left example and Right example, then tap close to the dividing line. Find a B score between 0.2 and 0.5. The lab chooses A there. What would the ticket rule choose if B meant urgent?',
-        hints: ["", "A 50% cutoff assumes symmetric costs. Compare the cost of reviewing a routine ticket with the cost of missing a positive.", "Check which mistake costs four times as much. A costly miss makes review worthwhile at lower risk."],
-        quiz: [
-          'If correct decisions cost zero, at which probability are review and skip equally costly?',
-          '0.20',
-          '0.50',
-          '0.80',
-          0,
-          'Review costs 1 − p in expectation and skipping costs 4p. Solving 1 − p = 4p gives p = 0.20. Above that threshold, review is cheaper under these costs.'
-        ],
-        interview: [
-          'The model produces a thousand scores per hour but only fifty tickets can be reviewed. How does the decision rule change?',
-          'With equal review times and constant costs, the expected benefit of review is 4p − (1 − p). I would sort by benefit and take at most fifty positive-benefit cases. If costs differ by customer or review times vary, I would optimize total expected benefit under a time budget. I would track missed urgency and workload on later shifts, including an audit sample of skipped tickets to detect selective labeling.'
-        ],
-        code: `scores = [0.12, 0.30, 0.85, 0.18]
-benefit = [4 * p - (1 - p) for p in scores]
-ranked = sorted(range(len(scores)), key=benefit.__getitem__, reverse=True)
-review = [i for i in ranked if benefit[i] > 0][:2]
-print(review, sum(benefit[i] for i in review))`
+        math:'Logistic regression fits log odds, log[p/(1 − p)] = a + bx. Here another $100 multiplies the odds by exp(0.1b) ≈ 1.73. For missed cost c and false alarm cost 1, flag when 1 − p ≤ cp. Rearranging gives a cutoff of 1/(1 + c).',
+        watch:'The curve uses all 10,000 simulated records to illustrate fitting. Check calibration and expected cost on unseen data. A hard capacity limit changes the problem to ranking by expected savings. These example costs are illustrative.',
+        lab:'classification.html#guide-1',task:'Tap near the dividing line in the simulated lab. Find a B probability between 20% and 50%. Compare the lab’s equal-cost label with the label you would choose if missing B cost four times as much.',
+        hints:['That is the cutoff for a miss costing 4. Use the new cost in 1/(1 + c).','','That is the probability of the other class at the cutoff. The costlier a miss, the sooner you should flag.'],
+        quiz:['A false alarm costs 1 and a miss costs 9. At which probability do the two actions cost the same on average?','20%','10%','90%',1,'At 10% the expected cost of skipping is 9 × 0.10 = 0.90. Flagging costs 1 × 0.90, also 0.90.'],
+        interview:['Why did changing the cutoff improve recall without changing the ROC curve?','The scores keep their order. Lowering the cutoff calls more cases positive and moves the operating point along the same ROC curve. Report precision, recall, workload and expected cost at the chosen point. Check calibration before translating probabilities into costs.'],
+        code:`from math import exp
+def probability(balance):
+    score = -10.651330621 + 5.4989169349*balance/1000
+    return 1/(1+exp(-score))
+p = probability(1800)
+for miss in (1,4,9):
+    print(round(p,4), miss, "flag" if 1-p <= miss*p else "skip")`
       },
       {
-        id: 'nearest-neighbors',
-        title: 'K-nearest neighbors',
-        intro: 'Can a handful of similar examples make a better decision than one rule for everyone?',
-        story: 'A recycler uses weight and width to sort parts into A and B. The closest five labeled parts, in order, are B, A, A, B, A. One neighbor predicts B. Five predict A by three votes to two. One mislabeled part matters less when nearby parts can outvote it.',
-        steps: [
-          'Choose features and a distance that match what similar means. Scale weight and width using training statistics.',
-          'For a new part, find the k nearest training examples using that distance.',
-          'Count one vote per neighbor and return the majority class. Compare candidate values of k on held-out parts.'
+        id:'nearest-neighbors',title:'K-nearest neighbors',
+        intro:'The closest dot is blue. Why might we predict red?',
+        story:'We borrowed seven labeled points from ISL exercise 9.3 to try a different classifier. The numbers are IDs. The unknown point is ×. Move it from left to right. The dots stay put, but the closest ones change and so can the vote.',
+        companion:['isl-bayes-error.html','Compare a local vote with the best possible decision'],
+        steps:[
+          'The query starts at (3.2, 2.6). Point 6 is blue at (4, 3). The horizontal gap is 0.8 and the vertical gap is 0.4. The straight-line distance is √(0.8² + 0.4²) ≈ 0.89.',
+          'Sort all seven distances. The five closest appear on the right. Check marks show who votes. With one vote, point 6 wins. With three votes, red points 2 and 1 join and outvote it.',
+          'Choosing K trades local detail for stability. One close but mislabeled point can swing a one-vote decision. A large neighborhood can cross into a different group. Choose K using held-out examples.'
         ],
-        math: 'Euclidean distance is d(x,z) = √Σⱼ(xⱼ − zⱼ)² for two feature vectors x and z. For neighbor set Nₖ(x), the B score is (1/k)Σᵢ∈Nₖ(x) 1[yᵢ = B]. The indicator is 1 for a B label and 0 otherwise.',
-        watch: 'With k = 1, training accuracy can reach 100% because each point finds itself. Check held-out accuracy and inspect the distance to the last voter. A larger k smooths isolated label errors but can erase small groups or pull in distant examples.',
-        lab: 'classification.html#guide-4',
-        task: 'Keep the highlighted hollow dot selected. Switch from 1 neighbor to 7 neighbors. Compare the training and test scores. Explain how training accuracy can fall while the new dots get easier to classify.',
-        hints: ["The larger neighborhood counts every one of its seven votes equally. Add both new votes to B.", "There are seven votes split between two groups. Check whether an exact tie is possible.", ""],
-        quiz: [
-          'A sixth and seventh neighbor both vote B. What happens to the original five-part vote?',
-          'A still wins because it won among the first five.',
-          'The vote is tied.',
-          'B wins with 4 of 7 votes.',
-          2,
-          'Five neighbors gave A three votes and B two. Two more B votes give B four and A three. The uniform vote treats all seven selected neighbors equally.'
-        ],
-        interview: [
-          'Nearest-neighbor search works on ten thousand parts. At ten million, which problems would you diagnose separately?',
-          'I would separate the quality of the distance from the cost of retrieving neighbors. I would check validation accuracy and distance distributions with exact search on representative queries, especially for rare classes. Then I would benchmark an approximate index against those exact neighbors using recall at k, memory and tail latency. Finally I would measure downstream classification errors because a missed neighbor need not change a vote.'
-        ]
+        math:'Euclidean distance squares the feature gaps, sums them and takes the square root. With uniform voting, the estimated red probability is the red count divided by K. Here 2/3 is a local estimate from just three neighbors. Distance ties go to the smaller ID for repeatability.',
+        watch:'A column measured in large units can dominate distance. Learn scales on training data only. In many dimensions, even the nearest point can be far away. Compare its distance with typical training distances before trusting the vote.',
+        lab:'classification.html#guide-4',task:'Keep the hollow dot selected. Switch from one to seven neighbors. Compare training and test scores. Why can training accuracy fall while a new dot gets a better answer?',
+        hints:['The blue point is closest but has only one vote. Count all five.','Odd K prevents a two-class vote tie. Count the colors of points 6, 2, 1, 3 and 7.',''],
+        quiz:['At x = 3.2, points 3 (red) and 7 (blue) join the original three. What does K = 5 predict?','Blue, because 6 is nearest','A tie','Red, three to two',2,'The original vote was two red and one blue. One new vote on each side keeps red ahead.'],
+        interview:['Your KNN system grows from ten thousand examples to ten million. How do you assess an approximate index?','Compare returned neighbors with exact retrieval for a representative sample of queries. Measure neighbor recall, downstream label or ranking quality, latency at high percentiles and memory. Separate retrieval errors from an unsuitable distance metric.'],
+        code:`from math import dist
+dots = [(3,4),(2,2),(4,4),(1,4),(2,1),(4,3),(4,1)]
+ranked = sorted((round(dist((3.2,2.6),p),10),i)
+                for i,p in enumerate(dots,1))
+for k in (1,3,5):
+    print(k, sum(i<=4 for gap,i in ranked[:k]), "red")`
       },
       {
-        id: 'gaussian-naive-bayes',
-        title: 'Gaussian naive Bayes',
-        intro: 'A noisy sensor suggests a machine fault. How strong must that reading be to outweigh a low fault rate?',
-        story: 'One machine in ten has a fault, so prior odds are 1 to 9. A reading follows a bell curve with mean 0 for normal machines and mean 2 for faulty ones, both with standard deviation 1. At a reading of 2 the faulty density is e² ≈ 7.39 times the normal density. The fault probability is therefore 7.39/(9 + 7.39), about 45%.',
-        steps: [
-          'Estimate the prior for each class from its frequency in a representative sample.',
-          'For each class separately, estimate the mean and variance of every numeric feature. Give tiny variances a small positive floor.',
-          'Add the log prior and the log densities of the observed features. Normalize across classes to obtain probabilities.'
+        id:'gaussian-naive-bayes',title:'Gaussian naive Bayes',
+        intro:'How much should two clues change a starting chance of 3.33%?',
+        story:'Return to the same 10,000 simulated cards. Only 333 defaulted. Now add two clues, balance and income. Within each group, fit a bell curve for each clue. At a balance of $1,800, the height of the default curve is about 14 times the height of the repayment curve.',
+        companion:['isl-quadratic-discriminant-analysis.html','See a model that also learns how the clues vary together'],
+        steps:[
+          'Start with odds of 333 defaults to 9,667 repayments, or 0.0344. Odds compare one group with the other. A probability compares one group with the total.',
+          'Multiply by the balance density ratio, 14.318. The new odds are about 0.493. Converting back gives 0.493/(1 + 0.493) ≈ 33%. Curve height is a density. It measures relative evidence at a value.',
+          'At $30k income, the second ratio is about 0.990. This clue changes very little. The combined odds are 0.4883, giving 32.81%. Try $60k income at the same balance to isolate its effect.'
         ],
-        math: 'For class c, score s(c) = ln P(c) − ½Σⱼ[ln(2πvⱼ) + (xⱼ − μⱼ)²/vⱼ]. Here P(c) is the class prior, μⱼ is the mean and vⱼ is the variance of feature j within that class. The model assumes features are independent within a class. The posterior is exp(s(c))/Σₖ exp(s(k)).',
-        watch: 'Two sensors derived from the same signal can count the same evidence twice. Check within-class correlations and calibration on unseen machines. Remove redundant readings or estimate a joint covariance if there are enough examples to estimate it reliably.',
-        lab: 'classification.html#fix-bayes',
-        task: 'Compare Before and Try fix. The variance floor moves from 0 to 0.08. Find a region where the decision changes and compare test accuracy. Why might a broader bell curve still miss the shape of a crescent?',
-        hints: ["That is close to the result with one reading. The model treats the duplicate as another independent contribution.", "", "The prior odds are still 1 to 9. Apply the likelihood ratio twice and convert odds back to probability."],
-        quiz: [
-          'If you accidentally copy the reading into a second column, what probability does this model now report?',
-          'About 45%',
-          'About 86%',
-          'Exactly 90%',
-          1,
-          'The model multiplies the likelihood ratio by itself. The odds become e⁴ to 9 and the reported probability is about 54.60/63.60 ≈ 86%. A duplicate measurement supplied no new information.'
-        ],
-        interview: [
-          'Training used equal counts of faulty and normal machines, but deployment has 10% faults. Can you correct the model without refitting every density?',
-          'If selection depended only on the label, the feature distributions within each class should be unchanged. I would replace the training priors with the deployment priors, equivalent here to subtracting ln 9 from the fault log odds. I would check calibration and class-conditional error rates on a representative sample. If the sensors or operating conditions also changed, the old likelihoods may no longer apply.'
-        ]
+        math:'Inside each class we model each feature with a Gaussian using the class mean and variance. We assume the features are independent given the class, so we multiply their densities. Bayes’ rule then gives posterior odds = prior odds × balance ratio × income ratio. Divide odds by one plus odds for probability.',
+        watch:'Balance and income are mildly correlated even within these simulated groups. Multiplying evidence as if independent can make estimates too confident, especially with duplicate features. Check log loss and calibration on unseen rows. Very small class variances may need a variance floor.',
+        lab:'classification.html#fix-bayes',task:'Compare Before and Try fix. Increasing the minimum variance spreads out a narrow bell curve. Find where the predicted label changes, then compare test accuracy.',
+        hints:['The class proportions are uneven. Equal evidence leaves those odds intact.','One is the evidence multiplier, not the new probability.',''],
+        quiz:['Suppose both density ratios are exactly 1. What is the updated default probability?','50%','100%','3.33%',2,'Neither clue favors either group. Multiplying the starting odds by one twice leaves them unchanged.'],
+        interview:['Why can naive Bayes classify well but give poor probabilities?', 'Classification may need only the correct side of a threshold. Correlated measurements can magnify log odds without changing their sign. Check held-out calibration and log loss. Try removing redundant features or calibrating with independent data.'],
+        code:`from math import exp
+def ratio(x, no, yes):
+    def height(pair):
+        m,s = pair
+        return exp(-0.5*((x-m)/s)**2)/s
+    return height(yes)/height(no)
+# Thousands of dollars. The common normalizing factor cancels.
+odds = 333/9667
+odds *= ratio(1.8, (.803944,.456453), (1.747822,.340754))
+odds *= ratio(30, (33.566167,13.317562), (32.089147,13.783478))
+print(round(odds/(1+odds),4))`
       },
       {
-        id: 'kernel-svm',
-        title: 'Support vector machines',
-        intro: 'How can a classifier wrap a boundary around a cluster when no straight cut can isolate it?',
-        story: 'On a two-sensor plot, good parts sit near the center and defective parts form a ring. A radial basis function, or RBF, turns distance into similarity. With γ = 4, a point 0.5 units away has similarity e⁻¹ ≈ 0.368. At distance 1 it has similarity e⁻⁴ ≈ 0.018. The classifier combines many such local influences.',
-        steps: [
-          'Scale features before measuring distances. Choose a linear model for a simple cut or an RBF kernel for local similarity.',
-          'Fit a separator with a wide margin, the buffer between the classes. The cost C controls how strongly the fit penalizes examples that violate the margin.',
-          'Predict using a weighted sum of similarities to support vectors, the training points with nonzero weights. The sign gives the class.'
+        id:'kernel-svm',title:'Support vector machines',
+        intro:'Two models get every training point right. Why do they disagree at ×?',
+        story:'Red points sit inside a ring of blue points. A straight line cannot put the two groups on opposite sides. These 21 illustrative points surround the circle from ISL exercise 9.2. The background shows the prediction at each location, including places with no training dots.',
+        companion:['isl-kernel-trick.html','Move the probe and inspect each contribution in ISL Chapter 9'],
+        steps:[
+          'A support vector machine seeks a wide buffer, called a margin, between the groups. With a kernel it can do so in a space where a straight separator corresponds to a curved boundary here.',
+          'Each outlined training point has a nonzero weight. It is a support vector. A nearby red one adds to the score and a nearby blue one subtracts. Positive scores predict red. The offset can also shift the decision.',
+          'Compare γ = 0.2 with γ = 1. Both fits get 21 out of 21 right. At ×, the score changes from +0.056 to −0.106. Larger γ makes a dot’s influence fade over a shorter distance. The region between examples can change dramatically.'
         ],
-        math: 'K(x,z) = exp(−γ‖x − z‖²) compares a query x and a training point z. The decision score is f(x) = b + Σᵢ αᵢyᵢK(x,xᵢ), with labels yᵢ in {−1, +1}, offset b and fitted weights 0 ≤ αᵢ ≤ C. A point incurs hinge loss max(0, 1 − yᵢf(xᵢ)).',
-        watch: 'A large γ and high C can carve tiny islands around unusual training points. Inspect the train–validation gap and tune both parameters together. A smoother boundary might miss real small clusters. The lab maps margins through a sigmoid for display, so check calibration separately before treating scores as probabilities.',
-        lab: 'classification.html#fix-svm',
-        task: 'Compare Before with Try fix on the same noisy rings. Record the change in test accuracy. Then raise only RBF gamma back to 20 while leaving Cost C at 2. Do any small islands return?',
-        hints: ["", "Doubling a distance changes its square by a different factor. The exponent uses squared distance.", "The distances grew. To offset that, γ must shrink."],
-        quiz: [
-          'You multiply all input coordinates by 2. What γ keeps the same RBF similarities if it was originally 4?',
-          '1',
-          '2',
-          '8',
-          0,
-          'Distances double, so squared distances grow fourfold. Dividing γ by four keeps every exponent unchanged. The new γ is 1.'
-        ],
-        interview: [
-          'An RBF SVM wins offline but misses the latency budget at serving time. What controls that cost?',
-          'An exact prediction evaluates a kernel against each support vector, so both the support count and the feature dimension matter. I would profile real requests, then benchmark a linear SVM and approximate kernel features at several dimensions. I would choose a model using validation quality, tail latency and memory together. If downstream decisions require probabilities, I would separately calibrate the chosen scores on held-out examples.'
-        ]
+        math:'The radial basis kernel is K(x,z) = exp(−γ‖x − z‖²). A model adds its intercept and each support vector’s signed weight times K. We fitted separate models at four γ settings with C = 2. The browser computes the map on a grid and evaluates the probe at its exact coordinates. Its score is not a probability.',
+        watch:'Training accuracy cannot choose between these models. Standardize features inside each training fold, then tune γ and the penalty C together. Larger C charges more for margin violations. Check performance on untouched examples and compare with a simple distance-from-center rule.',
+        lab:'classification.html#fix-svm',task:'Compare Before with Try fix on the same noisy rings. Raise only RBF gamma back to 20 while keeping Cost C at 2. Watch for small regions around isolated training points.',
+        hints:['','Doubling a distance quadruples its square. Use the squared distance in the exponent.','Distances grew. Reduce the multiplier to offset that increase.'],
+        quiz:['You double every coordinate. What γ keeps the same radial similarities if it was originally 4?','1','2','8',0,'Squared distances grow fourfold. Dividing γ by four preserves the product.'],
+        interview:['An RBF SVM wins offline but misses the latency budget. What controls its cost?', 'Exact scoring computes a similarity against each support vector. Check the support count, feature dimension and preprocessing time. Compare a linear model or an approximate kernel map at a fixed latency budget and remeasure held-out quality.'],
+        code:`from math import exp
+# Similarity to one point one unit away, before applying its weight.
+for gamma in (.03, .2, 1, 5):
+    print(gamma, round(exp(-gamma * 1**2), 4))`
       }
     ]
   },
