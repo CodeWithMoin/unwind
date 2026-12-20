@@ -20,6 +20,13 @@ root = Path(sys.argv[1])
 states = pd.read_csv(root/'USArrests.csv', index_col=0)
 assert states.shape == (50, 4) and states.loc['Maryland', 'UrbanPop'] == 67
 z = (states - states.mean()) / states.std(ddof=1)
+# The PCA walkthrough plots all 50 points in standardized units. Round after scaling.
+pairs = [[state, round(row.Murder, 10), round(row.Assault, 10)] for state, row in z.iterrows()]
+rates = Path(__file__).resolve().parents[1]/'pca-rates.json'
+if '--write' in sys.argv:
+    rates.write_text('[\n  '+',\n  '.join(map(json.dumps, pairs))+'\n]\n')
+else:
+    assert json.loads(rates.read_text()) == pairs, 'Unexpected standardized rate drift'
 show = ['California', 'Alabama', 'Maine', 'Florida']
 dots = show + ['Georgia', 'Hawaii', 'Kentucky', 'Delaware', 'Colorado', 'Oregon',
                'Idaho', 'Virginia', 'South Carolina', 'New York', 'Iowa', 'Tennessee']

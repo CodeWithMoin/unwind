@@ -103,6 +103,30 @@ function inspectDot(v,p){
  const note=groupStats()[0]==='1'?'Try 0.15 to cut the bridge.':groupStats()[0]==='2'?'Try 0.06 to make gaps.':'Even a tiny group needs a core.'
  return pair('Groups',groupStats()[0],'Noise dots',groupStats()[1],`${role} · ${n} in reach, including itself. ${why} ${note}`)
 }
+// The renderer uses a -1 to 1 square. One plot unit spans three standard
+// deviations on *both* axes, so angles and proportions stay unchanged.
+const statePoints=lab==='pca'?guideRows.map(([name,x,y])=>({name,x:x/3,y:y/3,c:0})):[]
+const california=statePoints.find(p=>p.name==='California')
+const stateBest=statePoints.length?ML.fit('pca','pca',statePoints,{angle:0}).optimal:0
+function stateScore(p){return fmt(3*model.predict(p.x,p.y),2)}
+function stateVariance(){
+ const sum=points.train.reduce((s,t)=>s+(3*model.predict(t.x,t.y))**2,0)
+ return sum/(points.train.length-1)
+}
+function stateGap(p){
+ const q=model.project(p.x,p.y)
+ return fmt(3*Math.hypot(p.x-q.x,p.y-q.y),2)
+}
+function rateProjection(v,p){
+ const x=fmt(3*p.x,2),y=fmt(Math.abs(3*p.y),2)
+ const note=v?`At 45°, add the scaled rates and divide by √2. (${x} ${p.y<0?'−':'+'} ${y}) ÷ √2 ≈ ${stateScore(p)}.`:
+  'Zero means average. One unit is one standard deviation. The arrow points toward positive scores.'
+ return pair('State',p.name,'Score',stateScore(p),note)
+}
+function compareViews(v,p){
+ return pair('Kept',pc(model.explained),'Lost',pc(1-model.explained),
+  `Score variance ÷ total is ${fmt(stateVariance())} ÷ 2 ≈ ${pc(model.explained)}. The remaining ${pc(1-model.explained)} is spread across the line.`)
+}
 const lessons={
  regression:[
   step('Read one car','Each dot is a car in ISL’s Auto data. Right means more horsepower (hp). Up means more miles per gallon (mpg).',0,choices('Dots only','Fitted line'),()=>opt('linear',1),(v,p)=>{
@@ -153,10 +177,11 @@ const lessons={
   step('Break the bridge','Start with a wider radius ε. A core dot needs 4 dots in its circle, itself included. Tap a dot to inspect it.',.30,range('Radius (ε)',.06,.32,.01),v=>opt('dbscan',1,{eps:v,minPts:4},4),inspectDot,'probe',{x:.30735,y:-.15396})
  ],
  pca:[
-  step('Drop a shadow','Tap a blue dot. Its red shadow turns two coordinates into one number.',0,choices('Tilted axis','Best axis'),v=>cloud(v?0:45),(_,p)=>pair('Position on line',fmt(model.predict(p.x,p.y)),'Spread kept',pc(model.explained),'Each red mark below the scores is one shadow. The ring tracks your dot.'),'shadow',{x:.66,y:.55}),
-  step('Find the widest spread','Watch the red marks spread as the line turns. Drag it to try another angle.',75,range('Turn from best axis',-90,90),cloud,v=>pair('Spread kept',pc(model.explained),'Maximum',pc(model.optimal),v===0?'This is the first principal component. It keeps the most spread on one line.':'Look at the red shadows. Spread them farther apart by turning toward 0°.'),'rotate'),
-  step('Compare two views','Rotate the line by a quarter turn. Which view squeezes the dots together?',0,choices('Along','Across'),v=>cloud(v?90:0),v=>pair('Kept',pc(model.explained),'Lost',pc(1-model.explained),v?'Across the narrow part, the shadows bunch up. Most of the variation disappears.':'Along the long direction, the shadows cover more ground. The short gaps show what is lost.'),'shadow',{x:.66,y:.55}),
-  step('Try a ring','Can one line keep as much spread for this ring?',0,range('Turn from best axis',-90,90),v=>opt('pca',2,{angle:v}),()=>pair('Spread kept',pc(model.explained),'Maximum',pc(model.optimal),'The ring is wide in every direction. One line keeps about half the spread.'),'rotate')
+  step('Two rates, one score','Can one number replace two 1973 arrest rates? Tap a US state. Its score runs from zero to its shadow on the line.',0,choices('Murder rate only','Best axis'),v=>cloud(v?0:-45),rateProjection,'shadow',california),
+  step('Spread the scores','Drag the line. Each red tick below is one state’s score. PCA turns the line to keep the most variation.',75,range('Turn from best axis',-90,90),cloud,v=>
+   pair('Variance kept',pc(model.explained),'Best possible',pc(model.optimal),v===0?'At 0° from the best axis, the line follows the cloud. This direction is the first principal component.':'Variance measures spread around the average. Turn toward 0° to spread the scores farther apart.'),'rotate'),
+  step('What gets lost?','Each scaled rate has variance 1. Together they have 2. Turn the line across the cloud and watch the gaps.',0,choices('Along','Across'),v=>cloud(v?90:0),compareViews,'shadow',california),
+  step('Try a ring','New, simulated dots form a ring. Can one line keep as much variation as it did for the states?',0,range('Turn from best axis',-90,90),v=>opt('pca',2,{angle:v}),()=>pair('Variance kept',pc(model.explained),'States · best',pc(stateBest),'The ring spreads in every direction. Even its best line keeps only about half. A second score restores the missing direction.'),'rotate')
  ]
 }
 
@@ -185,6 +210,7 @@ function populate(){
  const {v,at}=state(),{mark,make}=here()
  paint.lossHorizon=lab==='descent'?[1,40,12,15][idx]:0
  paint.cars=lab==='regression'?mark:null
+ paint.rates=lab==='pca'&&idx<3
  paint.reference=mark==='gap'&&v?baseline:null
  paint.inspectRadius=lab==='clustering'&&idx===3
  paint.densityLinks=lab==='clustering'&&idx>=2
@@ -193,9 +219,10 @@ function populate(){
  current={seed:47,...make(v)}
  activeCase=null;probe=null
  if(paint.cars){
-  const sample=autoPreview.map(([power,economy])=>car(power,economy))
+  const sample=guideRows.map(([power,economy])=>car(power,economy))
   points={train:sample.slice(0,10),test:sample.slice(10)}
- }else points=ML.data(lab,current.shape,current.noise,current.seed)
+ }else if(paint.rates)points={train:statePoints,test:[]}
+ else points=ML.data(lab,current.shape,current.noise,current.seed)
  extra=mark==='pull'?[{x:.9,y:v,c:0}]:[]
  if(paint.cars&&!baseline)baseline=ML.fit(lab,'linear',points.train)
  if(extra.length)points.train=points.train.concat(extra)
@@ -216,7 +243,8 @@ function resultGraphic(){
  if(lab==='pca'){
   const at=t=>150+98*model.predict(t.x,t.y)
   const ticks=points.train.map(t=>`M${at(t).toFixed(2)},7v13`).join('')
-  const focus=selected?`<circle cx="${at(selected)}" cy="13.5" r="5" fill="#fffef9" stroke="#2659a0" stroke-width="2.5"/>`:''
+  const tracked=selected||(paint.rates?states[0].at:null)
+  const focus=tracked?`<line x1="150" y1="13.5" x2="${at(tracked)}" y2="13.5" stroke="#2659a0" stroke-width="3"/><circle cx="${at(tracked)}" cy="13.5" r="5" fill="#fffef9" stroke="#2659a0" stroke-width="2.5"/>`:''
   return `<svg class="shadowStrip" viewBox="0 0 300 27" aria-hidden="true">
    <path d="M2,13.5H298 M150,1V26" stroke="#b5afa1"/>
    <path d="${ticks}" stroke="#b63920" stroke-width="1.2" opacity=".8"/>${focus}</svg>`
@@ -260,7 +288,8 @@ function feedback(){
  if(selected){
   const {x,y,c:actual}=selected
   const predicted=paint.inspectRadius?model.labels[points.train.indexOf(selected)]:model.predict(x,y)
-  if(paint.cars&&here().mark!=='pull')detail=hp(x)+' hp. Actual '+mpg(y)+'. '+(window.walkDots?'':'Prediction '+mpg(predicted,2)+'. Miss '+gap(predicted,y)+'.')
+  if(paint.rates)detail=selected.name+'. Murder '+fmt(3*x,2)+', assault '+fmt(3*y,2)+', score '+stateScore(selected)+', gap '+stateGap(selected)+'.'
+  else if(paint.cars&&here().mark!=='pull')detail=hp(x)+' hp. Actual '+mpg(y)+'. '+(window.walkDots?'':'Prediction '+mpg(predicted,2)+'. Miss '+gap(predicted,y)+'.')
   else if(here().mark==='miss')detail='Actual class '+(actual?'B':'A')+'. Predicted '+(predicted>=.5?'B':'A')+'.'
   else if(['test','gap'].includes(here().mark))detail='Selected dot at x '+fmt(x)+'. Actual '+fmt(y)+'. Predicted '+fmt(predicted)+'. Gap '+fmt(Math.abs(y-predicted))+'.'
   else if(here().mark==='probe')detail=lab==='clustering'?(predicted<0?'Outside groups.':'Group '+(predicted+1)+'.'):'Predicted class '+(predicted>=.5?'B':'A')+'.'
@@ -476,6 +505,7 @@ function pick(p){
  if(ringPoint()){
   // Two Auto rows coincide. Keep the exact row when stepping by keyboard.
   selected=s.at=candidates().includes(p)?p:nearest(p,true)
+  if(paint.rates)states[0].at=states[2].at=selected
  }else if(freePoint()){
   selected=s.at=probe=paint.inspectRadius?nearest(p,true):p
   if(mark==='split')s.v=+(p.y>model.roots[0].cut)
@@ -538,6 +568,19 @@ function paint(c,p){
   c.strokeStyle=ink;c.lineWidth=1.8;c.strokeRect(x,y,w,h)
   c.restore()
  }
+ if(paint.rates){
+  const {center:o,axis:d}=model
+  const x=X(o.x+.94*d.x),y=Y(o.y+.94*d.y),angle=Math.atan2(-d.y,d.x)
+  for(const side of [-.47,.47])line(x,y,x-10*Math.cos(angle+side),y-10*Math.sin(angle+side),ink,[],2)
+  const point=selected||states[0].at,q=model.project(point.x,point.y)
+  if(mark==='rotate'){
+   line(X(point.x),Y(point.y),X(q.x),Y(q.y),rust,[],2.4)
+   ring(X(point.x),Y(point.y),blue)
+   ring(X(q.x),Y(q.y),rust,6)
+  }
+  if(reveal===1)line(X(o.x),Y(o.y),X(q.x),Y(q.y),blue,[],3.8)
+  ring(X(o.x),Y(o.y),ink,3)
+ }
  if(mark==='dot'||mark==='gap'||mark==='test'||mark==='shadow'){
   if(!selected)return
   const x=X(selected.x),y=Y(selected.y)
@@ -547,7 +590,7 @@ function paint(c,p){
    line(x,y,a,b,rust,[],2.6)
    if(reveal<1){ring(a,b,rust,7);ring(x,y,blue);return}
    ring(X(q.x),Y(q.y),rust,7)
-   tag(X(q.x),Y(q.y),'Shadow',rust)
+   tag(X(q.x),Y(q.y),idx===2?'Gap '+stateGap(selected):'Score '+stateScore(selected),rust)
   }else if(!window.walkDots){
    const prediction=model.predict(selected.x),y2=Y(clamp(prediction,-1.05,1.05))
    const endpoint=y+(y2-y)*reveal

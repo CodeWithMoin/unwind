@@ -41,7 +41,7 @@ const base=pathToFileURL(path.resolve(process.argv[2]||'dist')+'/').href
      })
      return [diffs.length,Math.max(...diffs)]
     })
-    assert.equal(projection[0],165)
+    assert.equal(projection[0],n===4?165:50)
     assert(projection[1]<.00006)
    }
    if(await visible('#walkSlider')){

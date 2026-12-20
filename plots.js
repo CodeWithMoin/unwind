@@ -51,7 +51,7 @@ const Plots=(()=>{
   c.fillStyle='#56564e'
   for(let i=-4;i<=4;i++){
    const z=i/4,x=X(z),y=Y(z)
-   const t=(''+z).replace('-','−'),tick=i%2===0?5:3
+   const t=(''+(p.rates?3*z:z)).replace('-','−'),tick=i%2===0?5:3
    line(c,x,base,x,base+tick,'#777569')
    line(c,left-tick,y,left,y,'#777569')
    if(i%2!==0)continue
@@ -60,9 +60,9 @@ const Plots=(()=>{
   }
   c.fillStyle=ink;c.font='italic '+(w<500?15:18)+'px Georgia, serif'
   c.textAlign='center';c.textBaseline='middle'
-  if(p.cars)c.font='500 12px Helvetica Neue, Arial, sans-serif'
-  c.fillText(p.cars?'hp':'x',right+11,base)
-  c.fillText(p.cars?'mpg':'y',left,top-13)
+  if(p.cars||p.rates)c.font='500 12px Helvetica Neue, Arial, sans-serif'
+  c.fillText(p.cars?'hp':p.rates?'Murder':'x',p.rates?right+26:right+11,base)
+  c.fillText(p.cars?'mpg':p.rates?'Assault':'y',p.rates?left+6:left,top-13)
   c.restore()
  }
  function legend(c,p,items){
@@ -268,7 +268,7 @@ const Plots=(()=>{
    else legendItems.push(['Nearby points',ink,'line'])
   }
   else if(m.lab==='pca'){
-   legendItems.push(['Original',blue],['Projection',red],['Axis',ink,'line'])
+   legendItems.push([p.rates?'State':'Original',blue],['Projection',red],['Axis',ink,'line'])
    if(m.params.angle)legendItems.push(['Best axis',blue,'dash'])
   }else if(m.lab==='descent')legendItems.push(['Data',blue],['Current line',ink,'line'],['Best fit',red,'dash'])
   else if(p.cars==='pull')legendItems.push(['Car',blue],['Original',blue,'dash'],['Refit',ink,'line'],['Extra',red,'hollow'])
@@ -318,6 +318,11 @@ const Plots=(()=>{
    const right=left+width,bottom=top+height
    const inside=(a,b,r)=>a>left-r&&a<right+r&&b>top-r&&b<bottom+r
    let score=i*.26
+   if(p.rates){
+    for(let tick=-2;tick<=2;tick++)if(inside(p.X(-1.05)-16,p.Y(tick/2),10))score+=36
+    if(inside(p.X(-1.05)+6,p.Y(1.05)-13,16))score+=36
+    if(inside(p.X(1.05)+26,p.Y(-1.05),19))score+=36
+   }
    if(inside(x,y,16))score+=1000
    if(inset&&left<inset.x+inset.w+3&&right>inset.x-3&&top<inset.y+inset.h+3&&bottom>inset.y-3)score+=200
    for(const q of p.visible)if(inside(p.X(q.x),p.Y(q.y),p.r+3))score++
@@ -384,7 +389,7 @@ const Plots=(()=>{
   const compact=!preview&&!story&&h<350
   const bottom=preview?0:story?Math.max(narrow?102:88,(document.getElementById('overlayStory')?.offsetHeight||0)+48):compact?47:71
   const top=preview?0:compact?21:31
-  const left=preview?0:narrow?41:52,right=preview?0:narrow?23:34
+  const left=preview?0:narrow?41:52,right=preview?0:opts.overlay?.rates?53:narrow?23:34
   const cx=(w+left-right)/2,cy=(h+top-bottom)/2
   const availableX=Math.max(20,(w-left-right)/2.1),availableY=Math.max(20,(h-top-bottom)/2.1)
   const across=fixed||m.lab==='trees'
@@ -392,6 +397,7 @@ const Plots=(()=>{
   const ry=preview?(fixed?h*.54:rx):across?availableY:rx
   const r=opts.overlay?.cars?(compact?4.5:5.5):clamp(Math.min(rx,ry)/(fixed?50:54),preview?2.1:compact?2.55:3.25,5.6)
   const p={w,h,rx,ry,r,cx,cy,preview,story,X:x=>cx+x*rx,Y:y=>cy-y*ry}
+  p.rates=opts.overlay?.rates
   p.cars=opts.overlay?.cars
   p.reference=opts.overlay?.reference
   p.inspectRadius=opts.overlay?.inspectRadius
