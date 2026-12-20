@@ -162,75 +162,78 @@ print(sum(a == g for a, g in zip(actual, guess)), "of", len(actual))`
     summary: 'Compare models fairly, count the mistakes that matter and decide whether a change actually helps people.',
     lessons: [
       {
-        id: 'cross-validation-and-tuning',
-        title: 'Compare models on the same folds',
-        intro: 'Did a new model win, or did it get easier questions?',
-        story: 'Set aside a final test set. Divide 250 remaining examples into five groups called folds. Fit on 200 and score the other 50, rotating until each group has had a turn. Model A scores 86%, 90%, 94%, 84% and 96%. Model B scores 88%, 90%, 92%, 86% and 94% on those same groups. Both average 90%. A win on the last fold alone would be misleading.',
-        steps: [
-          'Choose the score and candidate settings in advance. Reuse the same splits for every candidate.',
-          'Inside each fold, fit the entire pipeline, including imputation and scaling, on the four training groups.',
-          'Compare the average and paired fold differences. Choose a configuration, refit on all 250 examples and check the reserved test set once.'
+        id:'cross-validation-and-tuning',title:'Compare models on the same folds',
+        intro:'If a line beats a curve on one group of cars, would you pick it for the next car?',
+        story:'In Auto, predict miles per gallon from horsepower. Hide 196 cars for later. Split the other 196 into four equal groups, called folds. Give the line and the curve exactly the same practice cars and exactly the same exam cars.',
+        companion:['isl-cross-validation.html','Trace individual car votes during cross-validation in ISL Chapter 5'],
+        steps:[
+          'Choose split B. At fold 1 both models fit on groups 2, 3 and 4. Score on group 1 only. Each cell is the average squared miss across 49 unseen cars. Lower is better.',
+          'Move to fold 2. Train both models again from scratch, now leaving group 2 out. The line wins that round. The curve still leads when both rounds count.',
+          'Finish all four. Each car has been scored once by a model that left it out. Choose the rule using these scores, refit it on all 196 practice cars and use the untouched half once for the final check.'
         ],
-        math: 'For K folds with scores s₁ through sₖ, the mean score is Σsᵢ / K. Here A predicts 43 + 45 + 47 + 42 + 48 = 225 of 250 correctly. Equal fold sizes make the mean accuracy equal to the pooled accuracy. For unequal sizes, weight each accuracy by its row count to recover the pooled result.',
-        watch: 'Trying hundreds of settings can overfit the fold scores. Compare the selected pipeline on untouched data or use nested validation, where each outer split evaluates the full inner search. This costs many extra fits. Training sets overlap, so the spread across folds is a poor substitute for a confidence interval.',
-        lab: 'trees.html#folds',
-        task: 'Open “Compare with five-fold validation” and “Inspect individual folds”. Find a fold on which the highest-mean method loses or ties. If it wins every fold, compare its smallest and largest margins.',
-        hints: ["Each setting needs its own five fits. Count the combinations before the final refit.", "You counted every validation fit. What model will you train once the winner is known?", ""],
-        quiz: ['You compare 12 settings across five folds and refit the winner once. How many fits are needed, assuming one fit per setting per fold?', '17', '60', '61', 2, 'The search takes 12 × 5 = 60 fits. Training the selected configuration on all development rows adds one.'],
-        interview: ['How would you tune a forecast that runs every Monday for the next seven days?', 'I would reproduce Monday prediction times with expanding or sliding training windows and score each following week. Each fit uses only labels and forecasts actually available that Monday, with a gap where reporting is delayed. I would compare settings on the same dates and include holidays and other difficult weeks. A final later period estimates performance after selection, and retraining frequency should match production.'],
-        code: `from statistics import mean, pstdev
-
-a = [86, 90, 94, 84, 96]
-b = [88, 90, 92, 86, 94]
-for scores in (a, b):
-    print(mean(scores), round(pstdev(scores), 2))
-print([x - y for x, y in zip(a, b)])`
+        math:'Each fit uses 147 cars. If y is actual mpg and ŷ is the prediction, a fold score is the sum of (y − ŷ)² divided by 49. In split B the line scores 29.70, 19.87, 32.01 and 28.54. The mean is 27.53 mpg² versus 23.31 for the quadratic curve. Equal fold sizes let us average directly. For unequal sizes, weight by the number of held-out rows to give every car equal influence.',
+        watch:'Tuning on the final test would make its score optimistic. Choose one split in advance. The three options here illustrate sensitivity to the split. They overlap and cannot serve as three independent tests. Fit preprocessing separately inside each training fold.',
+        lab:'trees.html#folds',
+        task:'Open “Compare with five-fold validation” and “Inspect individual folds”. Find a fold on which the highest-mean method loses or ties. If it wins every fold, compare its smallest and largest margins.',
+        hints:['This counts just one round. Ask how often each of the four groups is held back.','','All four groups take a turn being held back. A single fit never sees the group it grades.'],
+        quiz:['Across all four rounds, how often does one practice car train the line and how often is it scored?','Train once and score once','Train three times and score once','Train four times and score once',1,'It trains the line while each of the other three groups is out. It is scored only when its own group is out.'],
+        interview:['What if you must tune a model and estimate its performance without a separate test set?','Use nested validation. Inside each outer training fold, select settings by inner cross-validation. Refit that choice on all outer training rows, then score on its untouched outer fold. Pool the outer predictions to evaluate the selection procedure. Use group or forward splits at both levels when people repeat or the task predicts the future.'],
+        code:`# The four pairs of mean squared errors from split B.
+pairs = [(29.7006,20.0853),(19.8662,22.0702),
+         (32.0120,26.7064),(28.5364,24.3706)]
+for n in range(1,5):
+    line,curve = zip(*pairs[:n])
+    print(n,round(sum(line)/n,2),round(sum(curve)/n,2))`
       },
       {
-        id: 'bias-variance-and-learning-curves',
-        title: 'Would more examples help?',
-        intro: 'A model nearly memorizes its training data. What would you expect it to do on a new day?',
-        story: 'At one temperature, the true average demand is 10 liters. Imagine three equally likely training samples. A flexible model predicts 6, 10 or 14 liters depending on the sample. A simpler model always predicts 8. The flexible model is right on average, yet its squared misses from 10 average 10.67. The simpler model misses by 2 every time, for a squared miss of 4.',
-        steps: [
-          'Make a learning curve by fitting the same model on progressively larger training samples. Keep the validation examples fixed.',
-          'If training error is low and validation error is high but falling, try more representative data or reduce model flexibility.',
-          'If both errors remain high and close, compare richer features and a more flexible model. Also check label noise and whether training finished.'
+        id:'bias-variance-and-learning-curves',title:'Would more examples help?',
+        intro:'A prediction can miss because it aims too low, changes with each sample or faces real variation. Which part shrinks with more data?',
+        story:'The three Auto cars with 112 horsepower get 18, 19 and 22 mpg. For this experiment imagine drawing one of those three values with equal chance, putting it back and drawing again. We can work out the exact average error on a fresh draw because we know all three possibilities.',
+        companion:['isl-bias-variance-and-noise.html','See the distribution of predictions in ISL Chapter 2'],
+        steps:[
+          'Choose None. The model ignores all draws and always predicts 19. Its guesses never wobble, but they aim below the true mean of 19.67. That systematic gap is bias.',
+          'Choose All. Now predict the mean of the training draws. With one draw, the guess can be 18 or 22. With 30 draws it usually lands closer to 19.67. That shrinking wobble is fit variance.',
+          'Choose Half to average the fixed guess and the sample mean. It wobbles less but keeps some bias. The red line stays put. Even knowing the mean cannot tell you which car comes next.'
         ],
-        math: 'At a fixed input, expected squared prediction error = bias² + variance + noise variance. Bias is average prediction minus the true conditional mean. Variance measures how predictions change across training samples. For the flexible model, bias = 0 and variance = (16 + 0 + 16) / 3. If future demand adds independent noise with variance 1, total errors are about 11.67 and 5 liters² respectively.',
-        watch: 'A curve across tree depths measures complexity, while a learning curve changes training size. Keep one variable fixed when testing the other. Repeat with several samples before paying for more labels. More examples from the wrong population may leave the gap intact.',
-        lab: 'trees.html#guide-2',
-        task: 'Set Maximum depth to 1, then 5, then 7. Write down training and test accuracy at each depth. Which change helps training more than testing? Identify what you would vary next to build a learning curve.',
-        hints: ["", "The bias is in the original units. Square it before combining it with the variances.", "Variance and noise variance already have squared units. Only the bias needs squaring."],
-        quiz: ['A model has bias 2, prediction variance 3 and noise variance 1. What is its expected squared error?', '8', '6', '14', 0, 'Square the bias only. The other terms are already variances, so the total is 2² + 3 + 1 = 8.'],
-        interview: ['A learning curve plateaus far below the product target. What evidence would justify another labeling round?', 'I would check whether the training metric is also poor and compare a richer model under the same split. I would audit ambiguous labels and look for missing signals by segment. A flat overall curve can hide a group that still improves with sample size. I would run a small targeted labeling trial and measure marginal benefit on a representative, reserved set before scaling it up.']
+        math:'The three values have mean 59 / 3 and variance 26 / 9 ≈ 2.89. This variance is our noise floor. With n independent draws, the sample mean has variance (26 / 9) / n. Multiplying it by a weight w multiplies its variance by w². At Half and 10 draws, expected squared error is 0.111 squared bias + 0.072 fit variance + 2.889 noise ≈ 3.072 mpg².',
+        watch:'This is a controlled simulation based on three cars. The graph averages over every possible sample. A real learning curve uses repeated fits at several training sizes with a common evaluation set. One training and test score cannot tell you the exact bias and variance.',
+        lab:'trees.html#guide-2',
+        task:'Set Maximum depth to 1, then 5, then 7. Compare training and test accuracy. You changed model complexity. What would you keep fixed and what would you change to study training size?',
+        hints:['More examples help estimate the mean, but the next car still has three possible readings.','The value 19 is a fixed guess. Check the units of the vertical axis.',''],
+        quiz:['With All and a huge training sample, what squared error should you expect on a fresh draw?','Zero','19 mpg²','About 2.89 mpg²',2,'The sample mean approaches the true mean. The next draw can still differ from that mean, leaving its variance as the limit.'],
+        interview:['Training and validation errors are both high and flat. Would you collect more labels?','Compare with a stronger model using the same split and inspect labels and missing features. Check the curve by subgroup because the average can hide a data shortage. Estimate the value of another labeling round using a small targeted trial and a separate evaluation set.'],
+        code:`values = [18,19,22]
+mu = sum(values)/len(values)
+noise = sum((x-mu)**2 for x in values)/len(values)
+for n in [1,10,30]:
+    for w in [0,.5,1]:
+        bias = (1-w)*(19-mu)
+        risk = bias**2 + w**2*noise/n + noise
+        print(n,w,round(risk,3))`
       },
       {
-        id: 'regression-metrics',
-        title: 'How costly is a big miss?',
-        intro: 'Would you rather make one large forecasting mistake or three smaller ones?',
-        story: 'A shop sells 2, 4 and 6 boxes on three days. Forecast A gives 2, 4 and 10. Forecast B gives 4, 6 and 8. A has the smaller mean absolute error, 4/3 versus 2 boxes. But its root mean squared error is √(16/3) ≈ 2.31 boxes, compared with 2 for B. Squaring makes one large miss matter more.',
-        steps: [
-          'Subtract the actual value from each prediction. Keep the signs to detect consistent overprediction.',
-          'For MAE, average the absolute misses. For RMSE, average the squared misses and take the square root at the end.',
-          'Compare with a simple forecast on the same days. Choose the score that best reflects the real cost of mistakes.'
+        id:'regression-metrics',title:'How costly is a big miss?',
+        intro:'You have one fuel economy guess for three cars. Does the best guess depend on how you keep score?',
+        story:'Keep the same three 112 horsepower cars. This time score a single guess against their actual mileages, 18, 19 and 22 mpg. The black gaps show how far the guess is from each reading. A long gap matters especially much when you square it.',
+        companion:['isl-validation-split.html','Score a fitted mileage model on hidden cars in ISL Chapter 5'],
+        steps:[
+          'Guess 19. The misses are 1, 0 and 3. Ignore their signs and average them. That gives mean absolute error (MAE) of 1.33 mpg.',
+          'Square those same misses. The largest contributes 9 out of 10 squared units. Average the three squares and take the square root to return to mpg. Root mean squared error (RMSE) is 1.83 mpg.',
+          'Move to 19.7. The first two misses grow but the largest shrinks. MAE rises to 1.57 while RMSE falls to 1.70. Which score matches the harm you are trying to avoid?'
         ],
-        math: 'For n rows, write eᵢ = prediction − actual. MAE = Σ|eᵢ| / n and RMSE = √(Σeᵢ² / n). R² = 1 − Σeᵢ² / Σ(yᵢ − ȳ)², where yᵢ is actual demand and ȳ its evaluation-set mean. Here the denominator is 8, so A has R² = −1 and B has R² = −0.5. Both lose to the constant 4 on these days.',
-        watch: 'The evaluation mean is known only afterward. Compare with an operational baseline such as the previous week’s sales too. R² has a zero denominator when actual values are constant. Percentage errors also break down at zero sales. For uneven costs, score overorders and shortages separately.',
-        lab: 'regression.html#guide-4',
-        task: 'Compare “Straight line” and “Curve”. Select a hollow dot and look at its gap under both fits. Does a smaller test RMSE guarantee a smaller miss on every day?',
-        hints: ["Both errors get the same weight in MAE. In RMSE, square each error before taking their average.", "", "Average the absolute errors for MAE. For RMSE take the square root of your mean squared error."],
-        quiz: ['Two misses are 0 and 6 boxes. Which pair gives MAE and RMSE?', '3 and 3', '3 and about 4.24', '6 and 18', 1, 'MAE is (0 + 6) / 2 = 3. RMSE is √((0 + 36) / 2) = √18 ≈ 4.24.'],
-        interview: ['Each unsold box costs $1 and each unmet order costs $4. What demand forecast would you optimize?', 'With linear costs and no other constraints, I would target the conditional 80th percentile because the shortage cost share is 4 / (4 + 1). I would fit a quantile model and compare realized costs against current ordering on future dates. Recorded sales understate demand when stock runs out, so I would estimate lost orders or model censoring. Shared storage constraints would require a joint allocation step.'],
-        code: `from statistics import mean
-from math import sqrt
-
-actual = [2, 4, 6]
-baseline = sum((y - mean(actual))**2 for y in actual)
-for forecast in ([2, 4, 10], [4, 6, 8]):
-    errors = [p - y for p, y in zip(forecast, actual)]
-    squares = sum(e**2 for e in errors)
-    print(mean(map(abs, errors)), sqrt(squares / len(errors)),
-          1 - squares / baseline)`
+        math:'For errors eᵢ = yᵢ − ŷᵢ, MAE = Σ|eᵢ| / n and RMSE = √(Σeᵢ² / n). With one constant prediction, a median minimizes MAE and the mean minimizes RMSE. Here the median is 19. The mean is 59 / 3, so 19.7 is the closest slider setting.',
+        watch:'Optimizing a guess on three known answers illustrates the loss. For model comparison, score on the same unseen rows. Check the worst misses and the direction of errors. Both metrics charge equally for overshooting and undershooting by the same amount.',
+        lab:'regression.html#guide-4',
+        task:'Compare “Straight line” and “Curve”. Select a hollow dot and look at its gap under both fits. Does a smaller test RMSE guarantee a smaller miss at every point?',
+        hints:['','This is the sum of the squares. Divide by three and take the square root.','This averages the absolute misses. RMSE squares each one before averaging.'],
+        quiz:['Predict 20 mpg for every car. What is the RMSE for misses of 2, 1 and 2?','About 1.73 mpg','9 mpg','About 1.67 mpg',0,'The average square is (4 + 1 + 4) / 3 = 3. Its square root is about 1.73 mpg.'],
+        interview:['How would you choose an error metric before launching a fuel estimator?','Ask how a one-mpg miss affects the decision and whether a three-mpg miss costs three times or much more. Compare MAE and RMSE against a baseline by vehicle class. If overstating fuel economy hurts more, score the two directions separately and consider an asymmetric loss. For a range estimate also check how often the true value lands inside and how wide the range is.'],
+        code:`from math import sqrt
+for guess in [19,59/3,19.7,20]:
+    gaps = [abs(y-guess) for y in (18,19,22)]
+    mae = sum(gaps)/3
+    rmse = sqrt(sum(g*g for g in gaps)/3)
+    print(round(guess,3),round(mae,3),round(rmse,3))`
       },
       {
         id: 'thresholds-roc-and-precision-recall',

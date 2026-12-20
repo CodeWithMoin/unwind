@@ -34,6 +34,7 @@ python3 qa/course-inputs.py /path/to/ISLR/data
 python3 qa/course-math.py Advertising.csv /path/to/ISLR/data
 python3 qa/course-regression.py Advertising.csv /path/to/ISLR/data
 python3 qa/course-classification.py /path/to/ISLR/data
+python3 qa/course-evaluation.py /path/to/ISLR/data
 python3 qa/svm-reference.py  # also requires scikit-learn
 node qa/wage-start.cjs
 node qa/course-foundations.cjs
@@ -41,6 +42,7 @@ node qa/course-foundations.cjs math
 node qa/course-foundations.cjs regression
 node qa/course-foundations.cjs classification
 node qa/course-foundations.cjs trees-and-ensembles
+node qa/course-foundations.cjs model-evaluation
 node qa/course-foundations.cjs unsupervised-learning
 node qa/group-motion.cjs
 node qa/plan-feedback.cjs

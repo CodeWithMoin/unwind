@@ -19,9 +19,9 @@ module.exports = {
   ],
   'regression-metrics': [
     'Which single forecast minimizes the error?',
-    'Suppose the shop sells 2, 4 and 12 boxes and you must fit one constant forecast c. The mean is 6 and the median is 4. Moving from 4 to 6 raises total absolute error from 10 to 12 but lowers total squared error from 68 to 56.',
-    'Let ȳ be the mean of n sales counts yᵢ. Write yᵢ − c as (yᵢ − ȳ) + (ȳ − c). Squaring and summing gives Σ(yᵢ − c)² = Σ(yᵢ − ȳ)² + n(ȳ − c)² because the deviations from the mean sum to zero. Only the last term varies, so ȳ minimizes squared error and RMSE.',
-    'For absolute error, moving c one unit right between observations adds one per count below c and saves one per count above. The minimum occurs where at least half the counts lie on each side, including ties. For just 2 and 12, every forecast from 2 to 12 minimizes absolute error.'
+    'The three mileages are 18, 19 and 22. The mean is 59 / 3 while the median is 19. Why can two perfectly reasonable rules disagree about where to put the guess?',
+    'Let ȳ be the mean of n readings yᵢ. Write yᵢ − c as (yᵢ − ȳ) + (ȳ − c). Square and sum. The cross terms vanish because deviations from the mean add to zero. So Σ(yᵢ − c)² = Σ(yᵢ − ȳ)² + n(ȳ − c)². Only the last term varies, and setting c to ȳ makes it zero. Taking a square root preserves the ranking.',
+    'For absolute error, move c a little to the right. Each reading below it adds that distance to the total and each reading above saves the same distance. Move from 18 toward 19 and two gaps shrink while only one grows. Past 19, two grow while just one shrinks. This puts the minimum at the median.'
   ],
   'probability-calibration': [
     'Why report the true probability?',

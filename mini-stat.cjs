@@ -6,7 +6,6 @@ module.exports = function statExamples({fmt, pc, bars, svg, dots}) {
   const mark=(x,y,color=red,r=6)=>'<circle cx="'+x+'" cy="'+y+'" r="'+r+'" fill="'+color+'"/>'
   const label=(x,y,s,anchor='middle')=>'<text x="'+x+'" y="'+y+'" text-anchor="'+anchor+'" fill="'+ink+'">'+s+'</text>'
   const rect=(x,y,w,h,color)=>'<rect x="'+x+'" y="'+y+'" width="'+w+'" height="'+h+'" fill="'+color+'"/>'
-  const mean=values=>values.reduce((a,b)=>a+b,0)/values.length
   const coin=n=>{
     const p=[2**(-n)]
     for(let k=1;k<=n;k++)p.push(p[k-1]*(n-k+1)/k)
@@ -16,43 +15,8 @@ module.exports = function statExamples({fmt, pc, bars, svg, dots}) {
   // The seeded, 200-gem example in validation.html. Index 0 means one vote.
   const catches=[10,10,10,10,10,8,8,6,4,4,3,3]
   const falseAlarms=[18,16,13,11,9,8,8,8,8,7,7,7]
-  const a=[86,90,94,84,96], b=[88,90,92,86,94]
   const binomial=coin(20), paired=coin(12)
   return {
-    'cross-validation-and-tuning':['Folds counted',1,5,1,1,5,'',n=>{
-      const av=mean(a.slice(0,n)), bv=mean(b.slice(0,n))
-      const plot=path('M18 111H402')+a.map((v,i)=>{
-        const x=47+81*i
-        return rect(x-18,111-(v-80)*6,16,(v-80)*6,i<n?blue:'#dddacf')
-          +rect(x+2,111-(b[i]-80)*6,16,(b[i]-80)*6,i<n?red:'#dddacf')
-          +label(x,135,i+1)
-      }).join('')
-      return [
-        svg(plot,'Accuracy above 80% in five folds. A averages '+pc(av/100)+' and B averages '+pc(bv/100)+' across included folds.'),
-        'Mean accuracy · A '+pc(av/100)+' and B '+pc(bv/100)+'. '+(av===bv?'The means tie.':(av>bv?'A':'B')+' leads so far.'),
-        'Blue is A and red is B. Bars start at 80%. Gray folds are still left out of both means.'
-      ]
-    }],
-    'bias-variance-and-learning-curves':['Prediction spread',0,6,0.5,1,4,' L',v=>{
-      const x=n=>210+(n-10)*27, flexible=1+2*v*v/3
-      const plot=path('M34 74H386')+path('M210 28V116',ink)+label(210,18,'True mean · 10 L')
-        +[4,6,8,10,12,14,16].map(n=>label(x(n),139,n)).join('')
-        +[10-v,10,10+v].map((n,i)=>mark(x(n),36+14*i,blue,6)).join('')
-        +[0,1,2].map(i=>mark(x(8),86+14*i,red,6)).join('')
-      return [
-        svg(plot,'Three flexible predictions '+(10-v)+', 10 and '+(10+v)+' liters. The simpler model always predicts 8.'),
-        'Expected squared error · flexible '+fmt(flexible)+' L², simple 5 L².',
-        'Three training samples give three guesses. Blue averages 10 L and red always predicts 8 L. Both face 1 L² of noise.'
-      ]
-    }],
-    'regression-metrics':['A’s last forecast',6,12,1,7,10,' boxes',v=>{
-      const miss=v-6, mae=miss/3, rmse=miss/Math.sqrt(3)
-      return [
-        bars(['A · MAE','A · RMSE','B · both'],[mae,rmse,2],4),
-        (mae===2?'MAE ties.': 'MAE favors A.')+' RMSE favors '+(rmse>2?'B':'A')+'.',
-        'Actual sales were 2, 4 and 6 boxes. A gets the first two right. B misses every day by 2.'
-      ]
-    }],
     'thresholds-roc-and-precision-recall':['Votes needed',1,12,1,7,4,'',v=>{
       const tp=catches[v-1],fp=falseAlarms[v-1],fn=10-tp
       return [
