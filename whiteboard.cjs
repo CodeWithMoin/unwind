@@ -1,9 +1,9 @@
 // Original derivations. Each ends with a boundary condition or counterexample.
 module.exports={
- 'conditional-probability':['Recover precision from the base rate',
- 'Let π be the damaged fraction, r the chance of flagging damage, and f the chance of flagging a good parcel. In a batch of N, expect Nπr true warnings and N(1 − π)f false ones.',
- 'Divide true warnings by all warnings. N cancels, leaving πr / [πr + (1 − π)f]. For π = 0.02, r = 0.9 and f = 0.05, the ratio is 0.018 / 0.067.',
- 'Holding r and f fixed, precision approaches zero as π approaches zero whenever f is positive. The same detector can therefore have very different precision in two warehouses.'],
+ 'conditional-probability':['Why reversing the question changes the answer',
+ 'Let D mean default and A mean alert. The same 49 cards satisfy both conditions. Count them from either direction. P(A and D) = P(A | D)P(D) = P(D | A)P(A).',
+ 'Divide by P(A) to get Bayes’ rule. Precision = recall × base rate ÷ alert rate. At 20% this gives (49/79) × (79/2,000) ÷ (104/2,000) = 49/104. The numerator is the share of all cards that are true alerts.',
+ 'Write π for the base rate, r for recall and f for the false positive rate. Then precision is πr / [πr + (1 − π)f]. Holding r and f fixed, a rarer event gives lower precision when both rates are positive. With no alerts the denominator is zero.'],
  'likelihood':['Derive the Bernoulli estimate',
  'With s successes and f failures, independence makes the likelihood proportional to pˢ(1 − p)ᶠ. Take logs to obtain ℓ(p) = s log p + f log(1 − p).',
  'Differentiate for 0 < p < 1. Setting s/p − f/(1 − p) to zero gives s(1 − p) = fp, hence p = s/(s + f). The second derivative is negative for a nonempty sample.',

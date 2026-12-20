@@ -46,10 +46,6 @@
  const examples={
  'frame-the-problem':['Pay cutoff',70,200,1,80,100,'',target],
  'center-and-spread':['Worker C’s pay',93,400,1,93,189,'',typical],
- 'conditional-probability':['Damaged parcels',20,400,20,200,20,'',v=>{
-  const yes=.9*v,no=.05*(1000-v)
-  return [bars(['True warnings','False alarms'],[yes,no],360),pc(yes/(yes+no))+' of the warnings are right. Recall stays at 90%.','Out of 1,000 parcels, '+(1000-v)+' are good. The detector still flags 5% of those.']
- }],
  vectors:['Distance',1,10,1,2,5,' km',v=>[bars(['Collection','Distance','Two stops'],[4,v*3,4],30,' min'),4+v*3+4+' minutes in total. Each kilometre adds 3 minutes.','The other measurements stay fixed.']],
  distributions:['Deliveries',10,100,10,50,20,'',n=>{
   const p=[.9**n]
@@ -96,7 +92,7 @@
  }]
  }
  //EXAMPLES
- const [label,min,max,step,start,end,unit,compute]=examples[id]
+ const [label,min,max,step,start,end,unit,compute,challenge]=examples[id]
  const reduced=matchMedia('(prefers-reduced-motion: reduce)')
  box.innerHTML='<div id="picture"></div><p id="verdict"></p><small id="miniNote"></small><label for="miniRange">'+label+'<output for="miniRange" id="valueMini"></output></label><div class="miniRow"><input id="miniRange" type="range"><button type="button">Reset</button></div>'
  for(const el of box.querySelectorAll('[id]')){
@@ -142,7 +138,7 @@
   if(pay&&box.querySelector('.twice'))box.querySelector('.twice').setAttribute('aria-pressed',String(v===378))
   q('#verdict').textContent=result
   q('#miniNote').textContent=note
-  const display=pay?money(v):v+unit
+  const display=pay?money(v):typeof unit==='function'?unit(v):v+unit
   q('#valueMini').textContent=display
   range.setAttribute('aria-valuetext',display+'. '+result)
  }
@@ -168,6 +164,26 @@
  range.onkeydown=stop
  range.oninput=()=>{stop();show(range.valueAsNumber)}
  reset.onclick=()=>{stop();show(end)}
+ if(challenge){
+  // Keep the slider beside the visual when the explanatory text wraps on a phone.
+  const controls=box.querySelector('.miniRow')
+  controls.after(q('#verdict'),q('#miniNote'))
+  const [question,answers,right,preset,explanation]=challenge
+  const test=document.createElement('div')
+  test.className='miniPredict'
+  test.innerHTML=`<div>${question}</div><div role="group" aria-label="${question}">${answers.map(answer=>`<button type="button" aria-pressed="false">${answer}</button>`).join('')}</div><div role="status"></div>`
+  box.append(test)
+  const buttons=Array.from(test.querySelectorAll('button'))
+  const response=test.lastElementChild
+  const select=index=>buttons.forEach((b,i)=>b.setAttribute('aria-pressed',String(i===index)))
+  function clear(){select(-1);response.textContent=''}
+  range.addEventListener('input',clear)
+  reset.addEventListener('click',clear)
+  buttons.forEach((b,i)=>b.onclick=()=>{
+   stop();show(preset);select(i)
+   response.textContent=(i===right?'Right. ':'Look again. ')+explanation
+  })
+ }
  }
  load()
 }

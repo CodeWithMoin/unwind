@@ -309,3 +309,47 @@ body:has(#experimentDialog[open]){overflow:hidden}
 #mini .twice{margin-top:4px;border-bottom:1px solid var(--hair)}
 #mini .twice[aria-pressed=true]{font-weight:600}
 @media(max-width:850px){.planLayout .chapterHeading{margin-bottom:22px}}
+
+/* The same bars and labels carry counts, mixtures and distances. */
+.foundationRail,.mixVisual{height:12px;border-radius:3px;overflow:hidden;background:#ebe9de}
+.foundationRail i,.mixVisual i{display:block;height:100%;background:var(--ice)}
+.foundationRail.warm i,.mixVisual{background:#bb4628}
+.rateRow,.mixRow,.matchBlock,.clockScores,.gapRow{font-size:14px;line-height:1.42;font-variant-numeric:tabular-nums}
+.rateRow+.rateRow,.mixRow+.mixRow,.matchBlock{margin-top:16px}
+.rateRow>div,.mixRow>div,.clockScores>div,.sampleGroups{display:flex;justify-content:space-between;align-items:baseline;gap:5px;flex-wrap:wrap}
+.rateRow .foundationRail,.mixVisual,.clockScores .foundationRail{display:block;margin:5px 0}
+.rateRow>div:first-child b,.mixRow strong{font-size:17px}
+.rateRow b,.mixRow>div:last-child span:first-child,.sampleGroups span:first-child{color:var(--ice)}
+.rateRow>div:last-child,.mixRow>div:last-child{font-size:13px;color:var(--dim)}
+.sampleGroups{font-size:14px;margin-bottom:16px}
+.sampleGroups span:last-child,.mixRow>div:last-child span:last-child{color:#a33619}
+.gapRow{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:4px 15px}
+.gapRow b{font-weight:500;text-align:right}
+.gapRow>:nth-child(-n+3),.matchBlock>span{color:var(--dim);font-size:13px}
+.matchBlock{display:grid;grid-template-columns:1fr auto;gap:5px 8px}
+.matchRow{grid-column:1/-1;display:grid;grid-template-columns:76px 1fr 8ch;gap:7px;align-items:center}
+.matchRow b{text-align:right;font-weight:500}
+.clockLine{font-size:14px;display:block}
+.clockLine>div{display:flex;flex-wrap:wrap;justify-content:space-between;gap:2px 12px}.clockLine>div>span{width:100%}
+.clockLine>div:first-child{color:var(--ice)}
+.clockLine>div:last-child{color:#56554d;background:#efeee6;padding:7px 10px;border-radius:4px}
+.clockLine>div:last-child span{display:flex;align-items:center;gap:7px}
+.clockLine>div:last-child span::before{content:'';display:inline-block;width:9px;height:7px;border-radius:1px;background:currentColor;box-shadow:0 -3px 0 -1px #efeee6,0 -5px 0 -1px currentColor}
+.clockLine>div:nth-child(2) span{width:auto}.clockLine>div:nth-child(2){display:flex;align-items:center;gap:8px;color:var(--dim);font-size:12px;margin:10px 0}
+.clockLine>div:nth-child(2)::before,.clockLine>div:nth-child(2)::after{content:'';flex:1;border-top:1px dashed var(--dim)}
+.clockScores{margin-top:14px}.clockScores>div{margin-top:6px}
+.miniPredict{margin-top:14px;border-top:1px solid var(--hair);padding-top:14px;font-size:15px;line-height:1.45}
+.miniPredict [role=group]{display:flex;flex-wrap:wrap;gap:7px;margin-top:9px}
+#mini .miniPredict button{border:1px solid var(--hair);padding:6px 13px;border-radius:5px;color:var(--fg);min-height:40px}
+#mini .miniPredict button[aria-pressed=true]{background:#254572;border-color:#254572;color:white}
+.miniPredict [role=status]:not(:empty){margin-top:10px;color:var(--ice)}
+@media(max-width:420px){
+ .gapRow,.matchBlock,.sampleGroups,.clockLine,.clockScores{font-size:13px}
+ #mini:has(.miniPredict) label{margin-top:12px}
+ #mini:has(.miniPredict) p{margin-top:8px}
+ #mini:has(.miniPredict) .paySource{margin-bottom:10px}
+ .gapRow{column-gap:8px}
+ .matchRow{grid-template-columns:70px 1fr 7ch}
+ .sampleGroups{gap:5px}
+ .miniPredict{font-size:14px}
+}

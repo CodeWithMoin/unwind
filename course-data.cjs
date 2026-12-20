@@ -55,80 +55,99 @@ print(median(abs(x - middle) for x in pay))`
       {
         id: 'conditional-probability',
         title: 'Which probability do you need?',
-        intro: 'A detector catches 90% of damaged parcels. Does a warning mean a parcel is 90% likely to be damaged?',
-        story: 'Of 1,000 parcels, 20 are damaged. The detector catches 18 and misses 2. It also flags 49 of the 980 good parcels. That gives 67 warnings. Only 18 of those 67 are real, about 27%. A small false alarm rate can produce many warnings when good parcels are common.',
+        intro: 'A cardholder defaults when they fail to repay a debt. Is catching most defaults the same as being right about most alerts?',
+        story: 'In ISL’s simulated Default data, a model uses a credit card balance to estimate the chance of default. We set aside 2,000 cards to check its predictions. Of these, 79 defaulted. At a 20% cutoff the model sends 104 alerts. Just 49 cards are in both groups.',
         steps: [
-          'Start with the base rate, the share damaged before you hear an alarm. Here it is 20 out of 1,000.',
-          'For recall, start with the damaged parcels and count the fraction that triggered warnings.',
-          'For precision, start with the warnings and count the fraction that came from damaged parcels.'
+          'Start with all 79 defaults. The model caught 49 and missed 30. Recall is 49 ÷ 79, about 62%.',
+          'Now start with all 104 alerts. The same 49 are correct and 55 are false alarms. Precision is 49 ÷ 104, about 47%.',
+          'Raise the cutoff to 50%. The alerts become more reliable, but more defaults slip through. Choose a cutoff by weighing the two mistakes on validation data.'
         ],
-        math: 'Let D mean damaged and A mean alarm. The bar in P(D | A) means given. Recall is P(A | D) = 18/20. The false alarm rate is P(A | good) = 49/980 = 0.05. Bayes’ rule gives P(D | A) = P(A | D)P(D) / P(A) = (0.90 × 0.02) / (0.90 × 0.02 + 0.05 × 0.98) ≈ 0.269.',
-        watch: 'A test set with equal numbers of good and damaged parcels overstates precision for this warehouse if the two conditional alarm rates hold. Check the real damage rate and estimate precision on a representative sample. That may require inspecting many good parcels.',
+        math: 'The bar in P(A | D) means “given”. Write A for alert and D for default. Recall is P(A | D) and precision is P(D | A). The base rate P(D) is 79/2,000. Among the 1,921 cards without a default the false positive rate is 55/1,921. Multiply by each group’s share to recover the two parts of the alert rate, 49/2,000 and 55/2,000.',
+        watch: 'A quiet system that never sends alerts gets 96.05% accuracy on these cards. It catches no defaults. With zero alerts its precision is undefined. If you used these cards to select a cutoff, use fresh data for the final evaluation.',
+        companion: ['isl-decision-thresholds.html','Compare the cost of these mistakes in ISL Chapter 4'],
         lab: 'validation.html#imbalance',
         task: 'Choose “Check for cracks” and open the confusion matrix. Find the 8 true alarms twice. Divide first by the 10 cracks, then by all 16 alarms. Match the results to recall and precision.',
-        quiz: ['At another warehouse, 100 of 1,000 parcels are damaged. Keep recall at 90% and the false alarm rate at 5%. What is precision?', 'About 67%', '90%', '5%', 0, 'There are 90 true warnings and 0.05 × 900 = 45 false warnings. Precision is 90 / 135, about 67%.'],
-        interview: ['Precision fell sharply after launching in a new region. Does the detector need retraining?', 'I would collect a labeled sample that includes unflagged items. I would compare damage prevalence, recall and false alarm rates by region at the same threshold. If the last two rates are stable, I can predict the new precision from the changed base rate alone. If they shift, I would inspect capture conditions and labeling quality before deciding whether to retune or retrain.']
+        quiz: ['At 50% the model catches 24 of 79 defaults and makes 10 false alarms. Which fraction measures precision?', '24 / 34', '24 / 79', '10 / 34', 0, 'There are 24 + 10 = 34 alerts. Of those, 24 are correct. Dividing by all 79 defaults would measure recall.'],
+        interview: ['Precision fell after launch. Should we retrain?', 'I would label a representative sample that includes unflagged cards. At a fixed threshold I would compare the base rate, recall and false positive rate over time and by segment. If only the base rate fell, Bayes’ rule predicts a drop in precision even with stable detection rates. I would check label delays, score calibration, ranking and error costs before changing the model.'],
+        code: `caught, missed, false_alarms = 49, 30, 55
+alerts = caught + false_alarms
+recall = caught / (caught + missed)
+precision = caught / alerts if alerts else None
+print(recall, precision)`
       },
       {
         id: 'sampling-and-selection',
         title: 'Who made it into the data?',
-        intro: 'Can a million survey replies give the wrong answer?',
-        story: 'A support survey gets 90 replies from phone users and 10 from desktop users. Satisfaction is 60% on phones and 90% on desktops. The survey reports 54 + 9 = 63 satisfied users out of 100. Traffic logs show the actual audience is 60% phone and 40% desktop. Using that mix gives an estimate of 72%.',
+        intro: 'Could the average wage rise without a single pay raise? Change who is in the group.',
+        story: 'Return to the Wage survey. Of 3,000 workers, 1,111 had a college or advanced degree. Their average wage was about $135k. The other 1,889 averaged about $98k. The full survey averages about $112k. Suppose the population we care about has a different mix. Move the slider to see how its estimated average changes.',
         steps: [
-          'Name the population and the unit you are counting. A frequent visitor can create many sessions but is still one person.',
-          'Compare who responded with an independent record of the population. Look for groups with few replies or none.',
-          'Calculate each group’s result separately and combine them using the intended population shares.'
+          'Decide whose wages you want to describe. Here each row is one worker. The slider describes a hypothetical population.',
+          'For a population with 60% degree holders, give that group 60% of the weight. The other group gets 40%. The two averages stay fixed. We calculate with unrounded wages.',
+          'The result is about $120k. This estimate assumes that, within each group, the survey represents the new population. A change in the mix alone can move the overall result.'
         ],
-        math: 'For group g, let w(g) be its population share and r(g) its observed satisfaction rate. The adjusted estimate is Σ w(g) × r(g) = 0.60 × 0.60 + 0.40 × 0.90 = 0.72. This assumes respondents represent nonrespondents within each group and the shares sum to one.',
-        watch: 'If only delighted desktop users reply, device weighting cannot repair the missing opinions. Invite a random sample of earlier nonrespondents through another channel. Large weights on tiny groups can make estimates unstable, so show the group counts too.',
+        math: 'For group g, divide its target share p(g) by its survey share q(g). Give each worker in that group weight w = p(g)/q(g). At 60%, each degree holder gets weight 0.60 ÷ (1,111/3,000) ≈ 1.62. A useful warning sign for unequal weights is the effective sample size (Σw)² / Σw². It falls to about 2,447. This is a measure of weight concentration, not a confidence interval.',
+        watch: 'We do not know that this survey was biased. We deliberately changed the target population. If only the highest earners in each group had replied, reweighting the groups would still overstate pay. And if a target group has no observations, no finite weight can supply its missing wages.',
+        companion: ['isl-generalized-additive-models.html','Compare wages at the same age and year in ISL Chapter 7'],
         lab: 'classification.html#folds',
-        task: 'Open “Compare with five-fold validation”, then “Inspect individual folds”. Find the highest and lowest scores for one method. The folds preserve class proportions. Would this reveal an entire customer group missing from every fold?',
-        quiz: ['Desktop users become half the audience. If the two satisfaction rates hold, what is the new estimate?', '63%', '75%', '72%', 1, 'Give each rate half the weight. The estimate is 0.5 × 60% + 0.5 × 90% = 75%.'],
-        interview: ['You have labels only for items the previous recommender displayed. How would you evaluate a new ranking policy?', 'A missing click on an unseen item carries no evidence about whether a user would like it. I would check whether the logged policy gave every action the new policy might take a positive chance and recorded those chances. With overlap and reliable logs, weighting rewards by the new action probability divided by the logged probability can estimate policy value. Very small denominators inflate variance, and zero coverage requires new exploration or additional assumptions.']
+        task: 'Open “Compare with five-fold validation”, then “Inspect individual folds”. The folds preserve class proportions. Would the scores reveal an entire group missing from every fold?',
+        quiz: ['Which change would make weighting by education alone unreliable?', 'The share with degrees differs from the survey.', 'Within each group, mainly higher earners replied.', 'The two groups have different average wages.', 1, 'The weights correct the group mix. They still rely on each measured group average representing its counterpart in the population.'],
+        interview: ['You only observe clicks on items the old recommender displayed. Can you evaluate a new ranking?', 'I would first check coverage. Did the old policy ever show each item the new one would choose in comparable contexts? If we logged display probabilities, weighting by the new probability divided by the old can estimate policy value under appropriate assumptions. Inspect effective sample size and uncertainty. Missing coverage needs exploration or an explicit model assumption.'],
+        code: `shares = [0.40, 0.60]
+counts = [1889, 1111]
+means = [98.246022, 134.585139]
+weights = [p * sum(counts) / n for p, n in zip(shares, counts)]
+estimate = sum(p * m for p, m in zip(shares, means))
+ess = sum(counts)**2 / sum(n*w*w for n, w in zip(counts, weights))
+print(round(estimate, 2), round(ess))`
       },
       {
         id: 'prepare-features',
         title: 'Turn raw records into features',
-        intro: 'Why should changing meters to centimeters ever change the nearest match?',
-        story: 'A delivery record has a distance and a vehicle type. Training distances are 2, 6, missing and 10 km. Fill the blank with the observed median, 6, and keep a separate missing flag. For vehicle type, a bike becomes [1, 0] and a van becomes [0, 1]. These columns say which category is present without implying that a van is twice a bike.',
+        intro: 'Which car is closer to a Chevrolet? Keep the cars fixed and change the unit for weight.',
+        story: 'Each car has two features, horsepower and weight. The Mustang almost matches the Chevrolet’s horsepower. The Mercedes almost matches its weight. A nearest-neighbor rule compares the two gaps together and picks the smaller distance. But a gap of 335 pounds becomes just 0.335 in thousands of pounds.',
         steps: [
-          'Split the data first. Learn replacement values and a category list using training rows only.',
-          'Fill missing distances, record which were absent and choose what happens when a new vehicle type appears.',
-          'For a model that uses distances, put numeric inputs on comparable scales. Save these transformations with the model and reuse them on new records.'
+          'Hold out the Chevrolet from ISL’s Auto data. Compare it with two selected cars, a Ford Mustang II and a Mercedes-Benz 300D. The chart shows absolute differences from the Chevrolet.',
+          'Square the two gaps, add them, then take the square root. This is straight-line distance. In pounds the smaller weight gap wins. Switch to thousands of pounds and horsepower dominates.',
+          'Standardize each feature using the training set. A gap of one now means one typical unit of spread, called a standard deviation. The closest standardized match stays the same when we change units.'
         ],
-        math: 'Standardize a distance x with z = (x − μ) / σ. Here μ is the mean after filling the training values and σ is their population standard deviation. For [2, 6, 6, 10], μ = 6 and σ = √8. A 10 km trip becomes 4 / √8 ≈ 1.41. A constant column has σ = 0, so drop it or explicitly map it to zero.',
-        watch: 'A missing distance can mean a broken sensor or a canceled trip. Check error separately on missing rows and confirm the flag exists at prediction time. A flag can help, but a new logging system may change its meaning. Tree splits usually need less scaling care than nearest-neighbor distances.',
+        math: 'For a value x, the standardized feature is z = (x − μ) / σ. Here μ and σ are the mean and population standard deviation of the 391 other cars. Subtract two standardized values and the mean cancels. Divide the horsepower gap by 38.4694 and the weight gap in pounds by 848.9842. For the Mustang the distance is √[(1/38.4694)² + (335/848.9842)²] ≈ 0.395.',
+        watch: 'Fit every transformation inside each training fold. For a missing measurement, one option is to fill it with the training median and keep a flag for the missing value. For categories, make one indicator per training category and handle unseen ones explicitly. Check whether the missingness pattern survives deployment. Trees often need less scaling care than distance models.',
+        companion: ['isl-choosing-a-distance.html','See a nearest match change in ISL Chapter 10'],
         lab: 'validation.html#scaling',
         task: 'Under “Raw units”, drag Cloudiness scale between its endpoints and record accuracy. Repeat under “Standard units”. Explain why the second set of guesses stays fixed.',
-        quiz: ['A new trip is 6 km. What value should reach the model for standardized distance?', '6', '1', '0', 2, 'Use the stored training mean and scale. The numerator is 6 − 6 = 0, so the standardized value is zero.'],
-        interview: ['How would you encode 100,000 merchant IDs when many appear only once?', 'I would benchmark dropping the ID, then compare sparse indicators, hashing or a smoothed historical outcome rate. For outcome encoding, each training row must use only outcomes available before its prediction or from other folds under an independent-row design. I would shrink rare merchants toward the overall training rate and use that rate for unseen merchants. Separate metrics for new and returning merchants reveal whether the gain survives cold starts.'],
-        code: `from statistics import mean, median, pstdev
+        quiz: ['Weight changes from pounds to thousands of pounds. What must happen to its training spread to keep standardized distances unchanged?', 'Keep it unchanged.', 'Multiply it by 1,000.', 'Divide it by 1,000.', 2, 'The weight gap and spread both shrink by the same factor, so their ratio stays fixed.'],
+        interview: ['My nearest-neighbor model changed after a units migration. How do I debug it?', 'I would replay a fixed query through both pipelines. Compare units, imputed values, training means and scales, then inspect each feature’s contribution to squared distance. Check both the query and the stored index. Migrating only one side can leave incompatible coordinates even when the training code is correct.'],
+        code: `from math import hypot
 
-raw = [2, 6, None, 10]
-fill = median(x for x in raw if x is not None)
-train = [fill if x is None else x for x in raw]
-mu, scale = mean(train), pstdev(train)
-for x in [10, None, 6]:
-    value = fill if x is None else x
-    z = (value - mu) / scale if scale else 0
-    print(round(z, 2), int(x is None))`
+for unit in [1, 1000]:
+    for hp, lb in [(1, 335), (53, 26)]:
+        raw = hypot(hp, lb / unit)
+        scaled = hypot(hp / 38.4694, (lb / unit) / (848.9842 / unit))
+        print(unit, round(raw, 3), round(scaled, 3))`
       },
       {
         id: 'split-without-leakage',
         title: 'Keep future answers hidden',
-        intro: 'A model gets every example right in practice. Could it have seen the answer?',
-        story: 'A store predicts at checkout whether an order will be returned within 30 days. At the start of day 91, orders through day 60 have a complete follow-up window. An order from day 80 has had only 10 days. Calling it a nonreturn would quietly teach the model that recent orders are safer. A refund code added after checkout gives away even more.',
+        intro: 'One rule gets all 252 trading days right. Could you have used it before the market opened?',
+        story: 'In ISL’s Smarket data, the label Up means that day’s return was positive. Suppose we must guess before the opening bell. Yesterday’s return is available. Today’s final return arrives after the close. Giving it to a model leaks the answer, even if all the rows came from a separate test year.',
         steps: [
-          'Draw a timeline for the prediction, each input and the last day needed to observe the answer.',
-          'Use training data to learn the model. Use a later validation window to choose settings, allowing labels to mature before each fit.',
-          'Freeze the pipeline and evaluate once on a final untouched window. If deployment is to new customers, keep customer identities separate as well.'
+          'Set the prediction time first. For day 4, the last known return was −0.363%. Copying its sign gives Down.',
+          'Wait for the close. The return was +0.351%, so Up is the answer. The valid guess missed. A rule that reads today’s final return is just restating the label.',
+          'Train on earlier dates and tune on a later validation window. Rebuild every input as it was known at prediction time. Freeze the rule and check it on an untouched future period.'
         ],
-        math: 'Let t be the day of an order and h the 30-day follow-up. Training at the start of day T requires t + h ≤ T − 1 when labels settle at the end of day t + h. With T = 91, the latest eligible day is 60. Each feature must reflect what was known at checkout on day t.',
-        watch: 'A current customer profile can contain later refunds even after removing the obvious refund column. Replay historical predictions using timestamped records and compare feature values with production logs. Earlier cutoffs reduce usable data but give an honest estimate.',
+        math: 'Let rₜ be today’s final return. The target yₜ equals 1 if rₜ > 0 and 0 otherwise. Using rₜ as the input reproduces yₜ by definition. Using yesterday’s sign instead gets 112/252 ≈ 44.4% in 2005. The simple always-Up baseline gets 141/252 ≈ 56%. These are fixed rules, without fitted parameters.',
+        watch: 'A time split alone cannot repair a column that contains the answer. Check when each input was available, including publication delays and later corrections. If labels take 30 days to settle, allow that full window before training. Calling pending cases negative creates another error, incomplete labels.',
+        companion: ['isl-testing-on-future-days.html','Test a fitted model on the same 252 days in ISL Chapter 1'],
         lab: 'validation.html#leakage',
         task: 'Compare “With report” and “Without report” at 7 similar gems. Count the new mistakes. Lock the rule without the report and explain why these last 200 gems must stay separate.',
-        quiz: ['Training begins at the start of day 121. Outcomes settle at the end of day t + 30. Which is the latest eligible order day?', 'Day 90', 'Day 91', 'Day 120', 0, 'Day 90 settles at the end of day 120. Day 91 settles after training has begun.'],
-        interview: ['A random split gives 96% accuracy and a time split gives 72%. How do you diagnose the gap?', 'I would first reproduce the deployment timeline, including delayed labels and feature availability. I would compare random, customer-grouped and chronological splits to separate repeated-customer effects from time drift. Within comparable cohorts I would check prevalence, missingness and errors across periods. A grouped split tests generalization to unseen customers, which may be too pessimistic for a service used mostly by returning customers.']
+        quiz: ['At the start of trading day 5, which feature can we safely use?', 'The return published at the close of day 4', 'The return at the close of day 5', 'An average that includes day 5’s final return', 0, 'The fourth day has ended. Combining today’s unavailable answer with earlier returns would still leak future information.'],
+        interview: ['A random split gives 96% accuracy and a time split gives 72%. What would you check?', 'First reproduce the deployment timeline, including delayed labels and publication times. Then compare random, grouped and chronological splits to separate repeated entities from time drift. Compare class mix, missingness and errors across periods. A grouped split tests unseen entities, which may be too pessimistic if deployment mostly involves returning users.'],
+        code: `# First eight days of 2005. Returns in percentage points.
+yesterday = [-.134, -.812, -1.167, -.363, .351, -.143, .342, -.610]
+today = [-.812, -1.167, -.363, .351, -.143, .342, -.610, .398]
+actual = [r > 0 for r in today]
+guess = [r > 0 for r in yesterday]
+print(sum(a == g for a, g in zip(actual, guess)), "of", len(actual))`
       }
     ]
   },

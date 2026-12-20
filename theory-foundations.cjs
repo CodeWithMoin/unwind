@@ -12,22 +12,22 @@ module.exports = {
     'For squared errors, write each miss as (wage − mean) + (mean − guess). Square and add. The cross terms cancel because deviations from the mean sum to zero. The result is the error at the mean plus 3 × (mean − guess)². Only the mean makes the extra cost zero.'
   ],
   'sampling-and-selection': [
-    'How much should one reply count?',
-    'The survey has 90 phone replies and 10 desktop replies. To represent 100 users in the actual audience, the phone replies together should count for 60 people and the desktop replies for 40. Give each phone reply weight 60/90 and each desktop reply weight 40/10.',
-    'Let p(g) be group g’s share of the audience and q(g) its share of the sample. Multiplying every reply in that group by p(g)/q(g) turns its sample share into q(g) × p(g)/q(g) = p(g). Applying the weights to the 54 satisfied phone users and 9 satisfied desktop users gives 54 × ⅔ + 9 × 4 = 72 satisfied users per 100.',
-    'Changing one desktop answer moves the estimate by 4 percentage points. If no desktop users replied, the weight would require division by zero. Collect more replies from that group and check whether respondents resemble the people who stayed silent.'
+    'How much should each worker count?',
+    'To represent 3,000 workers with 60% degree holders, we need 1,800 workers in this group and 1,200 in the other. The survey has 1,111 and 1,889. Give each degree holder weight 1,800/1,111 and each other worker 1,200/1,889.',
+    'Multiplying a group’s survey share q by weight p/q gives its target share p. When we add the weighted wages and divide by 3,000, each group average gets precisely its target share. At 60% this gives 0.6 × 134.585 + 0.4 × 98.246 ≈ 120.05 in thousands.',
+    'For independent observations with equal variance σ² and fixed weights, the variance of the weighted mean is σ² Σw² / (Σw)². Equate this to σ² / n to get the effective sample size. Real groups can have different spreads. For uncertainty, use a variance estimate appropriate for the survey design.'
   ],
   'prepare-features': [
-    'Why units can change a match',
-    'A trip is 6 km long with 2 stops. Trip A is 7 km with 2 stops. Trip B is 6 km with 4 stops. Using the raw numbers, their distances from the query are 1 and 2, so A is closer. Switch to meters and those distances become 1,000 and 2. Now B wins.',
-    'For a distance x, subtract its training mean μ and divide by its training standard deviation σ. Changing units to x′ = ax + b with a positive multiplier a and offset b changes the mean to aμ + b and the spread to aσ. The standardized value is (ax + b − aμ − b)/(aσ) = (x − μ)/σ. The same transformation applied consistently leaves all pairwise standardized distances unchanged.',
-    'A constant training column has σ = 0, so this cancellation cannot be used. Even with positive spread, standardization only removes the effect of units. If stops matter more than distance for delays, compare different feature weights on held-out trips.'
+    'Why a change of units can change a match',
+    'The horsepower and weight gaps are (1, 335) for the Mustang and (53, 26) for the Mercedes. In pounds the raw squared distances are 112,226 and 3,485. In thousands of pounds they become about 1.112 and 2,809.001. The smaller distance switches cars.',
+    'A change of units x′ = ax + b with a positive multiplier changes the training mean to aμ + b and the spread to aσ. The standardized value is (ax + b − aμ − b)/(aσ) = (x − μ)/σ. Apply the same transformation to stored points and queries.',
+    'A constant feature has σ = 0, so this division fails. Drop it or explicitly handle zero spread. Standardization removes the effect of units, but whether a one-standard-deviation difference in horsepower should count as much as one in weight depends on the task. Test that choice on validation data.'
   ],
   'split-without-leakage': [
-    'When is a missing return a negative?',
-    'Imagine 100 orders placed on day 80. By the start of day 91, five have been returned. Another 15 will come back before the 30-day window ends. Calling all pending orders negative gives a 5% return rate where the eventual answer is 20%.',
-    'Let R be days until return, with R infinite for an order never returned. At the start of day T, an order placed on day t has a = T − 1 − t full follow-up days. When fewer than 30 days have passed, the gap between the true and observed rates is P(R ≤ 30) − P(R ≤ a) = P(a < R ≤ 30). Here a = 10 and the gap is 15 percentage points.',
-    'Keeping the five early returns and dropping all 95 pending rows gives the opposite distortion, a 100% return rate for that cohort. For a fixed 30-day classifier, admit the whole cohort once its labels have settled. For day 80 that means the start of day 111.'
+    'How late can a training label arrive?',
+    'For Smarket, before day 5 opens we have the final return for day 4. Day 5’s answer arrives after the close. A feature must be available when we make the prediction. A training answer must be available when we fit the model.',
+    'Generalize to an outcome that takes h trading days to settle after day t. At the start of day T the last complete day is T − 1. Include a row only when t + h ≤ T − 1. For a same-day label h = 0. With T = 5 we may use completed answers through day 4.',
+    'For a 30-day outcome and training at the start of day 121, the last eligible day is 90. Marking all unfinished cases as negative understates events. Including early positive cases while discarding unfinished ones can bias the sample the other way. Wait for the same observation period for every row.'
   ],
   vectors: [
     'Which changes leave a prediction alone?',

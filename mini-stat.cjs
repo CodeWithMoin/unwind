@@ -19,37 +19,6 @@ module.exports = function statExamples({fmt, pc, bars, svg, dots}) {
   const a=[86,90,94,84,96], b=[88,90,92,86,94]
   const binomial=coin(20), paired=coin(12)
   return {
-    'sampling-and-selection':['Phone users',0,100,5,90,60,'%',v=>{
-      const estimate=(60*v+90*(100-v))/100
-      return [
-        bars(['Survey mix','Target mix'],[63,estimate],100,'%'),
-        fmt(estimate)+'% satisfied with '+v+'% phone users and '+(100-v)+'% desktop users.',
-        'Group rates stay fixed at 60% on phones and 90% on desktops. The survey was 90% phone users.'
-      ]
-    }],
-    'prepare-features':['New distance',0,14,0.5,2,10,' km',v=>{
-      const x=d=>35+25*d, z=(v-6)/Math.sqrt(8)
-      const plot=path('M35 72H385')+path('M185 32V111',ink)
-        +[0,2,4,6,8,10,12,14].map(d=>label(x(d),136,d)).join('')
-        +[2,6,6,10].map((d,i)=>mark(x(d),i===2?107:91,blue,5)).join('')
-        +label(185,19,'Mean 6 km')+path('M'+x(v)+' 48V71',red,2)+mark(x(v),48)
-      return [
-        svg(plot,'Training distances 2, 6, 6 and 10 kilometers. New distance '+v+' kilometers.'),
-        'Standardized distance = '+fmt(z)+'. '+(v===6?'The new trip is exactly average.':fmt(Math.abs(z))+' standard deviations '+(z>0?'above':'below')+' the mean.'),
-        'Blue dots show the training trips after filling the missing value. Only the new trip in red moves.'
-      ]
-    }],
-    'split-without-leakage':['Training day',81,121,1,111,91,'',day=>{
-      const x=d=>34+8.7*(d-80), observed=Math.min(30,day-81)
-      const plot=rect(x(81),61,30*8.7,16,'#dedbd1')+rect(x(81),61,observed*8.7,16,blue)
-        +path('M'+x(day)+' 38V93',red,3)
-        +label(210,19,'30 days of follow-up')+label(x(80),121,'Order · 80','start')+label(x(111),121,'Ready · 111')
-      return [
-        svg(plot,'Order placed on day 80. '+observed+' of 30 follow-up days complete.'),
-        (day>=111?'Day 80 is eligible.':'Only '+observed+' of 30 days complete.')+' The latest eligible order is day '+(day-31)+'.',
-        'Red marks the start of training. The blue bar fills as each follow-up day ends.'
-      ]
-    }],
     'cross-validation-and-tuning':['Folds counted',1,5,1,1,5,'',n=>{
       const av=mean(a.slice(0,n)), bv=mean(b.slice(0,n))
       const plot=path('M18 111H402')+a.map((v,i)=>{
