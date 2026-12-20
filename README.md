@@ -45,6 +45,8 @@ node qa/course-foundations.cjs trees-and-ensembles
 node qa/course-foundations.cjs model-evaluation
 node qa/course-foundations.cjs statistical-inference
 python3 qa/course-inference.py
+node qa/course-foundations.cjs applied-ml
+python3 qa/course-applied.py
 node qa/course-foundations.cjs unsupervised-learning
 node qa/group-motion.cjs
 node qa/plan-feedback.cjs

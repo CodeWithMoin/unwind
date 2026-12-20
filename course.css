@@ -427,3 +427,26 @@ body:has(#experimentDialog[open]){overflow:hidden}
  :is(#multiple-tests-and-stopping,#testing-a-claim,#censoring-and-survival) .miniChoices button{padding-inline:6px;flex:1;white-space:nowrap}
  .mixCase{font-size:13px}
 }
+
+#mini .rankSix{list-style:none;padding:0;margin:0;font-size:14px;line-height:1.35;font-variant-numeric:tabular-nums}
+.rankSix li{display:grid;grid-template-columns:minmax(0,1fr) 3.6em 4em;gap:6px;padding:4px 5px;border-bottom:1px solid var(--hair)}
+.rankSix li>:not(:first-child){text-align:right}
+.rankSix .relevant{background:#e8eff8;color:var(--ice)}
+.rankSix .other b{color:#9d3522}
+.rankSix .outside,.rankSix .outside b{color:var(--dim);font-weight:400}
+.shiftBar{display:grid;grid-template-columns:6em 1fr 3em;align-items:center;font-size:14px;line-height:2.2;gap:5px}
+.shiftBar strong{text-align:right;font-variant-numeric:tabular-nums}
+.shiftBar i{height:13px;background:#e8e5da}
+.shiftBar b{display:block;background:var(--ice);height:100%}
+.shiftBar+.shiftBar:not(:has(+.shiftBar)) b{background:var(--heat)}
+:is(#causal-experiments,#deployment-drift,#off-policy-evaluation,#treatment-uplift) .miniChoices{flex-wrap:wrap}
+@media(max-width:475px){
+ :is(#causal-experiments,#deployment-drift,#off-policy-evaluation,#treatment-uplift) .miniChoices span{flex-basis:100%}
+ :is(#causal-experiments,#deployment-drift,#off-policy-evaluation,#treatment-uplift) .miniChoices button{padding-inline:4px;flex:1}
+ #mini .rankSix,.shiftBar{font-size:13px}
+ #off-policy-evaluation .mixCase{font-size:12px}
+}
+@media(max-width:360px){
+ #mini .rankSix li{font-size:12px;padding-inline:1px;gap:3px;grid-template-columns:minmax(0,1fr) 3em 3.8em}
+ #off-policy-evaluation .mixCase :is(th,td){padding-inline:1px}
+}

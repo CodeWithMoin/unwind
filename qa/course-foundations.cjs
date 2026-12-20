@@ -5,6 +5,7 @@ const {pathToFileURL}=require('node:url')
 const path=require('node:path')
 const chapter=process.argv[2]||'data-foundations'
 const cases={
+ 'applied-ml':[115,['testing-on-future-days','choosing-a-distance','confounding','testing-on-future-days','confounding','prediction-and-inference']],
  'statistical-inference':[119,['prediction-and-inference', 'confidence-and-prediction-intervals', 'high-dimensional-data', 'confounding', 'bootstrap-sampling', 'testing-on-future-days']],
  'model-evaluation':[347,['cross-validation','bias-variance-and-noise','validation-split','decision-thresholds','logistic-regression','prediction-and-inference']],
  'trees-and-ensembles':[79,['impurity','random-forests-and-out-of-bag-error','boosting','boosting']],
@@ -15,13 +16,14 @@ const cases={
  classification:[197,['logistic-regression','bayes-error','quadratic-discriminant-analysis','kernel-trick']]
 }
 const [expectedCount,links]=cases[chapter]
-const source={'statistical-inference':'stat','data-foundations':'foundations','unsupervised-learning':'groups','trees-and-ensembles':'models','model-evaluation':'evaluation'}[chapter]||chapter
+const source={'applied-ml':'applied','statistical-inference':'stat','data-foundations':'foundations','unsupervised-learning':'groups','trees-and-ensembles':'models','model-evaluation':'evaluation'}[chapter]||chapter
 const {examples,calculate,data}=require('../mini-'+source+'.cjs')
 const fmt=(n,d=2)=>+n.toFixed(d)
 const pc=v=>fmt(v*100,1)+'%'
 const tasks=examples({fmt,pc},calculate(data))
-if(source==='groups'||source==='evaluation'){
- const m=source==='groups'?require('../mini-structure.cjs'):require('../mini-audit.cjs')
+const related={applied:'decisions',groups:'structure',evaluation:'audit'}
+if(related[source]){
+ const m=require('../mini-'+related[source]+'.cjs')
  Object.assign(tasks,m.examples({fmt,pc},m.calculate(m.data)))
 }
 const url=process.env.COURSE_URL||pathToFileURL(path.resolve('dist/course-'+chapter+'.html')).href
@@ -104,7 +106,7 @@ const url=process.env.COURSE_URL||pathToFileURL(path.resolve('dist/course-'+chap
       }
      }
     }
-    if((source==='stat'||chapter==='classification'||source==='groups'||source==='models'||source==='evaluation')&&task[9]){
+    if((source==='applied'||source==='stat'||chapter==='classification'||source==='groups'||source==='models'||source==='evaluation')&&task[9]){
      const choices=mini.locator('.miniChoices button')
      for(const [i,value] of task[9][1].entries()){
       await choices.nth(i).press('Enter')
@@ -137,6 +139,12 @@ const url=process.env.COURSE_URL||pathToFileURL(path.resolve('dist/course-'+chap
      if(id==='regression-metrics')assert.match(await mini.locator('[data-local=verdict]').innerText(),/1.57.*1.70/)
      if(id==='thresholds-roc-and-precision-recall')assert.match(await mini.locator('[data-local=verdict]').innerText(),/104 alerts.*205/)
      if(id==='probability-calibration')assert.match(await mini.locator('[data-local=picture]').textContent(),/84.1%.*100%/)
+     if(id==='forecasting')assert.match(await mini.locator('[data-local=verdict]').innerText(),/^A tie/)
+     if(id==='ranking-recommendations')assert.match(await mini.locator('.mathStep').first().innerText(),/3 \/ 4 = 75%/)
+     if(id==='causal-experiments')assert.match(await mini.locator('[data-local=miniNote]').innerText(),/Readers chose/)
+     if(id==='deployment-drift')assert.match(await mini.locator('[data-local=verdict]').innerText(),/8%/)
+     if(id==='off-policy-evaluation')assert.match(await mini.locator('.mathStep').last().innerText(),/Unknown/)
+     if(id==='treatment-uplift')assert.match(await mini.locator('[data-local=verdict]').innerText(),/Stadium leads by \$1/)
      if(id==='randomized-experiments')assert.match(await mini.locator('.mathSum').innerText(),/90 . 9.*1,100 = 9%/)
      if(id==='decision-trees')assert.match(await mini.locator('.mathStep').innerText(),/164 → 164/)
      if(id==='random-forests')assert.match(await mini.locator('.mathStep').first().innerText(),/2 \/ 3/)
@@ -153,12 +161,21 @@ const url=process.env.COURSE_URL||pathToFileURL(path.resolve('dist/course-'+chap
      if(id==='polynomial-regression')assert.match(await mini.locator('.mathStep').innerText(),/6.51/)
      if(id==='linear-regression')assert.match(await mini.locator('[data-local=verdict]').innerText(),/5,334/)
      if(id==='ridge-and-lasso')assert.equal(await mini.locator('.weightCell span').filter({hasText:'Dropped'}).count(),2)
-     await slider.press('Home')
+     await slider.press(challenge[3]===min?'End':'Home')
      assert.equal(await status.innerText(),'')
     }
     await mini.locator('.miniRow button:first-of-type').click()
     assert.equal(await slider.inputValue(),String(end))
     if(task[9])assert.equal(await mini.locator('.miniChoices [aria-pressed=true]').innerText(),String(task[9][2]??task[9][1][0]))
+    if(id==='ranking-recommendations'){
+     const course=await mini.locator('.rankSix li').evaluateAll(items=>items.map(li=>[li.children[0].innerText.slice(3).toLowerCase(),li.children[1].innerText]))
+     await root.locator('[data-local=taskLink]').click()
+     const map=root.frameLocator('iframe').locator('#ranking button')
+     await map.nth(5).waitFor({state:'attached'})
+     const live=await map.evaluateAll(items=>items.map(b=>[b.querySelector('span').textContent,b.querySelector('output').textContent]))
+     assert.deepEqual(course,live)
+     await root.locator('[data-local=leaveLab]').click()
+    }
     await root.locator('.pairedLesson').click()
     await p.waitForURL(new RegExp('#'+links[index]+'$'))
     assert(await p.locator('#'+links[index]+' .picture').isVisible())

@@ -142,12 +142,10 @@ module.exports=({read,put,has,ic,page,lesson,search,esc,names})=>{
  if(has('design-cases.cjs'))require('./design.cjs')({pageFor,esc,search,link,fmt})
  put('course.css',read('course.css'))
  put('course.js',read('course.js').replace('COURSEIDS',()=>encode(links)))
- const extra=['applied','decisions'].filter(n=>has('mini-'+n+'.cjs')).map(n=>
-  'Object.assign(examples,('+require('./mini-'+n+'.cjs').toString()+')({fmt,pc,bars,svg,dots}))').join('\n')
- const worked=['foundations','math','regression','classification','groups','structure','models','evaluation','audit','stat'].map(name=>{
+ const worked=['foundations','math','regression','classification','groups','structure','models','evaluation','audit','stat','applied','decisions'].map(name=>{
   const mini=require('./mini-'+name+'.cjs')
   return 'Object.assign(examples,('+mini.examples.toString()+')({fmt,pc},('+mini.calculate.toString()+')('+(mini.browserData||encode(mini.data))+')))'
  }).join('\n')
- put('mini.js',read('mini.js').replace('//EXAMPLES',()=>extra+'\n'+worked))
+ put('mini.js',read('mini.js').replace('//EXAMPLES',()=>worked))
  return pages
 }

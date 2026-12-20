@@ -7,9 +7,6 @@
  const id=root.dataset.current
  const fmt=(n,d=2)=>+n.toFixed(d)
  const pc=n=>fmt(100*n,1)+'%'
- const bars=(names,nums,scale,units='')=>names.map((name,i)=>`<div class="mRow"><span>${name}</span><i><b style="width:${Math.max(0,Math.min(100,100*nums[i]/scale))}%"></b></i><strong>${fmt(nums[i],3)}${units}</strong></div>`).join('')
- const svg=(s,label)=>`<svg viewBox="0 0 420 144" role="img" aria-label="${label}">${s}</svg>`
- const dots=(list,active=()=>true)=>'<div class="tokens">'+list.map((x,i)=>`<span class="${active(i)?'inside':''}" data-kind="${x}">${x}</span>`).join('')+'</div>'
  // ISLR 1.4 Wage, age 72. Rounded to the nearest thousand for mental math.
  const wages=[88,93,189]
  let numberTarget=false

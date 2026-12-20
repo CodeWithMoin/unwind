@@ -163,8 +163,9 @@ for hits in [12,17]:
     lessons: [
       {
         id: 'forecasting',
+        companion: ['isl-testing-on-future-days.html','Check a baseline on unseen trading days in ISL'],
         title: 'Time series forecasting',
-        intro: 'On Sunday evening, how many rolls should a bakery plan to sell next Monday?',
+        intro: 'Could you beat a bakery that always orders as many rolls as it sold last Monday?',
         story: 'The last four Mondays sold 30, 35, 33 and 37 rolls. For each of the last three, guess the previous Monday’s sales. The absolute misses are 5, 2 and 4. A second method logged guesses of 32, 34 and 34 before those Mondays. Its misses are 3, 1 and 3. It wins this short trial by about 1.33 rolls per Monday.',
         steps: [
           'Set the forecast time and how far ahead the prediction must reach. Start with a simple comparison such as the same day last week.',
@@ -197,6 +198,7 @@ for name, guesses in [("Previous Monday", previous), ("Second method", logged)]:
       },
       {
         id: 'ranking-recommendations',
+        companion: ['isl-choosing-a-distance.html','See why a change of distance can change the closest match'],
         title: 'Ranking recommendations',
         intro: 'A reader looking up tennis sees only three suggestions. What makes that short list useful?',
         story: 'Suppose a reader wants the names of sports. The word map returns badminton, tournament and golf in its first three places. Two fit the request. If the reader wanted competitions instead, the very same list would deserve a different score. Decide what counts as useful before measuring a ranking.',
@@ -205,7 +207,7 @@ for name, guesses in [("Previous Monday", previous), ("Second method", logged)]:
           'Score the candidates for this request, remove unavailable items and sort the rest. Keep the number of suggestions that fit on screen.',
           'Judge the list using independent relevance labels. Check retrieval separately because a ranker cannot rescue a missing candidate.'
         ],
-        math: 'Precision@k = h / k, where k is the number shown and h is the number of useful items among them. Here it is 2 / 3 ≈ 67%. Recall@k = h / R, where R is the total number of relevant items in the eligible collection. If five items qualify, recall is 2 / 5 = 40%. Without knowing R, the list alone cannot tell us recall.',
+        math: 'Precision@k = h / k, where k is the number shown and h is the number of useful items among them. Here it is 2 / 3 ≈ 67%. Recall@k = h / R, where R is the total number of relevant items in the eligible collection. In this set of six, three are sports. Recall@3 is 2 / 3. If we instead evaluated a larger collection with five relevant items, recall@3 would be 2 / 5 = 40%. The shortlist alone cannot tell us recall in the whole collection.',
         watch: 'People click high positions more often because they see them first. A model trained on clicks can learn to repeat yesterday’s order. Compare with independent judgements or a small randomised ordering test. Track new items separately because they have had fewer chances to collect clicks.',
         lab: 'embeddings.html#words/tennis',
         task: 'Read the first three words under Closest to tennis. Count only names of sports. Extend to five, where volleyball and Wimbledon appear. How does precision change? This list uses word similarity alone, so it knows nothing about the individual reader.',
@@ -225,6 +227,7 @@ for name, guesses in [("Previous Monday", previous), ("Second method", logged)]:
       },
       {
         id: 'causal-experiments',
+        companion: ['isl-confounding.html','See how different customer groups can change a comparison'],
         title: 'Experiments and causal effects',
         intro: 'A library sends a reminder and more books come back. How many would have come back anyway?',
         story: 'Take 1,000 readers with one overdue book each. Randomly assign 500 to a reminder and 500 to the usual service. Within a week, 130 readers assigned a reminder return their books, compared with 100 in the other group. That is 26% versus 20%. The estimated gain is 6 percentage points, or about 30 extra returns per 500 readers.',
@@ -259,6 +262,7 @@ print("Approximate 95% interval", [round(100 * (effect + z * se), 1) for z in (-
       },
       {
         id: 'deployment-drift',
+        companion: ['isl-testing-on-future-days.html','Test on a later year to see how performance changes'],
         title: 'Deployment and model drift',
         intro: 'The error rate almost doubled after launch. Did the model actually get worse at its job?',
         story: 'A sorter misreads 5% of printed labels and 25% of handwritten labels. Last week, 900 printed and 100 handwritten labels produced 45 + 25 = 70 errors. This week, 600 printed and 400 handwritten labels produce 30 + 100 = 130 errors. Overall error rose from 7% to 13%, even though both within-group rates stayed exactly the same.',

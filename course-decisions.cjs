@@ -1,6 +1,7 @@
 module.exports = [
  {
   id:'off-policy-evaluation',
+  companion:['isl-confounding.html','Compare groups that have different starting conditions'],
   title:'Off-policy evaluation',
   intro:'A piano tutorial gets a click 42% of the time it appears. What if we showed it to everyone?',
   story:'A music site has 100 learners and 100 concert fans. Each gets one recommendation. The old rule randomly shows the tutorial to 80 learners and 20 fans, with everyone else seeing a concert. Of those shown the tutorial, 40 learners and 2 fans click. The raw rate is 42 out of 100. But learners made up 80% of the tutorial audience and only half of all visitors. Giving each audience equal weight gives (50% + 10%) / 2 = 30%.',
@@ -39,6 +40,7 @@ print(estimate(0, 0))`
  },
  {
   id:'treatment-uplift',
+  companion:['isl-prediction-and-inference.html','Separate predicting an outcome from explaining a change'],
   title:'Who benefits from a van?',
   intro:'Two bike stations may run empty. If you can send one van, should it always go to the station at greatest risk?',
   story:'For each type of station, a trial randomly assigns 100 mornings to receive a van and 100 to go without. Near stadiums, shortages occur on 70 mornings without a van and 65 with one. Near schools, the counts are 40 and 24. Stadiums face higher risk, but the estimated reduction is 5 percentage points there and 16 near schools. With equal costs and equally harmful shortages, the school station has the larger estimated benefit.',
