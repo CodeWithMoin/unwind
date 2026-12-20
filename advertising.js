@@ -174,26 +174,41 @@ function multiple({simple,adjusted,slope,change:delta,remaining,vif,limits,se},[
     `(${news} − 30) × ${fmt(slope,6)} × 1,000 ≈ ${change(delta)} units.`]
  }
 }
-function interaction({a,b,c,d,extra,at150},[radio,on],step){
+function interaction({a,b,c,d,extra,at150},[radio,on],step,frame,tv=150){
  const {x,y,grid,segment}=plot({ymax:30})
+ const end=step===2?200:step>=0?150:tv
+ const gain=r=>1000*(end-100)*(b+d*r)
+ const startAt=r=>a+c*r+(b+d*r)*100
+ const detail='$100k to $'+end+'k TV. At $5k radio, '+n(gain(5))+' more units. At $'+radio+'k radio, '+n(gain(radio))+' more units.'
  const draw=(r,color)=>{
   const start=a+c*r,tilt=b+d*r
   const at=v=>y(start+tilt*v)
   const path=segment(start,tilt,color)
   if(step===0)return path+trace(point(x(0),at(0),color,4.5,'white'))
-  if(step===2)return path+trace(line(x(100),at(100),x(200),at(100),color,'stroke-dasharray="3 3"')+
-    line(x(200),at(100),x(200),at(200),color,'stroke-width="2.5"'))
-  return path+point(x(150),at(150),color,4.5,'white')
+  if(step===1)return path+point(x(150),at(150),color,4.5,'white')
+  return path+trace(line(x(100),at(100),x(end),at(100),color,'stroke-dasharray="3 3"')+
+    line(x(end),at(100),x(end),at(end),color,'stroke-width="2.5"')+
+    point(x(100),at(100),color,3.5,'white')+point(x(end),at(end),color,3.5,'white'))
  }
  return {
   caption:on?'TV × radio model':'Additive model',
   summary:`${fmt(extra)} more sales per $1k on TV`,
-  evidence:['See the two equations',`<p>Budgets and sales in thousands. The number multiplying TV is the slope.</p><p class="blueText">$5k radio → ${eq(a+c*5,b+d*5)}</p>
+  probe:step<0?{name:'New TV budget in thousands of dollars',min:101,max:250,value:tv,description:detail}:null,
+  evidence:['Compare predicted sales and equations',
+    compareRows(['TV spend','$5k radio','$'+radio+'k radio'],[
+     ['$100k',units(startAt(5)),units(startAt(radio))],
+     ['$'+end+'k',units(startAt(5)+gain(5)/1000),units(startAt(radio)+gain(radio)/1000)],
+     ['Gain',n(gain(5)),n(gain(radio))]
+    ])+`<p>At $${radio}k radio, multiply the TV increase in thousands by the slope. ${end-100} × ${fmt(extra,5)} ≈ ${n(gain(radio))} extra units. The model uses the full slope before rounding. These predictions alone cannot show what buying more ads would cause.</p><p>Budgets and sales in thousands. The number multiplying TV is the slope.</p><p class="blueText">$5k radio → ${eq(a+c*5,b+d*5)}</p>
     <p class="redText">$${radio}k radio → ${eq(a+c*radio,b+d*radio)}</p><p>${on?'The product adds '+fmt(d*radio,5)+' to the selected slope.':'Only the starting values can differ. Both lines have the same tilt.'}</p>`],
   body:headline('Gain per $1k of TV',fmt(extra)+' units')+
    svg(`Sales against TV spending with $5k and $${radio}k radio budgets. ${on&&radio!==5?'The slopes differ.':'The slopes are the same.'}`,
-    grid+line(x(150),20,x(150),171,'#827d73','stroke-dasharray="3 3"')+draw(5,blue)+draw(radio,red),214)+
-   legend('$5k radio','$'+radio+'k radio')+key(step===0?'Dots show the starting values at zero TV spend.':step===2?'Vertical steps show the gains for $100k more TV.':radio===5?'Same radio budget · lines overlap':`At $150k TV and $${radio}k radio → ${units(at150)} predicted units`),
+    grid+line(x(end),20,x(end),171,'#827d73','stroke-dasharray="3 3"')+draw(5,blue)+draw(radio,red),214)+
+   legend('$5k radio','$'+radio+'k radio')+
+   (step<0?`<div class="probeText"><b>TV $100k → $${end}k · extra units predicted</b>
+      <div class="scorePair errors tvGains"><span>$5k radio <b>+${n(gain(5))}</b></span><span>$${radio}k radio <b>+${n(gain(radio))}</b></span></div></div>`:
+    key(step===0?'Dots show the starting values at zero TV spend.':step===2?'Vertical steps show the gains for $100k more TV.':`At $150k TV and $${radio}k radio → ${units(at150)} predicted units`))+
+   (radio===5?key('Same radio budget · the lines overlap'):''),
   math:[`a ≈ ${fmt(a,4)}, b ≈ ${fmt(b,5)}, c ≈ ${fmt(c,5)}, d ≈ ${fmt(d,7)}. Budgets and sales in thousands.`,
    `R = ${radio}. Sales ≈ ${eq(a+c*radio,b+d*radio)}. At $150k TV, sales ≈ ${fmt(at150,3)}k.`,
    `1,000 × (${fmt(b,6)} + ${fmt(d,7)} × ${radio}) ≈ ${fmt(extra)} units per $1,000 of TV. Difference from $5k radio ≈ ${fmt(1000*d*(radio-5))} units.`]

@@ -144,7 +144,7 @@ module.exports={
   concept:'Interactions',topic:'Change the radio budget',
   title:'Can radio spending change the TV slope?',
   summary:'An interaction means that the prediction for one input depends on another. Here the same $1,000 step in TV spending can mean different sales gains at different radio budgets.',
-  prompt:'Compare the line at your chosen radio budget with the line at $5k. Turn the interaction on. Why do the lines fan apart?',
+  prompt:'Increase TV spending from $100k. The two vertical steps show extra units predicted at different radio budgets. Turn on the interaction. Do the gains still match?',
   controls:[['Radio budget',0,45,1,35,'k dollars'],['Model',0,1,1,0,'',['Additive','With interaction']]],
   run:function run(radio,interact){
     // Two separate least squares fits on all 200 markets.
