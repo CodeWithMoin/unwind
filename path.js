@@ -84,9 +84,10 @@
   btn.onclick=()=>{const value=!chapters.every(el=>el.open);chapters.forEach(d=>d.open=value)}
   return
  }
- const {controls,correct}=JSON.parse(q('#stepData').textContent)
+ const {controls,correct,hints}=JSON.parse(q('#stepData').textContent)
  const values=controls.map(c=>c[4])
  const start=q('.classroom').lessonExample
+ const lessonView=window.introLesson?.(root,{q,apply})
  const source=q('#codeInput'),initialSource=source.value
  const template=FRAMECONTENT
  let stage=0,part=0,changed=false,stamp=0,frame,autoTimer,frameReady
@@ -161,6 +162,10 @@
  }
  function paint(out){
   if(!out||!Array.isArray(out.bars)||!out.bars.length||out.bars.length>10||!out.bars.every(a=>Array.isArray(a)&&typeof a[0]==='string'&&Number.isFinite(a[1]))||typeof out.result!=='string')throw Error('Return bars with labels and finite numbers, and a result sentence.')
+  if(lessonView&&stage!==3){
+   lessonView.paint(out,values.slice(),views[stage],part)
+   return
+  }
   const box=q('#visual'),bars=q('.roomBars')
   const prev=Array.from(box.children)
   box.replaceChildren()
@@ -208,6 +213,7 @@
   function change(value){
    q('.classroom').classList.remove('enterPlot')
    stamp++
+   lessonView?.touched()
    values[i]=+value.toPrecision(10)
    update()
    render()
@@ -249,7 +255,14 @@
   q('#roomCaption').textContent='Worked example'
   paint(start(...values))
  }
+ function apply(inputs){
+  stamp++
+  inputs.forEach((value,i)=>{values[i]=value;controlsUI[i]()})
+  render()
+ }
  q('#roomReset').onclick=()=>{
+  lessonView?.touched()
+  stamp++
   controls.forEach((c,i)=>{values[i]=c[4];controlsUI[i]()})
   if(changed&&stage===3)run()
   else render()
@@ -304,19 +317,20 @@
  choices.forEach((b,i)=>b.onclick=()=>{
   choices.forEach(el=>el.setAttribute('aria-pressed',el===b))
   const right=i===correct,fb=q('#answerFeedback')
-  fb.textContent=right?'Correct. '+explanation:'Try again. Revisit the example or reveal the reasoning.'
+  fb.textContent=right?'Correct. '+explanation:hints?.[i]||'Try again. Revisit the example or reveal the reasoning.'
   fb.dataset.right=right
   q('#reason').open=false;q('#reason').hidden=right
   if(right)write({study:[...new Set([...(Array.isArray(saved().study)?saved().study:[]),current])]})
  })
  const next=q('#stepNext'),back=q('#stepBack')
- const action=['Explain it','See the math','Try the code','Check yourself']
+ const action=lessonView?['Why it works','See the math','Try the code','Check yourself']:['Explain it','See the math','Try the code','Check yourself']
  function mathStep(n,focus=false){
   part=n
   const parts=all('.mathPart')
   parts.forEach((p,k)=>p.hidden=n!==3&&k!==n)
   q('#fullMath').textContent=n===3?'One step at a time':'See all steps'
   next.firstChild.data=(n<2?'Next step':action[2])+' '
+  if(focus&&lessonView)render()
   if(focus){
    const el=parts[n===3?0:n]
    el.tabIndex=-1;el.focus({preventScroll:true})
@@ -335,6 +349,7 @@
    else el.removeAttribute('aria-current')
   })
   q('.classroom').dataset.stage=tab
+  lessonView?.stage(tab)
   clearTimeout(autoTimer)
   q('.classroom').classList.add('enterPlot')
   autoTimer=setTimeout(()=>q('.classroom').classList.remove('enterPlot'),900)

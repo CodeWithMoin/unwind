@@ -13,7 +13,7 @@ module.exports=({page,lesson,put,read,search,esc,ic,has})=>{
  const ids=slugs.flat(), count=ids.length
  const meta=`<link rel="stylesheet" href="path.css"><script defer src="path.js"></script>`
  const link=(href,name,cl='')=>`<a class="${cl}" href="${href}">${esc(name)} ${ic('arrow')}</a>`
- const row=(l,i,j)=>`<a class="stepRow" data-chapter="${i+1}" data-position="${j+1}" data-unit="${slugs[i][j]}" href="${slugs[i][j]}.html"><span>${fmt(j+1)}</span>${esc(l.title)}${ic('arrow')}</a>`
+ const row=(l,i,j)=>`<a class="stepRow" data-chapter="${i+1}" data-position="${j+1}" data-unit="${slugs[i][j]}" href="${slugs[i][j]}.html"><span>${fmt(j+1)}</span>${esc(l.concept?l.concept+' · '+l.title:l.title)}${ic('arrow')}</a>`
  const storage='<small class="pathStorage">Progress stays in this browser. Back it up in your notebook.</small>'
  page(prefix,book.name+' · Interactive course',book.intro,`
  <div class="wrap pathLibrary" data-path="${prefix}">
@@ -46,30 +46,36 @@ module.exports=({page,lesson,put,read,search,esc,ic,has})=>{
    const pad=Math.min(...code.slice(1).filter(s=>s.trim()).map(line=>line.search(/\S/)))
    const source=code.map((line,k)=>k?line.slice(pad):line).join('\n')
 
-   const tab=(s,k)=>`<a href="#${s}" data-view="${s}">${stageNames[k]}</a>`
+   const names=l.concept?['Explore','Why it works','Math','Code','Check']:stageNames
+   const explain=l.terms?'<dl class="clues">'+l.terms.map(([t,d])=>`<div><dt>${esc(t)}</dt> <dd>${esc(d)}</dd></div>`).join('')+'</dl>':''
+   const tab=(s,k)=>`<a href="#${s}" data-view="${s}">${names[k]}</a>`
    const choices=l.quiz.slice(1,4).map((choice,k)=>`<button class="answerChoice" aria-pressed="false"><b>${'ABC'[k]}</b>${esc(choice)}</button>`).join('')
    const endLink=next?link(next+'.html',j===c.lessons.length-1?'Next chapter':'Next lesson','action primary onward'):link(prefix+'.html','Review your progress','action primary onward')
    lesson(prefix,i,c.title,c.intro,slug,l.title,l.summary,`
-   <article class="classroom" data-path="${prefix}" data-lesson-id="${slug}">
+   <article class="classroom" data-path="${prefix}" data-lesson-id="${slug}"${l.concept?` data-concept="${esc(l.concept)}"`:''}>
     <header class="roomIntro"><h1>${title}</h1>
     <p class="oneLiner">${esc(l.summary)}</p></header>
     <nav class="stepTabs" aria-label="Lesson steps">${stages.map(tab).join('')}</nav>
     <div class="roomBody">
     <div class="stepCopy">
-     <section id="explore" class="stepPanel"><h2>Try it</h2><p>${esc(l.prompt)}</p><div id="roomControls"></div></section>
-     <section id="explain" class="stepPanel"><h2>The idea</h2><p>${esc(l.idea)}</p>
+     <section id="explore" class="stepPanel"><h2>${esc(l.topic||'Try it')}</h2><p>${esc(l.prompt)}</p><div id="roomControls"></div></section>
+     <section id="explain" class="stepPanel"><h2>The idea</h2><p>${esc(l.idea)}</p>${explain}
       <h3>Watch out for this</h3><p>${esc(l.pitfall)}</p>
-      ${l.related?link('learn-'+l.related+'.html','Another example','pathBack'):''}</section>
+      ${l.transfer?`<h3>Take it further</h3><p>${esc(l.transfer)}</p>`:''}
+      ${l.lab?link(l.lab+'.html'+(l.lab==='validation'?'':'#guide'),l.labTitle,'pathBack'):''}
+      ${l.related&&!l.lab?link('learn-'+l.related+'.html','Another example','pathBack'):''}</section>
      <section id="derive" class="stepPanel"><h2>Step by step</h2>
      ${l.derive.map((p,k)=>`<div class="mathPart"><div class="pathKicker">${fmt(k+1)}　/　${['Set it up','Work it out','Interpret it'][k]}</div><p>${esc(p)}</p></div>`).join('')}
+     ${l.deeper?`<details class="moreTheory"><summary>${esc(l.deeper[0])}</summary><p>${esc(l.deeper[1])}</p></details>`:''}
      <div class="mathTools"><button type="button" class="pathBack" id="fullMath">See all steps</button></div></section>
      <section id="code" class="stepPanel"><div class="pathFlex"><h2>Run the calculation</h2><button class="pathBack" id="restoreCode">Restore code</button></div>
-      <p class="editorHelp">Edit the JavaScript behind the chart. Run it to see your result. Changes stay on this page until you reload.</p>
+      <p class="editorHelp">${l.edit?esc(l.edit):'Edit the JavaScript behind the chart. Run it to see your result. Changes stay on this page until you reload.'}</p>
       <label class="pathKicker" for="codeInput">JavaScript</label><textarea spellcheck="false" autocapitalize="off" autocomplete="off" id="codeInput" rows="14">${esc(source)}</textarea>
       <div class="pathFlex runRow"><code id="fnCall"></code><button class="action primary" type="button" id="runCode">${ic('play')} Run code</button></div>
       <p id="codeStatus" role="status"></p></section>
      <section id="check" class="stepPanel"><h2>Check your thinking</h2><fieldset><legend>${esc(l.quiz[0])}</legend>${choices}</fieldset>
-      <p id="answerFeedback" role="status"></p><details id="reason"><summary>See the reasoning</summary><p>${esc(l.quiz[5])}</p></details></section>
+      <p id="answerFeedback" role="status"></p><details id="reason"><summary>See the reasoning</summary><p>${esc(l.quiz[5])}</p></details>
+     ${l.interview?`<div class="interviewFollow"><h3>Say it out loud</h3><p>${esc(l.interview[0])}</p><details class="moreTheory"><summary>Compare your answer</summary><p>${esc(l.interview[1])}</p></details></div>`:''}</section>
      <div class="lessonActions">
       <button id="stepBack" class="pathBack">← Back</button><a id="stepNext" class="action primary" href="#explain">Explain it ${ic('arrow')}</a>${endLink}
      </div>
@@ -83,10 +89,10 @@ module.exports=({page,lesson,put,read,search,esc,ic,has})=>{
     </div>
     <div class="roomFoot">${prev?`<a href="${prev}.html">← Previous lesson</a>`:`<a href="${prefix}.html">View syllabus</a>`}
     <span class="savedCheck" role="status"></span><a href="notebook.html">Notebook ↗</a></div>
-    <script type="application/json" id="stepData">${scriptSafe({controls:l.controls,correct:l.quiz[4],next})}</script>
+    <script type="application/json" id="stepData">${scriptSafe({controls:l.controls,correct:l.quiz[4],hints:l.hints,next})}</script>
     <script>document.currentScript.parentElement.lessonExample=${source.replaceAll('</script','<\\/script')}</script>
-   </article>`)
-   search(l.title,l.summary,slug+'.html',prefix+' chapter '+(i+1)+' '+c.title+' '+l.idea.slice(0,150),'Interactive lesson')
+   </article>`,l)
+   search(l.title,l.summary,slug+'.html',prefix+' chapter '+(i+1)+' '+c.title+' '+(l.concept||'')+' '+l.idea.slice(0,150),'Interactive lesson')
 
   }
  }

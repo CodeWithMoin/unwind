@@ -1,0 +1,95 @@
+/* ISL chapter one. Only loaded alongside the five data stories. */
+.paper .roomIntro{margin:8px 0 13px}
+.paper .paperTitle{font-size:clamp(32px,3vw,46px);margin:6px 0 10px}
+.paper .oneLiner{font-size:clamp(18px,1.45vw,22px);line-height:1.4;max-width:76ch}
+.roomBody{gap:4%;grid-template-columns:42% minmax(0,1fr);margin:21px 0}
+.stepPanel h2{font-size:clamp(25px,2vw,32px);margin:0 0 8px}
+.stepPanel p,.stepPanel legend{line-height:1.48;font-size:clamp(16px,1.25vw,18px)}
+.knob{margin-top:16px}
+.experiment{padding:clamp(15px,1.4vw,24px)}
+.classroom:not([data-stage=code]) :is([data-local=visual],.roomBars){display:none}
+.classroom .experiment [data-local=readingResult]{font:500 16px/1.45 var(--sans);margin-top:12px;padding-top:12px}
+.experiment [data-local=roomCaption]{letter-spacing:.025em;font-size:13px}
+.introView{margin-top:12px}
+.introPlot{display:block;width:100%;max-height:240px;overflow:visible;font-family:var(--sans)}
+.readout,.marketLabel,.groupCounts,.scorePair,.round{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:4px 8px;font-size:15px;font-variant-numeric:tabular-nums}
+.readout strong{font:400 clamp(27px,2.4vw,39px)/1.1 var(--serif);letter-spacing:-.04em;color:var(--rust)}
+.chartNote,.scorePair{color:var(--dim);font-size:13px;text-align:center;line-height:1.5;margin-top:7px}
+.blueText{color:var(--ice)}.redText{color:var(--rust)}
+.prediction{font-size:15px;line-height:1.45;padding-top:12px;border-top:1px solid var(--hair);margin-top:12px}
+.prediction b{display:block;color:var(--ice);margin-bottom:3px}
+.prediction div,.transport{display:flex;gap:8px;margin-top:9px}
+.prediction button,.transport button{background:var(--surface);border:1px solid #bdb9ab;border-radius:5px;padding:6px 16px;min-height:36px;font-size:15px}
+.prediction button:hover,.transport button:enabled:hover{border-color:var(--ice);color:var(--ice)}
+.prediction button[aria-pressed=true]{border-color:var(--ice);background:#e6eff7;color:#16457d}
+.prediction p:not(:empty){margin-top:10px;font-size:15px}
+.lessonActions{margin-top:16px}
+.clues{line-height:1.5;margin:16px 0;font-size:16px}
+.clues div{margin-top:10px}.clues dt,.clues dd{display:inline;margin:0}
+.clues dt{font-weight:600;color:var(--ice);margin-right:4px}
+.moreTheory,.mathPart output{margin-top:15px;line-height:1.55}
+.moreTheory summary{color:var(--ice);cursor:pointer}
+.moreTheory p{margin-top:10px}
+.mathPart output{color:var(--ice);font:16px/1.6 var(--mono);display:block;border-left:2px solid var(--ice);padding-left:14px}
+.marketRow{padding:8px 12px;border:1px solid transparent;border-radius:6px;margin-bottom:4px}
+.marketRow.selected{background:#f0f4f8;border-color:#779bbf}
+.marketRow:not(.selected) .splitBar div{background:#e1dfd6;color:#57554d}
+.marketRow:not(.selected) .splitBar div+div{background:#eeece4}
+.splitBar{display:flex;text-align:center;color:white;margin-top:7px;border-radius:4px;overflow:hidden;font-size:14px}
+.splitBar div{padding:8px 2px;background:#225c96}
+.splitBar div+div{flex:1;background:#af4123}
+.wages{width:100%;border-collapse:collapse;font-size:15px;font-variant-numeric:tabular-nums;text-align:center}
+.wages tr{border-bottom:1px solid var(--hair)}
+.wages td,.wages th{padding:9px 2px}.wages .selected{background:#e3edf6;color:#12487d;font-weight:600}
+.dotProduct{display:flex;gap:4px;text-align:center;padding:14px 0;margin-bottom:12px;border-bottom:1px solid var(--hair)}
+.dotProduct div{flex:1;color:var(--dim);font-size:14px}.dotProduct small{display:block;font-size:12px;line-height:1.7}.wages caption{margin:10px 0;font-size:14px}.dotProduct b{display:block;color:var(--ice);font:16px/1.6 var(--mono)}
+.daysGrid{display:grid;grid-template-columns:repeat(21,1fr);gap:3px;max-width:337px;margin:13px auto}
+.daysGrid i{aspect-ratio:1;border-radius:2px;background:var(--ice)}
+.daysGrid i.miss{background:linear-gradient(45deg,transparent 43%,#ba3f20 43% 57%,transparent 57%),linear-gradient(-45deg,transparent 43%,#ba3f20 43% 57%,transparent 57%),#f9ece5}
+.groupCounts{display:flex;justify-content:center;gap:4px 16px;font-variant-numeric:tabular-nums}
+.transport{justify-content:center}.playMap{min-width:100px}
+.transport button:disabled{opacity:.45;cursor:default}
+.groupLabels p{line-height:1.45;margin-top:8px;font-size:14px}
+.round{min-height:24px}.round b{color:var(--ice)}
+@media(prefers-reduced-motion:no-preference){
+ .watching .shift{animation:slideMean .65s ease-out both}
+ .watching:not(.adjusting) .sweep{stroke-dasharray:1;animation:traceMean .85s ease-out both}
+ .watching:not(.adjusting) :is(.dotProduct div,.daysGrid i,.selected .splitBar){animation:readData .28s ease-out both;animation-delay:calc(var(--i,0)*55ms)}
+ @keyframes slideMean{from{transform:translate(var(--dx),var(--dy))}}
+ @keyframes traceMean{from{stroke-dashoffset:1}to{stroke-dashoffset:0}}
+ @keyframes readData{from{opacity:0;transform:translateY(4px)}}
+}
+@media(max-width:850px){
+ .chapterHeading{position:absolute;width:1px;height:1px;clip-path:inset(50%);overflow:hidden}
+ .paper .paperTitle{font-size:clamp(29px,5vw,36px)}
+ .paper .oneLiner{font-size:17px}
+ .roomBody{margin-top:12px;gap:0}
+ [data-stage=explore] [data-local=explore]{display:contents}
+ [data-stage=explore] .stepPanel h2{display:none}
+ [data-stage=explore] [data-local=experimentSeat]{order:1;margin:12px 0 0}
+ [data-local=roomControls]{order:2}.prediction{order:3}.roomBody .lessonActions{order:4}
+ .introView{margin-top:8px}
+ .experiment{padding:13px}
+ .experiment [data-local=roomCaption]{font-size:12px}
+ .classroom .experiment [data-local=readingResult]{font-size:15px}
+ .introPlot{max-height:187px}
+ .knob{margin-top:12px}
+ .chartNote{font-size:12px}
+ .marketLabel,.readout,.round{font-size:14px}
+ .modeChoices button{padding:6px;font-size:14px}
+ .knob .pathFlex{gap:6px}
+ .knob output{flex-shrink:0}
+ .marketRow{padding:7px}
+ .dotProduct b{font-size:14px}
+}
+@media(max-width:370px){.stepTabs a{font-size:12px}.marketLabel,.round,.knob .pathFlex,.knob output{font-size:13px}.readout strong{font-size:23px}.prediction button{padding:5px 10px}}
+
+.selectionSummary{display:none}
+[data-pick],#wage-regression .introPlot{cursor:pointer}
+[data-pick]:hover{background:#f0f4f8}
+@media(max-width:850px){
+ .selectionSummary{order:2;display:block;color:var(--ice);font-size:15px;font-weight:550;padding:10px 0 1px}
+ .introView .daysGrid{max-width:290px}
+ .introView .dotProduct small{font-size:11px}
+ .introView .dotProduct div{white-space:nowrap}
+}

@@ -8,8 +8,8 @@ module.exports={
   slug:'wage-regression',concept:'Regression',topic:'Predict a wage',
   title:'What can age tell us about pay?',
   summary:'Regression predicts a number. If you only knew a worker’s age, what yearly pay would you guess?',
-  prompt:'Each blue dot is the average pay at one age. Move the age slider to read a dot. Then include nearby ages to smooth out the bumps.',
-  controls:[['Worker’s age',20,70,1,40,' years'],['Include ages on either side',0,10,1,0,' years']],
+  prompt:'Each blue dot is the average pay at one age. Pick an age on the chart or slider. Then include nearby ages to smooth out the bumps.',
+  controls:[['Worker’s age',18,77,1,40,' years'],['Include ages on either side',0,10,1,0,' years']],
   run:function run(age,radius){
     // Each row gives age, workers, total pay, lowest and highest pay in $1,000s.
     const rows = wages()
@@ -23,7 +23,7 @@ module.exports={
     return {
       rows,count,total,guess,low,high,
       bars:[['All workers ($k)',baseline],['Selected workers ($k)',guess]],
-      result:'These '+count+' workers earned between $'+Math.round(low)+'k and $'+Math.round(high)+'k. An average can hide big differences.'
+      result:'These '+count+' workers earned between $'+Math.round(low)+'k and $'+Math.round(high)+'k. A group average cannot predict an individual raise.'
     }
     function wages(){return /*ages*/[[18,11,709.4237,41.7,76.89],[19,14,755.8668,27.14,76.89],[20,20,1380.6668,43.74,82.68],[21,15,1138.6043,29.38,141.78],[22,38,2745.5634,32.37,114.48],[23,45,3362.8712,27.14,127.12],[24,32,2742.2768,43.74,172.22],[25,56,4785.8123,49.56,130.98],[26,47,4636.712,38.22,268.27],[27,53,4967.3142,23.27,200.54],[28,59,5823.5207,34.61,178.53],[29,58,5805.5858,59.63,182.02],[30,74,7884.1339,53.03,200.54],[31,63,6576.2358,40.41,176.99],[32,78,7895.1945,47.93,276.78],[33,87,9409.0118,20.93,276.78],[34,76,8435.2445,56.91,309.57],[35,75,8356.9102,59.1,268.27],[36,66,7737.0995,54.6,277.8],[37,77,8488.2559,34.61,267.9],[38,83,10973.4958,23.95,314.33],[39,89,10335.338,47.34,295.99],[40,113,13252.5852,27.14,299.26],[41,92,10597.5603,38.61,284.52],[42,88,10369.0655,32.37,272.29],[43,98,12267.7487,20.09,281.75],[44,93,10785.4349,43.74,277.8],[45,95,11639.3783,36.67,272.29],[46,80,9849.3908,43.74,318.34],[47,98,11681.6813,27.14,276.78],[48,93,10639.2799,23.95,278.96],[49,83,9969.9562,47.91,279.2],[50,95,10707.0995,46.76,277.8],[51,82,9837.1696,59.03,281.75],[52,69,7478.3903,22.96,191.57],[53,62,7613.6165,54.6,281.75],[54,68,8102.4356,65.11,277.8],[55,65,7633.3043,46.76,277.6],[56,62,7186.0287,40.41,276.78],[57,42,5175.1899,65.11,272.29],[58,57,6563.9926,32.37,309.57],[59,39,4890.2849,54.12,267.9],[60,37,4417.9376,35.03,277.6],[61,33,4094.4604,56.91,281.75],[62,30,3508.2723,25.29,279.5],[63,27,3446.1634,55.54,318.34],[64,11,1129.7333,49.56,133.97],[65,8,766.0776,71.32,125.53],[66,13,1550.3274,70.48,276.78],[67,7,788.749,59.1,160.64],[68,4,403.8158,87.98,118.02],[69,5,462.2589,40.41,148.41],[70,6,545.0825,50.35,127.9],[71,8,795.9878,87.98,118.88],[72,3,370.121,87.98,189.24],[73,5,417.8122,40.19,118.88],[74,3,318.5786,70.48,148.41],[75,2,138.7793,53.4,85.38],[76,3,327.659,73.78,176.99],[77,1,99.6895,99.69,99.69],[80,4,344.5883,79.85,94.07]]}
   },
@@ -38,12 +38,13 @@ module.exports={
   edit:'Try doubling the radius in the filter. Set the width above zero and run the code. Which workers now contribute? The pay data at the bottom are grouped by age.',
   quiz:['At age 40 the average pay is about $117k. What does that tell us?','Every 40-year-old earns about $117k.','It is a starting guess for a similar worker.','Turning 40 causes pay to rise to $117k.',1,'The mean summarizes a group. It cannot tell us one worker’s pay or the effect of a birthday.'],
   hints:['Check the lowest and highest pay with age 40 and no neighbors.','','Different ages here represent different people. We did not follow one person over time.'],
+  interview:['How would you choose the age window?', 'Hold out some workers. Train several window sizes on the rest, then compare their average errors on the same held-out workers. A very narrow window may have no matches. Define a fallback, such as the training average, before scoring. After choosing the window, measure its performance on fresh data.'],
   lab:'regression',labTitle:'Fit a regression line'
  },
  {
   slug:'market-classification',concept:'Classification',topic:'Predict up or down',
   title:'Will the market go up or down?',
-  summary:'Classification predicts a category. We’ll use yesterday’s change in the S&P 500 to guess the direction of the next trading day.',
+  summary:'Classification predicts a category. The S&P 500 tracks US stocks. Can yesterday’s move tell us whether it will rise today?',
   prompt:'Choose what happened yesterday. We’ll find every matching day and count what happened next. Move the cutoff to see when the guess flips.',
   controls:[['Yesterday’s market',0,1,1,0,'',['Down or flat','Up']],['Predict Up at or above',40,60,1,50,'%']],
   run:function run(rose,cutoff){
@@ -58,7 +59,7 @@ module.exports={
       result:up+' of '+days+' days ended Up. That is '+(percent>=cutoff?'at or above':'below')+' your '+cutoff+'% cutoff, so we predict '+prediction+'.'
     }
   },
-  idea:'If 54 out of 100 similar days ended Up, Up would be the more common answer. You would still be wrong almost half the time. Classification can give you a label even when the evidence is weak.',
+  idea:'Take the 491 days after a drop or no change. The market rose on 267 of them. Our estimated chance of Up is 267 ÷ 491, about 54 in 100. Always choosing Up in that group would still miss nearly half. Classification can give you a label even when the evidence is weak.',
   terms:[['Class','One possible answer, Up or Down. The actual answer recorded for a day is its label.'],['Estimated probability','The fraction of matching days that ended Up. We assume the past is informative about future days.'],['Threshold','The cutoff that turns a score into a decision. Changing it leaves the evidence alone.']],
   derive:['Use the 998 trading days in 2001–04. Separate them by whether the previous return was positive. Yesterday is known before today ends. Today’s own return would give away the answer.',
     'Count today’s Up labels in the selected group and divide by its size. This simple classifier learns one probability per group.',
@@ -69,12 +70,13 @@ module.exports={
   edit:'Replace percent >= cutoff with percent >= 50. Move the cutoff and run again. Which part of the rule have you made constant?',
   quiz:['Yesterday was Up. You change the cutoff from 50% to 45%. What changes?','The guess flips to Up.','More of the past days now count as Up.','The guess stays Down.',0,'After a rise, 240 of 507 days ended Up, about 47.3%. That clears 45% but falls short of 50%.'],
   hints:['','A policy change cannot alter past labels.','Compare 47.3% with the new cutoff.'],
+  interview:['Why can a classifier with 54% accuracy be useless?', 'First compare it with guessing the most common label on the same test set. Then ask which mistakes matter. Accuracy treats both mistakes equally. If the model outputs probabilities, check whether events scored near 60% actually happen about 60% of the time.'],
   lab:'classification',labTitle:'Explore classification boundaries'
  },
  {
   slug:'gene-expression-clustering',concept:'Clustering',topic:'Find groups of cells',
   title:'Which cell samples look alike?',
-  summary:'Clustering finds groups without an answer key. Each dot represents one of 64 cell lines. Nearby dots have similar patterns on this map.',
+  summary:'Clustering finds groups without an answer key. Each dot is one of 64 samples of lab-grown cells. We can group them by which genes are active.',
   prompt:'Watch each dot join its nearest diamond. The diamond then moves to the middle of its group. Try another group count or reveal the known labels.',
   controls:[['Number of groups',2,5,1,4,''],['What to show',0,1,1,0,'',['Groups','Reveal labels']]],
   run:function run(k,reveal){
@@ -112,8 +114,8 @@ module.exports={
     function knownLabels(){return /*types*/["CNS","CNS","CNS","RENAL","BREAST","CNS","CNS","BREAST","NSCLC","NSCLC","RENAL","RENAL","RENAL","RENAL","RENAL","RENAL","RENAL","BREAST","NSCLC","RENAL","UNKNOWN","OVARIAN","MELANOMA","PROSTATE","OVARIAN","OVARIAN","OVARIAN","OVARIAN","OVARIAN","PROSTATE","NSCLC","NSCLC","NSCLC","LEUKEMIA","K562B-repro","K562A-repro","LEUKEMIA","LEUKEMIA","LEUKEMIA","LEUKEMIA","LEUKEMIA","COLON","COLON","COLON","COLON","COLON","COLON","COLON","MCF7A-repro","BREAST","MCF7D-repro","BREAST","NSCLC","NSCLC","NSCLC","MELANOMA","BREAST","BREAST","MELANOMA","MELANOMA","MELANOMA","MELANOMA","MELANOMA","MELANOMA"]}
   },
   idea:'A cell line is a population of cells grown in a lab. Researchers measured how active 6,830 genes were in each line. There is no target to predict here. We are exploring structure. This is unsupervised learning.',
-  terms:[['Projection','To fit on a page, we summarize 6,830 measurements with two coordinates. These two capture about 18% of the variation after scaling. Some neighbors on the page may be far apart in the original data.'],['K-means','You choose K, the number of groups. Each center is the average location of its members. Assign and average again until the centers stop moving.'],['Labels','The recorded cell-line categories are hidden while grouping. Reveal them afterward to check what the groups have in common.']],
-  derive:['We first put genes on comparable scales, then use principal component analysis (PCA) to find two directions that preserve as much variation as possible. This experiment uses those two coordinates for both drawing and grouping.',
+  terms:[['Projection','Imagine a shadow. Two objects far apart can cast shadows that touch. Our flat map keeps about 18% of the spread across all the gene measurements. Dots that look close here can still differ a lot in the other directions.'],['K-means','You choose K, the number of groups. Each center is the average location of its members. Assign and average again until the centers stop moving.'],['Labels','The recorded cell-line categories are hidden while grouping. Reveal them afterward to check what the groups have in common.']],
+  derive:['Some genes have a much wider range than others. For each gene we subtract its average and divide by its typical spread (standard deviation). Then principal component analysis (PCA) finds two perpendicular directions that capture as much of the spread as possible. This experiment uses those two coordinates for both drawing and grouping.',
     'Choose K starting dots as centers. Square the horizontal and vertical gaps from a dot to each center and add them. The smallest total wins. A tie goes to the first center.',
     'Average the horizontal positions in each group, then its vertical positions. Move the diamond there. Assign again until the centers stay put.'],
   deeper:['Why these two steps work','K-means adds the squared distances from each point to its assigned center. Choosing the nearest center can only lower that total or leave it unchanged. Taking the mean minimizes squared error in each coordinate, just as in regression. The algorithm can settle at different answers from different starts. Try several starts and test whether the groups persist when you change the projection.'],
@@ -121,13 +123,14 @@ module.exports={
   edit:'Try replacing starting index 0 with 55. Run the algorithm. Compare the final group sizes. Group numbers can swap even when membership stays the same.',
   quiz:['Suppose you use the recorded types to train a model that names the type of a new sample. What kind of task is that?','Regression','Clustering','Classification',2,'Now the task has known answers and they are categories. The same measurements can support different questions.'],
   hints:['The requested output is a name, even if we store it as a number.','Clustering was the earlier task, when the names were hidden.',''],
+  interview:['How do we know there should be four groups?', 'We don’t. K-means will split the dots even when there are no natural groups. Compare several values of K, repeat with different starting dots and resample the observations. Look for groups that stay together and serve a purpose. Check the original measurements too. Selecting K just to match known labels would use that answer key.'],
   lab:'clustering',labTitle:'Experiment with K-means'
  },
  {
   slug:'rows-and-features',concept:'Features and weights',topic:'Read one row',
   title:'How does a table become a prediction?',
   summary:'Return to the wage survey. Each row is one worker. The model reads two clues, age and survey year, to predict one number.',
-  prompt:'Pick a worker. Follow the highlighted row through the calculation. Change the age effect and see who gets a higher prediction.',
+  prompt:'Start at $110.27k for age 40 in 2006. With the original weights, subtract $700 per year younger and $1,200 per year earlier. Tap a row to see the calculation.',
   controls:[['Worker',1,3,1,2,'',['Row 1','Row 2','Row 3']],['Age effect per year ($k)',0,2,.1,.7,'']],
   run:function run(row,ageEffect){
     // First three workers. Wage is rounded to the nearest $10.
@@ -147,20 +150,21 @@ module.exports={
   idea:'Our starting guess is $110,270 for a 40-year-old surveyed in 2006. The fitted line adds about $700 per year of age and $1,200 per calendar year. For earlier years we subtract instead.',
   terms:[['Feature matrix X','The rectangular table of clues. One row per worker, one column per clue.'],['Target vector y','The separate list of actual wages. We can check a prediction against this list after making it.'],['Weights','The amounts each extra year adds. The starting values are rounded estimates learned by fitting a straight-line model to all 3,000 workers. The slider lets you override one.']],
   derive:['Call the number of rows n and the number of input columns p. The complete table for our two-feature model has shape 3,000 × 2. Here we show just the first three rows.',
-    'Subtract 40 from age and 2006 from survey year. Multiply each difference by its weight. Adding these two products is a dot product. Add the starting value, called the intercept, to get predicted pay.',
+    'Why subtract 40 and 2006? We chose them as a convenient starting point. The differences count how many years to move from there. Multiply each difference by its weight. Adding these two products is a dot product. Add the starting value, called the intercept, to get predicted pay.',
     'Apply the same rule to all three rows. We write the resulting list as ŷ, pronounced “y hat”. Subtract a prediction from the corresponding actual wage to get a residual.'],
   deeper:['Read the symbols','xᵢⱼ means the value in row i and column j. In the raw table x₂₁ = 24. Let Z be the centered table, so z₂₁ = 24 − 40. With weights w, the product Zw has shape (3 × 2)(2 × 1) = 3 × 1. Add the intercept to each row. Least squares chooses weights and an intercept to minimize the sum of squared residuals.'],
   pitfall:'The first chart could bend. A single age weight forces the same increase from 25 to 26 as from 65 to 66. The displayed workers were used to fit the model, so these misses are training errors.',
   edit:'Replace 1.20 with 0 and run the code. Worker 1 was surveyed in 2006. Why does that prediction stay the same?',
   quiz:['You add education as one numeric input column for all 3,000 people. What shape is X now?','3,000 × 4','3,000 × 3','3 × 3,000',1,'One row per worker and three inputs per row. Wages stay in the separate target vector.'],
   hints:['Keep the answer outside the input table.','','The first dimension counts people.'],
+  interview:['Would a different starting age change the fitted line?', 'Keep the slope and adjust the starting pay to match. At the original $700 per year, moving the reference age from 40 to 41 adds $700 to the intercept and removes $700 from the age adjustment. They cancel for every worker.'],
   lab:'regression',labTitle:'Explore linear regression'
  },
  {
   slug:'testing-on-future-days',concept:'Training and testing',topic:'Test on new days',
   title:'Did the market model beat a simple guess?',
   summary:'Learn from 2001–04, then test on 2005. A fair test asks about days the model never saw during training.',
-  prompt:'Try always guessing Up. Then use yesterday’s direction, or let QDA use two days of returns. The squares show the same trading days for each rule.',
+  prompt:'One square is one day. Try guessing Up every day, then use yesterday’s direction or a model called QDA that uses the last two percentage changes.',
   controls:[['Prediction rule',0,2,1,0,'',['Always Up','Yesterday','QDA']],['First trading days of 2005',21,252,21,252,' days']],
   run:function run(rule,n){
     const days = predictions()
@@ -190,12 +194,13 @@ module.exports={
   derive:['Train on 998 days. For each method count how many predictions match the actual directions on these same days. This is training accuracy.',
     'Freeze the model. Predict each selected day in 2005 using only information available before that day. Divide correct predictions by all selected days.',
     'Compare with Always Up on those exact days. Subtract the two percentages. This gap in percentage points tells you how much the model added over the baseline.'],
-  deeper:['How QDA makes the prediction','Plot yesterday’s return against the previous day’s return, separately for days ending Up and Down. Fit each cloud with a bell-shaped distribution using its own means and covariance matrix. Multiply each density at the new pair by its class frequency. Choose the larger score. Taking logs produces a quadratic boundary because the two clouds can have different shapes. We computed these predictions in advance on Smarket using Lag1 and Lag2. This editor scores the saved predictions.'],
-  pitfall:'One good year is weak evidence of a lasting pattern. Tuning on 2005 turns it into validation data. Keep a later period untouched for a final test. Correct direction also says nothing about the size of gains or losses.',
+  deeper:['How QDA makes the prediction','Plot yesterday’s return against the previous day’s return, separately for days ending Up and Down. Fit each cloud with a bell-shaped distribution using its own means and covariance matrix. Multiply each density at the new pair by its class frequency. Choose the larger score. On the first day of 2005 the inputs were −0.134% and +0.008%. The fitted Up score divided by the sum of both scores was 51.27%. QDA guessed Up. The market fell. A weak preference still leads to a definite guess. We computed these predictions in advance on Smarket using Lag1 and Lag2. This editor scores the saved predictions.'],
+  pitfall:'One good year is weak evidence of a lasting pattern. For a fair comparison, you could train through 2003, use 2004 to choose a model (validation) and only then score the winner on 2005 (test). If you already chose using 2005, you need later data. Correct direction also says nothing about the size of gains or losses.',
   transfer:'To choose a method, ask what answer you need. A wage is a number, so use regression. Up or Down is a category, so use classification. If there are no target answers and you want to discover groups, try clustering.',
   edit:'Replace guess === actual with guess !== actual. Run the code. The bars now measure errors, so change the labels and result sentence too.',
   quiz:['You try 30 rules and keep the one that does best on 2005. How can you fairly estimate its performance?','Test it on a later, untouched period.','Report the best 2005 result.','Use the days it learned from.',0,'Using 2005 to choose the winner makes it part of model selection. A later period tests whether the choice holds up.'],
   hints:['','Picking the best of 30 gives lucky guesses a chance to win.','The rule has already learned from those days.'],
+  interview:['Is 151 correct versus 141 convincing evidence?', 'That is ten extra correct days out of 252, about four percentage points. The two rules see the same days. Compare the days only one got right, check whether wins bunch together in time and repeat on other untouched periods. A single year cannot establish a lasting advantage.'],
   lab:'validation',labTitle:'Explore model evaluation'
  }
  ]

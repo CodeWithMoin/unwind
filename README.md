@@ -23,6 +23,12 @@ UNWIND_CLEAN_URLS=1 UNWIND_URL=https://unwind.moinuddin.app/ node build.cjs clou
 
 For the live deployment, the Worker is named `unwind-ml`. Its build output configuration uses `"domains": ["unwind.moinuddin.app"]` and `"workersDev": true`. Preserve both settings on future releases so existing links continue to work. Keep the generated `_headers` file beside index.html. It requests unmodified assets to prevent automatic analytics injection. The portable build intentionally omits the site-specific header, sitemap and canonical links.
 
+## ISL Chapter 1
+
+[Regression, classification and clustering](https://unwind.moinuddin.app/isl/introduction) use statistics derived from the first edition’s [ISLR 1.4 package](https://cran.r-project.org/package=ISLR) by James, Witten, Hastie and Tibshirani (GPL-2). Wage uses grouped wage totals and ranges plus a three-row example. Smarket uses past-day counts and saved test and training predictions, including a two-lag quadratic discriminant model. NCI60 is projected onto two principal components of standardized measurements before the interactive K-means calculation. These teaching models are independent implementations. The site includes no textbook pages.
+
+The lessons work offline. To reproduce the statistics, extract [ISLR 1.4](https://cran.r-project.org/src/contrib/ISLR_1.4.tar.gz) and run `python3 qa/isl-data.py /path/to/ISLR/data` in an environment with NumPy and rdata. This updates the marked literals in `isl-1.cjs`. After rebuilding, run `node qa/path-math.cjs` and `node qa/intro.cjs`. The latter uses Playwright and Chrome.
+
 ## Continuous chapters
 
 Each chapter is a single static HTML page. The chapter sidebar filters by heading and topic. A lesson link scrolls the existing page and leaves edits and controls intact. Use the URL fragment to open a particular exercise or step, for example [row features in code](https://unwind.moinuddin.app/isl/introduction#rows-and-features--code). A refresh starts the example over. Legacy learn-* links redirect to the right section. On a phone the lesson picker is under the main navigation.

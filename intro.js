@@ -1,0 +1,256 @@
+// Original ISL examples only. The code editor always renders through the sandboxed path.js chart.
+;(()=>{
+const blue='#205894',red='#b43b1c',green='#126857',ink='#33332c'
+const colors=[blue,red,green,'#7b4691','#935e06']
+const fmt=(n,places=1)=>String(+n.toFixed(places))
+const label=(x,y,t,c=ink,size=12)=>`<text x="${x}" y="${y}" fill="${c}" font-size="${size}" text-anchor="middle">${t}</text>`
+const line=(x,y,x2,y2,c='#d5d4c9',extra='')=>`<line x1="${x}" y1="${y}" x2="${x2}" y2="${y2}" stroke="${c}" ${extra}/>`
+const svg=(title,content,h=180)=>`<svg class="introPlot" role="img" aria-label="${title}" viewBox="0 0 360 ${h}">${content}</svg>`
+const headline=(title,stat)=>`<div class="readout"><span>${title}</span><strong>${stat}</strong></div>`
+const key=text=>`<div class="chartNote">${text}</div>`
+const motion=matchMedia('(prefers-reduced-motion:reduce)')
+
+// Keep existing notebook/progress keys and resolve earlier bookmarks, including tab fragments.
+function migrate(){
+ const [id,stage]=location.hash.slice(1).split('--')
+ const lesson=[...document.querySelectorAll('[data-old-id]')].find(p=>p.dataset.oldId===id)
+ if(lesson)history.replaceState(history.state,'','#'+lesson.id+(stage?'--'+stage:''))
+}
+migrate()
+addEventListener('hashchange',migrate)
+
+function wage({rows,count,total,guess,bars},[age,radius],step){
+ const x=a=>41+(a-18)*5,y=w=>160-w*.93
+ const averages=rows.map(([a,n,s])=>[a,s/n])
+ const points=averages.map(([a,w])=>`<circle cx="${x(a)}" cy="${y(w)}" r="${Math.abs(a-age)<=radius?3.6:2.6}" fill="${blue}"><title>Age ${a} · $${fmt(w)}k average</title></circle>`).join('')
+ const curve=rows.map(([a])=>{
+  const group=rows.filter(([b])=>Math.abs(a-b)<=radius)
+  return [x(a),y(group.reduce((s,r)=>s+r[2],0)/group.reduce((s,r)=>s+r[1],0))]
+ })
+ const left=x(age-radius),right=x(age+radius)
+ const baseline=step===0
+ const trend=baseline?line(41,y(bars[0][1]),351,y(bars[0][1]),red,'stroke-width="2"'):
+  `<polyline class="sweep" fill="none" stroke="${red}" stroke-width="2" points="${curve.join(' ')}" pathLength="1"/>
+   ${line(x(age),y(guess),x(age),160,ink,'stroke-dasharray="3 3"')}
+   <circle cx="${x(age)}" cy="${y(guess)}" r="5" fill="white" stroke="${red}" stroke-width="2.8"/>`
+ const window=baseline?'All ages':radius?`Ages ${Math.max(18,age-radius)}–${age+radius}`:'Age '+age
+ return {
+  caption:'Wage · 3,000 workers',
+  summary:window+' → $'+fmt(guess)+'k average',
+  body:headline(`${window} · ${baseline?'3,000':count} workers`,'$'+fmt(baseline?bars[0][1]:guess)+'k')+
+   svg('Average yearly pay by age. '+window+' averages '+fmt(baseline?bars[0][1]:guess)+' thousand dollars.',
+    [0,50,100,150].map(w=>line(40,y(w),351,y(w))+label(18,y(w)+4,w?'$'+w+'k':'$0')).join('')+
+    [20,30,40,50,60,70,80].map(a=>label(x(a),176,a)).join('')+
+    (baseline?'':`<rect fill="#fae3cd" x="${Math.max(37,left-4)}" y="11" width="${right+4-Math.max(37,left-4)}" height="149"/>`)+points+trend)+
+   key('Age in years　·　<span class="blueText">● Average at each age</span>　<span class="redText">━ '+(baseline?'Overall mean':'Prediction')+'</span>'),
+  math:['$335,111k ÷ 3,000 ≈ $111.7k per worker.',
+   `${window} → $${fmt(total,2)}k ÷ ${count} ≈ $${fmt(guess,2)}k.`,
+   `Guess $${fmt(guess+1,2)}k instead of $${fmt(guess,2)}k. Squared error rises by ${count} × 1² = ${count} in squared $k units.`]
+ }
+}
+
+function market({up,days,percent,prediction,groups},[rose,cutoff],step){
+ const down=days-up
+ const strip=(i,[n,u])=>`<div data-pick="${i}" class="marketRow ${i===rose?'selected':''}">
+  <div class="marketLabel"><b>${i?'Up':'Down or flat'} yesterday</b><span>${n} days</span></div>
+  <div class="splitBar"><div style="width:${100*u/n}%">${u} up</div><div>${n-u} down</div></div></div>`
+ const gauge=svg(`${fmt(percent)} percent Up. Your cutoff is ${cutoff} percent.`,
+   line(20,31,340,31,'#d4d2c7','stroke-width="5"')+
+   line(20,31,20+3.2*percent,31,blue,'stroke-width="5"')+
+   `<circle cx="${20+3.2*percent}" cy="31" r="5" fill="${blue}"/>`+
+   line(20+3.2*cutoff,20,20+3.2*cutoff,41,ink,'stroke-width="2"')+
+   label(20+3.2*cutoff,14,cutoff+'% cutoff')+label(20,50,'0%')+label(340,50,'100%'),54)
+ return {
+  caption:'Smarket · 2001–04',
+  summary:fmt(percent)+'% Up → guess '+prediction,
+  body:groups.map((g,i)=>strip(i,g)).join('')+gauge+
+   headline(`${fmt(percent)}% ended Up`,`Guess ${prediction}`)+
+   (step===0||step===3?`<table class="wages"><caption>First five days · matching rows shaded</caption><thead><tr><th>Yesterday</th><th>Today</th><th>Use?</th></tr></thead><tbody>
+    ${[.381,.959,1.032,-.623, .614].map((v,i)=>{
+     const match=Number(v>0)===rose
+     return `<tr class="${match?'selected':''}"><td>${v}%</td><td>${i===2?'Down':'Up'}</td><td>${match?'Yes':'No'}</td></tr>`
+    }).join('')}</tbody></table>`:''),
+
+  math:['491 down or flat + 507 up = 998 previous days.',
+   `${up} up + ${down} down = ${days}. The Up share is ${up} ÷ ${days} ≈ ${fmt(percent)}%.`,
+   `${fmt(percent)}% ${percent>=cutoff?'≥':'<'} ${cutoff}% → ${prediction}.`]
+ }
+}
+
+function matrix({X,y,miss,bars,guesses},[row,w]){
+ const [age,year]=X[row-1],a=(age-40)*w,b=(year-2006)*1.2
+ const signed=x=>(x<0?'− ':'+ ')+Math.abs(x).toFixed(2)
+ return {
+  caption:'Wage · first three rows',
+  summary:`Row ${row} → $${fmt(bars[0][1],2)}k predicted, $${bars[1][1]}k actual`,
+  body:`<table class="wages"><thead><tr><th>Row</th><th>Age</th><th>Year</th><th>Pay ($k)</th></tr></thead>
+   <tbody>${X.map(([x,t],i)=>`<tr data-pick="${i+1}" class="${i===row-1?'selected':''}"><th>${i+1}</th><td>${x}</td><td>${t}</td><td>${y[i]}</td></tr>`).join('')}</tbody></table>
+   <div class="dotProduct">${['Start','Age','Year'].map((t,i)=>`<div style="--i:${i}">${t}<small>${['in $k',`${age} − 40 = ${age-40}`,`${year} − 2006 = ${year-2006}`][i]}</small><b>${['110.27',signed(a),signed(b)][i]}</b></div>`).join('')}</div>`+
+   headline('Predicted pay','$'+bars[0][1].toFixed(2)+'k'),
+  math:[`Row ${row} of X is [${age}, ${year}]. Its matching y is ${bars[1][1]}.`,
+    `110.27 + ${w} × (${age} − 40) + 1.20 × (${year} − 2006) = ${fmt(bars[0][1],2)}.`,
+    `ŷ = [${guesses.map(v=>fmt(v,2)).join(', ')}]. Here the residual is ${bars[1][1]} − ${fmt(bars[0][1],2)} = ${fmt(miss,2)}.`]
+ }
+}
+
+function testDays({hits,training,correct,baseline,bars},[rule,n]){
+ return {
+  caption:'Smarket · 2005',
+  summary:`${correct} / ${n} correct · ${fmt(bars[1][1])}% accuracy`,
+  body:headline('Test accuracy',fmt(bars[1][1])+'%')+
+   `<div class="daysGrid" role="img" aria-label="${correct} correct, ${n-correct} wrong. Each row shows 21 trading days.">${hits.map((v,i)=>`<i class="${v?'hit':'miss'}" style="--i:${Math.floor(i/21)}"></i>`).join('')}</div>`+
+   key(`<span class="blueText">■ ${correct} correct</span>　<span class="redText">× ${n-correct} wrong</span>　·　21 days per row`)+
+   `<div class="scorePair"><span>Training　${fmt(bars[0][1])}%</span><span>Always Up on test　${fmt(100*baseline/n)}%</span></div>`,
+  math:[`${training} ÷ 998 ≈ ${fmt(bars[0][1])}% right in 2001–04.`,
+   `${correct} ÷ ${n} ≈ ${fmt(bars[1][1])}% right on the selected days in 2005.`,
+   `(${correct} − ${baseline}) ÷ ${n} × 100 ≈ ${fmt(100*(correct-baseline)/n)} percentage points.`]
+ }
+}
+
+function clusters({points,rounds,labels},[k,reveal],frame){
+ const index=Math.floor(frame/2),moving=frame%2===1
+ const {centers,groups,next}=rounds[index],final=index===rounds.length-1
+ const x=a=>195+a*2.25,y=b=>69-b*2.25
+ const newCenters=moving?next:centers
+ const nChanged=groups.filter((g,i)=>g!==rounds[index-1]?.groups[i]).length
+ const status=final?'Settled · no changes':moving?'Move to each group’s mean':index?`${nChanged} switched groups`:'Join the closest center'
+ const links=points.map(([a,b],i)=>{
+  const [c,d]=newCenters[groups[i]]
+  return line(x(a),y(b),x(c),y(d),colors[groups[i]],'opacity=".34"')
+ }).join('')
+ const dots=points.map(([a,b],i)=>`<circle cx="${x(a)}" cy="${y(b)}" r="4.4" fill="${colors[groups[i]]}" stroke="#fffdf8" stroke-width=".9"/>`).join('')
+ const diamonds=newCenters.map(([a,b],i)=>{
+  const [c,d]=centers[i]
+  const shift=moving?`style="--dx:${x(c)-x(a)}px;--dy:${y(d)-y(b)}px" class="shift"`:''
+  return `<g ${shift}><path d="M${x(a)} ${y(b)-11}l11 11 -11 11 -11 -11z" fill="white" stroke="${colors[i]}" stroke-width="2.5"/>${label(x(a),y(b)+4,i+1,ink,11)}</g>`
+ }).join('')
+ const members=centers.map((_,i)=>groups.reduce((s,g)=>s+(g===i),0))
+ const lists=reveal?centers.map((_,g)=>{
+  const counts={}
+  labels.forEach((t,i)=>{if(groups[i]===g)counts[t]=(counts[t]||0)+1})
+  return `<p><b style="color:${colors[g]}">Group ${g+1}</b>　${Object.entries(counts).map(([t,n])=>t+' × '+n).join(', ')}</p>`
+ }).join(''):''
+ const first=rounds[0],distance=first.centers.map(([a,b])=>Math.hypot(a-points[1][0],b-points[1][1]))
+ const [a,b]=first.next[0]
+ return {
+  caption:'NCI60 · 64 cell lines',
+  summary:`Round ${index+1} · ${status}`,
+  body:`<div class="round"><b>Round ${index+1}</b> ${status}</div>`+
+   svg('K-means on two PCA coordinates. '+status+'. Group sizes '+members.join(', '),links+dots+diamonds,220)+
+   `<div class="groupCounts">${members.map((n,i)=>`<span style="color:${colors[i]}">${i+1} · <b>${n}</b></span>`).join('')}</div>`+
+   key('● Cell line　◇ Group center　·　Group sizes above'),
+  labels:lists,
+  math:['6,830 gene readings per cell line → 2 coordinates per dot. K-means sees only these two numbers.',
+   `From dot 2 the first distances are ${distance.map(d=>fmt(d)).join(', ')}. The shortest sends it to group ${first.groups[1]+1}.`,
+   `In round 1, group 1 averages ${fmt(a)} horizontally and ${fmt(b)} vertically. All centers stop moving in round ${rounds.length}.`]
+ }
+}
+
+const examples={
+ 'wage-regression':[wage,'At age 70, what will adding nearby ages do to the number of workers?', ['More','Fewer'],0,[70,5],'At 70 there are just 6 workers. Including ages 65–75 adds observations, but those workers can differ in other ways.'],
+ 'market-classification':[market,'Yesterday was Up. With a 50% cutoff, what will we predict?', ['Up','Down'],1,[1,50],'Only 240 of 507 days were Up. About 47% falls short of 50%.'],
+ 'gene-expression-clustering':[clusters,'If we reveal the recorded types, will any dots change groups?', ['Yes','No'],1,[4,1],'We only peek at labels after K-means has finished. They never enter its distance calculation.'],
+ 'rows-and-features':[matrix,'From the starting values, will setting the age weight to zero make row 2’s guess rise or fall?', ['Rise','Fall'],0,[2,0],'Row 2 is younger than 40. Removing the original $11.2k subtraction raises the prediction.'],
+ 'testing-on-future-days':[testDays,'Across all of 2005, does Yesterday beat Always Up?', ['Yes','No'],1,[1,252],'Yesterday scores 140. Always Up scores 141. Knowing more did not help this rule.']
+}
+window.introLesson=(root,{q,apply})=>{
+ const [draw,prompt,answers,correct,values,why]=examples[root.id]
+ const isMap=draw===clusters
+ const view=document.createElement('div')
+ view.className='introView'
+ view.innerHTML=`<div class="picture"></div>${isMap?`<div class="transport">
+  <button data-move="-1" aria-label="Previous K-means step">←</button>
+  <button class="playMap">Play</button><button data-move="1" aria-label="Next K-means step">→</button></div>
+  <div class="groupLabels"></div>`:''}`
+ q('#visual').before(view)
+ const challenge=document.createElement('div')
+ challenge.className='prediction'
+ challenge.innerHTML=`<b>Predict first</b> ${prompt}<div>${answers.map(t=>`<button aria-pressed="false">${t}</button>`).join('')}</div><p role="status"></p>`
+ q('#roomControls').after(challenge)
+ const choices=challenge.querySelectorAll('button'),feedback=challenge.querySelector('p')
+ choices.forEach((btn,i)=>btn.onclick=()=>{
+  view.classList.remove('adjusting');apply(values)
+  choices.forEach(b=>b.setAttribute('aria-pressed',String(btn===b)))
+  feedback.textContent=(i===correct?'Right. ':'Look again. ')+why
+ })
+ const maths=[...root.querySelectorAll('.mathPart')].map(p=>p.appendChild(document.createElement('output')))
+ const mobile=document.createElement('div')
+ mobile.className='selectionSummary'
+ mobile.setAttribute('aria-hidden','true')
+ q('#roomControls').before(mobile)
+ const play=q('.playMap')
+ let data,params,stage,step,frame=0,last=0,timer,visible=false,auto=false
+ // The standard buttons and range controls remain the keyboard equivalents.
+ q('.picture').onclick=e=>{
+  const pick=e.target.closest('[data-pick]')
+  if(pick)q('.modeChoices').children[Number(pick.dataset.pick)-(draw===matrix?1:0)].click()
+  if(draw!==wage)return
+  const plot=e.target.closest('svg')
+  if(!plot)return
+  const pt=new DOMPoint(e.clientX,e.clientY).matrixTransform(plot.getScreenCTM().inverse())
+  if(pt.x<35||pt.x>351)return
+  const slider=q('.knob input')
+  slider.value=Math.round((pt.x-41)/5+18)
+  slider.dispatchEvent(new Event('input'))
+ }
+ function render(){
+  const screen=draw(data,params,isMap?frame:step)
+  mobile.textContent=screen.summary
+  q('#roomCaption').textContent=screen.caption
+  q('.picture').innerHTML=screen.body
+  maths.forEach((el,i)=>{if(el.textContent!==screen.math[i])el.textContent=screen.math[i]})
+  let result=data.result
+  if(isMap){
+   q('.groupLabels').innerHTML=screen.labels
+   play.textContent=timer?'Pause':frame===last?'Replay':'Play'
+   for(const b of view.querySelectorAll('[data-move]'))b.disabled=b.dataset.move==='1'?frame===last:frame===0
+   if(frame<last)result=screen.summary+'. '+(frame%2?'Now compare distances again.':'Next, each diamond moves to the average position of its dots.')
+  }else if(draw===wage&&step===0)result='Ignoring age gives everyone the same prediction. The flat line is our starting point.'
+  if(q('#readingResult').textContent!==result)q('#readingResult').textContent=result
+ }
+ function pause(){
+  clearInterval(timer)
+  timer=null
+  auto=false
+ }
+ function start(){
+  pause()
+  if(frame===last)frame=0
+  timer=setInterval(()=>{
+   if(++frame>=last)pause()
+   render()
+  },1100)
+  render()
+ }
+ if(isMap){
+  play.onclick=()=>{if(timer){pause();render()}else start()}
+  for(const b of view.querySelectorAll('[data-move]'))b.onclick=()=>{
+   pause()
+   frame=Math.min(last,Math.max(0,frame+Number(b.dataset.move)))
+   render()
+  }
+ }
+ const observer=new IntersectionObserver(entries=>{
+  visible=entries.at(-1).intersectionRatio>=.28
+  view.classList.toggle('watching',visible)
+  if(!visible&&timer){pause();auto=true;render()}
+  if(visible&&auto)start()
+ },{threshold:[0,.28]})
+ observer.observe(q('.experiment'))
+ return {
+  stage(name){pause();view.classList.remove('adjusting');view.hidden=name==='code';stage=name},
+  touched(){view.classList.add('adjusting');feedback.textContent='';choices.forEach(b=>b.setAttribute('aria-pressed','false'))},
+  paint(out,inputs,tab,part){
+   pause()
+   data=out;params=inputs;step=tab==='derive'?part:-1
+   if(isMap){
+    last=(out.rounds.length-1)*2
+    auto=stage==='explore'&&!inputs[1]&&!motion.matches
+    frame=auto?0:step===1?0:last
+    if(auto&&visible){start();return}
+   }
+   render()
+  }
+ }
+}
+})()

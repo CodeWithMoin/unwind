@@ -21,20 +21,20 @@ module.exports=({read,put,out,page,esc,ic})=>{
  })
  const url=makeLink(aliases,clean,anchors)
  const file=id=>(aliases[id]?.[0]||id)+'.html'
- function lesson(track,i,title,intro,key,label,summary,html){
+ function lesson(track,i,title,intro,key,label,summary,html,info={}){
   const items=tracks[track]??=[]
   const slug=track==='course'?modules[i]:books[track].chapters[i]
   const name=root[track]+'-'+slug
   const chapter=items[i]??={title,intro,name,slug,rows:[]}
-  const id=key.slice(key.indexOf('-')+1)
+  const oldId=key.slice(key.indexOf('-')+1),id=info.slug||oldId
   if(!slug||titles[key]||!/^[-a-z0-9]+$/.test(id))throw Error('Invalid section '+key)
-  chapter.rows.push({id,key,label,html})
+  chapter.rows.push({id,key,label,html,oldId,concept:info.concept})
   titles[key]=label
   aliases[name]=[clean?root[track]+'/'+slug:name]
   aliases[key]=[aliases[name][0],id]
  }
  const pad=n=>String(n+1).padStart(2,'0')
- function body({id,key,html,label},n,course){
+ function body({id,key,html,label,oldId,concept},n,course){
   // Scope labels, panel IDs, and in-lesson anchors without changing saved progress IDs.
   const content=html.replace(/aria-label="(Lesson steps|Lesson navigation)"/g,(_,text)=>'aria-label="'+text+' · '+esc(label)+'"').replace(/ id="([\w-]+)"/g,(_,local)=>{
    localIds.add(local)
@@ -42,8 +42,8 @@ module.exports=({read,put,out,page,esc,ic})=>{
   }).replace(/ (for|aria-labelledby|aria-controls)="([\w-]+)"/g,` $1="${id}--$2"`)
    .replace(/href="#([\w-]+)"/g,`href="#${id}--$1"`)
    .replace('<h1>','<h2 class="paperTitle">').replace('</h1>','</h2>')
-  return `<section class="paper" tabindex="-1" id="${id}" data-key="${key}" ${course?'data-current="'+id+'"':''}>
-   ${course?'':'<div class="lessonNo">Lesson '+pad(n)+'</div>'}${content}</section>`
+  return `<section class="paper" tabindex="-1" id="${id}" data-key="${key}"${oldId!==id?` data-old-id="${oldId}"`:'' } ${course?'data-current="'+id+'"':''}>
+   ${course?'':'<div class="lessonNo">Lesson '+pad(n)+(concept?'　/　'+esc(concept):'')+'</div>'}${content}</section>`
  }
  function render(){
   for(const [track,items] of Object.entries(tracks)){
@@ -52,7 +52,7 @@ module.exports=({read,put,out,page,esc,ic})=>{
    items.forEach((ch,i)=>{
     const tree=items.map((group,k)=>`<details class="branch" ${i===k?'open data-selected':''}>
      <summary><span>${pad(k)}</span>${esc(group.title)}${ic('down')}</summary>
-     ${group.rows.map(({id,key,label},j)=>`<a href="${key}.html" data-row="${key}"><span>${pad(j)}</span>${esc(label)}</a>`).join('')}
+     ${group.rows.map(({key,label,concept},j)=>`<a href="${key}.html" data-row="${key}"><span>${pad(j)}</span>${esc(concept||label)}</a>`).join('')}
      ${course?'<'+'a class="reviewChapter" href="course.html#milestone-'+(k+1)+'">Chapter checkpoint ↗</a>':''}
      </details>`).join('')
     const sidebar=`<aside class="bookRail">
@@ -65,16 +65,19 @@ module.exports=({read,put,out,page,esc,ic})=>{
     const contents=course?`<nav class="pageGuide" aria-label="On this page"><b>In this lesson</b>
      ${[['','Overview'],['how-it-works','How it works'],['derive','Theory'],['experiment','Experiment'],['pitfalls','Pitfalls'],['check','Quick check'],['defend','Interview']].map(([part,text])=>`<a data-part="${part}" href="#${ch.rows[0].id}${part?'--'+part:''}">${text}</a>`).join('')}
      <a class="practiceLink" href="interview.html#${ch.rows[0].id}">Practice question ↗</a></nav>`:''
+    const extension=ch.name==='isl-introduction'?'<link rel="stylesheet" href="intro.css"><script defer src="intro.js"></script>':''
     page(ch.name,ch.title+' · '+title,ch.intro,`<div class="chapterLayout ${course?'planLayout':'bookLayout'}">
      ${sidebar}<div class="sheets ${course?'course':''}">
      <div class="chapterHeading"><span>Chapter ${pad(i)}</span><h1>${esc(ch.title)}</h1></div>
-     ${ch.rows.map((r,n)=>body(r,n,course)).join('')}</div>${contents}</div>`,
+     ${ch.rows.map((r,n)=>body(r,n,course)).join('')}
+     ${extension?`<p class="sourceLine">Examples from <cite>An Introduction to Statistical Learning</cite>, Chapter 1. We computed summaries, a two-dimensional projection and prediction scores from <a href="https://cran.r-project.org/package=ISLR">ISLR 1.4</a> by James, Witten, Hastie and Tibshirani (GPL-2). <a href="https://github.com/CodeWithMoin/unwind/blob/main/qa/isl-data.py">See the calculations</a>.</p>`:''}</div>${contents}</div>`,
      `<link rel="stylesheet" href="${course?'course':'path'}.css"><link rel="stylesheet" href="chapter.css">
-      ${course?'<script defer src="course.js"></script><script defer src="mini.js"></script>':'<script defer src="path.js"></script>'}
+      ${extension}${course?'<script defer src="course.js"></script><script defer src="mini.js"></script>':'<script defer src="path.js"></script>'}
       <script defer src="chapter.js"></script>`)
     chapters.push(ch.name)
    })
   }
+  for(const asset of ['intro.js','intro.css'])put(asset,read(asset))
   put('chapter.css',read('chapter.css'))
   put('chapter.js',read('chapter.js'))
   return chapters
