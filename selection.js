@@ -10,32 +10,45 @@ window.lessonCharts=({blue,red,green,ink,fmt,label,line,svg,headline,key})=>{
  const trace=(points,color,dash=false)=>`<polyline points="${points}" pathLength="1" class="${dash?'':'sweep'}" stroke="${color}" fill="none" stroke-width="2.2" ${dash?'stroke-dasharray=".03 .015"':''}/>`
  const show=(s,i=0)=>`<g class="unfold" style="--i:${i}">${s}</g>`
  const table=(heads,rows)=>`<table class="wages"><thead><tr>${heads.map(t=>`<th>${t}</th>`).join('')}</tr></thead><tbody>${rows.map(([title,...rr])=>`<tr><th>${title}</th>${rr.map(x=>`<td>${x}</td>`).join('')}</tr>`).join('')}</tbody></table>`
- function search(out,[size],step){
+ const stats=['Reaching base by hitting the ball safely.','Official batting chances. Walks do not count here.','Runs batted in. A batter earns credit for helping a run score.','Free trips to first base after four balls.','Hits that let the batter circle all the bases and score.']
+ function search(out,[size,backward],step,frame,clue=3){
   const {method,selected,names,errors,path}=out
   const {mask,best,all,allowed}=selected
   const ids=m=>names.filter((_,j)=>m & 1<<j).join(', ')
   const summary=method+' · '+ids(mask)+(mask===best?' · Same picks':' · Best subset · '+ids(best))
+  const earlier=path[size+(backward?1:-1)]?.mask
+  const route=earlier===undefined?
+    (backward?'Start with all five clues.':'Start with no clues. Try each of the five alone.'):
+    backward?`Drop one from ${ids(earlier)}. Only ${allowed.length} of ${all.length} sets are available.`:
+    `Keep ${ids(earlier)}. Try adding one clue. ${allowed.length} of ${all.length} sets are available.`
   const headings=label(46,17,'Clue')+label(127,17,method,blue,13)+label(215,17,'Best subset',green,13)+label(309,17,'In both')
   const tick=(x,y,yes,c,j)=>yes?show(box(x-10,y-10,20,20,c)+label(x,y+5,'✓','white',15),j):circle(x,y,'#deddd3',5)
   const matrix=seq(5,j=>{
    const y=41+j*30,on=mask & 1<<j,other=best & 1<<j
    const highlight=step===0?on:step===1?other:!!on!==!!other
-   return (highlight?box(7,y-14,346,28,step===0?'#e6eff8':step===1?'#e0efe8':'#f7eae0'):'')+
+   return (step<0?`<g class="statRow" data-probe="${j+1}">`:'')+
+    (highlight?box(7,y-14,346,28,step===0?'#e6eff8':step===1?'#e0efe8':'#f7eae0'):'')+
     label(52,y+4,names[j],ink,13)+tick(127,y,on,blue,j)+tick(215,y,other,green,j)+
-    label(309,y+4,on&&other?'Yes':on||other?'Differs':'—',highlight&&step!==0&&step!==1?red:ink)
+    label(309,y+4,on&&other?'Yes':on||other?'Differs':'—',highlight&&step!==0&&step!==1?red:ink)+
+    (step<0?`<rect x="7" y="${y-14}" width="346" height="28" rx="4" fill="transparent" stroke="${clue===j+1?blue:'none'}"/></g>`:'')
   })
   const rmse=m=>money(errors[m][0])
+  const definition=names[clue-1]+' · '+stats[clue-1]
+  const alone='Training RMSE using only '+names[clue-1]+' · '+rmse(1<<(clue-1))
   return {summary,caption:'Hitters · 197 training players',
+   probe:step<0?{name:'Inspect one baseball statistic',min:1,max:5,value:clue,description:definition+' '+alone}:undefined,
    body:headline('Inputs kept',size+' of 5')+
     svg(summary+'. Best subset · '+ids(best),headings+matrix,180)+
     row(method+' RMSE',rmse(mask))+row('Best subset RMSE',rmse(best))+
-    key('RMSE measures the size of the misses. Lower wins.'),
+    key('Training RMSE measures pay errors. Lower wins.')+
+    (step===-1?`<div class="probeText statInfo"><b>${definition}</b><br>${alone}</div>`:
+      step===2?key(route):''),
    math:[
     method+' training RSS ≈ '+Math.round(errors[mask][0]**2*197).toLocaleString('en-US')+' in ($1,000)².',
     'Best subset RMSE = √('+Math.round(errors[best][0]**2*197).toLocaleString('en-US')+' / 197) ≈ '+rmse(best)+'.',
     method+' has '+allowed.length+' of '+all.length+' sets available at this size. '+(allowed.includes(best)?'The best set is reachable.':'The best set is out of reach.')
    ],
-   evidence:['What do the five clues mean? See every fit',`<p>At-bats count official chances. Hits count successful hits, including home runs. RBI counts runs a batter drives in. Walks are free trips to first base.</p><p>Each row shows a separate fit. A dash means the previous choice rules it out.</p>`+
+   evidence:['Which combinations can '+method+' try?',`<p>${route}</p><p>Each row shows a separate fit. A dash means the previous choice rules it out.</p>`+
     table(['Inputs',method,'RMSE'],[...all].sort((a,b)=>errors[a][0]-errors[b][0]).map(m=>[ids(m),allowed.includes(m)?'Yes':'—',rmse(m)]))]
   }
  }
@@ -57,13 +70,30 @@ window.lessonCharts=({blue,red,green,ink,fmt,label,line,svg,headline,key})=>{
    return label(56,y,['No charge','Cₚ','BIC'][i],c,14)+label(204,y,count(train**2)+' + '+count(charges[i])+' ≈ '+count(train**2+charges[i]),c,14)+
     box(112,y+9,190,6,'#ebe9de')+show(box(112,y+9,190*charges[i]/25000,6,c),i)
   })+label(180,194,'Bars show the added cost in ($1,000)²')
-  return {summary,caption:step===1?'Hitters · complexity penalties':'Hitters · RMSE in $1,000',
-   body:headline(name+' favors',winner+' inputs')+
-    (step===1?svg('Penalty on training MSE. Cₚ adds '+count(charges[1])+', BIC adds '+count(charges[2]),costs,200):svg(summary,grid+guide(size)+series(0,blue)+
-     (step===0?'':series(1,red))+(step===2?label(x(winner),11,'Best',green):'')+
-     label(180,194,'Number of inputs'),200).replace('<svg ','<svg data-span="5" '))+
-     row(paint('Train · 197 players',blue),money(train))+row(paint('Validate · 66 players',red),money(valid))+
-     key(['Lower validation error wins. The dashed line shows the 66 unseen players.','Cₚ adds a cost for extra weights. Lower wins.','BIC charges more per weight than Cₚ here. Lower wins.','Adjusted R² rewards explaining more of the pay differences after accounting for model size. Higher wins.'][rule]),
+  const metric=rule!==0&&step!==0&&step!==1
+  const chartY=v=>rule===3?157-v*450:157-(v-150000)*.00225
+  const metricPlot=()=>{
+   const ticks=rule===3?[0,.1,.2,.3]:[150000,170000,190000,210000]
+   const series=rows.map((r,j)=>[x(j),chartY(r[rule])])
+   return ticks.map(t=>line(36,chartY(t),344,chartY(t))+label(17,chartY(t)+4,rule===3?t:t/1000+'k')).join('')+
+    seq(6,i=>label(x(i),175,i,i===size?blue:ink,13))+
+    trace(series.map(p=>p.join(',')).join(' '),blue)+
+    series.map(([a,b],j)=>circle(a,b,blue,j===size?5.5:3.5)).join('')
+  }
+  const highlight=step===0?'':`<circle class="winningSize" cx="${x(winner)}" cy="${metric?chartY(rows[winner][rule]):y(scores[winner][1])}" r="8" fill="none" stroke="${green}" stroke-width="2"/>`
+  const graph=(metric?metricPlot():grid+series(0,blue)+(step===0?'':series(1,red)))+
+    guide(size)+highlight+label(180,194,'Number of inputs')
+  const names=size?out.inputs.join(', '):'Training mean only'
+  const tip=['Lower validation error wins. The dashed line shows the 66 unseen players.','Cₚ adds a cost for extra weights. Lower wins.','BIC charges more per weight than Cₚ here. Lower wins.','Adjusted R² rewards explaining more of the pay differences after accounting for model size. Higher wins.'][rule]
+  return {summary,caption:step===1?'Hitters · complexity penalties':metric?'Hitters · '+name+(rule===3?'':' in ($1,000)²'):'Hitters · RMSE in $1,000',
+   body:headline(step===0?'Training error':name+' favors',step===0?money(train):winner+' inputs')+
+    (step===1?svg('Penalty on training MSE. Cₚ adds '+count(charges[1])+', BIC adds '+count(charges[2]),costs,200):
+     svg(summary+'. Selected '+size+' · '+names+'. '+name+' '+selected(size,rule),graph,200).replace('<svg ','<svg data-span="5" '))+
+     key(`<span class="chosenInputs">${size} ${size===1?'input':'inputs'} · ${names}</span>`)+
+     (metric?row(name+' · selected → best',selected(size,rule)+' → '+selected(winner,rule)):'')+
+     row(paint('Train RMSE · 197 players',blue),money(train))+row(paint('Validation RMSE · 66 players',red),money(valid))+
+     (step===0||step===1?'':key('Green ring marks the winner. '+tip))+
+     (step===-1&&valid<train?key('These 66 players were easier to predict. The gap can reverse on another split.'):''),
    math:[
     'k = '+size+', d = '+(size+1)+'. Training RSS ≈ '+Math.round(train*train*197).toLocaleString('en-US')+' in ($1,000)².',
     's² ≈ '+fmt(variance)+'. Cₚ ≈ '+selected(size,1)+'. BIC ≈ '+selected(size,2)+'. Both scores are in ($1,000)².',

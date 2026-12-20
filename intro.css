@@ -282,3 +282,7 @@
 }
 .shareBin[data-probe]{cursor:pointer}
 .binCount{border-top:1px solid var(--hair);padding-top:7px}
+.statRow[data-probe]{cursor:pointer}
+.statInfo{border-top:1px solid var(--hair);padding-top:6px;font-size:14px}
+.statInfo b{font-weight:550}
+.chosenInputs{font-size:14px;font-weight:550;color:var(--fg)}

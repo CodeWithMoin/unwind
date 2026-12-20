@@ -39,7 +39,7 @@ z = (a-mean)/sd
 r,p,q = np.corrcoef(z[t].T)[np.triu_indices(3,1)]
 # Unique entries in the symmetric matrix for validation error.
 moments = (z[v].T@z[v]/len(v))[np.triu_indices(3)]
-values = dict(errors=scores, winners=np.array(scores)[best], training=[r,p,q,*mean,*sd],
+values = dict(errors=scores, winningMasks=best, winners=np.array(scores)[best], training=[r,p,q,*mean,*sd],
               holdout=moments, players=a[v[:3]])
 path = Path(__file__).resolve().parents[1]/'isl-6.cjs'
 text = path.read_text()

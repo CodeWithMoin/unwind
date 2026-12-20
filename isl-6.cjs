@@ -7,8 +7,8 @@ module.exports={
  {
   concept:'Subset selection',topic:'Follow the first choice',
   title:'Can the best single clue lose its place?',
-  summary:'Can five baseball statistics from 1986 predict a player’s pay in 1987? Start with one. Runs driven in (RBI) gives the smallest prediction errors.',
-  prompt:'Move up to three inputs. Forward search keeps earlier picks. Best subset checks every trio from scratch. Does RBI still earn a spot?',
+  summary:'Can 1986 baseball statistics predict a player’s 1987 pay? Of five statistics tried alone, runs batted in (RBI) gives the smallest errors on the training players.',
+  prompt:'Tap a row to learn what it measures. Move to three inputs. Forward must keep earlier picks. Best subset checks every trio. Does RBI still earn a spot?',
   controls:[['Inputs to keep',1,5,1,1],['Compare with',0,1,1,0,'',['Forward','Backward']]],
   run:function run(size,backward){
    const names=['Hits','At-bats','RBI','Walks','Home runs']
@@ -55,12 +55,15 @@ module.exports={
   concept:'Model size',topic:'Check the last addition',
   title:'When does another clue hurt?',
   summary:'Fit on 197 players. Check the size of the misses on 66 other players. Watch what happens when you add home runs.',
-  prompt:'Move from four inputs to five. Which line turns upward? Switch the rule to adjusted R². Does it agree with validation?',
+  prompt:'Move from four inputs to five. What happens to the dashed validation line? Switch to adjusted R². Does that rule choose the same model?',
   controls:[['Number of inputs',0,5,1,4],['Choose by',0,3,1,0,'',['Validation','Cₚ','BIC','Adj. R²']]],
   run:function run(size,rule){
    // Best training fit at each size, including the mean-only baseline.
    // Pairs are training and validation RMSE in thousands of dollars.
    const scores=/*winners*/[[444.44807532034,470.76560562126],[402.28428260078,404.75157949739],[394.47391244193,376.61062016381],[388.99792026116,370.37371401574],[381.8007182808,365.51582381184],[380.24165551039,374.09264892031]]
+   // Same five feature bits as the previous lesson, chosen by training error.
+   const winningMasks=/*winningMasks*/[0,4,12,11,15,31]
+   const inputs=['Hits','At-bats','RBI','Walks','Home runs'].filter((_,j)=>winningMasks[size] & (1<<j))
    const n=197, variance=scores[5][0]**2*n/(n-6)
    const rows=scores.map(([train,valid],k)=>{
     const mse=train**2,d=k+1
@@ -75,7 +78,7 @@ module.exports={
    const name=['Validation','Cₚ','BIC','Adjusted R²'][rule]
    const change=size?valid-scores[size-1][1]:0
    const delta=size?'Versus size '+(size-1)+', validation RMSE '+(change>0?'rises':'falls')+' by $'+Math.abs(change).toFixed(1)+'k.':'Zero inputs predicts the training mean for everyone.'
-   return {scores,rows,variance,winner,name,change,
+   return {scores,rows,variance,winner,name,change,inputs,
     bars:[['Training RMSE',train],['Validation RMSE',valid]],
     result:delta+' '+name+' favors '+winner+' inputs on this split.'}
   },
