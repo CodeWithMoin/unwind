@@ -1,10 +1,11 @@
-// node qa/reading.cjs dist
+// node qa/reading.cjs bound
 const assert=require('node:assert/strict')
 const fs=require('node:fs')
 const path=require('node:path')
 const http=require('node:http')
 const {chromium}=require('playwright')
-const dir=path.resolve(process.argv[2]||'dist')
+const {books,chapterRows}=require('../curriculum.cjs')
+const dir=path.resolve(process.argv[2]||'bound')
 const files=new Set(fs.readdirSync(dir,{withFileTypes:true}).filter(d=>d.isFile()).map(d=>d.name))
 const mime={html:'text/html',css:'text/css',js:'text/javascript',json:'application/json',svg:'image/svg+xml',mp3:'audio/mpeg',jpg:'image/jpeg',png:'image/png',woff2:'font/woff2'}
 const server=http.createServer((req,res)=>{
@@ -24,7 +25,12 @@ async function run(){
   try{
     const p=await browser.newPage({reducedMotion:'reduce'})
     p.setDefaultTimeout(5000)
-    p.on('pageerror',e=>fail(e.message))
+    const watch=page=>{
+      page.on('pageerror',e=>fail(page.url()+' '+e.message))
+      page.on('response',r=>{if(r.status()>=400)fail('HTTP '+r.status()+' '+r.url())})
+      page.on('console',m=>{if(m.type()==='error')fail(page.url()+' '+m.text().slice(0,240))})
+    }
+    watch(p)
     const q=s=>p.locator(s)
     const go=f=>p.goto(base+f+'.html')
     const fits=async()=>{
@@ -39,16 +45,45 @@ async function run(){
     await q('#isl-1[open] .challenge').waitFor()
     assert.equal(await q('.chapterRead').count(),31)
     const ids=await q('.chapterRead').evaluateAll(els=>els.map(x=>x.id))
+    const chapters=Object.entries(books).flatMap(([key,book])=>book.chapters.map((slug,index)=>({
+      ref:(book.referenceId||key)+'-'+(index+1),
+      file:({isl:'isl',prml:'bishop',scratch:'from-scratch'})[key]+'-'+slug+'.html',
+      rows:chapterRows(key,index)
+    })))
+    assert.deepEqual(ids,chapters.map(ch=>ch.ref))
+    const reader=await browser.newPage({reducedMotion:'reduce'})
+    watch(reader)
+    reader.setDefaultTimeout(5000)
     for(const [i,id] of ids.entries()){
       const chapter=q('#'+id)
       if(i)await chapter.locator(':scope > summary').click()
       assert(await chapter.locator('.challenge').isVisible())
       assert(await chapter.locator('li').count()>=3)
+      const {file,rows}=chapters[i]
+      const href=await chapter.locator('.readBody > a.primary').getAttribute('href')
+      const anchor=key=>key.slice(key.indexOf('-')+1)
+      assert.equal(href,file+'#'+anchor(rows[0]),'Chapter destination for '+id)
+      await reader.goto(base+href)
+      assert.deepEqual(await reader.locator('.paper').evaluateAll(papers=>papers.map(el=>el.dataset.key)),rows)
+      const active=reader.locator('.bookRail [aria-current="location"]')
+      assert.equal(await active.getAttribute('data-row'),rows[0])
+      const branch=reader.locator('.branch[data-selected] [data-row]')
+      assert.deepEqual(await branch.evaluateAll(links=>links.map(el=>el.hash)),rows.map(row=>'#'+anchor(row)))
+      await branch.last().click()
+      await reader.waitForURL(base+file+'#'+anchor(rows.at(-1)))
+      assert.equal(await active.getAttribute('data-row'),rows.at(-1))
+      const related=await chapter.locator('.bookRoute a').first().getAttribute('href')
+      const [lesson,part]=related.split('#')
+      assert.match(lesson,/^(course-[\w-]+|learning)\.html$/)
+      assert(part&&files.has(lesson),related)
+      if(lesson!=='learning.html')assert(fs.readFileSync(path.join(dir,lesson),'utf8').includes('data-key="learn-'+part+'"'),related)
       await chapter.locator('.solution summary').click()
       assert(await chapter.locator('.solution p').first().isVisible())
       await chapter.locator('[data-read]').check()
       assert((await q('#readScore').innerText()).startsWith((i+1)+' of 31'))
     }
+    await reader.close()
+    console.log('Verified 31 portable chapter routes, lesson lists, final anchors and related lesson links')
     await fits()
     assert.equal(await q('#readNext').getAttribute('href'),'book-lab.html')
     await p.reload()
@@ -72,6 +107,11 @@ async function run(){
     await q('#noteList a').waitFor()
     await go('reading')
     assert((await q('#readScore').innerText()).includes('30 of 31'))
+    assert.equal(await q('#readNext').getAttribute('href'),'#bishop-14')
+    await q('#readNext').click()
+    await q('#bishop-14[open] .chapterNote').click()
+    assert.equal(await q('#noteText').inputValue(),'Test how boosting changes votes')
+    await q('#closeNote').click()
     console.log('31 chapters, answers, persistence, notebook links and restore passed')
     await go('book-lab')
     for(const key of ['prior','slack','discriminant','pcr']){

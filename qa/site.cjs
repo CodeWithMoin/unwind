@@ -11,7 +11,7 @@ try{
  p.on('request',r=>{if(/^http/.test(r.url())&&!r.url().startsWith(base))errors.push('External request '+r.url().slice(0,100))})
  const visit=(page,hash='')=>p.goto(base+page+'.html'+hash)
  const snap=async(name,fullPage=false)=>{if(process.env.SHOTS){await p.waitForTimeout(180);await p.screenshot({path:path.join(process.env.SHOTS,name+'.jpg'),quality:93,fullPage})}}
- const pages=fs.readdirSync(dir).filter(f=>f.endsWith('.html'))
+ const pages=fs.readdirSync(dir).filter(f=>f.endsWith('.html')&&!f.startsWith('learn-'))
  let links=[],ids={},checked=0
  for(const page of pages){
   await p.goto(base+page)

@@ -1,0 +1,307 @@
+'use strict'
+
+// Run with node qa/path-math.cjs. No generated pages, browser or packages required.
+const assert = require('node:assert/strict')
+const vm = require('node:vm')
+const { books, chapterRows } = require('../curriculum.cjs')
+
+const close = (actual, expected, tolerance = 1e-8) =>
+  assert(Math.abs(actual - expected) <= tolerance, 'expected ' + expected + ', got ' + actual)
+const sum = xs => xs.reduce((s, x) => s + x, 0)
+const text = x => typeof x === 'string' && x.trim().length > 0
+
+function compile(lesson, slug) {
+  // Match path.cjs, including shorthand methods and indentation inside template strings.
+  const lines = lesson.run.toString().replace(/^run\s*\(/, 'function run(').split('\n')
+  const indent = Math.min(...lines.slice(1).filter(s => s.trim()).map(s => s.search(/\S/)))
+  const source = lines.map((line, i) => i ? line.slice(indent) : line).join('\n')
+  // No surrounding module scope, injected helpers or globals from other lessons.
+  return vm.runInNewContext('(' + source + '\n)', {}, {
+    filename: slug + '.js', contextCodeGeneration: { strings: false, wasm: false }
+  })
+}
+
+function ticks([label, min, max, step, initial, unit, choices]) {
+  assert(text(label) && [min, max, step, initial].every(Number.isFinite))
+  assert(step > 0 && max > min, 'invalid range for ' + label)
+  const n = Math.round((max - min) / step)
+  assert(n <= 100 && n > 0, 'unexpected tick count for ' + label)
+  close(min + n * step, max)
+  // Match the rounding in path.js without accumulating floating point drift.
+  const values = Array.from({ length: n + 1 }, (_, i) => {
+    const value = min + step * i
+    return Math.abs(value) < step * 1e-10 ? 0 : +value.toPrecision(10)
+  })
+  assert(values.includes(initial), 'default off grid for ' + label)
+  if (choices) assert(choices.length === values.length && choices.every(text))
+  return values
+}
+
+function validate({ bars, result, plot, table }) {
+  assert(text(result) && !/\b(?:undefined|NaN|Infinity)\b/.test(result), 'invalid result ' + result)
+  assert(Array.isArray(bars) && bars.length >= 2 && bars.length <= 5)
+  for (const pair of bars) {
+    assert(Array.isArray(pair) && text(pair[0]) && Number.isFinite(pair[1]), 'invalid bar')
+  }
+  if (plot) {
+    assert(text(plot.x) && text(plot.y) && Array.isArray(plot.series) && plot.series.length)
+    let count = 0
+    for (const line of plot.series) {
+      assert(text(line.name) && ['line', 'dots', 'both'].includes(line.type), 'invalid series')
+      assert(Array.isArray(line.points))
+      for (const p of line.points) {
+        assert(Array.isArray(p) && p.length === 2 && p.every(Number.isFinite), 'invalid coordinate')
+        count++
+      }
+    }
+    assert(count > 0 && count <= 3000, 'invalid plot size')
+  }
+  if (table) {
+    const { columns, rows, row } = table
+    assert(columns.length && columns.every(text) && rows.length)
+    assert(rows.every(cells => cells.length === columns.length && cells.every(x => text(x) || Number.isFinite(x))))
+    if (row !== undefined) assert(Number.isInteger(row) && row >= 0 && row < rows.length)
+  }
+}
+
+// For the short beacon records we can sum every possible hidden path directly.
+// This checks both dynamic programs without using a forward or backward recursion.
+function enumerateBeacon(n, stay, accuracy) {
+  let total = 0
+  let frameTwo = 0
+  let best = 0
+  for (let mask = 0; mask < 2 ** n; mask++) {
+    let mass = 0.5
+    for (let t = 0; t < n; t++) {
+      const state = (mask >> t) & 1
+      if (t) mass *= state === ((mask >> (t - 1)) & 1) ? stay : 1 - stay
+      mass *= state === 1 - t % 2 ? accuracy : 1 - accuracy
+    }
+    if (mask & 2) frameTwo += mass
+    total += mass
+    best = Math.max(best, mass)
+  }
+  return { smoothed: 100 * frameTwo / total, winning: 100 * best / total }
+}
+
+// Each check receives bar values, slider values and the complete rendering data.
+// Prefer closed forms, exhaustive alternatives and invariants over output snapshots.
+const checks = {
+  'isl-predicting-a-shortage'([enough, shortage], stock) {
+    close(enough, [0, 1, 2, 3, 3, 4, 5, 6, 6][stock - 3])
+    close(enough + shortage, 6)
+  },
+  'isl-bias-variance-and-noise'([bias, variance, noise, risk], n, percent) {
+    const w = percent / 100
+    close(risk, 16 * (1 + (1 - w) ** 2 + w ** 2 / n))
+    close(bias + variance + noise, risk)
+  },
+  'isl-least-squares'([trial, best, total], a, b) {
+    // Regression residuals are orthogonal to the constant and centered predictor.
+    close(trial, 12 + 7 * (a + 4 * b - 18) ** 2 + 28 * (b - 2) ** 2)
+    close(best, 12)
+    close(total, 124)
+  },
+  'isl-linear-discriminant-analysis': values => close(sum(values), 100),
+  'isl-decision-thresholds'([tp, fn, fp, tn]) {
+    close(tp + fn, 4)
+    close(fp + tn, 8)
+  },
+  'isl-leave-one-out': ([, shortcut, refit]) => close(shortcut, refit),
+  'isl-bootstrap-sampling'([present, absent], n) {
+    close(present + absent, n)
+    close(absent, n * (1 - 1 / n) ** n)
+  },
+  'isl-ridge-and-lasso'([ridge, lasso, negative, sparse], penalty, scale) {
+    close(ridge * (scale ** 2 + penalty), 3 * scale ** 2)
+    close(lasso * scale, Math.max(0, 3 * scale - penalty))
+    close(negative * (1 + penalty), -1)
+    close(sparse, Math.min(0, penalty - 1))
+  },
+  'isl-regression-splines'([before, at, after], knot, shape) {
+    close(before, 8 + 2 * knot)
+    close(at - before, [6, 2, 2][shape])
+    close(after - before, [8, 6, 4.5][shape])
+  },
+  'isl-pruning'([error, charge, cost], alpha) {
+    // Independent enumeration of the five possible rooted subtrees.
+    close(cost, Math.min(118 + alpha, 20 + 2 * alpha, 16 + 3 * alpha, 4 + 3 * alpha, 4 * alpha))
+    close(cost, error + charge)
+  },
+  'isl-boosting': ([previous, next]) => assert(next <= previous + 1e-10),
+  'isl-soft-margin'(values, penalty, budget, { plot }) {
+    const [w, cost] = plot.series[1].points[0]
+    close(w, Math.min(5 * penalty, 0.5) + Math.max(0, Math.min(penalty, 1) - 0.5))
+    close(cost, w ** 2 / 2 + penalty * values[0])
+    close(values[1], budget)
+  },
+  'isl-kernel-trick'(values, pitch, gamma, { plot }) {
+    for (const x of [-1, 0, 1]) {
+      const point = plot.series[0].points.find(([v]) => v === x)
+      close(point[1], x === 0 ? 1 : -1)
+    }
+  },
+  'isl-principal-components'([trial, best], angle, scale) {
+    const trace = 5.6 * (1 + scale ** 2)
+    const determinant = 12 * scale ** 2
+    close(best, (trace + Math.sqrt(trace ** 2 - 4 * determinant)) / 2)
+    assert(trial <= best + 1e-10)
+  },
+  'isl-pca-reconstruction'([saved, lost], row, kept) {
+    close(saved + lost, 100)
+    close(saved, [0, 5000 / 56, 100][kept])
+  },
+  'prml-bayes-rule'([before, warning, quiet], prior, falseAlarm) {
+    const warnings = (90 * prior + falseAlarm * (100 - prior)) / 10000
+    close(warnings * warning + (1 - warnings) * quiet, prior)
+    close(warnings * warning, prior * 0.9)
+  },
+  'prml-predictive-smoothing': values => close(sum(values), 100),
+  'prml-conditional-gaussian': ([, residual], x, rho) => close(residual, 9 - (3 * rho) ** 2),
+  'prml-bayesian-uncertainty': ([line, noise, total]) => close(total, line + noise),
+  'prml-model-evidence': values => close(sum(values), 100),
+  'prml-generative-or-discriminative': ([, bayes, logistic]) => close(bayes, logistic),
+  'prml-softmax-classification': values => close(sum(values), 100),
+  'prml-backpropagation'([a, b, gradient, numerical], weight, step) {
+    close(gradient, a + b)
+    // Only use well-resolved finite differences. Other steps illustrate numerical error.
+    if (step === 4) close(gradient, numerical, 1e-6)
+  },
+  'prml-kernel-regression': ([kernel, explicit]) => close(kernel, explicit),
+  'prml-local-averages': values => close(sum(values), 100),
+  'prml-support-vector-regression'([miss, free, excess], epsilon, cost) {
+    close(excess, Math.max(0, 3 - 2 * cost - epsilon))
+    close(free + excess, miss)
+  },
+  'prml-explaining-away'([, posterior], packing, transit) {
+    close(posterior, 100 * transit / (packing + transit - packing * transit / 100))
+  },
+  'prml-soft-assignments': values => close(sum(values), 100),
+  'prml-likelihood-bound': ([bound, logLikelihood]) => assert(bound <= logLikelihood + 1e-10),
+  'prml-mean-field': ([, variance], rho) => close(variance, 1 - rho ** 2),
+  'prml-variational-regression': ([noise, slope, total]) => close(total, noise + slope),
+  'prml-gibbs-sampling'([retained, lost], rho, sweeps) {
+    close(retained + lost, 100)
+    close(retained, 100 * (rho * rho) ** sweeps)
+  },
+  'prml-hamiltonian-monte-carlo'([accept, reject], step, n, { plot }) {
+    close(accept + reject, 100)
+    if (n === 1) close(plot.series[0].points[1][1], ((1 + step - step ** 2 / 2) ** 2 +
+      (1 - step - step ** 2 / 2 + step ** 3 / 4) ** 2) / 2)
+  },
+  'prml-probabilistic-pca': ([, signal, noise]) => close(signal + noise, 100),
+  'prml-kernel-pca'([size, linear], weight, x, { plot }) {
+    close(size, 2.8)
+    close(linear, 2 * weight)
+    close(plot.series[2].points[0][1], weight <= 1.4 ? x * x - 2 : Math.sqrt(weight) * x)
+  },
+  'prml-independent-components': ([joint], mix, undo) =>
+    close(joint, Math.cos((mix - undo) * Math.PI / 90) ** 2),
+  'prml-forward-backward'([live, revised], n, percent) {
+    close(live, enumerateBeacon(2, percent / 100, 0.75).smoothed)
+    close(revised, enumerateBeacon(n, percent / 100, 0.75).smoothed)
+  },
+  'prml-viterbi': ([best], stay, accuracy) => close(best, enumerateBeacon(5, stay / 100, accuracy / 100).winning),
+  'prml-kalman-filter': ([, live], motion, sensor) => close(live, 4 / (1 + sensor / (1 + motion))),
+  'prml-bayesian-model-averaging'([, posterior, risk], late, prior) {
+    const odds = prior / (100 - prior) * 3 ** (2 * late - 4)
+    close(posterior, 100 * odds / (1 + odds))
+    close(risk, 25 + posterior / 2)
+  },
+  'prml-ensemble-correlation': ([, , mse], rho, percent) =>
+    close(mse, 2.5 * (1 - 2 * (percent / 100) * (1 - percent / 100) * (1 - rho))),
+  'prml-adaboost'([, after, error], rounds, trip) {
+    assert(error > 0 && error < 50)
+    if (rounds === 1) close(after, trip === 5 ? 50 : 50 / 7)
+  },
+  'scratch-loss-and-likelihood'([loss, likelihood], rate, noise) {
+    close(loss, 10 * ((rate - 2) / noise) ** 2)
+    close(likelihood, loss)
+  },
+  'scratch-bayesian-ridge'([online, ridge], variance) {
+    close(online, 2 * variance / (1 + variance))
+    close(ridge, online)
+  },
+  'scratch-softmax-gradient'([before, descent, ascent], rate) {
+    close(before, Math.log(3))
+    close(descent, Math.log1p(2 * Math.exp(-rate)))
+    close(ascent, Math.log1p(2 * Math.exp(rate)))
+  },
+  'scratch-gaussian-classifier'([b, broken], x, pairs) {
+    close(b, 100 / (1 + pairs * Math.exp(0.5 - x)))
+    close(broken, 100 / (1 + pairs * Math.exp(1 - 2 * x)))
+  },
+  'scratch-regression-tree': ([root, rss], depth) => {
+    close(root, 190)
+    close(rss, [190, 28, 8, 8][depth])
+  },
+  'scratch-tied-features': ([, , remainder], minimum, equal) =>
+    close(remainder, minimum > 3 ? 4 / 9 : equal && minimum === 1 ? 5 / 12 : 1 / 3),
+  'scratch-out-of-bag-error'(counts, trees) {
+    assert.deepEqual(counts, [[0, 0, 1, 1], [1, 0, 1, 1], [2, 1, 2, 1], [2, 1, 2, 1]][trees - 1])
+  },
+  'scratch-gradient-boosting': ([median], third, mode) =>
+    close(median, mode === 0 ? Math.min(9, Math.max(6, third)) : mode === 1 ? third : 9),
+  'scratch-hidden-layer'(probabilities, index, linear) {
+    probabilities.forEach((p, i) => close(p, 100 / (1 + Math.exp(!linear && (i === 1 || i === 2) ? -2 : 2))))
+  },
+  'scratch-gradient-check'([claimed, measured], weight, broken) {
+    if (weight === 0) return // ReLU corner
+    const expected = weight < 0 ? 0 : 36 * weight - 12
+    close(measured, expected)
+    close(claimed, broken ? expected * 3 * weight : expected)
+  },
+  'scratch-training-loop'([initial, loss], steps, rate, { result }) {
+    close(initial, Math.log1p(Math.exp(-0.5)))
+    if (steps === 0) close(loss, initial)
+    if (steps === 1) assert(result.includes((1 + rate / (4 * (1 + Math.exp(0.5)))).toFixed(4)))
+  }
+}
+
+const seen = new Set()
+let cases = 0
+let numerical = 0
+for (const [key, book] of Object.entries(books)) {
+  const start = cases
+  const before = seen.size
+  assert.equal(book.chapters.length, book.paths.length)
+  for (const [chapter, name] of book.chapters.entries()) {
+    const slugs = chapterRows(key, chapter)
+    const { lessons } = require('../' + key + '-' + (chapter + 1) + '.cjs')
+    assert.equal(lessons.length, slugs.length, name)
+    assert(slugs.some(slug => checks[slug]), 'missing numerical check for ' + key + ' ' + name)
+    for (const [j, lesson] of lessons.entries()) {
+      const slug = slugs[j]
+      let params = []
+      try {
+        assert(!seen.has(slug), 'duplicate slug')
+        seen.add(slug)
+        const run = compile(lesson, slug)
+        const controls = JSON.parse(JSON.stringify(lesson.controls))
+        assert(controls.length === 1 || controls.length === 2)
+        const [first, second] = controls.map(ticks)
+        const defaults = controls.map(c => c[4])
+        const reference = JSON.stringify(lesson.run(...defaults))
+        assert.equal(JSON.stringify(run(...defaults)), reference, 'serialization changed the default result')
+        for (const a of first) for (const b of second || [undefined]) {
+          params = second ? [a, b] : [a]
+          const output = run(...params)
+          validate(output)
+          if (checks[slug]) {
+            checks[slug](Array.from(output.bars, pair => pair[1]), a, b, output)
+            numerical++
+          }
+          cases++
+        }
+        params = defaults
+        assert.equal(JSON.stringify(run(...defaults)), reference, 'state leaked across runs')
+      } catch (err) {
+        throw new Error(slug + ' run(' + params.join(', ') + ') failed', { cause: err })
+      }
+    }
+  }
+  console.log(key, seen.size - before, 'lessons,', cases - start, 'settings')
+}
+for (const slug of Object.keys(checks)) assert(seen.has(slug), 'unused numerical check ' + slug)
+assert.equal(seen.size, 125, 'unexpected curriculum size')
+console.log('PASS', seen.size, 'serialized lessons,', cases, 'settings,', numerical, 'numerical cases across', Object.keys(checks).length, 'lessons')

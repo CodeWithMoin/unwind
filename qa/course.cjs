@@ -1,11 +1,11 @@
-// From work/space run node qa/course.cjs study. A temporary loopback origin
+// From work/space run node qa/course.cjs bound. A temporary loopback origin
 // gives the course, labs and interview a single clean browser storage area.
 const fs=require('node:fs')
 const path=require('node:path')
 const http=require('node:http')
 const assert=require('node:assert/strict')
 const {chromium}=require('playwright')
-const dir=path.resolve(process.argv[2]||'study')
+const dir=path.resolve(process.argv[2]||'bound')
 const files=new Set(fs.readdirSync(dir,{withFileTypes:true}).filter(x=>x.isFile()).map(x=>x.name))
 const mime={html:'text/html',css:'text/css',js:'text/javascript',json:'application/json',svg:'image/svg+xml',mp3:'audio/mpeg',jpg:'image/jpeg',png:'image/png',woff2:'font/woff2'}
 const server=http.createServer((req,res)=>{
@@ -35,13 +35,18 @@ async function test(){
     const name=()=>p.url().slice(base.length)
     const go=file=>p.goto(base+file,{waitUntil:'load'})
     const el=s=>p.locator(s),text=s=>el(s).textContent(),href=s=>el(s).getAttribute('href')
+    let active
+    const section=()=>el('.paper[data-current="'+active+'"]')
+    const local=selector=>section().locator(selector.replace(/#([\w-]+)/g,'[data-local="$1"]'))
+    const localText=selector=>local(selector).textContent()
+    const localHref=selector=>local(selector).getAttribute('href')
     const done=()=>p.evaluate(()=>JSON.parse(localStorage.getItem('unwind.course.v1')).done)
     async function layout(widths=[320,390,812,1280]){
       for(const width of widths){
         await p.setViewportSize({width,height:width===320?568:width===812?768:820})
-        const result=await p.evaluate(()=>{
+        const result=await p.evaluate(id=>{
           const page=document.documentElement.scrollWidth-innerWidth
-          const mini=document.querySelector('#mini')
+          const mini=document.getElementById(id+'--mini')
           const over=mini?mini.scrollWidth-mini.clientWidth:0
           const svg=mini?.querySelector('svg'),cut=[]
           if(svg){
@@ -52,7 +57,7 @@ async function test(){
             }
           }
           return {page,over,cut}
-        })
+        },active)
         if(result.page>1||result.over>1)fail(name()+' '+width+'px overflow '+JSON.stringify(result))
         if(result.cut.length)warn(name()+' SVG label at boundary '+result.cut.join(', '))
       }
@@ -64,9 +69,17 @@ async function test(){
     const lessons=await el('.unit [data-lesson]').evaluateAll(items=>items.map(a=>[a.dataset.lesson,a.getAttribute('href')]))
     const html=Array.from(files).filter(f=>/^learn-.*\.html$/.test(f)).sort()
     assert(html.length>0)
-    assert.deepEqual(lessons.map(([,f])=>f).sort(),html)
+    assert.deepEqual(lessons.map(([id])=>'learn-'+id+'.html').sort(),html)
+    const routes=new Map(lessons)
+    const chapters=Array.from(new Set(lessons.map(([,file])=>file.split('#')[0])))
+    assert.deepEqual(chapters.slice().sort(),Array.from(files).filter(f=>/^course-.*\.html$/.test(f)).sort())
+    for(const [id,file] of lessons){
+      assert.equal(file.split('#')[1],id)
+      assert(fs.readFileSync(path.join(dir,'learn-'+id+'.html'),'utf8').includes(file),'Incorrect legacy redirect for '+id)
+    }
     const checkpoints=await el('details.unit').evaluateAll(items=>items.map(d=>[d.querySelector('.unitLink:last-of-type')?.dataset.lesson,d.querySelector('.milestone')?.id]))
     assert.equal(checkpoints.length,9)
+    assert.equal(chapters.length,checkpoints.length)
     const endOf=new Map(checkpoints)
     console.log('Outline covers',html.length,'lessons and',checkpoints.length,'checkpoints')
     await check('Outline',async()=>{
@@ -85,7 +98,7 @@ async function test(){
     })
     await check('Theory',async()=>{
       await go('theory.html')
-      assert.deepEqual(await el('.proofGroup a').evaluateAll(a=>a.map(x=>x.getAttribute('href'))),lessons.map(([,f])=>f+'#derive'))
+      assert.deepEqual(await el('.proofGroup a').evaluateAll(a=>a.map(x=>x.getAttribute('href'))),lessons.map(([,f])=>f+'--derive'))
       assert.match(await text('#riskResult'),/20\.36/)
       for(const [n,m] of [[10,6],[100,4],[400,4],[2000,0]]){
         await p.evaluate(([n,m])=>{
@@ -101,29 +114,36 @@ async function test(){
       await p.evaluate(()=>document.querySelectorAll('.lecture details').forEach(d=>d.open=true))
       await layout()
       await el('.proofGroup a').first().click()
-      await p.waitForURL(base+lessons[0][1]+'#derive')
+      await p.waitForURL(base+lessons[0][1]+'--derive')
       console.log('Learning theory bound, reset and index passed')
     })
-    const miniState=()=>p.evaluate(()=>{
-      const s=document.querySelector('#miniRange')
-      const read=id=>document.getElementById(id).textContent.trim()
-      return {min:+s.min,max:+s.max,step:+s.step,v:s.valueAsNumber,shown:read('valueMini'),art:document.querySelector('#picture').innerHTML,result:read('verdict'),note:read('miniNote'),aria:s.getAttribute('aria-valuetext')}
+    const miniState=()=>section().evaluate(root=>{
+      const find=id=>root.querySelector('[data-local="'+id+'"]')
+      const s=find('miniRange')
+      const read=id=>find(id).textContent.trim()
+      return {min:+s.min,max:+s.max,step:+s.step,v:s.valueAsNumber,shown:read('valueMini'),art:find('picture').innerHTML,result:read('verdict'),note:read('miniNote'),aria:s.getAttribute('aria-valuetext')}
     })
     const tasks=new Map()
     let quizzes=0,minis=0
     for(const [n,[id,file]] of lessons.entries()){
+      active=id
       await go(file)
+      const chapter=file.split('#')[0]
+      const relative=to=>to.startsWith(chapter+'#')?to.slice(chapter.length):to
       await check(id+' links',async()=>{
-        assert.equal(await el('[data-current]').getAttribute('data-current'),id)
-        assert.equal(await href('.chapterNav a:first-child'),lessons[n-1]?.[1]||'course.html')
-        assert.equal(await href('.chapterNav a:last-child'),endOf.has(id)?'course.html#'+endOf.get(id):lessons[n+1][1])
-        assert.equal(await href('.sidePractice a'),'interview.html#'+id)
-        assert.equal(await href('.lpMenu [aria-current=page]'),file)
-        for(const u of await el('#study a[href]').evaluateAll(els=>els.map(a=>a.getAttribute('href')))){
+        assert.equal(await section().getAttribute('data-key'),'learn-'+id)
+        assert.equal(await localHref('.chapterNav a:first-child'),relative(lessons[n-1]?.[1]||'course.html'))
+        assert.equal(await localHref('.chapterNav a:last-child'),endOf.has(id)?'course.html#'+endOf.get(id):relative(lessons[n+1][1]))
+        assert.equal(await href('.practiceLink'),'interview.html#'+id)
+        assert.equal(await href('#bookMenu [aria-current=location]'),'#'+id)
+        assert.equal(await href('[data-part=derive]'),'#'+id+'--derive')
+        const menu=await el('#bookMenu [data-row]').evaluateAll(rows=>rows.map(a=>a.getAttribute('href')))
+        assert.deepEqual(menu,lessons.map(([,f])=>relative(f)))
+        for(const u of await local('a[href]').evaluateAll(els=>els.map(a=>a.getAttribute('href')))){
           const [target,fragment]=u.split('#')
-          if(!files.has(target||file))fail(file+' broken link '+u)
-          if(fragment&&files.has(target)){
-            const doc=fs.readFileSync(path.join(dir,target),'utf8')
+          if(!files.has(target||chapter))fail(file+' broken link '+u)
+          if(fragment&&files.has(target||chapter)){
+            const doc=fs.readFileSync(path.join(dir,target||chapter),'utf8')
             const routed=(/^guide-[1-4]$/.test(fragment)&&doc.includes('walk.js'))||
               (target==='embeddings.html'&&fragment.startsWith('words/'))||
               (target==='interview.html'&&doc.includes('href="#'+fragment+'"'))||
@@ -131,11 +151,11 @@ async function test(){
             if(!routed&&!doc.includes('id="'+fragment+'"'))fail(file+' missing anchor '+u)
           }
         }
-        tasks.set(id,await href('#taskLink'))
+        tasks.set(id,await localHref('#taskLink'))
       })
       await check(id+' slider',async()=>{
-        assert(await el('#mini').isVisible(),'Hidden mini')
-        const start=await miniState(),range=el('#miniRange')
+        assert(await local('#mini').isVisible(),'Hidden mini')
+        const start=await miniState(),range=local('#miniRange')
         assert(start.min<start.max&&start.step>0)
         assert(start.v>=start.min&&start.v<=start.max)
         await range.press('Home')
@@ -153,42 +173,42 @@ async function test(){
           assert(state.aria?.includes(state.shown)&&state.aria.includes(state.result))
         }
         if(start.v===high.v)await range.press('Home')
-        await el('#mini button').click()
+        await local('#mini button').click()
         assert.deepEqual(await miniState(),start)
         minis++
       })
       await check(id+' lesson controls',async()=>{
-        assert.equal(await el('.proofPart:visible').count(),1)
+        assert.equal(await local('.proofPart:visible').count(),1)
         for(let step=1;step<=3;step++){
-          await el('#proofNext').click()
-          assert.equal(await el('.proofPart:visible').count(),step===3?3:1)
-          assert(await el('.proofPart').nth(step%3).isVisible())
+          await local('#proofNext').click()
+          assert.equal(await local('.proofPart:visible').count(),step===3?3:1)
+          assert(await local('.proofPart').nth(step%3).isVisible())
         }
-        await el('#proofPrev').click()
-        assert(await el('.proofPart').nth(2).isVisible())
-        await el('#proofNext').click()
-        await el('.lpMath summary').first().click()
-        assert(await el('.lpMath p').first().isVisible())
-        await el('#defend summary').click()
-        assert(await el('#defend details p').isVisible())
-        await p.evaluate(()=>document.querySelectorAll('.lpMath').forEach(d=>d.open=true))
-        const choices=el('#check fieldset button')
+        await local('#proofPrev').click()
+        assert(await local('.proofPart').nth(2).isVisible())
+        await local('#proofNext').click()
+        await local('.lpMath summary').first().click()
+        assert(await local('.lpMath p').first().isVisible())
+        await local('#defend summary').click()
+        assert(await local('#defend details p').isVisible())
+        await section().evaluate(root=>root.querySelectorAll('.lpMath').forEach(d=>d.open=true))
+        const choices=local('#check fieldset button')
         assert.equal(await choices.count(),3)
-        const right=+(await el('#check fieldset').getAttribute('data-correct'))
+        const right=+(await local('#check fieldset').getAttribute('data-correct'))
         assert([0,1,2].includes(right))
         await choices.nth((right+1)%3).click()
-        assert.equal(await el('#check').getAttribute('data-result'),'wrong')
+        assert.equal(await local('#check').getAttribute('data-result'),'wrong')
         assert(!(await done()).includes(id))
         assert.equal(await p.evaluate(id=>JSON.parse(localStorage.getItem('unwind.course.v1')).ratings[id],id),'again')
-        assert.match(await text('#check .response'),/try again/i)
-        await el('#check summary').click()
-        assert(await el('#check .explanation p').isVisible())
+        assert.match(await localText('#check .response'),/try again/i)
+        await local('#check summary').click()
+        assert(await local('#check .explanation p').isVisible())
         await choices.nth(right).click()
-        assert.equal(await el('#check').getAttribute('data-result'),'right')
-        assert.match(await text('#check .response'),/correct/i)
-        assert(await el('#check .explanation').isHidden())
-        assert.equal(await el('#check button[aria-pressed=true]').count(),1)
-        assert.equal(await el('.lpMenu .isDone[aria-current=page]').count(),1)
+        assert.equal(await local('#check').getAttribute('data-result'),'right')
+        assert.match(await localText('#check .response'),/correct/i)
+        assert(await local('#check .explanation').isHidden())
+        assert.equal(await local('#check button[aria-pressed=true]').count(),1)
+        assert.equal(await el('#bookMenu .passed[data-row="learn-'+id+'"]').count(),1)
         assert.equal((await done()).filter(x=>x===id).length,1)
         quizzes++
       })
@@ -196,11 +216,11 @@ async function test(){
       if(n===0){
         await check('Resume completed lesson',async()=>{
           await p.reload()
-          assert.match(await text('#check .response'),/passed/i)
-          await el('.chapterNav a:last-child').click()
+          assert.match(await localText('#check .response'),/passed/i)
+          await local('.chapterNav a:last-child').click()
           await p.waitForURL(base+lessons[1][1])
-          await el('.backCourse').click()
-          await p.waitForURL(/course\.html#chapter-/)
+          await el('.railBack').click()
+          await p.waitForURL(base+'course.html')
           await p.reload()
           assert.equal(await text('[data-count]'),'1')
           assert.equal(await href('#resume'),lessons[1][1])
@@ -214,7 +234,7 @@ async function test(){
       assert.equal(await text('[data-count]'),String(lessons.length))
       assert.equal(await el('.isDone[data-lesson]').count(),lessons.length)
       assert.equal(await href('#reviewLink'),'interview.html#review')
-      assert.equal(await href('#resume'),'#milestone-1')
+      assert.equal(await href('#resume'),'#'+checkpoints[0][1])
       for(const [,anchor] of checkpoints){
         assert.equal(await href('#resume'),'#'+anchor)
         await el('#resume').click()
@@ -231,32 +251,34 @@ async function test(){
     })
     for(const id of ['frame-the-problem','conditional-probability']){
       await check('Experiment '+id,async()=>{
+        active=id
         await go('learn-'+id+'.html')
+        await p.waitForURL(base+routes.get(id))
         const classic=id==='frame-the-problem'
         await p.setViewportSize({width:classic?1280:390,height:810})
-        await el('#taskLink').click()
-        const dialog=el('#experimentDialog')
+        await local('#taskLink').click()
+        const dialog=local('#experimentDialog')
         assert(await dialog.isVisible())
-        assert((await href('#openFull')).endsWith(tasks.get(id)))
-        const frame=p.frameLocator('#experimentDialog iframe')
+        assert((await localHref('#openFull')).endsWith(tasks.get(id)))
+        const frame=section().frameLocator('[data-local=experimentDialog] iframe')
         if(classic){
           const input=frame.locator('#walkTools input')
           await input.waitFor({state:'visible'})
           const previous=await frame.locator('#walkResult').innerText()
           await input.press('End')
           assert.notEqual(await frame.locator('#walkResult').innerText(),previous)
-          await el('#leaveLab').click()
+          await local('#leaveLab').click()
         }else{
           await frame.locator('#vAfter').click()
           assert.equal(await frame.locator('#vRecall').textContent(),'80%')
           await p.keyboard.press('Escape')
           if(!await dialog.waitFor({state:'hidden',timeout:650}).then(()=>true,()=>false)){
             warn('Embedded lab kept focus after Escape')
-            await el('#leaveLab').click()
+            await local('#leaveLab').click()
           }
         }
         await dialog.waitFor({state:'hidden'})
-        await p.waitForFunction(()=>document.querySelector('#experimentDialog iframe').src==='about:blank'&&document.activeElement.id==='taskLink')
+        await p.waitForFunction(id=>document.getElementById(id+'--experimentDialog').querySelector('iframe').src==='about:blank'&&document.activeElement.id===id+'--taskLink',id)
         console.log('Opened, used and closed',tasks.get(id))
       })
     }
@@ -285,7 +307,7 @@ async function test(){
       assert.equal(await text('#currentQ h2'),question)
       await el('#currentQ textarea').fill('An example answer')
       await el('#currentQ button').filter({hasText:'Reveal answer'}).click()
-      assert.equal(await href('#currentQ a'),'learn-'+id+'.html')
+      assert.equal(await href('#currentQ a'),routes.get(id))
       await layout()
       await el('#currentQ .selfRow button').first().click()
       assert.equal(await el('#currentQ textarea').inputValue(),'')
@@ -302,18 +324,19 @@ async function test(){
     })
     await check('Motion',async()=>{
       await p.emulateMedia({reducedMotion:'no-preference'})
-      await go('learn-frame-the-problem.html')
+      active='frame-the-problem'
+      await go(routes.get(active))
       const first=await miniState()
-      await p.waitForFunction(()=>document.querySelector('#miniRange').valueAsNumber===12)
+      await p.waitForFunction(()=>document.getElementById('frame-the-problem--miniRange').valueAsNumber===12)
       const final=await miniState()
       assert.notEqual(final.v,first.v)
       assert.notEqual(final.art,first.art)
       await p.reload()
-      await el('#miniRange').press('Home')
+      await local('#miniRange').press('Home')
       const paused=await miniState()
       await p.waitForTimeout(1100)
       assert.deepEqual(await miniState(),paused)
-      await el('#mini button').click()
+      await local('#mini button').click()
       assert.deepEqual(await miniState(),final)
       console.log('Animation, manual interruption and reset passed')
     })

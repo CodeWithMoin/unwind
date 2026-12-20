@@ -1,6 +1,6 @@
 const {chromium}=require('playwright'),path=require('path'),fs=require('fs')
 const dir=path.resolve(process.argv[2]||'dist')
-const pages=fs.readdirSync(dir).filter(f=>f.endsWith('.html'))
+const pages=fs.readdirSync(dir).filter(f=>f.endsWith('.html')&&!f.startsWith('learn-'))
 ;(async()=>{
  const browser=await chromium.launch({channel:'chrome',headless:true})
  const report={}
@@ -24,7 +24,7 @@ const pages=fs.readdirSync(dir).filter(f=>f.endsWith('.html'))
   await p.goto('file://'+path.join(dir,f))
   await p.addScriptTag({path:require.resolve('axe-core/axe.min.js')})
   await check(p,f)
-  if(['notebook.html','learn-frame-the-problem.html','attention.html','regression.html'].includes(f)){
+  if(['notebook.html','course-data-foundations.html','attention.html','regression.html'].includes(f)){
    await p.locator('[data-notes]').first().evaluate(b=>b.click())
    await check(p,f+'-notes')
    await p.click('#closeNote')

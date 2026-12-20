@@ -1,11 +1,11 @@
-// Run with node qa/notebook.cjs books-test from work/space.
+// Run with node qa/notebook.cjs bound from work/space.
 // Two clean contexts, one loopback origin. Every download stays in memory.
 const assert=require('node:assert/strict')
 const fs=require('node:fs')
 const path=require('node:path')
 const http=require('node:http')
 const {chromium}=require('playwright')
-const dir=path.resolve(process.argv[2]||'books-test')
+const dir=path.resolve(process.argv[2]||'bound')
 const files=new Set(fs.readdirSync(dir,{withFileTypes:true}).filter(d=>d.isFile()).map(d=>d.name))
 const mime={html:'text/html',css:'text/css',js:'text/javascript',json:'application/json',svg:'image/svg+xml',mp3:'audio/mpeg',jpg:'image/jpeg',png:'image/png',woff2:'font/woff2'}
 const server=http.createServer((req,res)=>{
@@ -59,13 +59,25 @@ async function run(){
       assert(await p.locator('.confirmNote').isHidden())
       await layout(p)
     }
+    const foundations=id=>'course-data-foundations.html#'+id
     const pass=async(p,id,wrong=false)=>{
-      await p.goto(base+'learn-'+id+'.html')
-      const buttons=p.locator('#check fieldset button')
-      const ans=Number(await p.locator('#check fieldset').getAttribute('data-correct'))
-      if(wrong)await buttons.nth((ans+1)%3).click()
+      // Check that old bookmarks retain both the lesson and the subheading.
+      const url=base+foundations(id)+'--check'
+      await p.goto(wrong?base+'learn-'+id+'.html#check':url)
+      await p.waitForURL(url)
+      const check=p.locator('#'+id+'--check')
+      const buttons=check.locator('fieldset button')
+      const ans=Number(await check.locator('fieldset').getAttribute('data-correct'))
+      assert.equal(await buttons.count(),3)
+      if(wrong){
+        await buttons.nth((ans+1)%3).click()
+        assert.equal(await check.getAttribute('data-result'),'wrong')
+      }
       await buttons.nth(ans).click()
-      assert.equal(await p.getAttribute('#check','data-result'),'right')
+      assert.equal(await check.getAttribute('data-result'),'right')
+      assert.equal(await p.locator('.bookRail [aria-current="location"]').getAttribute('data-row'),'learn-'+id)
+      assert.equal(await p.locator('.bookRail [data-row].passed').count(),1)
+      assert.equal(await p.locator('.paper [data-result="right"]').count(),1)
     }
     const download=async(p,selector,filename)=>{
       const [d]=await Promise.all([p.waitForEvent('download'),p.click(selector)])
@@ -110,15 +122,25 @@ async function run(){
     assert.equal(await a.inputValue('#noteText'),beta)
     assert(await a.isChecked('#flagTopic'))
     await a.click('#closeNote')
+    await a.locator('[data-row="learn-'+second+'"]').click()
+    await a.waitForURL(base+foundations(second))
+    await open(a)
+    assert.equal(await a.inputValue('#noteText'),'','Notes leaked to an adjacent lesson')
+    await a.click('#closeNote')
+    await a.locator('[data-row="learn-'+first+'"]').click()
+    await open(a)
+    assert.equal(await a.inputValue('#noteText'),beta)
+    await a.click('#closeNote')
     await a.goto(base+'course.html#milestone-1')
+    await a.waitForURL(base+'course.html#checkpoint-data-foundations')
     await a.locator('[data-pass="1"]').check()
-    await a.goto(base+'learn-'+first+'.html')
+    await a.goto(base+foundations(first))
     await open(a)
     await a.click('#noteBox .noteHead a')
     await a.waitForURL(base+'notebook.html')
     assert.equal(await notebook(a).count(),2)
     await checkText(a)
-    assert.equal(await notebook(a).first().locator('h2 a').getAttribute('href'),'learn-'+first+'.html')
+    assert.equal(await notebook(a).first().locator('h2 a').getAttribute('href'),foundations(first))
     const filters=a.locator('#noteFilters button')
     for(const [index,want] of [[1,alpha],[2,beta]]){
       await filters.nth(index).click()
@@ -145,6 +167,7 @@ async function run(){
     assert.equal(backup.format,'unwind-1')
     assert.equal(backup.entries.length,2)
     assert.equal(new Set(backup.entries.map(n=>n.id)).size,2)
+    assert(backup.entries.every(n=>n.page==='learn-'+first),'Portable links changed the saved lesson keys')
     assert.deepEqual(backup.progress.done,[first])
     assert.deepEqual(backup.progress.applied,['1'])
     assert.equal(backup.progress.ratings[first],'again')
@@ -225,6 +248,59 @@ async function run(){
     await a.waitForSelector('#currentQ textarea')
     assert(a.url().endsWith('#logistic-regression'))
     console.log('Home lab bookmark round trip and interview answer deep link passed')
+
+    // The saved IDs stay stable even though all lessons in a chapter now share a file.
+    const tracks=[
+      ['isl','isl-resampling','leave-one-out','cross-validation'],
+      ['prml','bishop-kernels','local-averages','gaussian-process'],
+      ['scratch','from-scratch-generative-classifiers','covariance','naive-bayes']
+    ]
+    const c=await makePage(false)
+    for(const [track,file,lesson,next] of tracks){
+      const key=track+'-'+lesson
+      await c.goto(base+file+'.html#'+lesson+'--check')
+      const paper=c.locator('#'+lesson)
+      await paper.locator('.classroom[data-stage="check"]').waitFor()
+      const {correct}=JSON.parse(await paper.locator('[data-local="stepData"]').textContent())
+      await paper.locator('.answerChoice').nth(correct).click()
+      assert.equal(await paper.locator('[data-local="answerFeedback"]').getAttribute('data-right'),'true')
+      assert.equal(await c.locator('.bookRail [data-row].passed').getAttribute('data-row'),key)
+      await open(c)
+      await c.fill('#noteText','Question on '+lesson)
+      await c.click('#closeNote')
+      await c.locator('[data-row="'+track+'-'+next+'"]').click()
+      await c.locator('#'+next+' [data-view="derive"]').click()
+      await c.waitForURL(base+file+'.html#'+next+'--derive')
+      await open(c)
+      assert.equal(await c.inputValue('#noteText'),'','The next book lesson inherited a note')
+      await c.click('#closeNote')
+    }
+    await c.goto(base+'notebook.html')
+    const bookJSON=await download(c,'#backup','unwind-backup.json')
+    const saved=JSON.parse(bookJSON)
+    assert.equal(saved.entries.length,tracks.length)
+    assert.deepEqual(saved.progress.study,tracks.map(([track,,lesson])=>track+'-'+lesson))
+    const d=await makePage(true)
+    await d.goto(base+'notebook.html')
+    await upload(d,bookJSON,'added 3')
+    const restored=await local(d)
+    assert.deepEqual(restored.progress.study,saved.progress.study)
+    for(const [track,file,lesson,next] of tracks){
+      assert.deepEqual(restored.progress.cursors[track],{id:track+'-'+next,view:'derive'})
+      await d.goto(base+track+'.html')
+      assert.match(await d.innerText('#totalProgress'),/^1 of /)
+      assert.equal(await d.getAttribute('.resumePath','href'),file+'.html#'+next+'--derive')
+      await d.click('.resumePath')
+      await d.locator('#'+next+' .classroom[data-stage="derive"]').waitFor()
+      await d.goto(base+'notebook.html')
+      await d.locator('#noteList a[href="'+file+'.html#'+lesson+'"]').click()
+      await d.waitForURL(base+file+'.html#'+lesson)
+      assert.equal(await d.locator('.bookRail [data-row].passed').getAttribute('data-row'),track+'-'+lesson)
+      await open(d)
+      assert.equal(await d.inputValue('#noteText'),'Question on '+lesson)
+      await d.click('#closeNote')
+    }
+    console.log('All three books restored the correct lesson, saved stage, passed check and note on mobile')
     if(errors.size)throw Error(Array.from(errors).join('\n'))
     console.log('Notebook QA passed')
   }finally{await browser.close()}
