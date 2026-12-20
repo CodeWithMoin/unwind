@@ -177,3 +177,14 @@ body.walkOpen #chart.readOnly{cursor:default}
 @media(max-height:720px) and (min-width:861px){
  #walkPanel:has(.groupChoice) .walkBody{margin-top:0}
 }
+
+#walkPanel:has(.carChoices) .walkBody{margin-top:6px}
+#walkPanel:has(.carChoices) #walkTools{margin:10px 0}
+#walkPanel .carChoices{margin:10px 0}
+#walkPanel .carChoices button{font-size:14px;padding:8px 4px}
+#walkPanel:has(.carChoices) #walkResult p{min-height:0}
+@media(max-width:767px){
+ #walkPanel:has(.carChoices) .walkBody{margin-top:0}
+ #walkPanel:has(.carChoices) :is(#walkTools,.carChoices){margin:6px 0}
+ #walkPanel:has(.carChoices) .gradientWork{margin-top:3px}
+}

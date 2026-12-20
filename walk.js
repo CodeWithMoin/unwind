@@ -216,16 +216,11 @@ const lessons={
    const guess=model.predict(p.x)
    return v?pair('Actual',mpg(p.y),'Predicted',mpg(guess,2),`The red gap is the miss at ${hp(p.x)} hp. Square each gap and add them. This line makes that total smallest.`):pair('Horsepower',hp(p.x)+' hp','Actual',mpg(p.y),'Tap a car. Two of the ten cars share the same dot at 145 hp and 13 mpg.')
   },'dot',car(98,18.5)),
-  step('Pull the line','Add one imaginary 173 hp car. Drag its mileage up or down. The dashed line keeps the original fit.',.5,range('Extra car’s mileage',-.75,.75,.025),()=>opt('linear',1),v=>{
-   const old=baseline.predict(.9),guess=model.predict(.9)
-   return pair('Before · 173 hp',mpg(old,2),'After · 173 hp',mpg(guess,2),'The solid line fits all eleven cars. A car far from average horsepower can tilt the line more. This is leverage.')
-  },'pull'),
+  step('Pull the line','Add an imaginary car. Drag its mileage, then switch horsepower. The dashed line stays fixed.',.5,range('Extra car’s mileage',-.75,.75,.025),()=>opt('linear',1),carLeverage,'pull'),
   step('Try one bend','Back to the original ten cars. Will a curve fit them better? Compare the same dot under both fits.',0,choices('Straight line','Curve'),v=>v?opt('polynomial',0,{degree:2}):opt('linear',0),v=>
    pair('Train RMSE',carError(points.train)+' mpg','This miss',gap(model.predict(selected.x),selected.y),
     v?'The curve fits these cars better than the dashed line. Will it win on new cars too?':'RMSE is the square root of the average squared miss. Smaller is better. Try the curve.'),'gap',car(98,18.5)),
-  step('Check ten new cars','Hollow dots are test cars. Neither fit saw them. Tap one to compare its miss. Lower test RMSE wins.',1,choices('Straight line','Curve'),v=>v?opt('polynomial',0,{degree:2},10,true):opt('linear',0,{},10,true),v=>
-   feedbackWith(carComparison(v),
-    v?'A sign of overfitting. The curve improves training error but misses badly at 49 hp, outside the 65–170 hp training range.':'The line has lower test error on these ten cars. Another sample can change the result.'),'test',car(49,29))
+  step('Check ten new cars','Hollow dots are test cars. Shading lies beyond the training range. Tap a car to compare misses.',1,choices('Straight line','Curve'),v=>opt(v?'polynomial':'linear',0,v?{degree:2}:{},10,true),carComparison,'test',car(49,29))
  ],
  classification:[
   step('Which side wins?','These simulated dots have two features, x and y. Tap either side of the line to predict A or B.',0,choices('Left example','Right example'),()=>opt('logistic',2),(_,p)=>{
@@ -303,7 +298,7 @@ function populate(){
   points={train:sample.slice(0,10),test:sample.slice(10)}
  }else if(paint.rates)points={train:statePoints,test:[]}
  else points=ML.data(lab,current.shape,current.noise,current.seed)
- extra=mark==='pull'?[{x:.9,y:v,c:0}]:[]
+ extra=mark==='pull'?[car(state().power??173,mileage(v))]:[]
  if(paint.cars&&!baseline)baseline=ML.fit(lab,'linear',points.train)
  if(extra.length)points.train=points.train.concat(extra)
  model=ML.fit(lab,current.method,points.train,current.params)
@@ -343,10 +338,34 @@ function scores(label,head,rows,active){
  const body=rows.map(([name,...cells],i)=>`<tr aria-current="${i===active}"><th scope="row">${name}</th>${cells.map(value=>`<td>${value}</td>`).join('')}</tr>`).join('')
  return `<table class="walkScores" aria-label="${label}"><thead><tr>${titles}</tr></thead><tbody>${body}</tbody></table>`
 }
-function carComparison(v){
+function carLeverage(){
+ const p=extra[0],x=p.x,at=hp(x),rows=points.train
+ const old=baseline.predict(x),guess=model.predict(x)
+ const mean=rows.reduce((s,r)=>s+r.x,0)/rows.length
+ const spread=rows.reduce((s,r)=>s+(r.x-mean)**2,0)
+ const leverage=1/rows.length+(x-mean)**2/spread
+ const stats=pair('Before · '+at+' hp',mpg(old,2),'After · '+at+' hp',mpg(guess,2),'').stats
+ const n=`Each 1 mpg change moves the prediction at ${at} hp by ${fmt(leverage,2)} mpg. ${at===173?'Try 114 hp, near the middle.':'Try 173 hp, far from the middle.'}`
+ const detail=`<p>The ten real cars average 113.7 hp. Adding one far from that average gives it more power to tilt the line. This sensitivity is called leverage.</p>
+  <p>For a line with an intercept, leverage is 1/n + (x − x̄)² / Σ(xᵢ − x̄)². Use all eleven cars, including the new one. Their mean is ${fmt(110+70*mean,1)} hp. Here h = ${fmt(leverage)}.</p>
+  <p>The actual change in prediction depends on how far the new car was from the original line. Multiply that signed gap by h. Here ${fmt(leverage)} × (${fmt(mileage(p.y),1)} − ${fmt(mileage(old),2)}) ≈ ${fmt((guess-old)*20,2)} mpg.</p>
+  <p>Set 173 hp and 10 mpg. Even with high leverage, a dot almost on the original line barely moves it.</p>`
+ return {stats,n,detail}
+}
+function carComparison(v,p){
  const fits=[baseline,v?model:ML.fit('regression','polynomial',points.train,{degree:2})]
- return scores('Root mean squared error in miles per gallon',['RMSE (mpg)','Train','Test'],
+ const stats=scores('Root mean squared error in miles per gallon',['RMSE (mpg)','Train','Test'],
   fits.map((fit,i)=>[i?'Curve':'Line',carError(points.train,fit),carError(points.test,fit)]),v)
+ const xs=points.train.map(t=>t.x),lo=Math.min(...xs),hi=Math.max(...xs)
+ const inside=t=>t.x>=lo&&t.x<=hi
+ const held=points.test.filter(inside)
+ const misses=fits.map(fit=>gap(fit.predict(p.x),p.y))
+ const n=`${hp(p.x)} hp is ${inside(p)?'inside':'outside'} ${hp(lo)}–${hp(hi)} hp. The line misses by ${misses[0]}, the curve by ${misses[1]}.`
+ const detail=`<p>At ${hp(p.x)} hp the car gets ${mpg(p.y)}. The ${v?'curve':'line'} predicts ${mpg(model.predict(p.x),2)}. The red miss is the absolute difference. To get RMSE, square each miss, average the squares, then take the square root.</p>
+  <p>The curve wins on training cars but loses on the ten test cars. This reversal can signal overfitting. One small test set cannot tell us which shape will always win.</p>
+  <p>Predicting beyond the training range is extrapolation. The 49 hp car is outside. Even for the ${held.length} test cars inside, RMSE is ${carError(held,fits[0])} mpg for the line and ${carError(held,fits[1])} mpg for the curve. The curve’s biggest miss is inside, at 100 hp.</p>
+  <p>Choose the degree with validation data or cross-validation. Use a fresh test set for the final estimate if these scores influenced your choice.</p>`
+ return {stats,n,detail}
 }
 function classComparison(v){
  const methods=idx===1?[opt('logistic',1,{},40),knn(7)]:[knn(1),knn(7)]
@@ -380,6 +399,13 @@ function feedback(){
  }
  $('walkResult').innerHTML=`${stats}${resultGraphic()}<p>${n}</p><span class="walkDescription">${detail}</span>`
  const math=panel.querySelector('.gradientWork')
+ if(lab==='regression'){
+  math.querySelector('summary').textContent=here().mark==='pull'?'How does leverage work?':'Why does the line win on test cars?'
+  for(const b of panel.querySelectorAll('[data-power]')){
+   const value=here().mark==='pull'?hp(extra[0].x):hp(selected.x)
+   b.setAttribute('aria-pressed',String(+b.dataset.power===value))
+  }
+ }
  if(lab==='clustering')math.querySelector('summary').textContent='How do I read these scores?'
  math.hidden=!extraMath
  if(extraMath)math.lastElementChild.innerHTML=extraMath
@@ -504,6 +530,26 @@ function show(i,focus=true){
   if(j===i)b.setAttribute('aria-current','step')
   else b.removeAttribute('aria-current')
  })
+ panel.querySelector('.carChoices')?.remove()
+ if(lab==='regression'&&['pull','test'].includes(mark)){
+  const pull=mark==='pull',row=document.createElement('div')
+  row.className='walkChoices carChoices'
+  row.setAttribute('role','group')
+  row.setAttribute('aria-label',pull?'Extra car horsepower':'Inspect a test car')
+  for(const power of pull?[114,173]:[49,100]){
+   const b=document.createElement('button')
+   b.textContent=power+' hp · '+({114:'near',173:'far',49:'outside',100:'inside'})[power]
+   b.dataset.power=power
+   b.onclick=()=>{
+    if(!pull)return pick(points.test.find(t=>hp(t.x)===power))
+    stop();state().edited=true;state().power=power
+    populate()
+   }
+   row.append(b)
+  }
+  if(pull)tools.before(row)
+  else tools.after(row)
+ }
  tools.classList.toggle('walkChoices',!!tool.labels)
  tools.replaceChildren()
  if(tool.labels){
@@ -700,10 +746,13 @@ function paint(c,p){
   }
   ring(x,y,blue)
  }else if(mark==='pull'){
-  const x=X(.9),y=Y(v)
+  const x=X(extra[0].x),y=Y(v)
   const prior=baseline
   line(X(-1.05),Y(prior.predict(-1.05)),X(1.05),Y(prior.predict(1.05)),blue,[6,5],1.6)
   line(x,Y(-.75),x,Y(.75),rust,[3,5])
+  const before=Y(prior.predict(extra[0].x)),after=Y(model.predict(extra[0].x))
+  line(x,before,x,after,ink,[],2.5)
+  ring(x,before,blue,4);ring(x,after,ink,4)
   ring(x,y,rust,11);tag(x,y,'↕  '+mpg(v),rust)
  }else if(mark==='rotate'){
   const {axis,center}=model

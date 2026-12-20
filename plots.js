@@ -226,6 +226,17 @@ const Plots=(()=>{
  function fitted(c,p,m){
   const {w,h,X,Y,rx,ry,cx,cy}=p
   const descent=m.lab==='descent'
+  if(p.cars==='test'){
+   const xs=m.train.map(t=>t.x)
+   c.save()
+   for(const [edge,outer] of [[Math.min(...xs),-1.05],[Math.max(...xs),1.05]]){
+    c.fillStyle='#fae9dc'
+    c.fillRect(X(edge),0,X(outer)-X(edge),h)
+    c.setLineDash([4,4])
+    line(c,X(edge),0,X(edge),h,'#a25234',1.1)
+   }
+   c.restore()
+  }
   guide(c,p)
   if(descent){
    const slope=({w,b})=>{c.beginPath();c.moveTo(0,Y(b-w*cx/rx));c.lineTo(p.w,Y(b+w*(p.w-cx)/rx))}
