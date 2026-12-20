@@ -387,3 +387,19 @@ body:has(#experimentDialog[open]){overflow:hidden}
 .miniChoices{display:flex;align-items:center;gap:6px;font-size:14px;margin-bottom:12px}
 .miniChoices span{flex:1}
 #mini .miniChoices button{min-width:42px}
+
+.shrinkGrid{display:grid;grid-template-columns:.8fr 1fr 1fr 1fr;align-items:center;gap:16px 12px;font-size:14px;text-align:right;margin:15px 0 20px;font-variant-numeric:tabular-nums}
+.shrinkGrid>:nth-child(-n+4){font-size:13px;color:var(--dim)}
+.shrinkGrid>:nth-child(4n+1){text-align:left}
+.shrinkGrid b{font-weight:500;color:var(--ice)}
+.weightCell{position:relative;text-align:center;padding-bottom:10px}
+.weightCell::after{content:'';position:absolute;bottom:-3px;left:50%;height:11px;border-left:1px solid var(--dim)}
+.weightCell i{position:absolute;display:block;bottom:0;height:5px;background:#2659a0}
+.weightCell:nth-child(n+10) i{background:#b63920}
+#gradient-descent .miniChoices{flex-wrap:wrap}
+@media(max-width:465px){
+ #gradient-descent .miniChoices span{flex-basis:100%}
+ #gradient-descent .miniChoices button{padding-inline:4px;flex:1}
+ .shrinkGrid{font-size:12px;column-gap:4px}
+ .shrinkGrid>:nth-child(-n+4){font-size:12px}
+}

@@ -46,13 +46,6 @@
  const examples={
  'frame-the-problem':['Pay cutoff',70,200,1,80,100,'',target],
  'center-and-spread':['Worker C’s pay',93,400,1,93,189,'',typical],
- 'linear-regression':['Slope',0,3,.1,.3,1.5,'',v=>{
-  const ys=[2,5,5],pred=[4-v,4,4+v],loss=ys.reduce((s,y,i)=>s+(pred[i]-y)**2,0)
-  return [svg(`<path d="M50 ${137-17*pred[0]}L370 ${137-17*pred[2]}" stroke="#23241f" stroke-width="3"/>`+ys.map((y,i)=>`<path d="M${50+i*160} ${137-17*y}V${137-17*pred[i]}" stroke="#b63920" stroke-width="2"/><circle fill="#2659a0" cx="${50+i*160}" cy="${137-17*y}" r="6"/><text x="${50+i*160}" y="139" text-anchor="middle">${20+i}°</text>`).join(''),'Line through mean. Vertical gaps represent misses.'),'Sum of squared misses = '+fmt(loss)+'. '+(v===1.5?'This slope minimizes the sum.':'Can you make the sum smaller?'),'The line pivots around the average day, 21 °C and 4 liters.']
- }],
- 'ridge-and-lasso':['Penalty',0,1,.05,0,.2,'',v=>[
-  bars(['Ridge · strong','Lasso · strong','Ridge · weak','Lasso · weak'],[.8/(1+v),Math.max(0,.8-v),.1/(1+v),Math.max(0,.1-v)],.8),
-  v>=.1?'Lasso dropped the weaker feature. Ridge keeps a small weight.':'Both methods retain both inputs.','Centered orthogonal features with unit variance.']],
  'logistic-regression':['Urgency probability',0,100,1,5,30,'%',v=>[
   bars(['Review cost','Skip cost'],[1-v/100,4*v/100],4),v===20?'Both actions have the same expected cost.':v>20?'Review is cheaper.':'Skipping is cheaper.','Expected cost per ticket at the selected probability.']],
  'nearest-neighbors':['Neighbors',1,5,2,1,5,'',k=>{
@@ -161,6 +154,7 @@
   const response=test.lastElementChild
   const select=index=>buttons.forEach((b,i)=>b.setAttribute('aria-pressed',String(i===index)))
   function clear(){select(-1);response.textContent=''}
+  let selectChoice
   if(choiceSet){
    const [title,values]=choiceSet
    const options=document.createElement('div')
@@ -170,7 +164,7 @@
    options.innerHTML='<span>'+title+'</span>'+values.map(v=>'<button type="button">'+v+'</button>').join('')
    q('#picture').before(options)
    const items=Array.from(options.querySelectorAll('button'))
-   const selectChoice=v=>{
+   selectChoice=v=>{
     choice=v
     items.forEach((item,i)=>item.setAttribute('aria-pressed',String(values[i]===v)))
    }
@@ -183,7 +177,9 @@
   range.addEventListener('input',clear)
   reset.addEventListener('click',clear)
   buttons.forEach((b,i)=>b.onclick=()=>{
-   stop();show(preset);select(i)
+   stop()
+   if(selectChoice&&challenge[5]!=null){selectChoice(challenge[5]);previous=undefined}
+   show(preset);select(i)
    response.textContent=(i===right?'Right. ':'Look again. ')+explanation
   })
  }

@@ -48,9 +48,9 @@ module.exports = {
     'At h = 0.4 the terms cancel and the loss returns to 1. Any bigger positive jump increases it. A negative derivative only promises that sufficiently small increases help.'
   ],
   'polynomial-regression': [
-    'Why three perfect predictions prove so little',
-    'Use x = (temperature − 20)/5. The shop’s three observations become (−1, 60), (0, 100) and (1, 60). Try a quadratic q(x) = a + bx + cx², where a sets the height at the center, b the slope there and c the bend.',
-    'At x = 0 we get a = 100. The two outer observations give −b + c = −40 and b + c = −40. Subtracting eliminates c, giving 2b = 0. Then c = −40. These three distinct inputs fix a unique quadratic, q(x) = 100 − 40x².',
-    'Add 20x(x − 1)(x + 1). One factor vanishes at each training input, so this cubic also fits perfectly. At 30 °C, x = 2, and the extra term adds 120 rentals. The forecasts are now −60 and 60. Check forecasts on hotter days before trusting either curve.'
+    'Why does training error keep falling?',
+    'A line uses 1 and x as columns. A quadratic appends x². Giving this new column weight zero reproduces the old line exactly. Least squares can always choose that fallback, so the minimum training error can only stay level or fall.',
+    'Apply the argument again at degree eight. The new column is x⁸, with x = (horsepower − 100)/50. The biggest training car has x = 2.4. For the 230 hp car, x = 2.6. An increase of just 10 hp multiplies this term by (2.6/2.4)⁸ ≈ 1.90. The lower powers may offset it or amplify it.',
+    'The eighth-degree prediction is 71.16 mpg. That single miss contributes roughly (71.16 − 16)²/196 = 15.52 to validation MSE. This explains much of the jump. Check prediction errors at the edges separately, where examples are sparse.'
   ]
 }

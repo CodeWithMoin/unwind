@@ -1,15 +1,17 @@
-// Run after node build.cjs dist, or set COURSE_URL to the hosted chapter. Pass math for chapter 2.
+// Run after node build.cjs dist, or set COURSE_URL to the hosted chapter. Pass math or regression for the following chapters.
 const assert=require('node:assert/strict')
 const {chromium}=require('playwright')
 const {pathToFileURL}=require('node:url')
 const path=require('node:path')
-const math=process.argv[2]==='math'
-const {examples,calculate,data}=require(math?'../mini-math.cjs':'../mini-foundations.cjs')
+const chapter=process.argv[2]||'data-foundations'
+const math=chapter==='math',regression=chapter==='regression'
+assert(['data-foundations','math','regression'].includes(chapter))
+const {examples,calculate,data}=require('../mini-'+(chapter==='data-foundations'?'foundations':chapter)+'.cjs')
 const fmt=(n,d=2)=>+n.toFixed(d)
 const pc=v=>fmt(v*100,1)+'%'
 const tasks=examples({fmt,pc},calculate(data))
-const url=process.env.COURSE_URL||pathToFileURL(path.resolve(math?'dist/course-math.html':'dist/course-data-foundations.html')).href
-const links=math?['multiple-regression','testing-on-future-days','testing-on-future-days','least-squares','bootstrap-sampling']:['decision-thresholds','generalized-additive-models','choosing-a-distance','testing-on-future-days']
+const url=process.env.COURSE_URL||pathToFileURL(path.resolve('dist/course-'+chapter+'.html')).href
+const links=regression?['least-squares','least-squares','validation-split','ridge-and-lasso']:math?['multiple-regression','testing-on-future-days','testing-on-future-days','least-squares','bootstrap-sampling']:['decision-thresholds','generalized-additive-models','choosing-a-distance','testing-on-future-days']
 ;(async()=>{
  const b=await chromium.launch({channel:'chrome'})
  try{
@@ -76,6 +78,19 @@ const links=math?['multiple-regression','testing-on-future-days','testing-on-fut
      assert.match(await answer.innerText(),/5 \/ 7/)
      assert.equal(await choices.first().getAttribute('aria-pressed'),'true')
     }
+    if(id==='gradient-descent'){
+     const rates=mini.locator('.miniChoices button')
+     for(let r=0;r<task[9][1].length;r++){
+      await rates.nth(r).press('Enter')
+      await slider.press('Home')
+      for(let step=0;step<=6;step++){
+       const [,result,note]=compute(step,task[9][1][r])
+       assert.equal(await mini.locator('[data-local=verdict]').innerText(),result)
+       assert.equal(await mini.locator('[data-local=miniNote]').innerText(),note)
+       await slider.press('ArrowRight')
+      }
+     }
+    }
     const buttons=mini.locator('.miniPredict button')
     const status=mini.locator('.miniPredict [role=status]')
     for(let i=0;i<2;i++){
@@ -83,19 +98,26 @@ const links=math?['multiple-regression','testing-on-future-days','testing-on-fut
      assert.equal(await slider.inputValue(),String(challenge[3]))
      assert.equal(await status.innerText(),(i===challenge[2]?'Right. ':'Look again. ')+challenge[4])
      assert.equal(await buttons.nth(i).getAttribute('aria-pressed'),'true')
+     if(id==='uncertainty')assert.equal(await mini.locator('.again').innerText(),'141')
+     if(id==='gradients')assert.match(await mini.locator('.mathSum').innerText(),/1 now → 0.25 next/)
+     if(id==='gradient-descent')assert.equal(await mini.locator('.miniChoices [aria-pressed=true]').innerText(),'0.75')
+     if(id==='polynomial-regression')assert.match(await mini.locator('.mathStep').innerText(),/6.51/)
+     if(id==='linear-regression')assert.match(await mini.locator('[data-local=verdict]').innerText(),/5,334/)
+     if(id==='ridge-and-lasso')assert.equal(await mini.locator('.weightCell span').filter({hasText:'Dropped'}).count(),2)
      await slider.press('Home')
      assert.equal(await status.innerText(),'')
     }
     await mini.locator('.miniRow button').click()
     assert.equal(await slider.inputValue(),String(end))
+    if(task[9])assert.equal(await mini.locator('.miniChoices button').first().getAttribute('aria-pressed'),'true')
     await root.locator('.pairedLesson').click()
     await p.waitForURL(new RegExp('#'+links[index]+'$'))
     assert(await p.locator('#'+links[index]+' .picture').isVisible())
     index++
    }
-   assert.equal(count,math?1112:134)
+   assert.equal(count,regression?267:math?1112:134)
    assert.deepEqual(errors,[])
-   console.log('PASS',count,math?'settings, 2 priors, highlighted repeat, 10 prediction answers, keyboard, reset and 5 ISL links at':'settings, unit invariance, no-alert precision, 8 prediction answers, keyboard, reset and 4 ISL links at',width)
+   console.log('PASS',count,regression?'settings, 5 learning rates, 8 prediction answers, keyboard, reset and 4 ISL links at':math?'settings, 2 priors, highlighted repeat, 10 prediction answers, keyboard, reset and 5 ISL links at':'settings, unit invariance, no-alert precision, 8 prediction answers, keyboard, reset and 4 ISL links at',width)
    await p.close()
   }
  }finally{await b.close()}

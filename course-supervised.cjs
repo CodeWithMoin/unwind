@@ -6,131 +6,107 @@ module.exports = [
       {
         id: 'linear-regression',
         title: 'Linear regression',
-        intro: 'How many extra liters of lemonade should a stand expect to sell on a warmer day?',
-        story: 'At 20, 21 and 22 °C, the stand sells 2, 5 and 5 liters. Count degrees above 20 as x, so the inputs are 0, 1 and 2. The best straight line predicts 2.5, 4 and 5.5 liters. It misses every day, yet no other line has a smaller sum of squared misses.',
+        intro: 'Can a line get one market exactly right and make worse predictions overall?',
+        story: 'Start with TV spending alone. Each dot represents one market. Higher means more sales. Farther right means more TV spending. The dark line turns each budget into a prediction. The red market spent $230,100 and sold 22,100 units. A slope of 47.5 predicts 17,968 units there.',
+        companion: ['isl-least-squares.html','Move the intercept and slope separately in ISL Chapter 3'],
         steps: [
-          'Pick an input available when you make the forecast. If you stock up at dawn, use the morning forecast rather than the afternoon reading.',
-          'Fit a slope and an intercept. The least squares line passes through the average input and average sale, here (1, 4).',
-          'Subtract each prediction from the actual sale. Plot those differences, called residuals, against temperature and check errors on later days.'
+          'Start at slope zero. Every market gets the average of 14,022.5 units. The root mean squared error (RMSE) is about 5,204 units. A smaller score is better.',
+          'Raise the slope. Each extra $1,000 adds the same number of predicted sales. For each tilt, the best vertical position passes through the mean budget and mean sales. This is why the line pivots.',
+          'Subtract each prediction from actual sales to get a residual. Square the residuals, average all 200 and take the square root. Near slope 47.54, RMSE bottoms out at about 3,242 units. The code uses the exact slope, so its red prediction differs by three units from the slider at 47.5. At 97 the red dot nearly fits, but RMSE rises to 5,334.'
         ],
-        math: 'The prediction is ŷ = b + wx. With bars denoting sample means, w = Σ(xᵢ − x̄)(yᵢ − ȳ) / Σ(xᵢ − x̄)² and b = ȳ − wx̄. Here w = 3/2 liters per degree and b = 2.5 liters. The slope is identifiable only when x varies.',
-        watch: 'A straight line can have small average error while missing every hot weekend. Compare weekday and weekend residuals at similar temperatures. A weekend indicator can shift the level, and a temperature × weekend term can change the slope. Both need enough examples in each group.',
+        math: 'Write x in thousands of dollars and y in units sold. Minimizing Σ(yᵢ − a − bxᵢ)² first gives a = ȳ − bx̄. Then b = Σ(xᵢ − x̄)(yᵢ − ȳ) / Σ(xᵢ − x̄)². Here a ≈ 7,033 and b ≈ 47.54. Unlike the two-input advertising model, this slope also reflects how radio varies with TV.',
+        watch: 'This score is measured on the training markets. Check new markets separately. Plot residuals against predictions. A curve suggests a missing pattern, a widening fan suggests changing noise, and one extreme budget can pull the slope.',
         lab: 'regression.html#guide-1',
-        task: 'Select Fit the line. Tap a day above the line and one below it. For each, subtract Predicted from Sold. Which day has a positive residual?',
-        hints: ["You found the mean squared error. Its units are liters squared. How do you return to liters?", "", "That is the sum of squared misses across three days. Average them before taking the root."],
-        quiz: [
-          'What is the root mean squared error on the three days, in liters?',
-          '0.50',
-          'About 0.71',
-          '1.50',
-          1,
-          'The residuals are −0.5, 1 and −0.5. Their squares sum to 1.5. Divide by three days and take the square root to get √0.5 ≈ 0.71 liters.'
-        ],
-        interview: [
-          'The slope is 1.5 liters per degree. Would moving the stand to a spot that is two degrees warmer sell three extra liters?',
-          'That estimate describes how sales varied with temperature among the observed days. A warmer location could also change foot traffic, shade and opening hours. I would compare locations by randomly alternating the stand between them on comparable days and recording exposure time. That estimates the effect of moving the stand, while isolating temperature itself would require a different design.'
-        ],
-        code: `x = [0, 1, 2]
-y = [2, 5, 5]
-xm, ym = sum(x) / len(x), sum(y) / len(y)
-cross = sum((a - xm) * (b - ym) for a, b in zip(x, y))
-slope = cross / sum((a - xm) ** 2 for a in x)
-intercept = ym - slope * xm
-errors = [b - intercept - slope * a for a, b in zip(x, y)]
-print(slope, intercept, (sum(e ** 2 for e in errors) / len(y)) ** 0.5)`
+        task: 'Practice on the smaller simulated lemonade example. Choose Fit the line, tap a day above it and subtract Predicted from Sold. What sign is the residual for a point below the line?',
+        hints: ['That is the size of the gap. Check whether actual sales are below or above the prediction.','','RMSE summarizes all 200 markets. This question asks for the signed error in one market.'],
+        quiz: ['A market sells 8,400 units. You predicted 9,000. What is its residual, actual minus predicted?', '+600','−600','3,242',1,'Subtract 9,000 from 8,400. A negative residual means the prediction was too high.'],
+        interview: ['Would spending another $10,000 on TV cause 475 extra sales per market?', 'The line associates that budget difference with about 475 units. Larger markets might both spend and sell more. I would randomize incremental spending across sufficiently separated markets, stratify by past sales and account for spillovers. I would compare the incremental margin with the campaign cost and report uncertainty.'],
+        code: `# Summary statistics for 200 markets, with sales in units
+mean_x, mean_y = 147.0425, 14022.5
+sxx, sxy = 1466819.02875, 69727648.75
+slope = sxy/sxx
+base = mean_y - slope*mean_x
+print(round(base), round(slope, 2))
+print(round(base + slope*230.1))`
       },
       {
         id: 'gradient-descent',
         title: 'Gradient descent',
-        intro: 'If a first guess is wrong, how do we decide which way to move the line?',
-        story: 'Two delivery routes have distance scores −1 and 1 and take 1 and 5 minutes. Start with slope and intercept both zero. The mean squared error is 13. Its slopes with respect to the two parameters are −4 and −6. Subtract a quarter of each slope to get a new slope of 1 and intercept of 1.5. The error falls to 3.25.',
+        intro: 'Instead of solving for the best slope, can we find it one step at a time?',
+        story: 'Use the same 200 markets. Begin at slope zero and follow the dots from left to right. Each update tries to reduce the mean squared error, called loss here. The blue dashed line is the least squares answer, about 47.54 units per $1,000. It gives us a way to check our work.',
+        companion: ['isl-least-squares.html','Check the target slope against the direct solution'],
         steps: [
-          'Use the current line to predict every training target. Square each miss and average them to get the loss.',
-          'Compute the gradient, the list of slopes of that loss as you change each parameter separately.',
-          'Update both parameters from the same old line. Repeat until further improvement is small or the training budget runs out.'
+          'Measure TV spending in standard deviations from its mean. This puts the 200 budgets on a convenient scale. We keep the line through average sales and display its slope back in units per $1,000.',
+          'At the flat line, the derivative with respect to the scaled weight is about −8.142. Subtracting 0.25 times this derivative gives a weight of 2.036 thousand units per standard deviation, about 23.77 units per $1,000.',
+          'At rate 0.25 each update closes half the remaining gap. Try 0.75. The slope now crosses the target at every step, yet loss still falls. At 1 the gaps stop shrinking. At 1.05 they grow.'
         ],
-        math: 'For n examples, let eᵢ = wxᵢ + b − yᵢ, prediction minus target. For loss Σeᵢ²/n the gradients are gʷ = 2Σeᵢxᵢ/n and gᵇ = 2Σeᵢ/n. With learning rate η, the next parameters are w − ηgʷ and b − ηgᵇ.',
-        watch: 'If the loss jumps up and down, run from the same starting point with a smaller rate. Standardize inputs using training data if one direction is much steeper than another. Smaller updates can be stable but may need many more passes.',
+        math: 'Let z = (x − x̄)/85.6393 and measure sales in thousands. With ŷ = ȳ + wz, mean(z²) = 1 up to rounding. Differentiating mean((ŷ − y)²) gives 2(w − mean(zy)). Here mean(zy) ≈ 4.071. Subtract η times the derivative and the distance to the optimum scales by |1 − 2η|. In the original units, add 2η times the gap between the target slope and your current slope. The display rounds the numbers after each calculation.',
+        watch: 'The rates work this way because of the scaling and loss convention. Changing the units or using half the loss changes the stable range. A decrease in training loss says nothing by itself about performance on new markets.',
         lab: 'descent.html#guide-3',
-        task: 'Compare 0.03, 0.50 and 0.95 after the same 12 steps. Record the loss at each rate. Which gets closest to Best line loss, and which jumps past the target?',
-        hints: ["A large step can cross the minimum. Substitute the new slope and intercept into both predictions.", "That loss belongs to a smaller learning rate. Apply the full gradients −4 and −6 this time.", ""],
-        quiz: [
-          'On the two routes, what happens after one update from zero with a learning rate of 1?',
-          'The loss becomes zero.',
-          'The loss falls to 3.25.',
-          'The loss stays at 13.',
-          2,
-          'The new slope is 4 and the intercept is 6. Predictions of 2 and 10 overshoot both targets. The errors now have opposite signs from the initial errors, but the same squares.'
-        ],
-        interview: [
-          'Training loss is flat. How would you tell convergence from a poor learning rate or an implementation error?',
-          'On a small batch I would compare each computed gradient with the centered finite difference of the loss. For this linear model I can also compare the final loss with a direct least squares solution. Large gradients with tiny updates suggest a small rate or a scaling problem, while alternating large updates suggest overshooting. For a noisy minibatch optimizer I would inspect a smoothed loss on a fixed evaluation set before changing the schedule.'
-        ],
-        code: `routes = [(-1, 1), (1, 5)]
-w = b = 0.0
-rate = 0.25
-for step in range(5):
-    errors = [w * x + b - y for x, y in routes]
-    print(step, sum(e * e for e in errors) / len(routes))
-    dw = 2 * sum(e * x for e, (x, _) in zip(errors, routes)) / len(routes)
-    db = 2 * sum(errors) / len(routes)
-    w, b = w - rate * dw, b - rate * db`
+        task: 'Try another dataset. Compare 0.03, 0.50 and 0.95 after the same 12 steps. Which comes closest to Best line loss? Does crossing the best line always hurt?',
+        hints: ['This would happen at rate 0.5 on these standardized data. A rate of 1 doubles that move.','The slope changes, but check the size of the gap on either side of the target.',''],
+        quiz: ['Here a rate of 1 takes the slope from 0 to about 95.07. How does the loss change?', 'Falls to the minimum','Grows every step','Stays the same',2,'Both positions are equally far from 47.54. The loss is a symmetric bowl around that slope.'],
+        interview: ['Training loss is flat. How would you tell convergence from a poor learning rate or an implementation error?', 'On a small batch compare the gradient with a centered finite difference. For a linear model compare the loss with direct least squares. Large gradients with tiny updates suggest a small rate or scaling problem. Large alternating updates suggest overshooting. For noisy minibatches inspect a smoothed loss on a fixed evaluation set.'],
+        code: `weight, rate = 0, 0.25
+scale = (1466819.02875/200)**0.5
+mean_zy = 69727.64875/(200*scale)
+for step in range(7):
+    mse = 5417.14875/200 - 2*weight*mean_zy + weight**2
+    print(step, round(1000*weight/scale, 2), round(mse, 3))
+    weight -= rate * 2*(weight-mean_zy)`
       },
       {
         id: 'polynomial-regression',
         title: 'Polynomial regression',
-        intro: 'What if bike rentals rise as the weather warms, then fall when the day gets too hot?',
-        story: 'A shop rents 60, 100 and 60 bikes at 15, 20 and 25 °C. Write x as the number of five-degree steps from 20. The inputs are −1, 0 and 1. A straight line predicts about 73 bikes everywhere. Adding x² gives ŷ = 100 − 40x² and fits all three days exactly.',
+        intro: 'Can a better fit to familiar cars make a worse guess for a new one?',
+        story: 'Predict miles per gallon (mpg) from horsepower. Fit a curve on 196 cars and check it on the other 196. The training cars range from 48 to 220 horsepower. The red car is in the validation half. It has 230 horsepower and got 16 mpg. The open circle is the prediction.',
+        companion: ['isl-validation-split.html','Try the line and quadratic on three different splits in ISL Chapter 5'],
         steps: [
-          'Center and scale temperature so that the powers of x stay manageable.',
-          'Turn each input into a row containing x, x² and any higher powers up to the chosen degree. Fit their coefficients together.',
-          'Compare candidate degrees on the same validation folds. Check errors near the edges separately from errors in the middle.'
+          'Start at degree 1. This is a straight line. Its validation RMSE is 5.094 mpg. It predicts just 3.1 mpg for the red car.',
+          'Degree 2 adds a squared input, allowing a bend. The error falls to 4.451 mpg on the same validation cars. For the 230 hp car the prediction is now 15.2 mpg.',
+          'Compare degrees 7 and 8. Training RMSE falls from 4.249 to 4.201. But beyond 220 hp there are no training cars to keep the curve in check. The prediction jumps from 18.7 to 71.2 mpg. This is extrapolation.'
         ],
-        math: 'A degree d model predicts ŷ = b + w₁x + w₂x² + … + w_d xᵈ. Each wⱼ is the weight on one power and b is the intercept. The curve bends in x but stays linear in the unknown weights, so least squares still applies.',
-        watch: 'A curve that passes through every training point can swing wildly just beyond the last one. Test on the temperature range you expect to serve. A lower degree or a spline with controlled tails can reduce the swing at the cost of extra assumptions about shape.',
+        math: 'Use x = (horsepower − 100)/50. Each added column x², x³ and so on gets its own weight. For degree 2 the fit is 22.888 − 11.154x + 3.147x². The curve bends with horsepower, but the coefficients still enter linearly. Ordinary least squares can fit them.',
+        watch: 'These are precomputed least squares fits to split C. This split illustrates an edge failure. Compare degrees across repeated folds before choosing. If the intended cars have higher horsepower than any training car, random folds alone cannot verify those forecasts.',
         lab: 'regression.html#guide-4',
-        task: 'Switch between Straight line and Curve. Compare both RMSE values, then tap a hollow dot near an edge. Does the fit with lower overall test error also win at that one dot?',
-        hints: ["", "The fitted curve keeps going past the observed temperatures. Substitute x = 2 instead of copying a previous day.", "A real count cannot be negative, but this polynomial has no such constraint. Evaluate the formula as written."],
-        quiz: [
-          'What does the fitted quadratic predict at 30 °C?',
-          '−60 rentals, a warning about extrapolation',
-          '60 rentals, matching the closest day',
-          'Zero rentals, because counts cannot be negative',
-          0,
-          'At 30 °C, x = (30 − 20)/5 = 2. The prediction is 100 − 40 × 4 = −60. Ordinary least squares imposes no lower bound on a count.'
-        ],
-        interview: [
-          'A degree 12 model improves random validation scores. The shop wants forecasts for the hottest month. Would you ship it?',
-          'I would first check how many validation days are actually near the expected temperatures. Random folds may mostly measure interpolation and may put adjacent days from the same heat wave on both sides. I would hold out whole warm periods, compare simpler curves on those periods and check for implausible predictions. If the intended range is entirely unseen, I would report that uncertainty and constrain predictions using domain knowledge.'
-        ]
+        task: 'Compare Straight line and Curve on the lab’s simulated data. Check both RMSE values, then tap a hollow dot near the edge. Which model wins at that dot?',
+        hints: ['','Training error can fall automatically when another term becomes available. Check the unused cars.','The most flexible model can swing sharply outside the observed range. Check the 230 hp car.'],
+        quiz: ['What is the best evidence here that degree 2 improves on degree 1 for unseen cars?', 'Lower validation RMSE on the same cars','Lower training error','It is more flexible',0,'The validation cars were kept out of fitting. Their RMSE falls from 5.094 to 4.451 mpg. A final independent test is still useful after model selection.'],
+        interview: ['A high-degree model wins random validation. Would you use it for more powerful cars?', 'I would inspect coverage and error by horsepower, then hold out a high-power range to simulate the intended use. I would compare simpler curves and inspect predictions at the edges. For genuinely unseen ranges, I would restrict use or collect representative data.'],
+        code: `# Split C quadratic, with rounded coefficients
+def estimate(horsepower):
+    x = (horsepower-100)/50
+    return 22.88811748 - 11.15427719*x + 3.14654820*x*x
+print(round(estimate(230), 2))`
       },
       {
         id: 'ridge-and-lasso',
         title: 'Ridge and lasso',
-        intro: 'When several inputs tell almost the same story, how much should you trust their individual weights?',
-        story: 'Suppose two centered, uncorrelated inputs have unit variance and ordinary least squares weights of 0.8 and 0.1. With penalty strength 0.2, ridge shrinks them to about 0.667 and 0.083. Lasso changes them to 0.6 and exactly zero. The weak input disappears from the lasso prediction.',
+        intro: 'If two baseball statistics tell nearly the same story, do we need both?',
+        story: 'Predict a player’s salary using hits and chances to bat, called at-bats. Players who bat more tend to get more hits. On these training players the two counts have correlation 0.97. Ordinary least squares gives a large positive weight to hits and a negative one to at-bats.',
+        companion: ['isl-ridge-and-lasso.html','Follow each coefficient as the penalty changes'],
         steps: [
-          'Standardize each feature inside each training fold. Leave the intercept free to fit the overall level.',
-          'Add a cost for large coefficients. Ridge charges for their squares and lasso charges for their absolute sizes.',
-          'Tune each penalty separately on validation data. Refit at the selected strength and check how stable the coefficients are under resampling.'
+          'Learn the mean and scale of each count from the 197 training players. Standardize both counts and salary. A large unit of measurement should not let a feature escape a penalty just by needing a tiny weight.',
+          'Ridge charges for squared weights. Lasso charges for absolute weights and can take one all the way to zero. At λ = 0.05 lasso drops at-bats, while ridge still uses both.',
+          'Compare root mean squared salary errors on the same 66 validation players. A small ridge penalty of 0.01 changes error from $403.5k to $403.2k. Larger penalties can make it worse. That tiny gain on one split is weak evidence.'
         ],
-        math: 'Start with Σ(yᵢ − ŷᵢ)²/(2n) for n rows. Ridge adds (λ/2)Σwⱼ² and lasso adds λΣ|wⱼ|, where λ ≥ 0. In the standardized, uncorrelated example only, a least squares weight z becomes z/(1 + λ) for ridge or sign(z) × max(|z| − λ, 0) for lasso.',
-        watch: 'A lasso coefficient can swap between near-duplicate features after a small data change. Check how often each feature survives across folds. Ridge or a mixture of the two penalties can stabilize predictions, though the model may retain more inputs.',
+        math: 'For weights a and b, start with half the mean squared error. Ridge adds λ(a² + b²)/2. Lasso adds λ(|a| + |b|). The intercept is unpenalized. If both weights reach zero the predicted salary is the training mean. The derivation below starts with an easier case where the inputs are uncorrelated.',
+        watch: 'Shrinkage can reduce variation across samples at the cost of bias. Tune λ separately for each method with scaling inside each training fold. A dropped feature may have a substitute. Check stability by resampling. Elastic net combines both penalties.',
         lab: 'regression.html#try-lasso',
-        task: 'Keep Curve and Degree 5. Compare L1 penalty 0.2 with 0.01. Then choose Ridge and repeat with the L2 penalty. Watch the peaks and record test RMSE. Compare the two strengths within each method.',
-        hints: ["Dividing by 1 + λ is the ridge update here. Lasso subtracts from the magnitude.", "", "Soft thresholding stops at zero. It cannot turn a negative weight positive."],
-        quiz: [
-          'In the same standardized, uncorrelated example, what does lasso do to a least squares weight of −0.15 at λ = 0.2?',
-          'It becomes −0.125.',
-          'It becomes 0.',
-          'It becomes 0.05.',
-          1,
-          'The remaining magnitude is max(0.15 − 0.2, 0) = 0. Lasso shrinks toward zero without crossing it. Dividing by 1.2 would give the ridge answer.'
-        ],
-        interview: [
-          'A lasso model drops a sensor that engineers consider essential. How would you decide whether to stop collecting that signal?',
-          'I would check whether a correlated sensor is serving as a substitute. Then I would remove the candidate from the entire training pipeline, retune the model and compare paired validation errors across operating conditions. I would also simulate outages of the remaining sensor because redundancy may be useful during failures. I would weigh any resulting degradation against collection cost and latency.'
-        ]
+        task: 'Compare two penalties on degree 5 in the simulated regression lab. Watch the peaks and test RMSE. Use this as a demonstration. For selection, reserve the final test set until after tuning.',
+        hints: ['An omitted input can share information with another one. Look at the correlation of 0.97.','','Only lasso uses the sharp corner of an absolute-value penalty here. Inspect the ridge row.'],
+        quiz: ['Lasso dropped at-bats. What can we conclude?', 'At-bats never help predict salary','The chosen fit uses hits alone','Ridge must also drop at-bats',1,'At this penalty, hits supply enough of the overlapping signal for lasso. Another sample or another penalty could give a different result.'],
+        interview: ['A lasso model drops a sensor that engineers consider essential. Would you stop collecting that signal?', 'Check whether a correlated sensor serves as a substitute. Remove the candidate from the pipeline, retune and compare paired validation errors across operating conditions. Simulate outages of the remaining sensor. Redundancy may be useful during failures, so weigh the risk against cost and latency.'],
+        code: `# Standardized Hitters training correlations
+r, p, q = 0.96647415573, 0.40176007601, 0.35598041865
+penalty = 0.05
+def shrink(z):
+    return max(z-penalty, 0) - max(-z-penalty, 0)
+a = b = 0
+for _ in range(600):
+    a = shrink(p-r*b)
+    b = shrink(q-r*a)
+print(round(a, 3), round(b, 3))`
       }
     ]
   },

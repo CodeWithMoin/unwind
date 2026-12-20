@@ -23,6 +23,23 @@ UNWIND_CLEAN_URLS=1 UNWIND_URL=https://unwind.moinuddin.app/ node build.cjs clou
 
 For the live deployment, the Worker is named `unwind-ml`. Its build output configuration uses `"domains": ["unwind.moinuddin.app"]` and `"workersDev": true`. Preserve both settings on future releases so existing links continue to work. Keep the generated `_headers` file beside index.html. It requests unmodified assets to prevent automatic analytics injection. The portable build intentionally omits the site-specific header, sitemap and canonical links.
 
+## Learning plan experiments
+
+The first three [course chapters](https://unwind.moinuddin.app/course) reuse ISL examples. Advertising uses the original fit statistics and rounded background dots. For Auto, `auto-curves.json` contains derived coefficients and errors for degrees 1–8 on split C. The chapter uses these fits to draw predictions locally. Hitters uses the same split and penalty definitions as the ISL model selection lab. All values in the Smarket bootstrap use a reproducible seed. The independence assumption is for illustration.
+
+To verify the calculations use Python with NumPy and rdata, the [Advertising CSV](https://www.statlearning.com/resources-first-edition) and the ISLR data directory described below. The browser checks use Playwright and Chrome after a local build.
+
+```sh
+python3 qa/course-inputs.py /path/to/ISLR/data
+python3 qa/course-math.py Advertising.csv /path/to/ISLR/data
+python3 qa/course-regression.py Advertising.csv /path/to/ISLR/data
+node qa/wage-start.cjs
+node qa/course-foundations.cjs
+node qa/course-foundations.cjs math
+node qa/course-foundations.cjs regression
+node qa/plan-feedback.cjs
+```
+
 ## ISL Chapter 1
 
 [Regression, classification and clustering](https://unwind.moinuddin.app/isl/introduction) use statistics derived from the first edition’s [ISLR 1.4 package](https://cran.r-project.org/package=ISLR) by James, Witten, Hastie and Tibshirani (GPL-2). Wage uses grouped wage totals and ranges plus a three-row example. Smarket uses past-day counts and saved test and training predictions, including a two-lag quadratic discriminant model. NCI60 is projected onto two principal components of standardized measurements before the interactive K-means calculation. These teaching models are independent implementations. The site includes no textbook pages.

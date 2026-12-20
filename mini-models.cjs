@@ -13,40 +13,6 @@ module.exports = function modelExamples({fmt, pc, bars, svg}) {
     return `<path d="${d}" fill="none" stroke="${color}" stroke-width="2.6"/>`
   }
   return {
-    'gradient-descent':['Learning rate',0,1,.01,0,.25,'',rate=>{
-      // From zero, the first update is w = 4η and b = 6η.
-      const predicted=[2*rate,10*rate],actual=[1,5]
-      const loss=13*(1-2*rate)**2
-      const y=t=>115-10*t
-      let graph=line(57,y(0),393,y(0))+line(94,y(predicted[0]),354,y(predicted[1]),ink,2.5)
-      for(const i of [0,1]){
-        const x=94+260*i
-        graph+=line(x,y(predicted[i]),x,y(actual[i]),red,2,'4 3')
-        graph+=dot(x,y(actual[i]),blue,6)+dot(x,y(predicted[i]),ink,3.5)
-        graph+=text(x,139,'Route '+(i+1))
-      }
-      graph+=text(20,20,'Minutes','start')+text(35,y(0)+4,'0')+text(35,y(5)+4,'5')
-      return [svg(graph,'Actual times are 1 and 5 minutes. Predictions are '+predicted.map(x=>fmt(x)).join(' and ')+'.'),
-        'One step predicts '+fmt(predicted[0])+' and '+fmt(predicted[1])+' minutes. Mean squared error = '+fmt(loss,4)+'.',
-        'Blue dots show actual times. The black line starts at zero. Try 0.5, then 1, and watch the gaps reopen.']
-    }],
-    'polynomial-regression':['Temperature',15,30,.5,15,30,' °C',t=>{
-      const rentals=c=>100-40*((c-20)/5)**2
-      const x=c=>54+(c-15)*22, y=c=>80-rentals(c)*.66
-      const count=fmt(rentals(t),2)
-      let graph=`<rect x="${x(25)}" y="4" width="110" height="120" fill="#f3e6d9"/>`
-      graph+=line(46,80,391,80,ink)+text(35,85,'0','end')+text(35,19,'100','end')
-      graph+=path(x,y,15,30,blue)
-      for(const c of [15,20,25,30]){
-        graph+=text(x(c),141,c+'°')
-        if(c<30)graph+=dot(x(c),y(c),blue)
-      }
-      graph+=line(x(t),80,x(t),y(t),red,1.7,'3 2')
-      graph+=`<circle cx="${x(t)}" cy="${y(t)}" r="8" stroke="${red}" fill="none" stroke-width="2.5"/>`
-      return [svg(graph,'The fitted curve peaks at 100 rentals at 20 degrees, then crosses below zero beyond the observations.'),
-        'Prediction at '+t+' °C = '+count+' rentals. '+(count<0?'A negative count is impossible.':t>25?'This is outside the observed range.':'The shop observed days from 15 to 25 °C.'),
-        'Blue dots show recorded rentals. The shaded area extends past the warmest day in the data.']
-    }],
     'gaussian-naive-bayes':['Sensor reading',-2,4,.1,0,2,'',v=>{
       const x=t=>36+(t+2)*58
       const y=(t,mean)=>116-84*Math.exp(-.5*(t-mean)**2)
