@@ -173,7 +173,7 @@ async function test(){
           assert(state.aria?.includes(state.shown)&&state.aria.includes(state.result))
         }
         if(start.v===high.v)await range.press('Home')
-        await local('#mini .miniRow button').click()
+        await local('#mini .miniRow button:first-of-type').click()
         assert.deepEqual(await miniState(),start)
         minis++
       })
@@ -346,7 +346,7 @@ async function test(){
       const paused=await miniState()
       await p.waitForTimeout(1100)
       assert.deepEqual(await miniState(),paused)
-      await local('#mini .miniRow button').click()
+      await local('#mini .miniRow button:first-of-type').click()
       assert.deepEqual(await miniState(),final)
       console.log('Animation, manual interruption and reset passed')
     })

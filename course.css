@@ -403,3 +403,17 @@ body:has(#experimentDialog[open]){overflow:hidden}
  .shrinkGrid{font-size:12px;column-gap:4px}
  .shrinkGrid>:nth-child(-n+4){font-size:12px}
 }
+#mini .miniPlay{min-width:54px;font-weight:600}
+#hierarchical-clustering .miniChoices span{flex-basis:100%}
+#hierarchical-clustering .miniChoices{flex-wrap:wrap}
+#hierarchical-clustering .miniChoices button{flex:1}
+@media(max-width:475px){
+ #k-means .miniChoices,#hierarchical-clustering .miniChoices{flex-wrap:wrap}
+ #k-means .miniChoices span{flex-basis:100%}
+ #k-means .miniChoices button{flex:1;padding-inline:5px}
+ #hierarchical-clustering .miniChoices button{padding-inline:5px}
+}
+.nearCount{display:grid;grid-template-columns:max-content repeat(8,1fr);text-align:center;font-size:13px;margin-top:9px;gap:3px;color:var(--dim)}
+.nearCount b{color:var(--fg)}
+.nearCount>:nth-child(9n+1){text-align:left}
+.nearCount>:nth-child(9n+5){background:#efe8d3;border-radius:2px}

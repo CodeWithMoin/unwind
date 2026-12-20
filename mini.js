@@ -54,16 +54,13 @@
   const mean=(v+.6)/3
   return [bars(['Tree 1','Tree 2','Tree 3','Mean'],[v,.3,.3,mean],1),'Mean score '+fmt(mean,3)+' predicts '+(v>=.9?'late':'on time')+'. The majority vote predicts on time.','Scores of 0.5 or more count as late.']
  }],
- 'k-means':['Update round',0,1,1,0,1,'',v=>[
-  svg([1,3,9,11].map(n=>`<circle cx="${30+30*n}" cy="50" r="7" fill="#2659a0"/><text x="${30+30*n}" y="34" text-anchor="middle">${n} m</text>`).join('')+[1+v,9+v].map(n=>`<path d="M${20+30*n} 90h20m-10 -10v20" stroke="#b63920" stroke-width="4"/><text x="${30+30*n}" y="123" text-anchor="middle">${n} m</text>`).join(''),'Benches above, cluster centers below'),
-  'Sum of squared distances = '+(v?4:8)+' m².',v?'Each cross is at the average of its two benches.':'Each cross starts at the first bench in its group.']],
  'pca-svd':['Axis angle',0,90,1,90,45,'°',a=>{
   const x=Math.cos(a*Math.PI/180),y=Math.sin(a*Math.PI/180),d=(x+y)*37
   return [svg(`<path d="M${210-68*x} ${72+68*y}l${136*x} ${-136*y}" stroke="#24251e" stroke-width="2"/>`+[-1,0,1].map(n=>`<path d="M${210+37*n} ${72-37*n}L${210+x*d*n} ${72-y*d*n}" stroke="#b63920"/><circle cx="${210+37*n}" cy="${72-37*n}" r="6" fill="#2659a0"/><circle cx="${210+x*d*n}" cy="${72-y*d*n}" r="3" fill="#b63920"/>`).join(''),'Projection of the three centered points on the selected axis'),pc((x+y)**2/2)+' of variance retained.','Blue dots are centered readings. Red points are projections.']
  }]
  }
  //EXAMPLES
- const [label,min,max,step,start,end,unit,compute,challenge,choiceSet]=examples[id]
+ const [label,min,max,step,start,end,unit,compute,challenge,choiceSet,playback]=examples[id]
  const reduced=matchMedia('(prefers-reduced-motion: reduce)')
  box.innerHTML='<div id="picture"></div><p id="verdict"></p><small id="miniNote"></small><label for="miniRange">'+label+'<output for="miniRange" id="valueMini"></output></label><div class="miniRow"><input id="miniRange" type="range"><button type="button">Reset</button></div>'
  for(const el of box.querySelectorAll('[id]')){
@@ -100,10 +97,11 @@
   box.append(twice)
  }
  Object.assign(range,{min,max,step})
- let frame,first,previous,choice=choiceSet?.[2]??choiceSet?.[1][0]
+ let frame,first,previous,timer,play,choice=choiceSet?.[2]??choiceSet?.[1][0]
  function show(v){
   if(v===previous)return
   previous=v;range.value=v
+  if(play&&timer==null)play.textContent=v===Number(range.max)?'Replay':'Play'
   const [picture,result,note]=compute(v,choice)
   q('#picture').innerHTML=picture
   if(pay&&box.querySelector('.twice'))box.querySelector('.twice').setAttribute('aria-pressed',String(v===378))
@@ -113,7 +111,31 @@
   q('#valueMini').textContent=display
   range.setAttribute('aria-valuetext',display+'. '+result)
  }
- function stop(){cancelAnimationFrame(frame)}
+ function stop(){
+  cancelAnimationFrame(frame)
+  clearInterval(timer);timer=undefined
+  if(play)play.textContent=range.value===range.max?'Replay':'Play'
+ }
+ function begin(){
+  if(!playback){frame=requestAnimationFrame(animate);return}
+  if(range.value===range.max)show(start)
+  play.textContent='Pause'
+  timer=setInterval(()=>{
+   show(range.valueAsNumber+step)
+   if(range.value===range.max)stop()
+  },playback.interval)
+ }
+ if(playback){
+  play=document.createElement('button')
+  play.type='button'
+  play.className='miniPlay'
+  play.onclick=()=>{
+   if(timer!=null){stop();return}
+   range.dispatchEvent(new Event('input'))
+   begin()
+  }
+  reset.after(play)
+ }
  function animate(now){
   if(reduced.matches){show(end);return}
   first??=now
@@ -126,15 +148,15 @@
  show(reduced.matches?end:start)
  if(!reduced.matches){
   const observer=new IntersectionObserver(entries=>{
-   if(entries[0].isIntersecting){observer.disconnect();frame=requestAnimationFrame(animate)}
+   if(entries[0].isIntersecting){observer.disconnect();begin()}
   })
   observer.observe(box)
-  box.addEventListener('focusin',()=>{observer.disconnect();stop()})
+  box.addEventListener('focusin',e=>{observer.disconnect();if(e.target!==play)stop()})
  }
- box.addEventListener('pointerdown',stop)
+ box.addEventListener('pointerdown',e=>{if(e.target!==play)stop()})
  range.onkeydown=stop
  range.oninput=()=>{stop();show(range.valueAsNumber)}
- reset.onclick=()=>{stop();show(end)}
+ reset.onclick=()=>{stop();if(!choiceSet)show(end)}
  if(challenge){
   // Keep the slider beside the visual when the explanatory text wraps on a phone.
   const controls=box.querySelector('.miniRow')
@@ -160,6 +182,7 @@
    const items=Array.from(options.querySelectorAll('button'))
    selectChoice=v=>{
     choice=v
+    if(playback?.maxFor)range.max=playback.maxFor(v)
     items.forEach((item,i)=>item.setAttribute('aria-pressed',String(values[i]===v)))
    }
    selectChoice(choice)

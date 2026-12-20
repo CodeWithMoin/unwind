@@ -5,13 +5,15 @@ const {pathToFileURL}=require('node:url')
 const path=require('node:path')
 const chapter=process.argv[2]||'data-foundations'
 const cases={
+ 'unsupervised-learning':[105,['k-means','hierarchical-clustering','choosing-a-distance']],
  'data-foundations':[134,['decision-thresholds','generalized-additive-models','choosing-a-distance','testing-on-future-days']],
  math:[1112,['multiple-regression','testing-on-future-days','testing-on-future-days','least-squares','bootstrap-sampling']],
  regression:[267,['least-squares','least-squares','validation-split','ridge-and-lasso']],
  classification:[197,['logistic-regression','bayes-error','quadratic-discriminant-analysis','kernel-trick']]
 }
 const [expectedCount,links]=cases[chapter]
-const {examples,calculate,data}=require('../mini-'+(chapter==='data-foundations'?'foundations':chapter)+'.cjs')
+const source={'data-foundations':'foundations','unsupervised-learning':'groups'}[chapter]||chapter
+const {examples,calculate,data}=require('../mini-'+source+'.cjs')
 const fmt=(n,d=2)=>+n.toFixed(d)
 const pc=v=>fmt(v*100,1)+'%'
 const tasks=examples({fmt,pc},calculate(data))
@@ -67,7 +69,7 @@ const url=process.env.COURSE_URL||pathToFileURL(path.resolve('dist/course-'+chap
     count+=states.length
     if(id==='likelihood'){
      const choices=mini.locator('.miniChoices button')
-     await mini.locator('.miniRow button').click()
+     await mini.locator('.miniRow button:first-of-type').click()
      const answer=mini.locator('.mathSum')
      assert.match(await answer.innerText(),/5 \/ 7/)
      await choices.nth(1).press('Enter')
@@ -78,7 +80,7 @@ const url=process.env.COURSE_URL||pathToFileURL(path.resolve('dist/course-'+chap
       assert.match(await answer.innerText(),new RegExp((expected.down+10)+' / '+(day+20)))
       await slider.press('ArrowRight')
      }
-     await mini.locator('.miniRow button').click()
+     await mini.locator('.miniRow button:first-of-type').click()
      assert.match(await answer.innerText(),/5 \/ 7/)
      assert.equal(await choices.first().getAttribute('aria-pressed'),'true')
     }
@@ -95,7 +97,7 @@ const url=process.env.COURSE_URL||pathToFileURL(path.resolve('dist/course-'+chap
       }
      }
     }
-    if(chapter==='classification'&&task[9]){
+    if((chapter==='classification'||source==='groups')&&task[9]){
      const choices=mini.locator('.miniChoices button')
      for(const [i,value] of task[9][1].entries()){
       await choices.nth(i).press('Enter')
@@ -107,6 +109,7 @@ const url=process.env.COURSE_URL||pathToFileURL(path.resolve('dist/course-'+chap
         return [input.valueAsNumber,el.querySelector('[data-local=verdict]').innerText]
        })
       })
+      if(id==='k-means')assert.equal(outputs.length,value==='1 & 2'?9:3)
       for(const [v,result] of outputs)assert.equal(compute(v,value)[1],result)
      }
     }
@@ -117,6 +120,9 @@ const url=process.env.COURSE_URL||pathToFileURL(path.resolve('dist/course-'+chap
      assert.equal(await slider.inputValue(),String(challenge[3]))
      assert.equal(await status.innerText(),(i===challenge[2]?'Right. ':'Look again. ')+challenge[4])
      assert.equal(await buttons.nth(i).getAttribute('aria-pressed'),'true')
+     if(id==='k-means')assert.match(await mini.locator('[data-local=verdict]').innerText(),/1246.5/)
+     if(id==='hierarchical-clustering')assert.match(await mini.locator('[data-local=verdict]').innerText(),/^3 groups/)
+     if(id==='dbscan')assert.match(await mini.locator('.mathStep').innerText(),/4 · Core/)
      if(id==='logistic-regression')assert.match(await mini.locator('[data-local=verdict]').innerText(),/Skip/)
      if(id==='nearest-neighbors')assert.match(await mini.locator('[data-local=verdict]').innerText(),/Predict blue/)
      if(id==='gaussian-naive-bayes')assert.match(await mini.locator('[data-local=verdict]').innerText(),/49.21/)
@@ -130,7 +136,7 @@ const url=process.env.COURSE_URL||pathToFileURL(path.resolve('dist/course-'+chap
      await slider.press('Home')
      assert.equal(await status.innerText(),'')
     }
-    await mini.locator('.miniRow button').click()
+    await mini.locator('.miniRow button:first-of-type').click()
     assert.equal(await slider.inputValue(),String(end))
     if(task[9])assert.equal(await mini.locator('.miniChoices [aria-pressed=true]').innerText(),String(task[9][2]??task[9][1][0]))
     await root.locator('.pairedLesson').click()

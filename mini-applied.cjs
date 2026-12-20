@@ -4,32 +4,6 @@ module.exports = function appliedExamples({fmt,pc,bars,svg,dots}){
  const line=(d,c,width=2)=>'<path d="'+d+'" fill="none" stroke="'+c+'" stroke-width="'+width+'"/>'
  const dot=(x,y,c,r=6)=>'<circle cx="'+x+'" cy="'+y+'" r="'+r+'" fill="'+c+'"/>'
  return {
-  'hierarchical-clustering':['Merges',0,3,1,0,2,'',n=>{
-   const x=[45,143,241,339],h=[2,8,43/3],y=h.map(d=>113-6*d)
-   const tree=[[x[0],113,x[1],113],[94,y[0],x[2],113],[167.5,y[1],x[3],113]]
-   let pic=tree.map(([a,b,c,d],j)=>
-    line('M'+a+' '+b+'V'+y[j]+'H'+c+'V'+d,j>=n?grey:blue,j>=n?1.5:3)+
-    (j<n?label((a+c)/2,y[j]-6,fmt(h[j])):'')).join('')
-   pic+=[60,62,69,78].map((song,i)=>dot(x[i],113,i<=n&&n?blue:ink,5)+label(x[i],138,song)).join('')
-   const note=['The closest tempos differ by 2 beats per minute.','The next gap is the average of 9 and 7.','The gap to 78 is now (18 + 16 + 9) / 3.','All four songs now share one group.'][n]
-   return [svg(pic,n+' merges of four songs by average tempo gap'),['Four separate songs.','60 and 62 merge at a gap of 2.','69 joins the pair at 8, leaving two groups.','78 joins last at an average gap of 14.33.'][n],note+' Higher joins mean larger average gaps.']
-  }],
-  dbscan:['Radius',0.5,4.2,0.1,0.5,1.1,' m',r=>{
-   const p=[0,1,2,3,7],x=v=>75+44*v,near=v=>p.filter(w=>Math.abs(v-w)<=r)
-   const cores=p.filter(v=>near(v).length>=3)
-   const kind=v=>cores.includes(v)?'Core':cores.some(c=>Math.abs(c-v)<=r)?'Edge':'Noise'
-   let s=line('M18 74H402',grey,1)
-   s+=line('M'+x(3-r)+' 43V33H'+x(3+r)+'V43',red)
-   s+=label(x(3),21,'Reach from 3 m')
-   s+=p.map(v=>{
-    const k=kind(v)
-    return dot(x(v),74,k==='Core'?blue:k==='Edge'?red:grey,7)+label(x(v),103,v)+label(x(v),127,k)
-   }).join('')
-   const count=near(3).length
-   return [svg(s,'Marker types at radius '+r+' metres. '+p.map(v=>v+' '+kind(v)).join(', ')),
-    'The marker at 3 m counts '+count+' including itself. '+(kind(3)==='Core'?'It can extend a group.':kind(3)==='Edge'?'It joins a nearby core point.':'No core point can reach it.'),
-    'Three markers in reach make a core point. Edge means a border point. Try a radius of 4 m and watch the marker at 7.']
-  }],
   'gaussian-mixtures':['Waits from route A',0,100,5,25,75,'%',v=>{
    const a=v/100*.10,b=(1-v/100)*.30,credit=a/(a+b)
    return [bars(['A credit','B credit'],[100*credit,100*(1-credit)],100,'%'),

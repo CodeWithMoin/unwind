@@ -40,8 +40,12 @@ node qa/course-foundations.cjs
 node qa/course-foundations.cjs math
 node qa/course-foundations.cjs regression
 node qa/course-foundations.cjs classification
+node qa/course-foundations.cjs unsupervised-learning
+node qa/group-motion.cjs
 node qa/plan-feedback.cjs
 ```
+
+The grouping exercises reuse eight NCI60 samples from ISL Chapter 10. Run `python3 qa/course-groups.py` with NumPy, SciPy and scikit-learn to compare K-means updates, tree cuts and density assignments. The browser needs none of those libraries.
 
 ## ISL Chapter 1
 

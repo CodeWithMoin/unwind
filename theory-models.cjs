@@ -37,15 +37,15 @@ module.exports = {
   ],
   'hierarchical-clustering': [
     'Why weight a merge by group size?',
-    'The 60 and 62 beats-per-minute songs sit an average of 17 beats per minute from the song at 78. The song at 69 sits 9 away. When 69 joins the slow pair, averaging 17 and 9 gives 13. That gives the single song half the influence.',
-    'Let A and B contain a and b songs, and let C contain c songs. The two groups contribute ac and bc pairs with C. Multiply each average distance D by its pair count, add the totals and divide by (a + b)c. Cancel c to get D(A ∪ B,C) = [aD(A,C) + bD(B,C)] / (a + b).',
-    'Here the final merge height is (2 × 17 + 1 × 9) / 3 = 43 / 3 ≈ 14.33. A cut at 14 keeps two playlists. The unweighted shortcut would already have merged them. Equal group sizes make the shortcut exact.'
+    'On the full data the average distance from samples 1 and 2 to sample 4 is (103.18 + 106.64)/2 ≈ 104.91. The distance from 3 to 4 is 95.80. Once 3 joins the pair, each of the three cross-group distances should count equally.',
+    'For groups A and B of sizes a and b, the numbers of pairs they form with C are a times the size of C and b times the size of C. Their average distances therefore get weights a/(a + b) and b/(a + b).',
+    'Here the average is (2 × 104.91 + 95.80)/3 ≈ 101.87 with rounded inputs, 101.88 using full precision. Giving each branch half would give about 100.36, which gives the single sample 3 as much say as the other two together.'
   ],
   'dbscan': [
-    'Can a marker belong to either trail?',
-    'Put markers at −1.8, −1.7, −1.6 and −0.9 metres, then mirror them at positive positions and add one at zero. Use a one-metre radius and require four markers including the marker itself. Each side forms a tight group. The middle marker touches both.',
-    'Draw a link between two core markers whenever their distance is at most one metre. Each side has four core markers, all within 0.9 metres of each other. The closest pair across the gap is 1.8 metres apart. Zero sees only −0.9, itself and 0.9, so it lacks a fourth neighbor. It can join either group but cannot link the two core groups.',
-    'Visiting the markers in reverse order can switch the middle marker’s assignment. Lower the minimum to three and zero becomes a core marker. The path through zero now merges the two sides. Check which points form the connecting path before interpreting a sudden change in cluster count.'
+    'Why can a border point join but never extend a group?',
+    'At radius 18 the neighbors of 4 are 4, 5 and 7. Those of 5 are 4 and 5. With a minimum of three, 4 is core and 5 is a border. Increasing the minimum to four changes only the test for becoming core.',
+    'Sample 7 still has seven neighbors including itself. The link from 7 reaches 4. But the three neighbors of 4 no longer suffice to make it core. The path 7 → 4 → 5 cannot expand through 4, leaving 5 as noise.',
+    'A border beside two otherwise separate core groups can be assigned to either group depending on traversal order. The border cannot connect those two core components. This example visits samples in increasing ID order.'
   ],
   'anomaly-detection': [
     'Estimate misses with a smaller audit',

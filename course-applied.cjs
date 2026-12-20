@@ -4,98 +4,75 @@ module.exports = [
     summary: 'When nobody has marked the right answers, what can the data tell us? Group nearby points, compress measurements and decide which surprises deserve a closer look.',
     lessons: [
       {
-        id: 'k-means',
-        title: 'K-means clustering',
-        intro: 'Where would you put two tool stations so that everyone in a workshop has one nearby?',
-        story: 'Four workbenches sit at 1, 3, 9 and 11 metres along a wall. Start the stations at 1 and 9. Each serves the two closest benches in this example. The left pair averages 2 and the right pair averages 10. Moving there cuts the sum of squared walks from 0 + 4 + 0 + 4 = 8 to 1 + 1 + 1 + 1 = 4 square metres. Nobody switches stations on the next round.',
-        steps: [
-          'Choose the number of groups, k, and pick a starting centre for each.',
-          'Assign each point to its nearest centre, then move each centre to the average of its assigned points.',
-          'Repeat until assignments settle or you reach a limit. Try several starts and compare the final costs.'
+        id:'k-means',title:'K-means clustering',
+        intro:'Eight dots, two groups. Which dots belong together?',
+        story:'Each number is a sample on the NCI60 map. The diamonds are two starting guesses for where the groups are centered. Every dot joins the closer diamond. Then each diamond moves to the average position of its group. Those two steps make one round.',
+        companion:['isl-k-means.html','Trace all three starts in ISL Chapter 10'],
+        steps:[
+          'Start with 1 and 2. At step 1, sample 1 gets its own group. The other seven join sample 2. At step 2 the second center moves right, toward those seven points.',
+          'Pause at step 3. Samples 2 and 8 now switch to the first group. Moving the centers has changed which one is closer. Repeat until no sample wants to switch.',
+          'After four rounds, samples 4 and 5 form a pair and the other six stay together. The sum of squared distances is 217.8. Try starting at 1 and 8. That run stops after just one round, with a much larger cost.'
         ],
-        math: 'J = Σᵢ ‖xᵢ − μᵢ‖². Here xᵢ is point i and μᵢ is the centre assigned to that point. The double bars mean straight-line distance. J adds the squared distances, so one walk of 4 costs as much as four walks of 2.',
-        watch: 'A few distant points can pull a centre away from most users. Check the longest walks as well as J. If total walking distance is what matters, try medians along a straight wall. They minimise absolute distance and may choose different locations.',
-        lab: 'clustering.html#guide-2',
-        task: 'Move Iterations from 1 to 3. Follow the crosses and read Total moved. When the crosses stop, do the groups follow the two curved arms? Go to the next step to test a different rule.',
-        hints: ["The median minimizes absolute distance. Check how much the long walk from 9 costs when squared.", "", "Moving toward 9 increases both shorter walks. Compare the sum of all three squared distances."],
-        quiz: [
-          'Three benches sit at 1, 2 and 9. Which single station has the lowest squared cost?',
-          '2, the middle bench',
-          '4, the average',
-          '6, closer to the lone bench at 9',
-          1,
-          'At 4 the cost is 9 + 4 + 25 = 38. At 2 it is 50 and at 6 it is 50. The long walk from 9 matters more after squaring.'
-        ],
-        interview: [
-          'A retailer wants customer groups. Training cost falls each time you add a group. How would you choose k?',
-          'I would start with the decisions each group supports and the smallest group the team can serve. Adding centres can only improve or preserve the best achievable training cost, so that cost alone will favour too many groups. I would compare several values of k on later customers, check whether memberships stay stable across samples and look at which features dominate distance. If groups will drive offers, I would test whether using them improves outcomes against a simpler policy.'
-        ],
-        code: `points = [1, 3, 9, 11]
-centres = [1, 9]
-for _ in range(2):
-    groups = [[] for c in centres]
-    for x in points:
-        j = min(range(len(centres)), key=lambda i: abs(x - centres[i]))
-        groups[j].append(x)
-    cost = sum((x - c)**2 for c, group in zip(centres, groups) for x in group)
-    print(centres, cost)
-    centres = [sum(g) / len(g) if g else c for c, g in zip(centres, groups)]`
+        math:'For a fixed number of groups K, add the squared distance from each point to its assigned center. In symbols, J = Σᵢ ‖xᵢ − μ(gᵢ)‖². Each assignment minimizes a single term for the current centers. Moving a center to its group mean minimizes the sum for a fixed assignment.',
+        watch:'The map uses two rounded principal component scores. It discards much of the original variation. A stable grouping in this view can change with a new start or a different distance. Compare several starts at the same K, inspect group sizes and check stability under resampling.',
+        lab:'clustering.html#guide-2',task:'Move Iterations from 1 to 3. Follow the crosses and read Total moved. When they stop, do the groups follow the curved shapes you see?',
+        hints:['This start finished faster. Check the sum of squared distances at the end of each run.','','Both runs use two centers, but the assignments differ. Compare the final costs.'],
+        quiz:['A run reaches 1,246.5 in one round. Another reaches 217.8 in four. Which is better by the K-means objective?','One round','Four rounds','A tie',1,'At fixed K, smaller total squared distance wins. Speed and fit answer different questions.'],
+        interview:['A colleague doubled K and lowered training cost. Is the new grouping more useful?', 'Even a separate center per point can give zero cost. Compare stability, useful group sizes and whether the groups support the intended decision. Plot cost versus K and check a separation measure such as silhouette, which itself depends on the distance and group shape.'],
+        code:`from math import dist
+points = [(19.68,3.53),(22.91,6.39),(27.24,2.45),(42.48,-9.69),
+          (54.98,-5.16),(26.96,6.73),(31.2,3.83),(22.16,10.31)]
+centers = points[:2]
+for step in range(4):
+    labels = [min(range(2),key=lambda j: dist(p,centers[j])) for p in points]
+    for j in range(2):
+        group = [p for p,g in zip(points,labels) if g == j]
+        if group:
+            centers[j] = tuple(sum(c)/len(c) for c in zip(*group))
+    print(labels, round(sum(dist(p,centers[g])**2 for p,g in zip(points,labels)),1))`
       },
       {
-        id: 'hierarchical-clustering',
-        title: 'Hierarchical clustering',
-        intro: 'Can the same songs fit into broad playlists and smaller collections inside them?',
-        story: 'Four songs have tempos of 60, 62, 69 and 78 beats per minute. The first two merge because they differ by just 2. Their average distance to 69 is (9 + 7) / 2 = 8, less than the gap of 9 between 69 and 78. So 69 joins the slow pair next. Stop here for two playlists, or stop one merge earlier for three.',
-        steps: [
-          'Start with one group per song and choose a distance, here the absolute difference in tempo.',
-          'Merge the two groups with the smallest distance under a chosen rule, called linkage.',
-          'Record the merge and its distance. Keep merging to build a tree, then cut it at the level you need.'
+        id:'hierarchical-clustering',title:'Hierarchical clustering',
+        intro:'Can we see small groups inside larger ones?',
+        story:'Start with one branch per sample. Read from the bottom up. The closest samples join first. Their branch can then join another branch. The dashed line cuts through this history. Count the branches crossing it to find the number of groups.',
+        companion:['isl-hierarchical-clustering.html','Inspect the distances behind the same tree'],
+        steps:[
+          'We now compare the same eight samples using all 6,830 standardized measurements. Samples 1 and 2 meet at distance 77.05. Slide the cut from 77 to 78 to see them become one group.',
+          'How far is that pair from sample 3? The two distances are 87.31 and 88.90. Average linkage uses their mean, about 88.10 using the unrounded values. Single uses the smaller distance and Complete the larger.',
+          'Keep the cut at 105. Single gives three groups. Average gives five. Complete gives six. Changing the rule rebuilds the tree. Moving the cut simply reads off a different grouping.'
         ],
-        math: 'Average linkage uses D(A,B) = Σₐ Σᵦ d(a,b) / (|A| × |B|). Take every song a in group A and every song b in group B. Add their distances d and divide by the number of pairs. Single linkage uses the smallest pair distance. Complete linkage uses the largest.',
-        watch: 'Early merges cannot be undone later in the same tree. A trail of songs at intermediate tempos can join two distinct styles under single linkage. Compare the groups under average or complete linkage and listen to songs near the joins. Tighter groups may split a genuine gradual transition.',
-        lab: 'clustering.html#try-hierarchical',
-        task: 'Keep the same dots and set Clusters to 4, then 3, then 2. Look for two groups that become one at each step. Track the positions of the dots because the colours may change. This lab uses average linkage.',
-        hints: ["Five is the closest pair, used by single linkage. List every cross-group pair.", "Nine is the farthest pair, used by complete linkage. Use the other three distances too.", ""],
-        quiz: [
-          'One group contains 1 and 3. Another contains 8 and 10. What is their average-linkage distance?',
-          '5',
-          '9',
-          '7',
-          2,
-          'The four gaps are 7, 9, 5 and 7. Their average is 28 / 4 = 7. Taking just 5 gives single linkage and taking 9 gives complete linkage.'
-        ],
-        interview: [
-          'Would you use an exact hierarchy to group a million product descriptions?',
-          'I would first ask whether users need a nested catalogue or a flat set of categories. A full table of distinct pair distances has nearly 500 billion entries, about 2 terabytes at four bytes each. I would test a hierarchy on a sample and compare it with merging small groups formed in a first pass. That shortcut makes early grouping errors permanent, so I would inspect rare products separately and test how new listings get assigned.'
-        ]
+        math:'For average linkage, add each cross-group distance once and divide by the number of pairs. Two groups of sizes a and b give a × b pairs. The horizontal position only arranges the branches for reading. The vertical height records the distance at a merge.',
+        watch:'A chain of close pairs can connect faraway groups under single linkage. Complete linkage is sensitive to one very distant point. Early joins are permanent in this method. Check stability under scaling and resampling before interpreting the tree.',
+        lab:'clustering.html#try-hierarchical',task:'Keep the same dots and set Clusters to 4, then 3, then 2. Look for groups that join. Compare the last two groups with K-means on the same dots.',
+        hints:['That is single linkage, which uses the closest pair.','That is complete linkage, which uses the farthest pair.',''],
+        quiz:['Distances from a new point to two members of a group are 4 and 10. What is the average-linkage distance?','4','10','7',2,'There are two cross-group pairs, so divide 4 + 10 by 2.'],
+        interview:['Can you recover a dendrogram from a flat K-means assignment?', 'The assignment has no record of which subgroups merged or their distances. You can cluster the original observations hierarchically, or cluster the centroids as a separate approximation. Neither recovers a unique history from flat labels alone.'],
+        code:`# Distances from samples 1 and 2 to sample 3
+gaps = [87.3056095865, 88.8953074103]
+for height in (min(gaps),sum(gaps)/len(gaps),max(gaps)):
+    print(round(height,2))`
       },
       {
-        id: 'dbscan',
-        title: 'DBSCAN and dense regions',
-        intro: 'How can a group follow a winding trail without anyone picking its centre?',
-        story: 'Five trail markers sit at 0, 1, 2, 3 and 7 metres. Give each a radius of 1.1 metres and require three markers in reach, counting itself. The markers at 1 and 2 each see three and can extend a group. Those at 0 and 3 see only two but touch a core marker, so they join the edge. The marker at 7 stays unassigned.',
-        steps: [
-          'Draw a circle of radius ε around each point. A point with at least the required count inside is a core point.',
-          'Join core points that lie within each other’s radius. A chain of these links can bend around corners.',
-          'Attach nearby non-core points as border points. Mark the rest as noise.'
+        id:'dbscan',title:'DBSCAN and dense regions',
+        intro:'Can two nearby samples still be left out of every group?',
+        story:'Return to the two-dimensional map. The circle shows the reach of sample 4. Imagine the same circle around every other point. DBSCAN counts who is close enough, including the point itself. Dense neighborhoods can grow into a group. Some points may stay outside.',
+        companion:['isl-choosing-a-distance.html','Compare neighbors on the map and in the full data'],
+        steps:[
+          'Set the minimum to 3 and radius to 14. Samples 4 and 5 see each other and themselves. Two falls short of three. Neither touches a dense neighborhood, so both are noise.',
+          'Increase the radius to 18. Sample 4 now reaches 7 as well as 5 and itself. That makes 4 a core point. It connects to the core of the larger group through 7. Sample 5 joins as a border point.',
+          'Keep radius 18 and raise the minimum to 4. Sample 4 becomes a border point. A border can join a group but cannot extend it to another point. Sample 5 is noise again.'
         ],
-        math: 'Nε(x) = {y with d(x,y) ≤ ε}. This is the set of neighbours of x, including x itself. The count |Nε(x)| must reach a minimum m for x to be a core point. A border point can join a group but cannot extend the chain.',
-        watch: 'One radius can join two dense groups through a narrow bridge while missing a sparse group elsewhere. Sweep the radius and inspect both the group count and the unassigned fraction. If no useful setting survives small changes, test several density levels or revisit the distance measure.',
-        lab: 'clustering.html#guide-4',
-        task: 'Set Radius to 0.30, then 0.15, then 0.06. At each setting record Groups and Noise dots. Tap a point on the inside of a bend and see how much of the other arm its circle reaches.',
-        hints: ["", "Count the point itself and the two others. Has the required count of four been reached?", "A nearby core point can bring a non-core point into the group."],
-        quiz: [
-          'A dot has two other dots in reach. One of them is a core point. The required count is four. What is the dot?',
-          'A border point',
-          'A core point',
-          'Noise',
-          0,
-          'The dot counts itself and two others, giving 3. That falls short of 4. It can still join the group of its core neighbour.'
-        ],
-        interview: [
-          'A map of delivery stops finds one huge city cluster and almost no rural clusters. What would you check?',
-          'I would check distance units, repeated scans at the same stop and whether the collection process covers both regions equally. I would plot the distance to the required neighbour in each region and sweep the radius on several weeks of data. If sampling density differs sharply, a method that examines several density levels may help. I would compare the results with real route boundaries and check how many genuine rural stops end up marked as noise.'
-        ]
+        math:'A point is core if at least minPts points are within distance ε, counting itself. Join core points whose distance is at most ε. Each connected component forms a cluster. A noncore point adjacent to a core is a border point. All other points are noise.',
+        watch:'The radius is in map units. Clustering this projection is an illustrative extension of ISL. Distances in the full dataset differ. One radius can bridge distinct groups or erase less dense ones. Noise means unassigned under these settings, not a data error.',
+        lab:'clustering.html#guide-4',task:'Try radius 0.30, then 0.15 and 0.06 on the simulated curves. Check Groups and Noise dots. Can a very small radius break one shape into several groups?',
+        hints:['','Count the point itself and two others. Has the required count of four been reached?','A nearby core point can bring a noncore point into the group.'],
+        quiz:['A point has two other points in reach. One is core. The required count is four. What is the point?','A border point','A core point','Noise',0,'The point counts itself and two others. Three is below the minimum, but a core neighbor lets it join.'],
+        interview:['A density method finds one huge group and many isolated points. What would you inspect?', 'Check units, repeated observations, local density and distance concentration. Inspect a plot of distances to the required neighbor and test sensitivity to radius. Where densities vary, compare a hierarchical density method and check whether group boundaries survive new samples.'],
+        code:`from math import dist
+# Samples 4, 5 and 7 on the map
+p = [(42.48,-9.69),(54.98,-5.16),(31.20,3.83)]
+for radius in (14,18):
+    print(radius, sum(dist(p[0],q)<=radius for q in p))`
       },
       {
         id: 'gaussian-mixtures',
