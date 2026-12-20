@@ -255,7 +255,7 @@ window.introLesson=(root,{q,apply})=>{
   let result=screen.detail||data.result
   if(playback){
    if(isMap)q('.groupLabels').innerHTML=screen.labels
-   play.parentElement.hidden=!isMap&&step>=0
+   play.parentElement.hidden=last===0||(!isMap&&step>=0)
    play.textContent=timer?'Pause':frame===last?'Replay':'Play'
    for(const b of view.querySelectorAll('[data-move]'))b.disabled=b.dataset.move==='1'?frame===last:frame===0
    if(!playback.last&&frame<last&&step<0)result=screen.summary+'. '+(frame%2?'Now compare distances again.':'Next, each diamond moves to the average position of its dots.')
@@ -299,8 +299,8 @@ window.introLesson=(root,{q,apply})=>{
    data=out;params=inputs;step=tab==='derive'?part:-1
    if(playback){
     last=playback.last?playback.last(out):out.rounds.length*2-(isMap?2:1)
-    auto=stage==='explore'&&(!isMap||!inputs[1])&&!motion.matches
-    frame=auto?0:isMap?(step===1?0:last):(step===0||step===1?step:last)
+    auto=last>0&&stage==='explore'&&(!isMap||!inputs[1])&&!motion.matches
+    frame=auto?0:isMap?(step===1?0:last):(step===0||step===1?Math.min(step,last):last)
     if(auto&&visible){start();return}
    }
    render()
