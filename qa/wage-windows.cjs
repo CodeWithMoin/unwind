@@ -66,8 +66,41 @@ const url=process.env.INTRO_URL||pathToFileURL(path.resolve('dist/isl-introducti
    await el('[data-local=roomReset]').click()
    assert.match(await read(),/Age 40 · 113 workers/)
    assert.deepEqual(errors,[])
+   await p.emulateMedia({reducedMotion:'no-preference'})
+   const vote=el('.prediction button').last()
+   await r.evaluate(root=>{
+    window.radii=[]
+    new MutationObserver(()=>{
+     const fields=root.querySelectorAll('.knob input')
+     window.radii.push([+fields[1].value,root.querySelector('.readout').textContent])
+    }).observe(root.querySelector('.picture'),{childList:true})
+   })
+   const answers=el('.prediction p')
+   await vote.click()
+   await p.waitForFunction(()=>document.querySelector('#wage-regression .prediction p').textContent.startsWith('Look again.'))
+   const frames=await p.evaluate(()=>window.radii)
+   const lesson=require('../isl-1.cjs').lessons[0]
+   for(let radius=0;radius<=5;radius++){
+    const {count,guess}=lesson.run(70,radius)
+    assert(frames.some(([j,text])=>j===radius&&text.includes(count+' workers')&&text.includes('$'+Number(guess.toFixed(1))+'k')),JSON.stringify(frames))
+   }
+   await vote.click()
+   await band.press('End')
+   await p.waitForTimeout(600)
+   assert.equal(await band.inputValue(),'10')
+   assert.equal(await answers.innerText(),'')
+   await vote.click()
+   await el('[data-local=roomReset]').click()
+   await p.waitForTimeout(600)
+   assert.equal(await age.inputValue(),'40')
+   assert.equal(await band.inputValue(),'0')
+   await vote.click()
+   await p.emulateMedia({reducedMotion:'reduce'})
+   await p.waitForFunction(()=>document.querySelectorAll('#wage-regression .knob input')[1].value==='5')
+   assert.equal(await el('[aria-busy=true]').count(),0)
+   assert.deepEqual(errors,[])
    await p.close()
-   console.log('PASS age 80, both fallback cases, math, singleton and pooled wage table at',width)
+   console.log('PASS 6-step prediction, keyboard, reset, motion change, age 80, both fallback cases, math, singleton and pooled wage table at',width)
   }
  }finally{await browser.close()}
 })().catch(e=>{console.error(e);process.exitCode=1})

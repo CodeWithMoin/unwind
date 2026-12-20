@@ -21,7 +21,7 @@ module.exports={
     if (!count) return {
       rows,count,total,guess:baseline,
       bars:[['All workers ($k)',baseline],['Fallback ($k)',baseline]],
-      result:'No matches. We fall back to the average of all 3,000 workers. Add a year on each side to find nearby workers.'
+      result:'No matches. Only an empty band makes us fall back to all 3,000 workers. Add one year on each side to use nearby wages instead.'
     }
     const guess = total / count
     const low = Math.min(...nearby.map(row => row[3]))

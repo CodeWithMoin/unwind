@@ -183,3 +183,11 @@
 .contributions span:nth-child(3){color:#205894}
 .contributions span:last-child{border-left:1px solid var(--hair)}
 @media(max-width:375px){.contributions b{font-size:12px}}
+
+/* Keep the controls and the next step together on short laptop displays. */
+@media(min-width:851px) and (max-height:810px){
+ .paper .classroom[data-stage=explore] .roomBody{margin-top:15px}
+ .paper .classroom[data-stage=explore] .knob{margin-top:10px}
+ .paper .classroom[data-stage=explore] .lessonActions{margin-top:12px}
+ .paper .classroom[data-stage=explore] .prediction{margin-top:9px;padding-top:9px}
+}

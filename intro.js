@@ -163,7 +163,7 @@ function clusters({points,rounds,labels},[k,reveal],frame){
 }
 
 const examples=window.lessonCharts?.({blue,red,green,ink,fmt,label,line,svg,headline,key})||{
- 'wage-regression':[wage,'At 70, will a wider band include more workers or fewer?', ['More','Fewer'],0,[70,5],'Age 70 alone gives $90.8k from 6 workers. Ages 65–75 give $102.5k from 64. A wider band mixes in people at different stages of work.'],
+ 'wage-regression':[wage,'At 70, will $90.8k rise or fall if we include ages 65–75?', ['Rise','Fall'],0,[70,5],'It rises from $90.8k for 6 workers to $102.5k for 64. More people smooth out bumps, but we mix different career stages.'],
  'market-classification':[market,'Yesterday was Up. With a 50% cutoff, what will we predict?', ['Up','Down'],1,[1,50],'Only 240 of 507 days were Up. About 47% falls short of 50%.'],
  'gene-expression-clustering':[clusters,'If we reveal the recorded types, will any dots change groups?', ['Yes','No'],1,[4,1],'We only peek at labels after K-means has finished. They never enter its distance calculation.'],
  'rows-and-features':[matrix,'From the starting values, will setting the age weight to zero make row 2’s guess rise or fall?', ['Rise','Fall'],0,[2,0],'Row 2 is younger than 40. Removing the original $11.2k subtraction raises the prediction.'],
@@ -190,10 +190,56 @@ window.introLesson=(root,{q,apply})=>{
  challenge.innerHTML=`<b>Predict first · optional</b> ${prompt}<div>${answers.map(t=>`<button aria-pressed="false">${t}</button>`).join('')}</div><p role="status"></p>`
  q('#roomControls').after(challenge)
  const choices=challenge.querySelectorAll('button'),feedback=challenge.querySelector('p')
+ let widening
+ function stopWidening(){
+  if(!widening)return
+  clearInterval(widening)
+  widening=null
+  q('#experimentSeat').removeAttribute('aria-busy')
+ }
+ if(draw===wage){
+  // Stop immediately, even if a pointer lands on the existing slider value.
+  const interrupt=()=>{
+   if(!widening)return
+   stopWidening()
+   feedback.textContent=''
+   choices.forEach(b=>b.setAttribute('aria-pressed','false'))
+  }
+  root.addEventListener('pointerdown',interrupt)
+  root.addEventListener('keydown',e=>{
+   if(/^(Arrow|Home|End|Page)/.test(e.key))interrupt()
+  })
+  motion.addEventListener('change',()=>{
+   if(widening&&motion.matches){
+    stopWidening()
+    apply(values)
+    feedback.textContent=why
+   }
+  })
+ }
  choices.forEach((btn,i)=>btn.onclick=()=>{
-  view.classList.remove('adjusting');apply(values)
+  stopWidening()
   choices.forEach(b=>b.setAttribute('aria-pressed',String(btn===b)))
-  feedback.textContent=(i===correct?'Right. ':'Look again. ')+why
+  const reply=(i===correct?'Right. ':'Look again. ')+why
+  if(draw!==wage||motion.matches){
+   view.classList.remove('adjusting')
+   apply(values)
+   feedback.textContent=reply
+   return
+  }
+  // Each frame uses the same data filter as a manual slider change.
+  view.classList.add('adjusting')
+  let radius=0
+  q('#experimentSeat').setAttribute('aria-busy','true')
+  apply([values[0],radius])
+  feedback.textContent='Watch the shaded band widen around age 70.'
+  widening=setInterval(()=>{
+   apply([values[0],++radius])
+   if(radius===values[1]){
+    stopWidening()
+    feedback.textContent=reply
+   }
+  },420)
  })
  const maths=[...root.querySelectorAll('.mathPart')].map(p=>p.appendChild(document.createElement('output')))
  const mobile=document.createElement('div')
@@ -314,8 +360,11 @@ window.introLesson=(root,{q,apply})=>{
  },{threshold:[0,.28]})
  observer.observe(q('.experiment'))
  return {
-  stage(name){pause();view.classList.remove('adjusting');view.hidden=name==='code';stage=name},
-  touched(){view.classList.add('adjusting');feedback.textContent='';choices.forEach(b=>b.setAttribute('aria-pressed','false'))},
+  stage(name){
+   if(widening){stopWidening();apply(values);feedback.textContent=why}
+   pause();view.classList.remove('adjusting');view.hidden=name==='code';stage=name
+  },
+  touched(){stopWidening();view.classList.add('adjusting');feedback.textContent='';choices.forEach(b=>b.setAttribute('aria-pressed','false'))},
   paint(out,inputs,tab,part){
    pause()
    data=out;params=inputs;step=tab==='derive'?part:-1
