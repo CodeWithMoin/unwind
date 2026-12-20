@@ -159,7 +159,7 @@ module.exports=function reference({read,ids,names,terms,issues,search,ic,page,ct
  }
  const problems=[
  ['leakage','validation','Data leakage','My model looks perfect until I use it.','A training feature may reveal the answer or arrive after the decision. A crack report, for example, only exists once a gem has been inspected.','Take the report away. Train using only measurements you would know before inspection.','List when every input becomes available. Repeat the test on fresh examples using only those available at prediction time.','A lower score may be a more faithful estimate of future performance.','perfect accuracy high validation performance bad production train test split future labels cheating','validation.html#leakage'],
- ['imbalance','validation','Class imbalance','I get 95% accuracy but miss every rare case.','When only one gem in twenty has a crack, calling every gem good gives 95% accuracy and zero recall for cracks.','Turn on detection, then lower the number of votes required to raise an alarm.','Count missed cracks and false alarms separately. Choose a rule on validation examples, lock it and check it on the final test.','Catching more cracks can send more good gems for inspection.','high accuracy low recall bad precision low f1 minority class rare positives too many mistakes false negative imbalanced data','validation.html#imbalance'],
+ ['imbalance','validation','Class imbalance','I get 95% accuracy but miss every rare case.','When only one gem in twenty has a crack, calling every gem good gives 95% accuracy and zero recall for cracks.','Turn on detection, then lower the number of votes required to raise an alarm.','Count missed cracks and false alarms separately. Choose a rule on validation examples, lock it and check it on the final test.','Catching more cracks can send more good gems for inspection.','only predicting one class always predicts same class all negative zero recall high accuracy low recall bad precision low f1 minority class rare positives too many mistakes false negative imbalanced data','validation.html#imbalance'],
  ['scaling','validation','Feature scaling','Changing units changes my predictions.','The same measurement can look a thousand times larger in different units. It can dominate a distance calculation and change which examples count as neighbors.','Change the cloudiness scale in the gem lab. Switch to standard units and try the same change.','The same examples should now keep their neighbors. Learn scale factors from the training subset alone.','Equalizing units does not tell you which features are useful. Check that irrelevant measurements are not adding noise.','normalization standardization standardize distance k nearest neighbors knn scaling features units','validation.html#scaling']
  ]
  const keywords={
@@ -188,6 +188,32 @@ module.exports=function reference({read,ids,names,terms,issues,search,ic,page,ct
  ['semantics','embeddings','Word embeddings','The closest dot has a lower similarity score.','The map compresses 100 coordinates into three. Two points at different depths may also overlap on screen.','Compare tennis with squash, then with badminton. Rotate the view and watch the numerical score.','Badminton scores 0.774 against tennis, ahead of squash at 0.636, even though squash is closer in this 3D projection.','Use the map to explore neighborhoods. Use the original vectors to rank matches.','embedding projection t-sne word distance wrong similarity cosine nearest neighbor 3d','embeddings.html'],
  ['meanings','embeddings','Word meanings','My search finds the wrong meaning of a word.','A fixed vector combines the different ways a word was used. A missing word may also lie outside the 6,000 words selected for this lab.','Look up apple. Compare the neighbors with what you would expect in a recipe and in a computer shop.','Microsoft scores 0.745 here. Try a more specific word or compare sentences in the attention lab.','A context-sensitive model can distinguish local clues but needs a sentence and more computation.','embedding missing word unknown vocabulary oov different meanings context ambiguity polysemy','embeddings.html']
  )
+ problems.push(
+ ['predictions-too-low','regression','Signed errors','My predictions are consistently too low.',
+  'A model can miss in one direction even with a modest average error. Compute each residual as actual minus prediction. Positive values mean you predicted too little.',
+  'Use Direction and guess 17 mpg. For three cars at 18, 19 and 22 mpg, the residuals are +1, +2 and +5. Their average is +2.67 mpg. Try 19.7 instead.',
+  'The mean residual nearly vanishes, though every guess still misses. On held-out rows, compare both the mean residual and MAE by time period and group. Check target units and any inverse transformation first.',
+  'An offset estimated on validation data can fix a stable shift. It can also hide a missing feature or harm another group. Confirm on fresh examples before using it.',
+  'predicted values all low high consistently underpredict overpredict predictions underestimate overestimate too low systematic bias offset calibration regression residuals','learn-regression-metrics.html'],
+ ['high-rmse','regression','Root mean squared error','My regression RMSE looks high.',
+  'One large miss can dominate the root mean squared error. Check the target units, then compare with a simple baseline scored on the same unseen examples.',
+  'In Size, predict 19 mpg. One car contributes 9 of the 10 squared units. Change the guess to 19.7 and see how the two scores move.',
+  'RMSE falls from 1.83 to 1.70 mpg. MAE rises from 1.33 to 1.57. Inspect the biggest residuals for data errors. If only the test score is poor, compare the training and test populations.',
+  'MAE gives extreme misses less influence. Prefer RMSE when a few large errors are particularly harmful. Keep valid extreme cases in your evaluation.',
+  'rmse regression error high outliers large mistakes bad predictions loss root mean squared error mae','learn-regression-metrics.html'],
+ ['k-means-starts','clustering','K-means initialization','My clusters change each time I run K-means.',
+  'A different starting pair can lead to a different final grouping, even when both runs stop moving. First check that the same samples are together. Group numbers alone can swap.',
+  'On the eight NCI60 samples, compare the last step for starts 1 & 2 and 1 & 8. The number of groups stays at two.',
+  'The first fit costs 217.8 in squared distance, the second 1,246.5. For a fixed K and scaling, run multiple starts and keep the lowest cost. Record the seed and number of starts to reproduce the fit.',
+  'A fixed seed repeats a result. It cannot guarantee a good grouping. Check stability on resampled data and whether the groups serve your intended use.',
+  'random seeds clusters changing every time different results initialization local minima random_state n_init kmeans','learn-k-means.html'],
+ ['cluster-count','clustering','Choosing K','How many clusters should I use?',
+  'Adding centers can reduce the best possible training cost all the way to zero. That alone does not tell you that the groups are useful.',
+  'Change Centers from two to three to four. Three centers separate the visible clouds. A fourth splits one cloud into smaller groups.',
+  'Try several starts for each K. Look for an elbow where adding a center saves little squared distance. For each point, compare its average distance to its own group with the smallest average distance to another group. A good separation gives a positive silhouette score.',
+  'Silhouette favors compact groups. Compare with a density method for curved shapes. Check stability, group sizes and whether a new group would change a decision.',
+  'k means kmeans choose number of clusters best optimal groups elbow method silhouette score','clustering.html#guide-1']
+ )
  const problemRows=problems.map(([key,id,model,symptom,why,action,check,tradeoff,extra,href])=>{
  const title=symptom.replace(/\.$/,'')
  const keywords=[model,id,names[id],extra].join(' ')
@@ -195,7 +221,7 @@ module.exports=function reference({read,ids,names,terms,issues,search,ic,page,ct
  const classical=href.includes('#fix-')
  return {id,html:`<details class="refrow" id="${key}" data-group="${id}" data-keys="${esc(keywords)}"><summary><span><small>${esc(model)}</small>${esc(title)}</span>${ic('down')}</summary>
  <p>${esc(why)}</p><p><strong>Try this.</strong> ${esc(action)}</p><p><strong>Check the result.</strong> ${esc(check)}</p><p><strong>Trade-off.</strong> ${esc(tradeoff)}</p>
- <div class="trail">${cta(href,classical?'Reproduce and fix':'Open the lab','tiny primary')}${classical?'<a class="textLink" href="'+id+'.html#read-'+key+'">Read the method</a>':key==='meanings'?'<a href="attention.html" class="textLink">Try attention</a>':''}</div></details>`}
+ <div class="trail">${cta(href,classical?'Reproduce and fix':href.startsWith('learn-')?'Try the example':'Open the lab','tiny primary')}${classical?'<a class="textLink" href="'+id+'.html#read-'+key+'">Read the method</a>':key==='meanings'?'<a href="attention.html" class="textLink">Try attention</a>':''}</div></details>`}
  })
  referencePage('debug','What went wrong?','Find the problem you see. Open a diagnosis, test a change in the lab and check whether it helped.',problemRows)
 

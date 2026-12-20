@@ -222,7 +222,7 @@ for n in [1,10,30]:
           'Move to 19.7. The first two misses grow but the largest shrinks. MAE rises to 1.57 while RMSE falls to 1.70. Which score matches the harm you are trying to avoid?'
         ],
         math:'For errors eᵢ = yᵢ − ŷᵢ, MAE = Σ|eᵢ| / n and RMSE = √(Σeᵢ² / n). With one constant prediction, a median minimizes MAE and the mean minimizes RMSE. Here the median is 19. The mean is 59 / 3, so 19.7 is the closest slider setting.',
-        watch:'Optimizing a guess on three known answers illustrates the loss. For model comparison, score on the same unseen rows. Check the worst misses and the direction of errors. Both metrics charge equally for overshooting and undershooting by the same amount.',
+        watch:'Optimizing a guess on three known answers illustrates the loss. For model comparison, score on the same unseen rows. Check the worst misses and switch to Direction. Guess 17 mpg. All three errors are positive because every actual value exceeds 17. MAE and RMSE alone cannot tell you which way you missed.',
         lab:'regression.html#guide-4',
         task:'Compare “Straight line” and “Curve”. Select a hollow dot and look at its gap under both fits. Does a smaller test RMSE guarantee a smaller miss at every point?',
         hints:['','This is the sum of the squares. Divide by three and take the square root.','This averages the absolute misses. RMSE squares each one before averaging.'],

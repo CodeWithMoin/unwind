@@ -58,11 +58,13 @@ for n in range(1,31):
         check([result['center'],result['bias2'],result['variance'],result['noise'],result['total']],
               [center,(center-mpg.mean())**2,prob@((guesses-center)**2),mpg.var(),risk],atol=1e-10)
 for q,result in zip(np.linspace(16,24,81),js['metric']):
+    check(result['residuals'],mpg-q,atol=1e-10)
+    check(result['average'],mpg.mean()-q,atol=1e-10)
     check(result['errors'],np.abs(mpg-q),atol=1e-10)
     check(result['squares'],(mpg-q)**2,atol=1e-10)
     check([result['mae'],result['rmse']],
           [np.linalg.norm(mpg-q,1)/3,np.linalg.norm(mpg-q)/np.sqrt(3)])
-print('PASS 90 population risks and 81 pairs of absolute and squared error scores.')
+print('PASS 90 population risks and 81 signed, absolute and squared error checks.')
 
 # Independent maximum-likelihood fit for the same held-out cards.
 cards=rdata.read_rda(root/'Default.rda')['Default']

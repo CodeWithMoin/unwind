@@ -34,9 +34,10 @@ function calculate(data){
   return {truth,noise,center,bias2,variance,total:bias2+variance+noise}
  }
  function metric(guess){
-  const errors=mpg.map(y=>Math.abs(y-guess))
+  const residuals=mpg.map(y=>y-guess)
+  const errors=residuals.map(Math.abs)
   const squares=errors.map(v=>v*v)
-  return {errors,squares,mae:mean(errors),rmse:Math.sqrt(mean(squares))}
+  return {residuals,average:mean(residuals),errors,squares,mae:mean(errors),rmse:Math.sqrt(mean(squares))}
  }
  return {folds,risk,metric,mpg}
 }
@@ -83,16 +84,23 @@ function examples({fmt},calc){
    'Total '+f(total)+' mpg². Average prediction '+f(center)+' mpg.',
    (weight==='None'?'Always guess 19. More draws cannot change a fixed guess.':weight==='Half'?'Average 19 and the sample mean. More draws reduce the wobble but leave some bias.':'Use the sample mean. More draws make it steadier.')+' Red marks the error even with the true mean.']
  }
- function metric(guess){
-  const {errors,squares,mae,rmse}=calc.metric(guess)
+ function metric(guess,view='Size'){
+  const {errors,squares,mae,rmse,residuals,average}=calc.metric(guess)
+  const direction=view==='Direction'
+  const sign=v=>(v>0?'+':'')+fmt(v)
+  const low=residuals.filter(x=>x>0).length,high=residuals.filter(x=>x<0).length
   const X=v=>63+27*(v-16)
-  const graphic=chart(161,'Guess '+guess+' miles per gallon. Absolute misses for cars at 18, 19 and 22 mpg: '+errors.map(f).join(', '),
-    text(6,15,'Actual',blue,'start')+text(171,15,'Guess '+guess,red)+text(336,15,'Gap',ink,'end')+
+  const graphic=chart(161,'Guess '+guess+' miles per gallon. '+(direction?'Actual minus prediction':'Absolute misses')+' for cars at 18, 19 and 22 mpg: '+(direction?residuals:errors).map(f).join(', '),
+    text(6,15,'Actual',blue,'start')+text(171,15,'Guess '+guess,red)+text(336,15,direction?'Error':'Gap',ink,'end')+
     line(X(guess),24,X(guess),132,red,2)+calc.mpg.map((y,i)=>{
      const row=41+i*39
      return line(X(y),row,X(guess),row,ink,2)+dot(X(y),row,blue,5)+
-      text(26,row+5,y,blue)+text(336,row+5,f(errors[i]),ink,'end')
+      text(26,row+5,y,blue)+text(336,row+5,direction?sign(residuals[i]):f(errors[i]),ink,'end')
     }).join('')+line(63,132,279,132,'#aaa69a')+[16,18,20,22,24].map(i=>text(X(i),153,i,gray)).join(''))
+  if(direction)return [source('Auto · actual − guess · positive means too low')+graphic+
+    pair('Low guesses',low+' / 3')+pair('High guesses',high+' / 3'),
+   'Mean signed error is '+sign(average)+' mpg. '+(low===3?'Every guess is low.':high===3?'Every guess is high.':'The errors can cancel out.'),
+   'Add the three signed errors and divide by 3. A small average can hide large misses. Switch to Size to see how far off you are.']
   return [source('Auto · all three 112 hp cars · gaps in mpg')+graphic+
     pair('Absolute gaps',errors.map(v=>fmt(v,1)).join(' + '))+pair('Squared gaps',squares.map(v=>fmt(v)).join(' + ')),
    'MAE '+f(mae)+' mpg · RMSE '+f(rmse)+' mpg.',
@@ -106,7 +114,8 @@ function examples({fmt},calc){
    ['Will 30 draws remove the bias when you use Half?',['Yes','No'],1,30,'The rule still gives half the weight to 19. Squared bias stays at 0.11 even as variance falls.','Half'],
    ['Use sample mean',['None','Half','All'],'All']],
   'regression-metrics':['Your guess',16,24,.1,16,19,' mpg',metric,
-   ['At 19.7 instead of 19, which error gets smaller?',['MAE','RMSE'],1,19.7,'RMSE falls from 1.83 to 1.70. MAE rises from 1.33 to 1.57. A smaller worst miss matters more after squaring.']]
+   ['At 19.7 instead of 19, which error gets smaller?',['MAE','RMSE'],1,19.7,'RMSE falls from 1.83 to 1.70. MAE rises from 1.33 to 1.57. A smaller worst miss matters more after squaring.','Size'],
+   ['Measure',['Size','Direction']]]
  }
 }
 module.exports={data,calculate,examples}
