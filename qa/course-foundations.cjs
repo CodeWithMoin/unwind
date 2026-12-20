@@ -167,13 +167,14 @@ const url=process.env.COURSE_URL||pathToFileURL(path.resolve('dist/course-'+chap
     await mini.locator('.miniRow button:first-of-type').click()
     assert.equal(await slider.inputValue(),String(end))
     if(task[9])assert.equal(await mini.locator('.miniChoices [aria-pressed=true]').innerText(),String(task[9][2]??task[9][1][0]))
-    if(id==='ranking-recommendations'){
+    if(id==='ranking-recommendations'||id==='off-policy-evaluation'){
      const course=await mini.locator('.rankSix li').evaluateAll(items=>items.map(li=>[li.children[0].innerText.slice(3).toLowerCase(),li.children[1].innerText]))
      await root.locator('[data-local=taskLink]').click()
      const map=root.frameLocator('iframe').locator('#ranking button')
-     await map.nth(5).waitFor({state:'attached'})
+     await map.nth(5).waitFor({state:'attached',timeout:30000})
      const live=await map.evaluateAll(items=>items.map(b=>[b.querySelector('span').textContent,b.querySelector('output').textContent]))
-     assert.deepEqual(course,live)
+     if(id==='ranking-recommendations')assert.deepEqual(course,live)
+     else assert.deepEqual(live.slice(0,2),[['violin','0.916'],['cello','0.862']])
      await root.locator('[data-local=leaveLab]').click()
     }
     await root.locator('.pairedLesson').click()

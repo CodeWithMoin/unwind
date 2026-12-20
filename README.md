@@ -19,6 +19,7 @@ To include canonical links and a sitemap, replace the example domain and path be
 UNWIND_URL=https://example.org/unwind/ node build.cjs public-site
 # For the live Worker, publish extensionless canonical URLs
 UNWIND_CLEAN_URLS=1 UNWIND_URL=https://unwind.moinuddin.app/ node build.cjs cloudflare-site
+node qa/clean-links.cjs cloudflare-site
 ```
 
 For the live deployment, the Worker is named `unwind-ml`. Its build output configuration uses `"domains": ["unwind.moinuddin.app"]` and `"workersDev": true`. Preserve both settings on future releases so existing links continue to work. Keep the generated `_headers` file beside index.html. It requests unmodified assets to prevent automatic analytics injection. The portable build intentionally omits the site-specific header, sitemap and canonical links.
@@ -100,6 +101,7 @@ The [Unwind Pages project](https://unwind-ml.pages.dev/) is connected to [CodeWi
 
 ```sh
 UNWIND_CLEAN_URLS=1 UNWIND_URL=https://unwind.moinuddin.app/ node build.cjs cloudflare-site
+node qa/clean-links.cjs cloudflare-site
 ```
 
 The canonical URLs point to unwind.moinuddin.app. This address uses the original unwind-ml Worker, which is deployed separately. Its configuration is in wrangler.jsonc. Build from the same commit before deploying that Worker. The pages.dev address has its own browser storage. Use Notebook → Export backup and Import backup to move notes and progress between origins. Keep credentials and personal backups out of the repository.

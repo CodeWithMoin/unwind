@@ -106,7 +106,7 @@ module.exports=({read,put,out,page,esc,ic})=>{
    let html=read(original)
    if(!html.includes('src="routes.js"'))html=html.replace('<title>','<script src="routes.js"></script><title>')
    if(id==='course')html=html.replace(/id="((?:chapter|milestone)-\d+)"/g,(_,k)=>'id="'+anchors[k]+'"')
-   html=html.replace(/href="([\w-]+\.html(?:#[\w-]+)?)"/g,(_,href)=>{
+   html=html.replace(/href="([\w-]+\.html(?:#[\w/-]+)?)"/g,(_,href)=>{
     const to=url(href),here=url(id+'.html')
     return 'href="'+(to.startsWith(here+'#')?to.slice(here.length):to)+'"'
    })
