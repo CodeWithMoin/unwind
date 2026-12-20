@@ -1,0 +1,13 @@
+{
+  "name": "unwind-ml",
+  "compatibility_date": "2026-12-16",
+  "workers_dev": true,
+  "routes": [
+    { "pattern": "unwind.moinuddin.app", "custom_domain": true }
+  ],
+  "assets": {
+    "directory": "./cloudflare-site",
+    "html_handling": "auto-trailing-slash",
+    "not_found_handling": "404-page"
+  }
+}
