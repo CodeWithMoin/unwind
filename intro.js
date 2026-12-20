@@ -146,7 +146,7 @@ function clusters({points,rounds,labels},[k,reveal],frame){
  }
 }
 
-const examples={
+const examples=window.foundationExamples?.({blue,red,ink,fmt,label,line,svg,headline,key})||{
  'wage-regression':[wage,'At age 70, what will adding nearby ages do to the number of workers?', ['More','Fewer'],0,[70,5],'At 70 there are just 6 workers. Including ages 65–75 adds observations, but those workers can differ in other ways.'],
  'market-classification':[market,'Yesterday was Up. With a 50% cutoff, what will we predict?', ['Up','Down'],1,[1,50],'Only 240 of 507 days were Up. About 47% falls short of 50%.'],
  'gene-expression-clustering':[clusters,'If we reveal the recorded types, will any dots change groups?', ['Yes','No'],1,[4,1],'We only peek at labels after K-means has finished. They never enter its distance calculation.'],
@@ -184,6 +184,12 @@ window.introLesson=(root,{q,apply})=>{
  q('.picture').onclick=e=>{
   const pick=e.target.closest('[data-pick]')
   if(pick)q('.modeChoices').children[Number(pick.dataset.pick)-(draw===matrix?1:0)].click()
+  const range=e.target.closest('[data-range]')
+  if(range){
+   const slider=q('.knob input')
+   slider.value=range.dataset.range
+   slider.dispatchEvent(new Event('input'))
+  }
   if(draw!==wage)return
   const plot=e.target.closest('svg')
   if(!plot)return

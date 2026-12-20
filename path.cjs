@@ -89,7 +89,7 @@ module.exports=({page,lesson,put,read,search,esc,ic,has})=>{
     </div>
     <div class="roomFoot">${prev?`<a href="${prev}.html">← Previous lesson</a>`:`<a href="${prefix}.html">View syllabus</a>`}
     <span class="savedCheck" role="status"></span><a href="notebook.html">Notebook ↗</a></div>
-    <script type="application/json" id="stepData">${scriptSafe({controls:l.controls,correct:l.quiz[4],hints:l.hints,next})}</script>
+    <script type="application/json" id="stepData">${scriptSafe({controls:l.controls,displayValues:l.displayValues,correct:l.quiz[4],hints:l.hints,next})}</script>
     <script>document.currentScript.parentElement.lessonExample=${source.replaceAll('</script','<\\/script')}</script>
    </article>`,l)
    search(l.title,l.summary,slug+'.html',prefix+' chapter '+(i+1)+' '+c.title+' '+(l.concept||'')+' '+l.idea.slice(0,150),'Interactive lesson')

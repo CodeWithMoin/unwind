@@ -84,7 +84,7 @@
   btn.onclick=()=>{const value=!chapters.every(el=>el.open);chapters.forEach(d=>d.open=value)}
   return
  }
- const {controls,correct,hints}=JSON.parse(q('#stepData').textContent)
+ const {controls,displayValues,correct,hints}=JSON.parse(q('#stepData').textContent)
  const values=controls.map(c=>c[4])
  const start=q('.classroom').lessonExample
  const lessonView=window.introLesson?.(root,{q,apply})
@@ -237,7 +237,7 @@
    group.append(input)
   }
   function update(){
-   feedback.textContent=choices?choices[index()]:num(values[i])+unit
+   feedback.textContent=displayValues?.[i]?.[index()]??(choices?choices[index()]:num(values[i])+unit)
    input.value=values[i]
    input.setAttribute('aria-valuetext',feedback.textContent)
    buttons.forEach((b,k)=>b.setAttribute('aria-pressed',k===index()))

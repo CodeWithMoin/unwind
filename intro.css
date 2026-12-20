@@ -93,3 +93,29 @@
  .introView .dotProduct small{font-size:11px}
  .introView .dotProduct div{white-space:nowrap}
 }
+
+[data-range]{cursor:pointer}
+.errors{font-size:14px;gap:3px}
+.errors b{color:var(--ice);font:18px var(--mono)}
+.errors span:last-child b{color:var(--rust)}
+@media(prefers-reduced-motion:no-preference){
+ .watching:not(.adjusting) .unfold{animation:readData .32s ease-out both;animation-delay:calc(var(--i,0)*70ms)}
+}
+@media(max-width:480px){
+ .errors b{font-size:15px}
+ .errors span{font-size:13px}
+ .dotProduct.errors div{font-size:12px}
+ #overfitting .modeChoices{gap:2px}
+ #overfitting .modeChoices button{font-size:13px;padding:6px 2px}
+}
+
+.voteShare{font-size:12px;white-space:nowrap}
+.voteShare div{padding:9px 0}
+@media(max-width:850px){
+ [data-stage=explore] [data-local=roomControls]{order:0}
+ [data-stage=explore] .selectionSummary{order:0;padding:5px 0 0;font-size:14px}
+ [data-stage=explore] .knob{margin-top:9px}
+ [data-stage=explore] .knob input{height:27px;margin:0}
+ [data-stage=explore] .modeChoices{margin-top:4px}
+ [data-stage=explore] .prediction button,.transport button{min-height:42px}
+}
