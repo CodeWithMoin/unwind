@@ -8,7 +8,9 @@ panel.innerHTML=`<div id="walkHeader"><div class="across"><span class="folio" id
 <div id="walkResult" role="status" aria-atomic="true"></div></div>
 <div id="walkFoot"><button class="action" id="walkPrev">← Back</button><button class="action" id="walkDemo" aria-pressed="false">Show me</button><button class="action primary" id="walkNext">Next →</button></div>`
 $('experiment').append(panel)
-const fmt=(n,d=3)=>n.toFixed(d),pc=n=>fmt(100*n,1)+'%',pair=(a,b,c,d,n)=>[a,b,c,d,n]
+const fmt=(n,d=3)=>n.toFixed(d),pc=n=>fmt(100*n,1)+'%'
+const feedbackWith=(stats,n)=>({stats,n})
+const pair=(a,b,c,d,n)=>feedbackWith(`<div class="walkStats">${stat(a,b)}${stat(c,d)}</div>`,n)
 const choices=(...labels)=>({labels}),range=(title,min,max,step=1)=>({title,min,max,step})
 const opt=(method,shape,params={},noise=10,showTest=false)=>({method,shape,params,noise,showTest})
 const primaryMetric=(m=model,rows=points.test)=>ML.metrics(m,rows)[0][1]
@@ -28,9 +30,12 @@ const knn=(k,test=false)=>opt('knn',1,{k},40,test)
 const moons=(depth,leaf=1,test=false)=>opt('cart',1,{depth,leaf},30,test)
 const best=(m=model)=>m.trace.at(-1).loss
 const descent=(steps,rate=.2)=>opt('descent',0,{steps,rate})
+// One unseen ring point, held fixed while the learner changes the rule.
+const ringExample={x:.30221602849950197,y:.17059568712532244}
 const voteAt=p=>{
  const k=model.params.k,b=Math.round(model.predict(p.x,p.y)*k)
- return pair('A votes',k-b,'B votes',b,k===1?`One ${b?'diamond votes B':'circle votes A'}. Raise the count to see who wins.`:`Class ${b>k/2?'B':'A'} wins ${Math.max(b,k-b)} of ${k} votes. Each circled neighbor gets one vote.`)
+ const winner=b>k/2?'B':'A'
+ return pair('A votes',k-b,'B votes',b,k===1?`The closest dot votes ${winner}. Try 7. Can more neighbors overturn that vote?`:`${winner} wins with ${Math.max(b,k-b)} of ${k} votes. We use odd counts so the two classes can’t tie.`)
 }
 const lessons={
  regression:[
@@ -46,17 +51,19 @@ const lessons={
    pair('Train RMSE',carError(points.train)+' mpg','This miss',gap(model.predict(selected.x),selected.y),
     v?'The curve fits these cars better than the dashed line. Will it win on new cars too?':'RMSE is the square root of the average squared miss. Smaller is better. Try the curve.'),'gap',car(98,18.5)),
   step('Check ten new cars','Hollow dots are test cars. Neither fit saw them. Tap one to compare its miss. Lower test RMSE wins.',1,choices('Straight line','Curve'),v=>v?opt('polynomial',0,{degree:2},10,true):opt('linear',0,{},10,true),v=>
-   pair('Train RMSE',carError(points.train),'Test RMSE',carError(points.test),
+   feedbackWith(carComparison(v),
     v?'A sign of overfitting. The curve improves training error but misses badly at 49 hp, outside the 65–170 hp training range.':'The line has lower test error on these ten cars. Another sample can change the result.'),'test',car(49,29))
  ],
  classification:[
-  step('Which side wins?','Watch the guess change as the point crosses the line. Tap anywhere to try it.',0,choices('Left example','Right example'),()=>opt('logistic',2),(_,p)=>{
+  step('Which side wins?','These simulated dots have two features, x and y. Tap either side of the line to predict A or B.',0,choices('Left example','Right example'),()=>opt('logistic',2),(_,p)=>{
    const n=model.predict(p.x,p.y)
-   return pair('Class B score',fmt(n),'Prediction',n>=.5?'B':'A','Blue circles are A. Red diamonds are B. A B score of 0.5 or more picks B.')
+   return pair('Class B score',fmt(n),'Prediction',n>=.5?'B':'A','Logistic regression estimates the chance of B. The line marks 0.5. At or above 0.5 we pick B.')
   },'probe',{x:-.45,y:0}),
-  step('Surround the center','Can a straight cut separate the blue center from the red ring?',0,choices('Straight cut','7 neighbors'),v=>v?opt('knn',1,{k:7}):opt('logistic',1),v=>pair('Test accuracy',primaryMetric(),'Correct',Math.round(parseFloat(primaryMetric())*points.test.length/100)+' / '+points.test.length,v?'A local vote can draw a loop around the middle. A straight line cannot close around it.':'Only about half the new dots are right. Let the nearest seven vote.'),'probe',{x:.25,y:0}),
-  step('Let the dots vote','Watch nearby dots join the vote. Tap a different spot to try again.',1,range('Neighbors',1,15,2),v=>knn(v),(_,p)=>voteAt(p),'probe',{x:.3022,y:.1706}),
-  step('Check the vote','Hollow dots are new. Will seven votes fix the highlighted guess?',0,choices('1 neighbor','7 neighbors'),v=>knn(v?7:1,true),(_,p)=>pair('Train accuracy',primaryMetric(model,[]),'Test accuracy',primaryMetric(),performanceNote(p)),'miss',{x:.3022,y:.1706})
+  step('Can a line do it?','A sits inside a ring of B. Accuracy is the fraction correct. Test both rules on the same 96 unseen dots.',0,choices('Straight cut','7 neighbors'),v=>v?knn(7):opt('logistic',1,{},40),v=>
+   feedbackWith(classComparison(v),v?'The seven nearest training dots vote. The border can wrap around A because each location has different neighbors.':'Logistic regression draws a straight border. It cuts through the ring and gets about half right. Try 7 neighbors.'),'probe',ringExample),
+  step('Let the dots vote','Same ring. Set k to choose how many nearest training dots vote. The majority wins. Tap a new spot to try it.',1,range('Neighbors (k)',1,15,2),v=>knn(v),(_,p)=>voteAt(p),'probe',ringExample),
+  step('Check the vote','Hollow dots are the 96 test cases. Black rings mark mistakes. Tap a test dot and switch k.',0,choices('1 neighbor','7 neighbors'),v=>knn(v?7:1,true),v=>
+   feedbackWith(classComparison(v),v?'Seven votes smooth the border. More test dots are right. To choose k, compare on validation data before the final test.':'Each training dot is its own closest neighbor. Perfect training accuracy can hide mistakes on new dots.'),'miss',ringExample)
  ],
  trees:[
   step('Ask one question','Each side chooses its most common class. Watch the dot cross the cut.',0,choices('Below','Above'),()=>moons(1),(_,p)=>{
@@ -159,15 +166,32 @@ function stat(label,value){
  const track=accuracy?`<div class="correctBar" aria-hidden="true"><i style="width:${value}"></i></div>`:''
  return `<div><span>${label}</span><strong>${value}</strong>${track}${votes}</div>`
 }
+function scores(label,head,rows,active){
+ const titles=head.map(name=>`<th scope="col">${name}</th>`).join('')
+ const body=rows.map(([name,a,b],i)=>`<tr aria-current="${i===active}"><th scope="row">${name}</th><td>${a}</td><td>${b}</td></tr>`).join('')
+ return `<table class="walkScores" aria-label="${label}"><thead><tr>${titles}</tr></thead><tbody>${body}</tbody></table>`
+}
 function carComparison(v){
- const other=v?baseline:ML.fit('regression','polynomial',points.train,{degree:2})
- const fits=v?[other,model]:[model,other]
- const rows=fits.map((fit,i)=>`<tr aria-current="${i===v}"><th scope="row">${i?'Curve':'Line'}</th><td>${carError(points.train,fit)}</td><td>${carError(points.test,fit)}</td></tr>`).join('')
- return `<table class="carScores" aria-label="Root mean squared error in miles per gallon"><thead><tr><th>RMSE (mpg)</th><th>Train</th><th>Test</th></tr></thead><tbody>${rows}</tbody></table>`
+ const fits=[baseline,v?model:ML.fit('regression','polynomial',points.train,{degree:2})]
+ return scores('Root mean squared error in miles per gallon',['RMSE (mpg)','Train','Test'],
+  fits.map((fit,i)=>[i?'Curve':'Line',carError(points.train,fit),carError(points.test,fit)]),v)
+}
+function classComparison(v){
+ const methods=idx===1?[opt('logistic',1,{},40),knn(7)]:[knn(1),knn(7)]
+ const rows=methods.map(({method,params},i)=>{
+  const fit=v===i?model:ML.fit(lab,method,points.train,params)
+  if(idx===1){
+   const right=points.test.filter(t=>+(fit.predict(t.x,t.y)>=.5)===t.c).length
+   return [i?'7 neighbors':'Straight cut',right+' / '+points.test.length,primaryMetric(fit)]
+  }
+  return [i?'7 neighbors':'1 neighbor',primaryMetric(fit,[]),primaryMetric(fit)]
+ })
+ return idx===1?scores('Correct predictions on unseen dots',['Rule','Correct','Test accuracy'],rows,v):
+  scores('Accuracy on training and unseen dots',['Accuracy','Seen (train)','New (test)'],rows,v)
 }
 function feedback(){
  const {v}=state(),{tool,read}=here()
- const [a,b,c,d,n]=read(v,selected)
+ const {stats,n}=read(v,selected)
  let detail=''
  if(selected){
   const {x,y,c:actual}=selected
@@ -181,7 +205,6 @@ function feedback(){
   const count=points.train.filter(t=>Math.hypot(t.x-selected.x,t.y-selected.y)<=v).length
   detail+=' '+count+' dots in reach, including the selected dot.'
  }
- const stats=paint.cars==='test'?carComparison(v):`<div class="walkStats">${stat(a,b)}${stat(c,d)}</div>`
  $('walkResult').innerHTML=`${stats}${resultGraphic()}<p>${n}</p><span class="walkDescription">${detail}</span>`
  if(tool.labels)Array.from(tools.children).forEach((el,i)=>el.setAttribute('aria-pressed',i===v))
  else{
