@@ -193,6 +193,8 @@
  }
  if(!q('#deck'))return
  const deck=JSON.parse(q('#deck').textContent),select=q('#focusSet'),out=q('#currentQ'),review=id=>session.ratings[id]==='again'
+ // Only an explicit notebook save persists an answer beyond the open deck.
+ const drafts=new Map()
  let cards=[],pos=0
  function draw(focus=true){
   const item=cards[pos],end=pos===cards.length
@@ -215,8 +217,12 @@
    add('div','Question '+(pos+1)+' of '+cards.length+'  /  '+title,'folio')
    add('h2',question)
    const notes=add('textarea','')
-   notes.rows=4;notes.placeholder='Outline your answer here or say it aloud. Save a copy before moving on.'
-   notes.setAttribute('aria-label','Your answer, optional and unsaved')
+   notes.rows=4;notes.placeholder='Outline your answer here or say it aloud.'
+   notes.value=drafts.get(id)||''
+   notes.oninput=()=>notes.value?drafts.set(id,notes.value):drafts.delete(id)
+   notes.setAttribute('aria-label','Your answer (optional)')
+   notes.setAttribute('aria-describedby','draftInfo')
+   add('small','Drafts stay while you switch questions. Save to keep them after leaving.','draftInfo').id='draftInfo'
    const reveal=add('button','Reveal answer','action primary')
    const keep=add('button','Save to notebook','textLink')
    keep.dataset.keepAnswer=''
@@ -237,6 +243,10 @@
     }
     mark('Review again','again');mark('I explained it','ready')
     heading.focus({preventScroll:true})
+    // Keep the draft in view when there is space to compare both answers.
+    const room=heading.getBoundingClientRect().top-q('#mast').getBoundingClientRect().bottom-16
+    const below=row.getBoundingClientRect().bottom+16-innerHeight
+    window.scrollBy(0,Math.min(room,Math.max(0,below)))
    }
    q('#skipQ').textContent=pos+1===cards.length?'Finish':'Next →'
   }
