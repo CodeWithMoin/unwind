@@ -169,11 +169,37 @@ const checks = {
     close(risk, 16 * (1 + (1 - w) ** 2 + w ** 2 / n))
     close(bias + variance + noise, risk)
   },
-  'isl-least-squares'([trial, best, total], a, b) {
-    // Regression residuals are orthogonal to the constant and centered predictor.
-    close(trial, 12 + 7 * (a + 4 * b - 18) ** 2 + 28 * (b - 2) ** 2)
-    close(best, 12)
-    close(total, 124)
+  'isl-least-squares'([trial,best,total],start,gain,{slope,intercept,miss}){
+    close(slope,.047536640433)
+    close(intercept,7.0325935491)
+    close(best,2102.53058313)
+    close(total,5417.14875)
+    close(trial,best + 1466819.02875*(gain/1000-slope)**2 +
+      200*(start+147.0425*gain/1000-14.0225)**2)
+    close(miss,22.1-start-gain*.2301)
+  },
+  'isl-confidence-and-prediction-intervals'([average,single],tv,level,{mean,s,t}){
+    close(mean,7.0325935491+tv*.047536640433)
+    close(s,3.25865637)
+    close(t,[1.65258578,1.97201748,2.60088728][level])
+    close(single**2-average**2,t**2*s**2)
+    assert(single>average && average>0)
+  },
+  'isl-multiple-regression'([base,current],news,adjust,{vif,change}){
+    close(vif,1.1451873787)
+    close(current-base,change)
+    close(change,(adjust?-1.03749304248:54.69309847227)*(news-30))
+  },
+  'isl-interactions'([reference,chosen],r,on,{at150}){
+    close(chosen-reference,on?1.08649470*(r-5):0)
+    close(at150,on?9.61538127758+.1918345449*r:9.78432217741+.18799422662*r)
+  },
+  'isl-leverage-and-influence'([before,after],tv,surprise,{leverage,slope,original}){
+    close(original,.04764441776)
+    close(before,surprise)
+    close(after,surprise*(1-leverage))
+    assert(leverage>=1/13 && leverage<1)
+    if(!surprise)close(slope,original)
   },
   'isl-linear-discriminant-analysis': values => close(sum(values), 100),
   'isl-decision-thresholds'([tp, fn, fp, tn]) {
