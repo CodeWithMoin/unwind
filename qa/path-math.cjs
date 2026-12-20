@@ -251,10 +251,54 @@ const checks = {
     close(recall,tp/79)
     close(accuracy,1-(fn+fp)/2000)
   },
-  'isl-leave-one-out': ([, shortcut, refit]) => close(shortcut, refit),
-  'isl-bootstrap-sampling'([present, absent], n) {
-    close(present + absent, n)
-    close(absent, n * (1 - 1 / n) ** n)
+  'isl-validation-split'([train,held],split,degree,{dots,hp,prediction,a,b,c}) {
+    // Reference values from numpy.linalg.lstsq on the full raw rows.
+    const trainRef=[[24.0328402153,18.1681286594],[26.3208492079,21.9240198727],[22.400279044,18.3871982721]]
+    const heldRef=[[24.5849092388,19.994574025],[21.5790787022,16.0834075479],[25.9518999481,19.813051956]]
+    close(train,trainRef[split][degree-1])
+    close(held,heldRef[split][degree-1])
+    assert.equal(dots.length,20)
+    const x=(hp-100)/50
+    close(prediction,a+x*(b+c*x))
+  },
+  'isl-leave-one-out'([original,shortcut,refit],row,degree,{full,actual,mse}) {
+    close(shortcut,refit)
+    close(original,refit*(1-full.leverage))
+    close(mse,[24.2315135179,19.2482131245][degree-1])
+    close(actual-refit,[[3.2522897,29.58680055,19.42127057,19.04766643],
+                        [14.6450226,31.68411259,17.08560464,16.69876464]][degree-1][row])
+  },
+  'isl-cross-validation'([apparent,wrong],choice,k,{cars,rounds}) {
+    assert.equal(wrong,[[3,5,4],[6,3,5],[5,3,5],[6,3,5],[5,3,3]][choice][(k-1)/2])
+    assert.equal(rounds.length,[2,3,4,6,12][choice])
+    if(k===1)close(apparent,0)
+    assert.equal(Array.from(rounds.flatMap(r=>r.test)).sort((a,b)=>a-b).join(','),'0,1,2,3,4,5,6,7,8,9,10,11')
+    for(const {train,test,votes} of rounds){
+      assert(train.every(i=>!test.includes(i)))
+      for(const {id,nearest,yes,guess} of votes){
+        assert(test.includes(id) && nearest.length===k && nearest.every(i=>train.includes(i)))
+        assert.equal(yes,sum(nearest.map(i=>cars[i][1])))
+        assert.equal(guess,Number(yes*2>k))
+      }
+    }
+  },
+  'isl-bootstrap-sampling'([present,absent],n,draw,{ids,prob,counts,distinct}) {
+    close(present+absent,n)
+    close(absent,n*(1-1/n)**n)
+    close(sum(prob),1)
+    close(sum(prob.map((p,j)=>p*j)),present)
+    close(sum(counts),n)
+    assert.equal(new Set(ids).size,distinct)
+    if(n===6&&draw===0)assert.equal(ids.join(','),'2,3,1,1,3,4')
+  },
+  'isl-bootstrap-uncertainty'([share,mean,se],size,seed,{estimates,first}) {
+    close(share,.5758320746,1e-7)
+    assert.equal(estimates.length,[50,200,1000,5000][size])
+    assert.equal(first.length,100)
+    close(se,[[.0876779026,.0926778944,.0910105972,.0909508872],
+              [.0786661175,.0795832509,.0906155322,.0907553441],
+              [.095359143,.0961754135,.0937086515,.0911375207]][seed][size])
+    close(mean,sum(estimates)/estimates.length)
   },
   'isl-ridge-and-lasso'([ridge, lasso, negative, sparse], penalty, scale) {
     close(ridge * (scale ** 2 + penalty), 3 * scale ** 2)
