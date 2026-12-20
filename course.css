@@ -283,3 +283,29 @@ body:has(#experimentDialog[open]){overflow:hidden}
  .comparePair input{height:40px}
 }
 
+
+/* The first two lessons follow the same Wage observations. */
+.paySource{font:13px/1.4 var(--sans);color:var(--dim);margin-bottom:14px}
+.payChoice,.payMeans{display:flex;gap:6px;align-items:stretch;margin-bottom:12px}
+#mini .payChoice button{flex:1;min-height:42px;line-height:1.2;border:1px solid var(--hair);border-radius:5px;padding:5px;color:var(--fg)}
+#mini .payChoice button[aria-pressed=true]{color:white;background:#254572;border-color:#254572}
+.payWorker{display:flex;align-items:center;gap:12px;min-height:36px;font:14px var(--mono);font-variant-numeric:tabular-nums}
+.payWorker>span{width:9ch;white-space:nowrap}
+.payWorker strong{width:6ch;text-align:right}
+.payWorker i{position:relative;flex:1;background:#edebe2;height:13px;border-radius:2px}
+.payWorker b{display:block;height:100%;border-radius:2px;background:#5880a7}
+.payWorker em,.payWorker i span{position:absolute;width:2px;top:-7px;bottom:-7px;background:var(--fg);box-shadow:0 0 0 1px var(--surface)}
+.payMeans{justify-content:space-between;font-size:14px}
+.payMeans b:first-child,.payYes{color:var(--ice)}
+.payMeans b:last-child{color:#a33619}
+.payWorker .medianMark{background:var(--ice);box-shadow:none;border-left:1px solid white;width:3px}
+.payWorker .meanMark{background:#b2391b}
+.pairedLesson{display:inline-block;margin-top:12px;font-size:15px}
+@media(max-width:440px){.payWorker{font-size:12px;gap:6px}.payMeans{font-size:13px}.paySource{font-size:12px}}
+
+.payChoice span{display:block;font-size:12px;margin-top:4px;font-weight:400}
+#mini .payChoice button{padding:8px 3px;font-weight:600}
+.payKey{display:flex;justify-content:space-between;color:var(--dim);font-size:13px}
+#mini .twice{margin-top:4px;border-bottom:1px solid var(--hair)}
+#mini .twice[aria-pressed=true]{font-weight:600}
+@media(max-width:850px){.planLayout .chapterHeading{margin-bottom:22px}}

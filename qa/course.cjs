@@ -173,7 +173,7 @@ async function test(){
           assert(state.aria?.includes(state.shown)&&state.aria.includes(state.result))
         }
         if(start.v===high.v)await range.press('Home')
-        await local('#mini button').click()
+        await local('#mini .miniRow button').click()
         assert.deepEqual(await miniState(),start)
         minis++
       })
@@ -327,7 +327,7 @@ async function test(){
       active='frame-the-problem'
       await go(routes.get(active))
       const first=await miniState()
-      await p.waitForFunction(()=>document.getElementById('frame-the-problem--miniRange').valueAsNumber===12)
+      await p.waitForFunction(()=>document.getElementById('frame-the-problem--miniRange').valueAsNumber===100)
       const final=await miniState()
       assert.notEqual(final.v,first.v)
       assert.notEqual(final.art,first.art)
@@ -336,7 +336,7 @@ async function test(){
       const paused=await miniState()
       await p.waitForTimeout(1100)
       assert.deepEqual(await miniState(),paused)
-      await local('#mini button').click()
+      await local('#mini .miniRow button').click()
       assert.deepEqual(await miniState(),final)
       console.log('Animation, manual interruption and reset passed')
     })

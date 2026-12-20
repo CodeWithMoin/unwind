@@ -39,6 +39,7 @@ module.exports={
   quiz:['At age 40 the average pay is about $117k. What does that tell us?','Every 40-year-old earns about $117k.','It is a starting guess for a similar worker.','Turning 40 causes pay to rise to $117k.',1,'The mean summarizes a group. It cannot tell us one worker’s pay or the effect of a birthday.'],
   hints:['Check the lowest and highest pay with age 40 and no neighbors.','','Different ages here represent different people. We did not follow one person over time.'],
   interview:['How would you choose the age window?', 'Hold out some workers. Train several window sizes on the rest, then compare their average errors on the same held-out workers. A very narrow window may have no matches. Define a fallback, such as the training average, before scoring. After choosing the window, measure its performance on fresh data.'],
+  companion:['learn-frame-the-problem','Compare a wage with a yes or no label in the learning plan'],
   lab:'regression',labTitle:'Fit a regression line'
  },
  {

@@ -7,42 +7,50 @@ module.exports = [
       {
         id: 'frame-the-problem',
         title: 'What should the model learn?',
-        intro: 'A bike station keeps running empty. What would you ask a machine to predict?',
-        story: 'At 8 am a dispatcher can send a van. For 30 mornings you know the bikes on hand, the weather and how many people asked for a bike by 9 am. On 6 mornings demand exceeded supply. Predicting the number of requests is regression. Predicting a shortage is classification. Both are supervised because past answers are available. Grouping stations by their hourly patterns without supplied group names is unsupervised learning.',
+        intro: 'How much will a worker earn? Will they earn over $100k? Switch questions below and watch the answers change.',
+        story: 'The Wage survey in ISL has just three workers aged 72. Their annual pay rounds to $88k, $93k and $189k. Imagine a fourth worker of the same age. To guess a number, we could average those wages. To answer yes or no, we could ask which answer was more common. Move the cutoff and see which prediction changes.',
         steps: [
-          'Write down the decision, who makes it and how much warning they need.',
-          'Make one row per station and morning. The features are facts known by 8 am. A label is the later outcome you want to learn.',
-          'Choose a simple comparison rule. Always predicting enough bikes is right on 24 of 30 mornings yet misses all six shortages.'
+          'Each worker is one row. Age is a feature, a clue available before we see their pay. The target is the answer we want.',
+          'Regression predicts a number. With a single guess for everyone aged 72, the mean of these three wages gives the smallest sum of squared misses.',
+          'Classification predicts a category. At $100k, only one worker is above the cutoff. If both mistakes cost the same, a simple majority vote says no.',
+          'Both tasks use past answers. That makes them supervised learning. If we hide the answers and group similar workers by other traits, that is unsupervised learning.'
         ],
-        math: 'Let d be requests and s be available bikes, assuming no returns or deliveries during the hour. The shortage label is y = 1 if d exceeds s and 0 otherwise. The baseline accuracy is 24 ÷ 30 = 80%. A clustering algorithm gets features x without those labels y.',
-        watch: 'Recorded rentals stop when the last bike leaves. Count empty minutes and failed unlock attempts to check for hidden demand. Logging requests can help, though riders who turn away may still be invisible.',
+        math: 'Write wages in thousands of dollars. For regression, the average is (88 + 93 + 189) ÷ 3 ≈ 123.33. For classification, replace each wage above 100 with 1 and every other wage with 0. Their average, (0 + 0 + 1) ÷ 3, estimates the share above the cutoff. A separate decision rule predicts yes if that share exceeds one half.',
+        watch: 'One worker can flip a vote in a sample of three. The Wage survey covers men in one US region in 2003–09. These examples teach how to choose a target. They cannot tell you what a worker should earn today.',
+        companion: ['isl-how-many-bikes-will-we-need.html','Explore all 3,000 workers in ISL Chapter 1'],
         lab: 'clustering.html#guide-1',
-        task: 'Move Centers from 2 to 3 to 5. Find a cloud that splits. What evidence would tell you whether those two groups need different service?',
-        quiz: ['The dispatcher needs an estimate of how many extra bikes to send. Which target preserves the size of the shortage?', 'Whether any shortage occurred', 'The number of unmet requests', 'The station’s cluster number', 1, 'If 12 people ask for 8 bikes, the shortfall is 4. A yes or no label loses that quantity, and a cluster has no built-in demand meaning.'],
-        interview: ['Can a model that predicts shortages tell us which stations benefit most from a van?', 'High risk and benefit from intervention are different quantities. A van may reach a busy station too late, and moving bikes can create shortages elsewhere. I would compare unmet requests with and without dispatch under randomized assignments, grouping nearby stations if riders switch between them. I would then weigh the expected reduction against travel cost and van capacity.']
+        task: 'Now remove the target entirely. In the clustering lab, each dot has two measurements and no answer. Change the number of centers from 2 to 3. Which points move into the new group?',
+        quiz: ['You need to predict how many dollars someone earns above $100k, with zero for anyone below it. What kind of target is that?', 'A yes or no label', 'A number, so use regression', 'A cluster identity', 1, 'Someone earning $189k is $89k over the cutoff. A yes label loses the amount. The target can be zero and still be numeric.'],
+        interview: ['Can I fit a wage regression and compare its output with $100k to predict who earns more?', 'I would check the target first. An estimated mean above $100k can coexist with most wages below $100k, as it does here. For a yes or no decision I would estimate the probability of exceeding the cutoff, choose a decision threshold based on error costs and evaluate on unseen workers. For an amount I would measure errors in dollars.'],
+        code: `from statistics import mean
+
+wages = [88, 93, 189]  # thousands of dollars
+above = [pay > 100 for pay in wages]
+print(round(mean(wages), 2), sum(above), mean(above) > 0.5)`
       },
       {
         id: 'center-and-spread',
         title: 'What counts as typical?',
-        intro: 'Would you promise customers a three-minute wait or a six-minute wait?',
-        story: 'Five customers wait 2, 3, 3, 4 and 18 minutes. Add them and divide by five to get a mean of 6. The middle wait, or median, is 3. One long delay pulls up the mean. The total of 30 customer-minutes matters for staffing, while the median describes the middle customer.',
+        intro: 'Two of our three workers earn less than the average. What would change if the highest wage doubled?',
+        story: 'Put the three rounded Wage observations in order. The middle value, $93k, is the median. The mean shares the whole $370k equally, about $123k each. A larger top wage pulls the mean up while the middle worker stays in place. Try $378k, twice the original top wage.',
         steps: [
-          'Sort the times and check their units, minimum and maximum.',
-          'Compare the mean and median. Inspect a long tail before calling the largest value a mistake.',
-          'Measure spread too. Distances from the median are 1, 0, 0, 1 and 15. Their median is 1 minute.'
+          'Sort the three values. The middle one is $93k. With an even number of observations, a common convention averages the middle two.',
+          'For the mean, add the values and divide by three. An extra $30k at the top adds $10k to the mean.',
+          'Measure spread. At the original wages the distances from the median are $5k, $0 and $96k. Sort those distances. Their median is $5k, the median absolute deviation.'
         ],
-        math: 'For n observed waits xᵢ, the mean is μ = Σxᵢ / n. The sum sign Σ means add across rows. Variance of this complete list is Σ(xᵢ − μ)² / n = 182 / 5 = 36.4 minutes². Its square root, the standard deviation, is about 6.03 minutes. To estimate population variance from independent, identically distributed observations with an estimated mean, divide by n − 1.',
-        watch: 'Deleting the 18-minute delay makes the mean fall to 3. Check whether the delay was a duplicate timestamp or a real outage. For real waits, report a tail measure alongside the median. Estimating rare delays reliably takes more than five customers.',
+        math: 'In thousands of dollars the mean is μ = 370 / 3. The sum of squared distances to μ is about 6,480.67. Divide by 3 for the variance of this list, about 2,160.22 in squared units. The square root puts us back in the original units, about $46.48k. To estimate population variance from independent observations with the same distribution, divide by n − 1 when estimating the mean from the sample.',
+        watch: 'The largest observation may be genuine. Check the source and units before removing it. The median describes a middle worker. For total payroll the high wage matters just as much as any other dollar.',
+        companion: ['isl-how-many-bikes-will-we-need.html','See why the Wage curve jumps at older ages'],
         lab: 'regression.html#guide-2',
-        task: 'Drag the extra day’s sales from one extreme to the other. Watch the prediction at 33.7 °C. Why can one unusual day move the fitted line?',
-        quiz: ['The last wait changes from 18 to 38. What happens?', 'The mean and median both rise by 4', 'The median rises by 20', 'The mean rises by 4 and the median stays at 3', 2, 'The total grew by 20, so the mean grew by 20 ÷ 5 = 4. The middle observation is still 3.'],
-        interview: ['A dashboard reports faster service after a redesign, yet complaints rise. What would you check?', 'I would verify when timing starts and ends and whether abandoned sessions disappear. Then I would compare the full distribution, including the 95th percentile, within the same regions and device types. A change in traffic mix can improve the overall mean while a small group waits much longer. I would track abandonment and slow requests per visitor alongside typical latency.'],
+        task: 'Try the same idea with a fitted line. Move one day’s sales up and down. Watch the prediction at 33.7 °C. What makes one unusual day influential?',
+        quiz: ['Raise the highest wage from $189k to $219k. What changes?', 'The mean and median both rise by $10k','The median rises by $30k','The mean rises by $10k and the median stays at $93k',2,'The total grows by $30k. Splitting the extra amount three ways adds $10k each. The order stays the same.'],
+        interview: ['Which number would you use to predict one more wage?', 'I would ask how errors are charged. The median minimizes total absolute error and the mean minimizes squared error. Both are unstable with three observations. I would compare them on held-out workers and check whether pooling nearby ages helps.'],
         code: `from statistics import mean, median, pstdev
 
-waits = [2, 3, 3, 4, 18]
-middle = median(waits)
-print(mean(waits), middle, round(pstdev(waits), 2))
-print(median(abs(x - middle) for x in waits))`
+pay = [88, 93, 189]
+middle = median(pay)
+print(round(mean(pay), 2), middle, round(pstdev(pay), 2))
+print(median(abs(x - middle) for x in pay))`
       },
       {
         id: 'conditional-probability',

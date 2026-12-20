@@ -1,15 +1,15 @@
 module.exports = {
   'frame-the-problem': [
-    'What does an average hide?',
-    'Two stations each have 8 bikes. The first always gets 8 requests. The second gets either 4 or 12 requests with equal chances. Both average 8 requests, yet only the second ever runs out before the last rider arrives.',
-    'Let D be the number of requests. At the second station the probability of a shortage is P(D > 8) = ½. The number turned away is U = max(D − 8, 0), so its average is E[U] = ½ × 0 + ½ × 4 = 2. Subtracting supply from average demand instead gives max(E[D] − 8, 0) = 0. Averaging first lets quiet mornings cancel unmet demand on busy ones.',
-    'Even a perfect shortage classifier would give the same warning for 9 and 20 requests. If the dispatcher needs to decide how many bikes to send, predict the size of the shortfall or the full range of likely demand.'
+    'Can a majority earn less than average?',
+    'Suppose we predict the same wage for all three workers. Their average is about $123k. Compare that with $100k and you might guess that most of them earn more than $100k.',
+    'Now compare each wage with $100k before averaging. Two workers earn less and one earns more. The share above the cutoff is 1/3. One large wage pulled the mean past the cutoff, but it still casts just one vote.',
+    'Choose the target first. If a missed yes costs three times as much as a false alarm, always answering no costs 3 here, while answering yes costs 2. The preferred action can change even when the share stays fixed.'
   ],
   'center-and-spread': [
     'Why the mean and median disagree',
-    'For waits of 2, 3, 3, 4 and 18 minutes, promising 3 minutes gives a total absolute miss of 17 minutes. Promising 6 gives 24. Squaring each miss reverses the ranking, with totals of 227 and 182 minutes squared.',
-    'For a proposed wait c, moving it slightly right adds the same small distance to each wait on its left and subtracts it from each wait on its right. Total absolute error stops decreasing at a median. For squared error, let μ be the mean of n waits xᵢ. Expanding gives Σ(xᵢ − c)² = Σ(xᵢ − μ)² + n(c − μ)² because Σ(xᵢ − μ) = 0. The last term is smallest at c = μ.',
-    'For just two waits, 2 and 18, every promise from 2 through 18 has total absolute error 16. The mean, 10, uniquely minimizes squared error. Choose the penalty that matches the cost of a miss before deciding which summary is best.'
+    'Use wages in thousands. Guess 93 for every worker. Absolute errors add to 5 + 0 + 96 = 101. Guess the mean, 123⅓, and the total rises to 131⅓. Squared errors reverse the ranking, from 9,241 down to about 6,481.',
+    'Move your guess up by one unit. Every wage below the guess adds one unit of absolute error. Every wage above removes one, as long as you do not cross a wage. The error stops falling at the median, where the balance changes.',
+    'For squared errors, write each miss as (wage − mean) + (mean − guess). Square and add. The cross terms cancel because deviations from the mean sum to zero. The result is the error at the mean plus 3 × (mean − guess)². Only the mean makes the extra cost zero.'
   ],
   'sampling-and-selection': [
     'How much should one reply count?',

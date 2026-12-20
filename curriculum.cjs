@@ -3,7 +3,7 @@ const modules=['data-foundations','math','regression','classification','trees-an
 const books={
  isl:{
   name:'Statistical learning',headline:'Learn by doing',
-  intro:'Start with a simple answer. Try a prediction, see why it works and run the code yourself. No textbook or setup needed.',
+  intro:'This companion to the learning plan follows An Introduction to Statistical Learning (ISL). Start with the Wage data or jump to any chapter. Progress here is tracked separately.',
   reference:'An Introduction to Statistical Learning with Applications in R',author:'James, Witten, Hastie and Tibshirani (2013)',
   chapters:['introduction','statistical-learning','linear-regression','classification','resampling','model-selection','nonlinear-models','tree-based-methods','support-vector-machines','unsupervised-learning'],
   paths:[

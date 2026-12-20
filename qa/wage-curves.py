@@ -24,6 +24,18 @@ wage = w.wage.to_numpy(dtype=float)
 x,idx,n = np.unique(age,return_inverse=True,return_counts=True)
 m = np.bincount(idx,weights=wage)/n
 assert len(x)==61 and len(age)==3000
+
+# The first two learning-plan experiments share the rounded observations at age 72.
+pay = np.sort(np.rint(wage[age == 72])).astype(int)
+np.testing.assert_array_equal(pay, [88, 93, 189])
+for filename in ['course-data.cjs', 'mini.js']:
+    source = (Path(__file__).resolve().parents[1]/filename).read_text()
+    assert json.dumps(pay.tolist(), separators=(',', ':')) in source.replace(' ', '')
+assert round(np.std(pay), 2) == 46.48
+assert np.median(pay) == 93
+np.testing.assert_allclose(np.mean(pay * [1, 1, 2]) - np.mean(pay), 63)
+print('PASS Wage opening examples, spread and doubling the largest wage')
+
 basis = np.vander((age-40)/10,5,increasing=True)
 polys = [fit(basis[:,:k+1]).tolist() for k in (1,2,4)]
 bins = np.searchsorted([30,45,60],age,side='right')

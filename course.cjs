@@ -43,7 +43,7 @@ module.exports=({read,put,has,ic,page,lesson,search,esc,names})=>{
  pageFor('course','Classical machine learning course','Learn classical ML from data and probability through supervised and unsupervised models, evaluation, inference and deployment. Practice applied scientist interviews.',`
  <div class="courseIntro"><div class="folio">Your learning plan &nbsp; / &nbsp; ${lessons.length} lessons</div>
  <h1>Classical machine learning<span>.</span></h1>
- <p>Start with the basics. Each lesson builds on the last, with a hands-on checkpoint at the end of every chapter. Pick up where you left off or jump to a topic.</p><a class="textLink" href="isl.html">Study by textbook chapter · Interactive ISL course →</a></div>
+ <p>Start here for the foundations and interview practice. Each chapter ends with a practical checkpoint. Optional ISL lessons explore the same ideas through textbook data and code.</p><a class="textLink" href="isl.html">Browse the ISL companion →</a></div>
  <div class="catalog"><aside>${stats}${utility}</aside>
  <section><div class="courseHead"><h2>Learning path</h2><button id="expandUnits" class="textLink">Expand all</button></div>${syllabus}
  <div class="courseTail"><h2>Put it to work</h2><p>Your model flags risky transactions. Pick an operating point, check who gets hurt and defend your launch decision on unseen data.</p>${link('case-study.html','Start the case study','primary')}</div>
@@ -78,6 +78,7 @@ module.exports=({read,put,has,ic,page,lesson,search,esc,names})=>{
   lesson('course',l.m,g.title,g.summary,'learn-'+l.id,l.title,l.intro,`
   <article class="lecture"><div class="readingHead"><div class="folio">Lesson ${fmt(n+1)} of ${lessons.length}</div><a class="textLink" href="#derive">Theory ↓</a></div><h1>${esc(l.title)}</h1><p class="leadText">${esc(l.intro)}</p>
   ${figure}<p>${esc(l.story)}</p>
+  ${l.companion?`<a class="textLink pairedLesson" href="${l.companion[0]}">${esc(l.companion[1])} →</a>`:''}
   <section id="how-it-works"><h2>How it works</h2><ol class="how">${l.steps.map(t=>'<li>'+esc(t)+'</li>').join('')}</ol></section>
   <section id="derive" aria-labelledby="proofTitle">
    <div class="readingHead"><div class="folio">Theory</div><a class="textLink" href="theory.html#arguments">All derivations ↗</a></div>

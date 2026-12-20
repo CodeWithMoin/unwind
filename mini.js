@@ -10,15 +10,42 @@
  const bars=(names,nums,scale,units='')=>names.map((name,i)=>`<div class="mRow"><span>${name}</span><i><b style="width:${Math.max(0,Math.min(100,100*nums[i]/scale))}%"></b></i><strong>${fmt(nums[i],3)}${units}</strong></div>`).join('')
  const svg=(s,label)=>`<svg viewBox="0 0 420 144" role="img" aria-label="${label}">${s}</svg>`
  const dots=(list,active=()=>true)=>'<div class="tokens">'+list.map((x,i)=>`<span class="${active(i)?'inside':''}" data-kind="${x}">${x}</span>`).join('')+'</div>'
+ // ISLR 1.4 Wage, age 72. Rounded to the nearest thousand for mental math.
+ const wages=[88,93,189]
+ let numberTarget=false
+ const money=x=>'$'+fmt(x,1)+'k'
+ function payRows(amounts,cutoff){
+  return '<div class="payKey"><span>Worker · pay</span><span>'+(numberTarget?'Miss by':'Above?')+'</span></div><div class="payRows">'+amounts.map((v,i)=>{
+   const answer=numberTarget?money(Math.abs(v-cutoff)):v>cutoff?'Yes':'No'
+   return `<div class="payWorker"><span>${String.fromCharCode(65+i)} · ${money(v)}</span>
+    <i><b style="width:${v/2}%"></b><em style="left:${cutoff/2}%"></em></i>
+    <strong class="${numberTarget?'':v>cutoff?'payYes':'payNo'}">${answer}</strong></div>`
+  }).join('')+'</div>'
+ }
+ function target(v){
+  const mean=wages.reduce((a,b)=>a+b)/3
+  const votes=wages.filter(w=>w>v).length
+  const loss=wages.reduce((s,w)=>s+(w-v)**2,0)/3
+  const result=numberTarget?'Regression · The mean is '+money(mean)+'. Try to minimize the error.':
+   'Classification · '+votes+' of 3 above '+money(v)+'. The majority says '+(votes>=2?'yes.':'no.')
+  const note=numberTarget?'The line is your guess for all three. Square each miss, average them, then take the square root. This gives an error of '+money(Math.sqrt(loss))+'.':
+   'The line is the cutoff. Average pay stays at '+money(mean)+'. '+(mean>v&&votes<2?'The average clears it even though most workers do not.':'Move the line past a worker’s pay to change their answer.')
+  return [payRows(wages,v),result,note]
+ }
+ function typical(v){
+  const values=[wages[0],wages[1],v]
+  const average=(values[0]+values[1]+v)/3
+  const center=values[1]
+  const dot=(amount,kind)=>`<span class="${kind}" style="left:${amount/4}%"></span>`
+  const rows=values.map((w,i)=>`<div class="payWorker"><span>${String.fromCharCode(65+i)} · ${money(w)}</span><i><b style="width:${w/4}%"></b>${dot(center,'medianMark')}${dot(average,'meanMark')}</i></div>`).join('')
+  return [`<div class="payMeans"><b>Median ${money(center)}</b><b>Mean ${money(average)}</b></div>${rows}`,
+   'Split '+money(181+v)+' three ways → '+money(average)+' each.',
+   (v===189?'Original rounded wages.':v===378?'Doubling C’s pay raises the mean by $63k.':'Mean '+(v>189?'up ':'down ')+money(Math.abs(v-189)/3)+' from the original.')+' B stays in the middle at $93k.']
+ }
  // label, min, max, step, starting value, worked value, units, renderer
  const examples={
- 'frame-the-problem':['Requests',2,20,1,6,12,'',v=>[
-  bars(['Bikes ready','Riders waiting'],[8,v],20),
-  v>8?'Shortage. Send '+(v-8)+' more bike'+(v===9?'':'s')+' to cover these requests.':'No shortage. '+(8-v)+' bikes would remain.',
-  'This example assumes no returns before the waiting riders leave.']],
- 'center-and-spread':['Longest wait',4,50,1,5,18,' min',v=>[
-  bars(['Mean','Median'],[(12+v)/5,3],13,' min'),'The last customer waited '+v+' minutes. The middle customer still waited 3.',
-  'Five waits in minutes · 2, 3, 3, 4, '+v]],
+ 'frame-the-problem':['Pay cutoff',70,200,1,80,100,'',target],
+ 'center-and-spread':['Worker C’s pay',93,400,1,93,189,'',typical],
  'conditional-probability':['Damaged parcels',20,400,20,200,20,'',v=>{
   const yes=.9*v,no=.05*(1000-v)
   return [bars(['True warnings','False alarms'],[yes,no],360),pc(yes/(yes+no))+' of the warnings are right. Recall stays at 90%.','Out of 1,000 parcels, '+(1000-v)+' are good. The detector still flags 5% of those.']
@@ -77,6 +104,34 @@
  }
  for(const el of box.querySelectorAll('[for]'))el.setAttribute('for',id+'--miniRange')
  const range=box.querySelector('input'),reset=box.querySelector('button')
+ const pay=compute===target||compute===typical
+ if(pay)box.insertAdjacentHTML('afterbegin','<div class="paySource">ISL · Wage · three workers aged 72 · rounded pay</div>')
+ if(compute===target){
+  const choice=document.createElement('div')
+  choice.className='payChoice'
+  choice.setAttribute('role','group')
+  choice.setAttribute('aria-label','What should the model predict?')
+  choice.innerHTML='<button type="button" aria-pressed="false">How much?<span>Predict a number</span></button><button type="button" aria-pressed="true">Above the cutoff?<span>Predict yes or no</span></button>'
+  q('#picture').before(choice)
+  function choose(numeric,v){
+   stop()
+   numberTarget=numeric
+   Array.from(choice.children).forEach((b,i)=>b.setAttribute('aria-pressed',String(i===Number(!numeric))))
+   box.querySelector('label').firstChild.textContent=numeric?'Your guess':'Pay cutoff'
+   previous=undefined
+   show(v)
+  }
+  Array.from(choice.children).forEach((b,i)=>b.onclick=()=>choose(i===0,range.valueAsNumber))
+  reset.addEventListener('click',()=>choose(false,end))
+ }
+ if(compute===typical){
+  const twice=document.createElement('button')
+  twice.type='button'
+  twice.className='twice'
+  twice.textContent='Double C’s original pay → $378k'
+  twice.onclick=()=>{stop();show(378)}
+  box.append(twice)
+ }
  Object.assign(range,{min,max,step})
  let frame,first,previous
  function show(v){
@@ -84,10 +139,12 @@
   previous=v;range.value=v
   const [picture,result,note]=compute(v)
   q('#picture').innerHTML=picture
+  if(pay&&box.querySelector('.twice'))box.querySelector('.twice').setAttribute('aria-pressed',String(v===378))
   q('#verdict').textContent=result
   q('#miniNote').textContent=note
-  q('#valueMini').textContent=v+unit
-  range.setAttribute('aria-valuetext',v+unit+'. '+result)
+  const display=pay?money(v):v+unit
+  q('#valueMini').textContent=display
+  range.setAttribute('aria-valuetext',display+'. '+result)
  }
  function stop(){cancelAnimationFrame(frame)}
  function animate(now){
