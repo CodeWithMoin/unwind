@@ -4,25 +4,52 @@ const dot=(x,y,c,r=4,stroke='none')=>`<circle cx="${x}" cy="${y}" r="${r}" fill=
 const number=n=>Number(n.toFixed(1)).toLocaleString('en-US')
 const short=n=>String(Number(n.toPrecision(3)))
 const grid=(ticks,y,format=v=>v)=>ticks.map(v=>line(39,y(v),347,y(v))+label(18,y(v)+4,format(v))).join('')
-function sales({rows,n,total,met,average,rate,guess},[band,binary]){
- const y=v=>163-v*(binary?1.45:5.8),x=i=>61+52*i
- const values=rows.map(([count,sum,yes])=>binary?100*yes/count:sum/count)
- const range=50*band+'k to under $'+50*(band+1)
- const summary=binary?fmt(rate)+'% hit target':number(Math.round(average))+' units'
- return {
-  caption:'Advertising · 200 markets',
-  summary:'$'+range+'k → '+summary,
-  body:headline(n+' markets',summary)+svg('TV budget in thousands versus '+(binary?'percentage reaching target':'average sales in thousands')+'. '+summary,
-   grid(binary?[0,25,50,75,100]:[0,5,10,15,20,25],y,v=>v+(binary?'%':'k'))+
-   (binary?line(39,y(50),347,y(50),ink,'stroke-dasharray="4 4"'):'')+
+// First record and exact sales-bin counts by TV range in Advertising.csv.
+// Keep raw budgets and units separate from the thousands used in the chart.
+const examples=[[2,44500,10400],[7,57500,11800],[8,120200,13200],[4,151500,18500],[1,230100,22100],[18,281400,24400]]
+const bins=[[3,26,7,0,0,0],[0,16,17,1,0,0],[0,0,21,10,0,0],[0,0,15,13,4,0],[0,0,13,16,13,1],[0,0,5,6,8,5]]
+function sales({rows,n,total,met,average,rate,guess},[band,binary],step){
+ const [id,tv,actual]=examples[band],data=bins[band]
+ const classify=step===2||step!==0&&step!==1&&!!binary
+ const y=v=>163-v*(classify?1.45:5.8),x=i=>61+52*i
+ const values=rows.map(([count,sum,yes])=>classify?100*yes/count:sum/count)
+ const range='$'+50*band+'k to under $'+50*(band+1)+'k'
+ const summary=classify?fmt(rate)+'% hit target':number(Math.round(average))+' units'
+ const bands=svg('TV budget in thousands versus '+(classify?'percentage reaching target':'average sales in thousands')+'. '+summary,
+   grid(classify?[0,25,50,75,100]:[0,5,10,15,20,25],y,v=>v+(classify?'%':'k'))+
    values.map((v,i)=>`<g class="unfold" style="--i:${i}" data-range="${i}">
     <rect x="${x(i)-22}" y="9" width="44" height="154" fill="${i===band?'#fae0cc':'transparent'}"/>
     ${line(x(i),y(0),x(i),y(v),i===band?red:blue,'stroke-width="2"')}
     ${dot(x(i),y(v),i===band?red:blue,i===band?6:4)}
-    ${label(x(i),y(v)-12,fmt(v)+(binary?'%':'k'),i===band?red:ink)}
-    ${label(x(i),179,50*i+'+',i===band?red:ink)}</g>`).join(''),186)+
-   key('TV budget in $k · each range spans $50k'),
-  math:[`X falls between $${band*50}k inclusive and $${(band+1)*50}k exclusive. This selects ${n} of 200 markets.`,
+    ${label(x(i),step===0&&i===band?y(v)+19:y(v)-12,fmt(v)+(classify?'%':'k'),i===band?red:ink)}
+    ${label(x(i),179,50*i+'+',i===band?red:ink)}</g>`).join('')+
+   (classify?line(39,y(50),347,y(50),ink,'stroke-dasharray="4 4" pointer-events="none"'):'')+
+   (step===0?dot(x(band)+12,y(actual/1000),'white',5,ink):''),186)
+ const tally=svg('Counts of markets by units sold. '+met+' of '+n+' reached 15,000.',
+   data.map((count,j)=>{
+    const y=17+j*25
+    return `<g class="unfold" style="--i:${j}">${label(43,y+5,j*5+'k–&lt;'+(j+1)*5+'k',ink,15)}
+     ${Array.from({length:count},(_,i)=>dot(94+i*8.4,y,j>=3?blue:'#a39e90',3.4)).join('')}
+     ${label(335,y+5,count,j>=3?blue:ink,15)}</g>`
+   }).join('')+line(5,79.5,348,79.5,ink,'stroke-dasharray="4 3"'),159)
+ const stageNote=step===0?`○ Market ${id} sold ${number(actual)} units. The solid dot is its group’s mean.`:
+  step===1?`${number(total*1000)} units ÷ ${n} markets ≈ ${summary} per market.`:
+  step===2?'Units sold · each dot is one market. Blue dots reached 15,000.':
+  classify?'TV budget in $k · dashed line is the 50% cutoff':'TV budget in $k · each range spans $50k'
+ return {
+  caption:'Advertising · 200 markets',
+  summary:range+' → '+summary,
+  body:headline(step===0?'Market '+id+' sales':n+' markets',step===0?number(actual)+' units':summary)+
+   (step===2?tally:bands)+key(stageNote),
+  evidence:['Look inside the selected range',
+   `<p>${range} in TV spending. Each dot below represents one market. Blue marks sales of 15,000 units or more.</p>`+
+   (step===2?'':tally)+
+   `<p>${met} of ${n} markets met the target. That is ${fmt(rate)}%, so at a 50% cutoff we predict “${guess}”. A large sale lifts the average but still counts as only one Yes.</p>
+    <p>Market ${id} spent $${number(tv)} and sold ${number(actual)} units. The group average predicts ${number(Math.round(average))} units. This row helped form the average, so its miss is a training error.</p>`],
+  detail:step===0?`Market ${id} spent $${number(tv)} on TV and sold ${number(actual)} units. The other ${n-1} markets in this band had similar budgets.`:
+    step===1?'The average uses every sale in this band. It estimates the number of units for a similar market.':
+    step===2?`Count the blue dots. ${met} of ${n} met the target, so the predicted answer is ${guess}.`:null,
+  math:[`Market ${id} · X = $${number(tv)}, Y = ${number(actual)} units. This budget falls in the ${range} group.`,
    `${number(total*1000)} units ÷ ${n} markets ≈ ${number(Math.round(average))} units per market.`,
    `${met} ÷ ${n} ≈ ${fmt(rate)}%. At a 50% cutoff → ${guess}.`]
  }
@@ -237,7 +264,7 @@ function dimensions({count,probability,bars},[d,percent],step,frame,seed=1){
  }
 }
 return {
- 'prediction-and-inference':[sales,'For $150k to just under $200k, did most markets reach 15,000 units?',['Yes','No'],0,[3,1],'17 out of 32 reached the target. We count markets, one vote each.'],
+ 'prediction-and-inference':[sales,'Does an average of 15,881 units prove most markets reached 15,000?',['Yes','No'],1,[3,1],'A few very large sales could lift the average. In this $150k–$200k range we counted 17 Yes answers out of 32. That count tells us a majority reached the target.'],
  'overfitting':[income,'With the original split, will going from K = 1 to 5 raise or lower validation error?',['Raise','Lower'],1,[5,1],'It falls from 37.5 to 21.75. Averaging several neighbors helps even though training error goes up.'],
  'bias-variance-and-noise':[repeat,'With full weight on 25 people, does the noise shrink?',['Yes','No'],1,[25,100],'The guesses become more stable. The next income is still 4 away from 50 either way.'],
  'bayes-error':[vote,'At position 6 with K = 1, is the vote the best guess?',['Yes','No'],1,[6,1],'The nearest dot is orange. Blue has a 58% chance here, so orange is the less likely answer.'],

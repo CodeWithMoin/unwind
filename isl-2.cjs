@@ -7,8 +7,8 @@ module.exports={
  {
   concept:'Prediction and inference',topic:'Choose the question',
   title:'Can TV spending predict sales?',
-  summary:'ISL records advertising across 200 markets. One row is one market. If you know its TV budget, can you guess how much it will sell?',
-  prompt:'Each dot summarizes a $50,000 spending range. Pick one range. Switch from predicting units sold to predicting whether sales reach 15,000 units.',
+  summary:'A company advertised in 200 markets. Can we use each market’s TV budget to predict how many units sold? Could we also predict whether it reached a target?',
+  prompt:'Pick a TV budget range. Each dot shows the average sales for a range. Switch to “Reach 15,000?” to count how many markets met the target.',
   controls:[['TV budget',0,5,1,3,''],['Predict',0,1,1,0,'',['Units sold','Reach 15,000?']]],
   displayValues:[['$0 to under $50k','$50k to under $100k','$100k to under $150k','$150k to under $200k','$200k to under $250k','$250k to under $300k']],
   run:function run(band,binary){
@@ -24,12 +24,12 @@ module.exports={
     return {
       rows,n,total,met,average,rate,guess,bars,
       result:binary ? met+' of '+n+' markets reached the target. At a 50% cutoff the answer is '+guess+'.'
-        : 'These '+n+' markets sold about '+Math.round(average)+' units each on average. Individual markets can sell more or less.'
+        : 'A new market in this range gets a prediction of '+Math.round(average)+' units. That is an average, so an individual market may sell more or less.'
     }
   },
   idea:'Prediction asks how many units a new market might sell. Inference asks how sales tend to differ with TV spending. Both questions use the same records. Neither alone tells us what would happen if we changed one market’s budget.',
   terms:[['Input X','The TV budget, measured in thousands of dollars. We group nearby budgets before making a prediction.'],['Response Y','For regression, record units sold. For classification, mark each market Yes or No according to whether its sales reached 15,000.'],['Model','For a new budget, find its range and return the average sales or the fraction of Yes answers. Every market in that range gets the same prediction.']],
-  derive:['Write Y = f(X) + ε. Here f(X) is the average sales we would expect at this budget. The Greek letter ε (epsilon) represents what is left over for an individual market.',
+  derive:['Start with one real market. Its TV spending is X and its sales are Y. Write Y = f(X) + ε. The function f gives the average sales we would expect at that budget. The Greek letter ε (epsilon) is the difference between actual sales and that unknown average.',
     'We cannot see the true f. Call our estimate f̂, pronounced “f hat”. Estimate it by dividing all the sales in a range by the number of markets in that range.',
     'A different target gives a different rule. Code Yes as 1 and No as 0. Their average is the proportion of markets reaching 15,000 sales. Compare that proportion with the cutoff.'],
   deeper:['Why the mean cannot answer both questions','The mean uses how far every sale count is above or below the target. The proportion counts only which side it falls on. A few huge sales can lift the mean above the target even when most markets miss it. For a direct comparison, check how concentrated the outcomes are and ask whether the decision depends on volume or on passing the target.'],

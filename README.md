@@ -61,11 +61,20 @@ The grouping exercises reuse eight NCI60 samples from ISL Chapter 10. Run `pytho
 
 [Regression, classification and clustering](https://unwind.moinuddin.app/isl/introduction) use statistics derived from the first edition’s [ISLR 1.4 package](https://cran.r-project.org/package=ISLR) by James, Witten, Hastie and Tibshirani (GPL-2). Wage uses grouped wage totals and ranges plus a three-row example. Smarket uses past-day counts and saved test and training predictions, including a two-lag quadratic discriminant model. NCI60 is projected onto two principal components of standardized measurements before the interactive K-means calculation. These teaching models are independent implementations. The site includes no textbook pages.
 
-The lessons work offline. To reproduce the statistics, extract [ISLR 1.4](https://cran.r-project.org/src/contrib/ISLR_1.4.tar.gz) and run `python3 qa/isl-data.py /path/to/ISLR/data` in an environment with NumPy and rdata. This updates the marked literals in `isl-1.cjs`. After rebuilding, run `node qa/path-math.cjs` and `node qa/intro.cjs`. The latter uses Playwright and Chrome.
+The lessons work offline. To reproduce the statistics, extract [ISLR 1.4](https://cran.r-project.org/src/contrib/ISLR_1.4.tar.gz) and run `python3 qa/isl-data.py /path/to/ISLR/data` in an environment with NumPy and rdata. This updates the marked literals in `isl-1.cjs`. After rebuilding, run `node qa/path-math.cjs` and `node qa/intro.cjs`. The latter uses Playwright and Chrome. The focused browser checks are `node qa/wage-windows.cjs`, `node qa/market-rule.cjs` and `node qa/market-days.cjs`. The Reversal rule predicts Down after a positive return and Up otherwise. Its 50% cutoff is fixed before comparing both rules on the same 2005 dates.
 
 ## ISL Chapter 2
 
-[How do we know a model works?](https://unwind.moinuddin.app/isl/statistical-learning) includes grouped Advertising sales, rounded simulated Income1 responses, and separate controlled examples of repeated sampling, classification and feature matching. With Advertising.csv and Income1.csv from the [authors’ resources](https://www.statlearning.com/resources-first-edition) in one folder, run `python3 qa/check-advertising.py /path/to/folder` to verify the lesson inputs. Run `node qa/foundations.cjs` on the portable build for Chapter 2 interaction checks.
+[How do we know a model works?](https://unwind.moinuddin.app/isl/statistical-learning) includes grouped Advertising sales, rounded simulated Income1 responses, and separate controlled examples of repeated sampling, classification and feature matching. With Advertising.csv and Income1.csv from the [authors’ resources](https://www.statlearning.com/resources-first-edition) in one folder, run `python3 qa/check-advertising.py /path/to/folder` to verify the lesson inputs. Run `node qa/foundations.cjs` on the portable build for Chapter 2 interaction checks. For the five focused browser suites, run the following from the project root after building.
+
+```sh
+for lesson in sales-bands nearest-income repeated-samples bayes-votes box-samples
+do
+  node "qa/$lesson.cjs" || exit 1
+done
+```
+
+The sales bins and first example per range come from Advertising. The income lesson spaces the education values evenly, breaking ties toward less education. The three validation folds hold out every third person from three different starting rows. Each repeated-sampling probability comes from a binomial distribution. The blue and orange labels are fixed examples with a known conditional probability. Each of the 20 uniform samples uses a fixed seed and 1,000 ten-feature rows, so changing the width or feature count preserves the points.
 
 ## ISL Chapter 3
 
