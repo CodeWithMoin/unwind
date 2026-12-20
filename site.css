@@ -1,6 +1,6 @@
 *{box-sizing:border-box}
 html{
- color-scheme:light;scroll-padding-top:85px;
+ color-scheme:light;--reading-inset:85px;scroll-padding-top:var(--reading-inset);
  --paper:#f8f6ef;--surface:#fffef9;--fg:#23241f;--dim:#616158;--hair:#d8d5c9;
  --ice:#2659a0;--heat:#b63920;--rust:#ba381d;--wash:#efede3;
  --serif:Georgia,"Times New Roman",serif;
@@ -23,6 +23,9 @@ button:focus-visible{z-index:2}
 [hidden]{display:none!important}
 .iconSvg{width:20px;height:20px;stroke:currentColor;stroke-width:1.65;stroke-linecap:round;stroke-linejoin:round;fill:none;flex:none;vertical-align:middle}
 .wrap{width:min(88%,1370px);margin-inline:auto}
+/* The sticky header is already visible. Its controls must not scroll the
+   document by the reserved space meant for links into the content. */
+#mast :is(a,button,summary,input){scroll-margin-top:calc(0px - var(--reading-inset))}
 #mast{height:68px;background:var(--paper);position:sticky;top:0;z-index:30}
 #mast>div,.brand,#mast .navrow,.action,.hdpush,.inline{display:flex;align-items:center}
 #mast>div{height:100%;justify-content:space-between}
