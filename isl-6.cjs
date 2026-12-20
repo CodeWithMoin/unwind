@@ -1,217 +1,226 @@
-module.exports = {
-  title: 'Choosing and shrinking linear models',
-  intro: 'Choose which measurements to keep, how much to trust their fitted effects and when to combine them.',
-  lessons: [
-    {
-      title: 'Search for a useful subset',
-      summary: 'The best single sensor can be missing from the best pair because two others fill each other’s gaps.',
-      prompt: 'A factory can keep two sensors. Sensor A tracks most pressure changes but drifts. B and C each see different changes. Predict which search gets stuck with A.',
-      controls: [['Sensors to keep', 1, 3, 1, 2], ['Drift in A', 1, 5, 1, 2]],
-      run: function run(size, drift) {
-        // Centered observations. The intercept is zero for every subset.
-        const y = [3, -3, 2, -2, 0, 0]
-        const columns = {A: [3, -3, 2, -2, drift, -drift],
-          B: [1, -1, 0, 0, 0, 0], C: [0, 0, 1, -1, 0, 0]}
-        const dot = (a, b) => a.reduce((s, x, i) => s + x * b[i], 0)
-        function removeProjection(a, b) {
-          const slope = dot(a, b) / dot(b, b)
-          return a.map((x, i) => x - slope * b[i])
-        }
-        function rss(names) {
-          let residual = y
-          const basis = []
-          for (const name of names) {
-            // Remove the directions covered by earlier columns before fitting.
-            const direction = basis.reduce(removeProjection, columns[name])
-            basis.push(direction)
-            residual = removeProjection(residual, direction)
-          }
-          return dot(residual, residual)
-        }
-        const subsets = ['', 'A', 'B', 'C', 'AB', 'AC', 'BC', 'ABC']
-        function best(options) {
-          return options.reduce((a, b) => rss(a) <= rss(b) ? a : b)
-        }
-        const all = best(subsets.filter(s => s.length === size))
-        let forward = ''
-        while (forward.length < size) {
-          forward = best([...'ABC'].filter(c => !forward.includes(c)).map(c => forward + c))
-        }
-        let backward = 'ABC'
-        while (backward.length > size) {
-          backward = best([...backward].map(c => backward.replace(c, '')))
-        }
-        function value(names) {
-          const error = rss(names)
-          return error < 1e-12 ? 0 : error
-        }
-        return {
-          bars: [['Exhaustive ' + all, value(all)], ['Forward ' + forward, value(forward)],
-            ['Backward ' + backward, value(backward)], ['A alone', value('A')]],
-          result: 'Checking every subset of size ' + size + ' picks ' + all + ' with residual sum of squares ' +
-            value(all).toFixed(2) + ' kPa². At drift ' + drift + ', A alone leaves ' + value('A').toFixed(2) + ' kPa².'
-        }
-      },
-      idea: 'Best subset selection fits every combination of predictors at each size and keeps the smallest residual sum of squares (RSS), the sum of squared misses. Forward stepwise selection starts empty and adds the most useful remaining column. Backward selection starts full and drops the least costly one. Each greedy step refits all retained coefficients. Here the code removes the part of each column already explained by the previous columns before fitting what remains.',
-      derive: [
-        'In six trials the pressure changes are y = (3, −3, 2, −2, 0, 0) kPa. B reads (1, −1, 0, 0, 0, 0) and C reads (0, 0, 1, −1, 0, 0). Thus 3B + 2C fits perfectly.',
-        'At drift 2, A adds (0, 0, 0, 0, 2, −2) to y. The slope using A alone is (A·y)/(A·A) = 26/34. Expanding the squared misses gives RSS = 26 − 26²/34 ≈ 6.12, beating B alone at 8 and C alone at 18.',
-        'Forward now keeps A. Adding B lets it fit the first pair exactly, but the last four rows require a compromise. The fitted A slope becomes 1/2, leaving four misses of magnitude one. RSS is 4 versus zero for BC.'
-      ],
-      pitfall: 'Exhaustive search needs 2ᵖ fits across p inputs and all sizes. Ordinary backward selection also requires a full model you can estimate. For many columns, try forward selection or shrinkage and compare predictions on held-out rows.',
-      quiz: ['At drift 2, why can backward selection beat forward with two sensors?', 'It keeps the two best individual scores', 'It may drop A after evaluating B and C together', 'It keeps the original full-model coefficients', 1, 'Backward compares the three pairs directly on its first deletion. Forward already committed to A before seeing the strength of BC.']
-    },
-    {
-      title: 'Decide when to stop adding predictors',
-      summary: 'A small gain in training accuracy may be too little to justify another fitted coefficient.',
-      prompt: 'A sorter has 50 measured parcels. Adding a second predictor cuts squared weight errors by 20 grams squared. How much noise would make that improvement unconvincing?',
-      controls: [['Estimated noise variance', 1, 12, 1, 6, ' g²']],
-      run: function run(variance) {
-        const n = 50
-        const rss = [400, 240, 220, 208, 205]
-        // Use the same noise estimate across all sizes. Ignore common constants.
-        const scores = cost => rss.map((error, d) => (error + cost * d * variance) / n)
-        const training = scores(0)
-        const cp = scores(2)
-        const bic = scores(Math.log(n))
-        const adjusted = rss.map((error, d) => 1 - (error / (n - d - 1)) / (rss[0] / (n - 1)))
-        const winner = values => values.indexOf(Math.min(...values))
-        const points = values => values.map((score, d) => [d, score])
-        return {
-          bars: [['Gain in RSS', rss[1] - rss[2]], ['Extra Cp cost', 2 * variance],
-            ['Extra BIC cost', Math.log(n) * variance]],
-          result: 'With noise variance ' + variance + ' g², Cp selects size ' + winner(cp) +
-            ' and BIC selects size ' + winner(bic) + '. Adjusted R² peaks at size ' +
-            adjusted.indexOf(Math.max(...adjusted)) + ' (' + Math.max(...adjusted).toFixed(3) + ').',
-          plot: {x: 'Predictors', y: 'Score in g² per row', series: [
-            {name: 'Training', points: points(training), type: 'both'},
-            {name: 'Cp', points: points(cp), type: 'both'},
-            {name: 'BIC', points: points(bic), type: 'both'}
-          ]}
-        }
-      },
-      idea: 'A larger model can always copy a smaller one by setting new slopes to zero. Training error alone therefore favors extra columns. Mallows’ Cp and the Bayesian information criterion (BIC) add a cost for each fitted slope. Choose the lowest score. Under Gaussian errors with one common variance estimate, the Akaike information criterion (AIC) ranks these fits like Cp. Adjusted R² instead rewards variance explained after accounting for the number of fitted terms.',
-      derive: [
-        'Write d for slope count, n for sample size and v for estimated noise variance. In a common scale, Cp = (RSS + 2dv)/n and BIC = (RSS + ln(n)dv)/n. The shared intercept cost cancels in comparisons.',
-        'Going from one slope to two saves 240 − 220 = 20 g². At v = 6, Cp charges 2 × 6 = 12 g² and BIC charges ln(50) × 6 ≈ 23.47 g². The second slope lowers Cp and raises BIC.',
-        'Adjusted R² compares residual variation per remaining degree of freedom with total variation per degree of freedom. For three slopes, 1 − (208/46)/(400/49) ≈ 0.446. A fourth cuts RSS by only 3 and reduces the denominator to 45.'
-      ],
-      pitfall: 'Searching many subsets on the same outcomes adds optimism beyond a fixed model’s cost. Repeat the whole search inside each training fold. If scores are close, consider the smallest size within one standard error of the minimum validation error.',
-      quiz: ['If an extra slope saves exactly 20 g² and v = 10, what happens to Cp?', 'It falls by 20', 'It rises by 10', 'It ties the smaller model', 2, 'The extra penalty is 2 × 10 = 20 g². The saving cancels it before division by 50.'],
-      related: 'cross-validation-and-tuning'
-    },
-    {
-      title: 'Shrink a slope or remove it',
-      summary: 'Ridge steadily reduces fitted effects while the lasso can remove a weak effect entirely.',
-      prompt: 'Two gauges predict a change in output. Convert the first gauge to smaller units without standardizing it. Can a change in units alone spare its slope from the penalty?',
-      controls: [['Penalty strength', 0, 9, 0.1, 1], ['Gauge A multiplier', 1, 3, 0.5, 1]],
-      run: function run(lambda, scale) {
-        // Effects are converted back to the original gauge units.
-        const ridge = (b, s, t) => b / (1 + t / (s * s))
-        const lasso = (b, s, t) => Math.sign(b) * Math.max(0, Math.abs(b) - t / s)
-        const path = method => Array.from({length: 91}, (_, i) => [i / 10, method(3, scale, i / 10)])
-        const a = ridge(3, scale, lambda)
-        const b = lasso(3, scale, lambda)
-        return {
-          bars: [['Ridge A', a], ['Lasso A', b], ['Ridge B', ridge(-1, 1, lambda)],
-            ['Lasso B', lasso(-1, 1, lambda)]],
-          result: 'At strength ' + lambda + ', one original unit of A adds ' + a.toFixed(2) +
-            ' output units under ridge and ' + b.toFixed(2) + ' under lasso. Lasso drops A at strength ' + 3 * scale + '.',
-          plot: {x: 'Penalty strength', y: 'Effect of A', series: [
-            {name: 'Ridge', points: path(ridge), type: 'line'},
-            {name: 'Lasso', points: path(lasso), type: 'line'},
-            {name: 'Selected', points: [[lambda, a], [lambda, b]], type: 'dots'}
-          ]}
-        }
-      },
-      idea: 'Shrinkage trades some bias for less variation between samples. Ridge penalizes squared coefficients. The lasso penalizes absolute coefficients, creating a corner at zero where the optimum can stick. This lab uses two centered, perpendicular predictor columns of length one before rescaling. That special geometry lets us solve for each slope separately. The unpenalized effects are 3 and −1. Ordinarily we leave the intercept unpenalized.',
-      derive: [
-        'Call the unpenalized effect b, the new effect u and the gauge multiplier s. The fitted coefficient on the rescaled column is u/s. With half the RSS as loss, the part that changes is (u − b)²/2.',
-        'Ridge adds λ(u/s)²/2. Its derivative gives u − b + λu/s² = 0, so u = b/(1 + λ/s²). Lasso adds λ|u|/s. For positive u its derivative gives u = b − λ/s. For negative u the sign reverses. Stop at zero if the shrinkage would cross it.',
-        'At λ = 1 and s = 1, ridge turns 3 into 1.5 and lasso turns it into 2. Double the readings and the original-unit effects become 2.4 and 2.5. The penalty now costs less for the same prediction.'
-      ],
-      pitfall: 'With correlated columns, these separate formulas no longer solve the joint problem. Fit a regularization path using training-fold scales and tune each method by validation. Near-duplicate gauges can trade places across lasso fits.',
-      quiz: ['At unit scale and strength 2, what happens to the unpenalized slope −1?', 'Ridge gives −1/3 and lasso gives zero', 'Both slopes become zero', 'Lasso gives +1', 0, 'Ridge divides by three. Lasso shrinks the magnitude until it hits zero and stops there.'],
-      related: 'ridge-and-lasso'
-    },
-    {
-      title: 'Combine readings with PCR and PLS',
-      summary: 'The biggest change in two readings can tell you less than the small difference between them.',
-      prompt: 'Two probes rise together as a kiln warms. Uneven firing depends on the gap between their readings. Which single combination can recover that gap?',
-      controls: [['Shared temperature swing', 2, 6, 1, 3, ' °C'], ['Effect of shared heat', 0, 2, 0.1, 0]],
-      run: function run(swing, effect) {
-        // Every combination of shared change and imbalance has equal weight.
-        const trials = [[-swing, -1], [-swing, 1], [swing, -1], [swing, 1]]
-        const left = trials.map(([heat, gap]) => heat + gap)
-        const right = trials.map(([heat, gap]) => heat - gap)
-        const y = trials.map(([heat, gap]) => effect * heat + 3 * gap)
-        const dot = (a, b) => a.reduce((s, v, i) => s + v * b[i], 0)
-        // Equal probe variances and positive covariance give equal PCR weights.
-        const pc = left.map((x, i) => x + right[i])
-        const wLeft = dot(left, y) / trials.length
-        const wRight = dot(right, y) / trials.length
-        const pls = left.map((x, i) => wLeft * x + wRight * right[i])
-        function fit(score) {
-          const slope = dot(score, y) / dot(score, score)
-          return score.map(z => z * slope)
-        }
-        const mse = predictions => predictions.reduce((s, v, i) => s + (y[i] - v) ** 2, 0) / y.length
-        const points = values => values.map((v, i) => [i + 1, v])
-        const share = 100 * swing ** 2 / (swing ** 2 + 1)
-        return {
-          bars: [['One PCR score', mse(fit(pc))], ['One PLS score', mse(fit(pls))], ['Both directions', 0]],
-          result: 'PCR retains ' + share.toFixed(1) + '% of probe variation yet misses by 9 squared firing units on average. PLS weights ' +
-            wLeft.toFixed(2) + ' and ' + wRight.toFixed(2) + ' give MSE ' + mse(fit(pls)).toFixed(2) + '.',
-          plot: {x: 'Trial', y: 'Firing score', series: [
-            {name: 'Observed', points: points(y), type: 'dots'},
-            {name: 'PCR', points: points(fit(pc)), type: 'line'},
-            {name: 'PLS', points: points(fit(pls)), type: 'line'}
-          ]}
-        }
-      },
-      idea: 'A component is a weighted combination of predictors. Principal components regression (PCR) first finds directions of high input variance, then regresses the outcome on the retained scores. Partial least squares (PLS) uses the outcome earlier. With equally scaled inputs, its first direction weights each predictor by its covariance with the response. Further scores can be built after removing the part of each input explained by earlier scores. Both methods fit slopes on their scores.',
-      derive: [
-        'Let H be shared heat at ±3 and D be imbalance at ±1. The probes read L = H + D and R = H − D. All four combinations occur equally, so H and D have covariance zero. Their variances are 9 and 1.',
-        'The equal-length directions (L + R)/√2 and (L − R)/√2 have variances 18 and 2. PCR retains 18/20 = 90% with the sum alone. For response Y = aH + 3D it recovers aH and misses 3D, giving MSE = 9.',
-        'The PLS weights are cov(L,Y) = 9a + 3 and cov(R,Y) = 9a − 3. At a = 0 the score is 3L − 3R = 6D. A slope of 1/2 recovers Y exactly. At a = 1 the shared heat dominates the weights.'
-      ],
-      pitfall: 'These four noiseless trials make both directions together perfect. In small noisy samples PLS can follow accidental associations. Learn scaling, directions and slopes inside each training fold before comparing component counts.',
-      quiz: ['At zero shared effect, which change lets PCR predict perfectly here?', 'Increase the common swing', 'Keep the second component too', 'Reverse the sign of the first component', 1, 'The second component carries the probe difference. Neither a larger shared swing nor reversing the sum adds information about that difference.'],
-      related: 'pca-svd'
-    },
-    {
-      title: 'When columns outnumber examples',
-      summary: 'Testing enough useless measurements can turn up a perfect match purely by chance.',
-      prompt: 'An engineer records hundreds of random on-off signals. A single signal matches every pass or fail label. How surprising is that after searching all the signals?',
-      controls: [['Machines', 4, 20, 1, 10], ['Random signals', 0, 5, 1, 3, '', ['1', '10', '100', '500', '1000', '5000']]],
-      run: function run(n, index) {
-        const p = [1, 10, 100, 500, 1000, 5000][index]
-        // A match counts in either orientation, including inverted bits.
-        const one = rows => 2 / 2 ** rows
-        const any = rows => 100 * (1 - (1 - one(rows)) ** p)
-        const curve = Array.from({length: 17}, (_, i) => [i + 4, any(i + 4)])
-        const chance = any(n)
-        const display = chance < 0.01 ? 'below 0.01%' :
-          chance > 99.99 ? 'above 99.99%' : chance.toFixed(2) + '%'
-        return {
-          bars: [['One signal %', 100 * one(n)], ['Any of ' + p + ' %', chance]],
-          result: 'With ' + n + ' machines and ' + p + ' random signals the chance of a perfect training match is ' +
-            display + '. Even a selected perfect rule averages 50% accuracy on fresh machines.',
-          plot: {x: 'Machines', y: 'Perfect match %', series: [
-            {name: 'Search', points: curve, type: 'line'},
-            {name: 'Selected', points: [[n, chance]], type: 'dots'}
-          ]}
-        }
-      },
-      idea: 'High-dimensional data have many predictors relative to observations. Searching across them gives chance patterns many opportunities to look useful. A linear model with an intercept and at least as many slopes as rows cannot have a unique unrestricted coefficient vector. With enough independent directions it can even fit arbitrary training outcomes exactly. Here we see the search problem before fitting anything more complicated than a single binary rule.',
-      derive: [
-        'Assume each signal is an independent fair coin on each machine, unrelated to the labels. For n machines there are 2ⁿ possible sequences. Two work perfectly, the label sequence and its opposite.',
-        'For ten machines a signal succeeds with probability 2/1024 = 1/512. Independent signals all fail with probability (511/512)ᵖ for p signals. Subtract this from one to find the chance of at least one success.',
-        'For 500 signals the result is about 62.4%. A new machine still supplies a fresh fair coin. Flipping that coin’s interpretation based on earlier machines leaves the chance of a correct prediction at 1/2.'
-      ],
-      pitfall: 'Screening signals using every label before cross-validation lets held-out labels affect the search. Repeat screening within each training split. With correlated signals, the independent-column probability here will also need revision.',
-      quiz: ['What happens to the chance that one fixed signal matches perfectly when you add one machine?', 'It doubles', 'It stays the same', 'It halves', 2, 'Each previously successful sequence has a one-half chance of extending correctly. The number of possible sequences doubles.'],
-      related: 'multiple-tests-and-stopping'
+// Each run function is also a standalone Code lesson.
+// Regenerate Hitters summaries with qa/selection-data.py.
+module.exports={
+ title:'Choosing and shrinking linear models',
+ intro:'Which baseball statistics help predict a player’s salary? Try keeping fewer inputs, shrinking their effects or combining them. Then see how easily chance can fool a search.',
+ lessons:[
+ {
+  concept:'Subset selection',topic:'Follow the first choice',
+  title:'Can the best single clue lose its place?',
+  summary:'Can five baseball statistics from 1986 predict a player’s pay in 1987? Start with one. Runs driven in (RBI) gives the smallest prediction errors.',
+  prompt:'Move up to three inputs. Forward search keeps earlier picks. Best subset checks every trio from scratch. Does RBI still earn a spot?',
+  controls:[['Inputs to keep',1,5,1,1],['Compare with',0,1,1,0,'',['Forward','Backward']]],
+  run:function run(size,backward){
+   const names=['Hits','At-bats','RBI','Walks','Home runs']
+   // Index = five on/off switches. Bits 1, 2, 4, 8, 16 follow names above.
+   // Each pair is [training, validation] RMSE in $1000 from a least squares fit.
+   const errors=/*errors*/[[444.44807532034,470.76560562126],[407.00108727569,403.210447901],[415.33379942452,414.85494422282],[403.14012408344,403.47460412366],[402.28428260078,404.75157949739],[399.52930674271,395.73343040861],[402.07842815331,402.89239929232],[393.06122759404,392.61729216262],[410.34928332403,387.79670038267],[398.46873468093,374.92641736994],[404.97143610039,381.99752960847],[388.99792026116,370.37371401574],[394.47391244193,376.61062016381],[393.55546613885,373.74259474866],[394.12811332334,377.28828292562],[381.8007182808,365.51582381184],[422.8957652907,426.90061730425],[404.07792837561,394.81019011498],[410.94640202533,405.36395326837],[399.19026376784,391.34608872822],[399.72839492577,407.7960544668],[398.57447790324,400.3325974486],[399.67765911843,409.09964054359],[391.83606087195,399.33994617404],[404.32901955725,378.10458762152],[396.96324647534,371.03978252948],[402.12772685032,376.67607153159],[386.78811091271,362.51288414891],[392.66023610843,380.75813467404],[392.47813453913,378.71699860579],[391.10853596448,384.798903079],[380.24165551039,374.09264892031]]
+   const labels=mask=>names.filter((_,j)=>mask & (1<<j))
+   const subsets=errors.map((_,mask)=>mask)
+   const bestOf=ids=>ids.reduce((a,b)=>errors[a][0]<=errors[b][0]?a:b)
+   const path=[]
+   let previous=backward?31:0
+   for(let i=1;i<=5;i++){
+    const k=backward?5-i:i
+    const all=subsets.filter(id=>labels(id).length===k)
+    const allowed=all.filter(id=>(id & previous)===(backward?id:previous))
+    const mask=bestOf(allowed),best=bestOf(all)
+    path[k]={mask,best,all,allowed}
+    previous=mask
+   }
+   if(backward)path[5]={mask:31,best:31,all:[31],allowed:[31]}
+   const selected=path[size]
+   const {mask,best}=selected
+   const method=backward?'Backward':'Forward'
+   const difference=errors[mask][0]-errors[best][0]
+   const result=mask===best?method+' and best subset agree here. Both pick '+labels(best).join(', ')+'.':
+    method+' keeps '+labels(mask).filter(x=>!labels(best).includes(x)).join(', ')+'. Best subset uses '+labels(best).filter(x=>!labels(mask).includes(x)).join(', ')+' instead, lowering training error by $'+difference.toFixed(1)+'k.'
+   return {names,errors,path,selected,method,result,
+    bars:[['Best training RMSE',errors[best][0]],[method+' training RMSE',errors[mask][0]]]}
+  },
+  idea:'One player is one row. A clue is a column. Hits measure successes, at-bats count chances, RBI counts runs driven in, walks are free trips to first base and home runs are hits that let a batter score immediately. For each set of columns, fit a new line with one weight per column and a starting value. Two clues can say almost the same thing. After you have one, adding a different kind of clue can help more.',
+  terms:[['Best subset','Try every combination of a given size. Keep the one with the lowest training error.'],['Forward','Start empty. Add one column at a time and refit all the weights. Earlier columns stay.'],['Backward','Start with all five. Remove one at a time, keeping the best fit available at each step.']],
+  derive:['Fit on the same 197 players every time. Subtract predicted pay from actual pay, square each miss and sum them. That is the residual sum of squares, RSS.',
+   'The root mean squared error (RMSE) is √(RSS / 197). It ranks the fits just like RSS and puts the error back in thousands of dollars. Smaller is better.',
+   'Compare the sets available to each search. A better combination can be unreachable if reaching it would undo a previous decision.'],
+  deeper:['How much work does the shortcut save?', 'Each input can be in or out. Five switches give 2⁵ = 32 sets including the empty model. Forward search fits one empty model and 5 + 4 + 3 + 2 + 1 candidates. For p inputs this grows as 1 + p(p + 1)/2. Ordinary backward selection needs an estimable full fit.'],
+  pitfall:'Best here means lowest training error among these five columns at this size. The pool was chosen to illustrate a disagreement. We have yet to check how these fits predict other players.',
+  edit:'Change the 0s in errors[a][0] and errors[b][0] to 1. You now search on validation errors. Why would that spoil validation as a final test? The displayed bars still report training error.',
+  quiz:['Why can forward search miss the best trio?', 'It never changes the first weight.','It cannot remove an earlier pick.','It always uses fewer training players.',1,'It refits all the weights, but keeps each selected column. Here the best trio needs three places without RBI.'],
+  hints:['The weights are fitted again at every step.','','All fits use the same 197 players.'],
+  interview:['Would you search every subset of 40 features?', 'That means over a trillion sets. Consider a greedy path or a regularized fit. Evaluate the entire selection procedure inside each training fold. Check whether correlated features trade places across splits.'],
+  companion:['isl-choosing-model-size','Test on the other 66 players →']
+ },
+ {
+  concept:'Model size',topic:'Check the last addition',
+  title:'When does another clue hurt?',
+  summary:'Fit on 197 players. Check the size of the misses on 66 other players. Watch what happens when you add home runs.',
+  prompt:'Move from four inputs to five. Which line turns upward? Switch the rule to adjusted R². Does it agree with validation?',
+  controls:[['Number of inputs',0,5,1,4],['Choose by',0,3,1,0,'',['Validation','Cₚ','BIC','Adj. R²']]],
+  run:function run(size,rule){
+   // Best training fit at each size, including the mean-only baseline.
+   // Pairs are training and validation RMSE in thousands of dollars.
+   const scores=/*winners*/[[444.44807532034,470.76560562126],[402.28428260078,404.75157949739],[394.47391244193,376.61062016381],[388.99792026116,370.37371401574],[381.8007182808,365.51582381184],[380.24165551039,374.09264892031]]
+   const n=197, variance=scores[5][0]**2*n/(n-6)
+   const rows=scores.map(([train,valid],k)=>{
+    const mse=train**2,d=k+1
+    const cp=mse+2*d*variance/n
+    const bic=mse+Math.log(n)*d*variance/n
+    const adjusted=1-mse*(n-1)/((n-d)*scores[0][0]**2)
+    return [valid,cp,bic,adjusted]
+   })
+   const cost=values=>values[rule]*(rule===3?-1:1)
+   const winner=rows.reduce((a,b,k)=>cost(b)<cost(rows[a])?k:a,0)
+   const [train,valid]=scores[size]
+   const name=['Validation','Cₚ','BIC','Adjusted R²'][rule]
+   const change=size?valid-scores[size-1][1]:0
+   const delta=size?'Versus size '+(size-1)+', validation RMSE '+(change>0?'rises':'falls')+' by $'+Math.abs(change).toFixed(1)+'k.':'Zero inputs predicts the training mean for everyone.'
+   return {scores,rows,variance,winner,name,change,
+    bars:[['Training RMSE',train],['Validation RMSE',valid]],
+    result:delta+' '+name+' favors '+winner+' inputs on this split.'}
+  },
+  idea:'At each size, pick the subset using training data alone. Now freeze those choices and score each model on the other players. Home runs reduce training misses a little, but the model misses by more on the validation group. Extra flexibility can fit accidents of this sample.',
+  terms:[['Validation','Measure error on held-out rows. Once used to choose a size, they have influenced your decision.'],['Cₚ and BIC','Add a cost for each fitted coefficient to training error. Here BIC charges more, since ln(197) exceeds 2. Lower wins.'],['Adjusted R²','Ask how much variation the fit explains after allowing for the number of weights. Higher wins.']],
+  derive:['Size k has d = k + 1 weights including the intercept. Minimize RSS, the sum of squared misses. A larger model could always set its new weight to zero, so the best training error cannot rise.',
+   'Estimate noise variance s² from full-model RSS / (197 − 6). On the mean squared error scale, add 2d s² / 197 for Cₚ or ln(197)d s² / 197 for this BIC approximation.',
+   'Compare the selected rule across all six sizes. Validation measures mistakes on different players. Adjusted R² compares RSS / (197 − d) with the sample variance of pay.'],
+  deeper:['Why do software scores look different?', 'For Gaussian errors with fixed variance, −2 log likelihood equals RSS / σ² plus a constant. AIC adds 2d and BIC adds d ln n. Multiplying by σ²/n gives the scale here. We plug in one common variance estimate. Estimating variance separately gives a log RSS form. Other Cₚ conventions rescale or subtract constants.'],
+  pitfall:'These 66 players helped choose a size. They cannot give an unbiased final score for that decision. The five-column pool also came from exploration. Search within training folds and keep a separate test set. Penalized scores can underestimate the cost of searching many subsets.',
+  edit:'Replace Math.log(n) with 2. Inspect the BIC and Cₚ entries in rows by returning them as bars. Why do the penalties now agree?',
+  quiz:['Which rule would choose all five here?', 'Lowest training error','Lowest validation error','Lowest Cₚ',0,'Training keeps improving. Validation and Cₚ favor four, while adjusted R² also happens to favor five.'],
+  hints:['','Follow the validation line at five.','Cₚ charges for the extra weight.'],
+  interview:['How would you choose between two nearly tied sizes?', 'Repeat the search within each training fold and compare paired errors on the same validation folds. The one-standard-error rule favors the simplest size within one estimated standard error of the best score. Treat it as a heuristic. Report performance on an untouched test or use nested validation.'],
+  related:'cross-validation-and-tuning',companion:['isl-cross-validation','See how folds work →']
+ },
+ {
+  concept:'Ridge and lasso',topic:'Turn down two weights',
+  title:'What happens when two clues overlap?',
+  summary:'Players with more chances to bat tend to get more hits. A model using both can give them large, opposing weights. Shrink those weights and watch one reach zero.',
+  prompt:'The penalty sets the price of large weights. Raise it to 0.05 with Lasso, then switch to Ridge. Does either model ignore at-bats?',
+  controls:[['Penalty λ',0,.5,.01,0],['Follow the weights',0,1,1,1,'',['Ridge','Lasso']]],
+  run:function run(lambda,method){
+   // Standardized training columns H = hits, A = at-bats, Y = salary.
+   // r = corr(H,A), p = corr(H,Y), q = corr(A,Y), then means and scales.
+   const [r,p,q,mh,ma,my,sh,sa,sy]=
+    /*training*/[0.96647415573,0.40176007601,0.35598041865,106.90862944162,402.08121827411,506.86974619289,45.96668156238,149.95448887426,444.44807532034]
+   // Averages of H², HA, HY, A², AY, Y² on the validation rows.
+   const [hh,ha,hy,aa,ay,yy]=
+    /*holdout*/[0.84245612869,0.80635631646,0.54121229596,0.84635650847,0.50272543781,1.12193421185]
+   function fit(l){
+    // Minimize mean squared error / 2 plus the penalty.
+    const d=1+l
+    const ridge=[(d*p-r*q)/(d*d-r*r),(d*q-r*p)/(d*d-r*r)]
+    const soft=x=>Math.sign(x)*Math.max(0,Math.abs(x)-l)
+    let a=0,b=0
+    for(let i=0;i<600;i++){
+     const last=b
+     a=soft(p-r*b)
+     b=soft(q-r*a)
+     if(Math.abs(last-b)<1e-13)break
     }
-  ]
+    return [ridge,[a,b]]
+   }
+   const [ridge,lasso]=fit(lambda)
+   const errors=[ridge,lasso].map(([a,b])=>
+    sy*Math.sqrt(yy+a*a*hh+b*b*aa+2*(a*b*ha-a*hy-b*ay)))
+   const path=Array.from({length:51},(_,i)=>fit(i/100)[method])
+   const [a,b]=[ridge,lasso][method]
+   const name=method?'Lasso':'Ridge'
+   const kept=[a,b].filter(v=>v!==0).length
+   const result=lambda===0?'Both recover the same least squares fit. Hits and at-bats get opposite signs.':
+    name+(kept===2?' uses both counts.':kept===1?' drops at-bats and keeps hits.':' predicts the training mean for everyone.')+' Validation RMSE is $'+errors[method].toFixed(1)+'k.'
+   return {r,p,q,sh,sa,sy,ridge,lasso,errors,path,name,a,b,result,
+    bars:[['Hits weight',a],['At-bats weight',b]]}
+  },
+  idea:'Many players with high hit counts also came to bat often. Two very different sets of weights can make similar predictions on these players. A penalty gives the fit a reason to prefer smaller weights, which can make predictions less sensitive to small changes in the sample.',
+  terms:[['Standardize','Subtract the training mean and divide by the training standard deviation. We do this for both counts and pay. One weight means the predicted change in salary standard deviations for one standard deviation of that input, holding the other fixed.'],['Ridge','Charge for squared weights. It usually keeps both inputs.'],['Lasso','Charge for absolute weights. A small enough contribution gets cut to exactly zero.']],
+  derive:['Let a and b weight standardized hits and at-bats. Minimize half the mean squared error plus a charge. The centered intercept is zero and gets no penalty.',
+   'Ridge adds λ(a² + b²)/2. Lasso adds λ(|a| + |b|). For lasso, hold one weight fixed and find the other input’s average product with the remaining target. Pull this value toward zero by λ, stopping at zero. Alternate until stable.',
+   'Use the training means and scales for all 66 unseen players. Convert standardized prediction misses back to dollars before interpreting RMSE. Tune the two methods separately.'],
+  deeper:['Why can lasso hit zero?', 'At zero the possible slopes of λ|b| fill [−λ, λ]. If the loss slope lies inside, the penalty can cancel it there. For ridge the penalty slope λb vanishes at zero. For correlated columns ridge solves (XᵀX/n + λI)β = Xᵀy/n. Individual weights can even change sign as λ grows, while their combined length shrinks.'],
+  pitfall:'A zero coefficient says the fitted model can do without that column at this penalty. A correlated substitute may have taken its place. Without scaling, a change from units to thousands changes the price of an equivalent prediction.',
+  edit:'Replace the final [a,b] inside fit with [0,0]. This makes the lasso prediction the average training salary. Compare validation RMSE with a small penalty.',
+  quiz:['Lasso drops at-bats. What did you learn?', 'At-bats have no relation to pay.','Ridge must drop them too.','Hits alone survived this penalty.',2,'Selection depends on the other inputs, the sample and the penalty. It cannot tell us which factor causes pay.'],
+  hints:['Check how often hits and at-bats move together.','Ridge charges for squares, so the incentive to shrink weakens near zero.',''],
+  interview:['What if my lasso picks a different variable every time?', 'Check correlations and selection frequencies across resamples. Several columns may carry nearly interchangeable information. Compare predictions and stability with ridge or elastic net. Fit the scaler inside each fold and choose the penalty using validation.'],
+  related:'ridge-and-lasso'
+ },
+ {
+  concept:'PCR and PLS',topic:'Read one player’s prediction',
+  title:'What gets lost when we combine two clues?',
+  summary:'Mix hits and at-bats into a single score. PCR looks for what varies most across players. PLS also looks at how the counts move with pay.',
+  prompt:'For player A, switch from one score to two. Does each prediction get closer to actual pay? Try player B. Both methods use the same number of scores.',
+  controls:[['Validation player',0,2,1,0,'',['A','B','C']],['Scores to keep',1,2,1,1,'',['One','Two']]],
+  run:function run(player,count){
+   // Correlations, means and population SDs from the 197 training rows.
+   const [r,p,q,mh,ma,my,sh,sa,sy]=
+    /*training*/[0.96647415573,0.40176007601,0.35598041865,106.90862944162,402.08121827411,506.86974619289,45.96668156238,149.95448887426,444.44807532034]
+   const [hh,ha,hy,aa,ay,yy]=
+    /*holdout*/[0.84245612869,0.80635631646,0.54121229596,0.84635650847,0.50272543781,1.12193421185]
+   const players=/*players*/[[110.0,341.0,560.0],[163.0,614.0,1900.0],[140.0,522.0,200.0]]
+   const [hits,atBats,actual]=players[player]
+   const h=(hits-mh)/sh,t=(atBats-ma)/sa
+   function fit(u,v){
+    // First component direction (u,v). Regress standardized salary on its score.
+    const length=Math.hypot(u,v)
+    u/=length; v/=length
+    const slope=(p*u+q*v)/(1+2*r*u*v)
+    // Two independent scores span both columns: same fit as ordinary regression.
+    const a=count===1?slope*u:(p-r*q)/(1-r*r)
+    const b=count===1?slope*v:(q-r*p)/(1-r*r)
+    const guess=my+sy*(a*h+b*t)
+    const error=sy*Math.sqrt(yy+a*a*hh+b*b*aa+2*(a*b*ha-a*hy-b*ay))
+    return {u,v,slope,a,b,guess,error,score:u*h+v*t}
+   }
+   const pcr=fit(1,1),pls=fit(p,q)
+   const retained=count===1?(1+r)/2:1
+   return {h,t,hits,atBats,my,sy,actual,pcr,pls,retained,p,q,r,
+    bars:[['PCR',pcr.guess],['PLS',pls.guess],['Recorded',actual]],
+    result:count===1?'One PCR score keeps '+(100*retained).toFixed(1)+'% of input variation. It misses this salary by $'+Math.abs(actual-pcr.guess).toFixed(1)+'k.':
+     'Both methods can now use the difference between the counts after scaling. They give the same prediction and miss by $'+Math.abs(actual-pcr.guess).toFixed(1)+'k.'}
+  },
+  idea:'A player can get 110 hits in 341 at-bats. That is slightly more hits than average in fewer chances than average. Adding the standardized counts hides some of this contrast. A second score can recover it.',
+  terms:[['PCR','Principal components regression first finds the direction with the most input variation. It then fits salary using the resulting score.'],['PLS','Partial least squares uses salaries to find its first direction. It weights the two inputs by how much each moves with pay.'],['Score','One new number per player, formed by mixing the original inputs.']],
+  derive:['Standardize both counts. The two standardized columns have equal variance and positive correlation r, so their sum varies more than their difference. Scale the sum by 1/√2 to get the first PCR score.',
+   'For PLS, start with the two training correlations with standardized salary. Divide by the length of that pair to get a unit direction. For either first score, fit a slope using covariance with salary divided by score variance.',
+   'With both scores the model has access to every direction in the two inputs. It recovers ordinary least squares. Compare validation RMSE across all 66 players as well as the highlighted prediction.'],
+  deeper:['Where did 98% come from?', 'The standardized input covariance matrix has ones on the diagonal and r off it. Its eigenvalues are 1 + r for the sum direction and 1 − r for the contrast. The first fraction is (1 + r)/2. Pay never enters this ratio. The second component can still contain valuable information about pay.'],
+  pitfall:'PLS uses the outcome and can chase noise. PCR can discard useful variation. Fit the scaling, components and regression again inside each training fold. Choose the number of components on validation performance.',
+  edit:'In fit(p,q), replace p and q with 1 and 1. Do the one-score predictions still differ?',
+  quiz:['PCR retains 98% of the input variance. What follows?', 'It explains 98% of salary variation.','Hits and at-bats mostly move together.','It predicts 98% of players correctly.',1,'The percentage describes the two standardized input columns. It says nothing directly about accuracy or salary variation.'],
+  hints:['Ask whether the calculation used salaries.','','These predictions are dollar amounts. We measure misses in dollars.'],
+  interview:['Why might PLS need fewer components?', 'PCR ranks directions by predictor variance, so several unrelated directions can come first. PLS uses covariance with the outcome to guide the search. This can find predictive structure earlier, at the cost of more ways to fit accidental correlations.'],
+  companion:['isl-principal-components','Explore the geometry of PCA →'],related:'pca-svd'
+ },
+ {
+  concept:'High dimensions',topic:'Search through pure noise',
+  title:'Can a useless clue look perfect?',
+  summary:'ISL’s NCI60 data has 6,830 gene measurements per cell line. Imagine replacing each reading with a fair coin flip. How often could one column copy a hidden yes/no label just by luck?',
+  prompt:'Switch from one column to 6,830. Now double the training rows to 20. Can you explain why the chance drops?',
+  controls:[['Training rows',5,25,1,10],['Columns searched',0,3,1,0,'',['1','100','1,000','6,830']]],
+  run:function run(n,index){
+   const columns=[1,100,1000,6830][index]
+   // Require an exact copy. A reversed pattern does not count.
+   const one=2**(-n)
+   const chance=-Math.expm1(columns*Math.log1p(-one))
+   const expected=one*columns
+   const percent=p=>p>.9999?'over 99.99%':p<.0001?'under 0.01%':(p*100).toFixed(2)+'%'
+   return {one,chance,columns,expected,
+    bars:[['One column (%)',100*one],['At least one (%)',100*chance],['Fresh accuracy (%)',50]],
+    result:'Across '+columns.toLocaleString('en-US')+' random '+(columns===1?'column':'columns')+', the chance of at least one perfect copy is '+percent(chance)+'. A chosen noise column still averages 50% accuracy on fresh rows.'}
+  },
+  idea:'Say the first three labels are yes, no, yes. Only heads, tails, heads will copy them if heads means yes. That is one of eight equally likely patterns. Matching an entire column is much harder. But each extra column gives chance another try. A perfect training record can come entirely from the size of the search.',
+  terms:[['High dimensional','There are many inputs relative to the number of independent rows.'],['Perfect copy','All flips in one column equal the corresponding labels. We fix the rule before looking.'],['Fresh accuracy','How often the selected rule matches new labels. Fresh flips are independent of every choice we made.']],
+  derive:['Hold the labels fixed. Each row matches with probability ½. For n independent rows multiply ½ by itself n times. This gives q = 2⁻ⁿ for one column.',
+   'One column fails with probability 1 − q. For p independent columns, all fail with probability (1 − q)ᵖ. Subtract from 1 to get the chance that at least one succeeds.',
+   'After selection, try the chosen column on one new row. A new fair flip is independent of the answer even if every training flip matched. The expected accuracy is still ½.'],
+  deeper:['What changes when p exceeds n?', 'The design matrix has rank at most n. With more columns than rows, different weight vectors can give identical training predictions. Full row rank even permits interpolating any numeric target. A penalty can pick a solution, but only independent evaluation can tell us how well it travels.'],
+  pitfall:'Real genes are correlated, continuous measurements. This coin experiment only borrows the column count. If you screen using all labels and then split, the validation labels have already helped select the inputs.',
+  edit:'Count either an exact copy or its complete opposite as a hit. Multiply one by 2. Why does the fresh accuracy stay at 50% even if you learn to flip the answer?',
+  quiz:['Where should you select the most promising genes when using cross-validation?', 'Once on all rows','After reviewing the test results','Inside each training fold',2,'Each validation fold must be absent from screening as well as fitting. Otherwise even pure noise can look useful.'],
+  hints:['The held-out labels would guide the selection.','Using the test results makes them part of model selection.',''],
+  interview:['How would you test whether my pipeline exploits chance?', 'Permute labels under an appropriate null, respecting groups or other exchangeability restrictions. Repeat all screening, tuning and scoring for each permutation. Compare with the original score. Also audit fold boundaries, duplicates and features available at prediction time.'],
+  related:'multiple-tests-and-stopping',companion:['isl-finding-similar-stations','Return to the actual NCI60 data →']
+ }
+ ]
 }

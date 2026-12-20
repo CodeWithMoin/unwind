@@ -1,0 +1,184 @@
+// Only built-in examples use this renderer. Edits run in the isolated Code tab.
+window.lessonCharts=({blue,red,green,ink,fmt,label,line,svg,headline,key})=>{
+ const dollars=v=>(v<0?'−':'')+'$'+Math.round(Math.abs(v)*1000).toLocaleString('en-US')
+ const money=v=>(v<0?'−':'')+'$'+Math.abs(v).toFixed(1)+'k'
+ const row=(title,data)=>`<div class="classPair"><span>${title}</span><b>${data}</b></div>`
+ const paint=(s,c)=>`<span style="color:${c}">${s}</span>`
+ const seq=(n,f)=>Array.from({length:n},(_,i)=>f(i)).join('')
+ const circle=(x,y,c,r=4)=>`<circle cx="${x}" cy="${y}" r="${r}" fill="${c}" stroke="#fffdf7" stroke-width="1.3"/>`
+ const box=(x,y,w,h,c)=>`<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="4" fill="${c}"/>`
+ const trace=(points,color,dash=false)=>`<polyline points="${points}" pathLength="1" class="${dash?'':'sweep'}" stroke="${color}" fill="none" stroke-width="2.2" ${dash?'stroke-dasharray=".03 .015"':''}/>`
+ const show=(s,i=0)=>`<g class="unfold" style="--i:${i}">${s}</g>`
+ const table=(heads,rows)=>`<table class="wages"><thead><tr>${heads.map(t=>`<th>${t}</th>`).join('')}</tr></thead><tbody>${rows.map(([title,...rr])=>`<tr><th>${title}</th>${rr.map(x=>`<td>${x}</td>`).join('')}</tr>`).join('')}</tbody></table>`
+ function search(out,[size],step){
+  const {method,selected,names,errors,path}=out
+  const {mask,best,all,allowed}=selected
+  const ids=m=>names.filter((_,j)=>m & 1<<j).join(', ')
+  const summary=method+' · '+ids(mask)+(mask===best?' · Same picks':' · Best subset · '+ids(best))
+  const headings=label(46,17,'Clue')+label(127,17,method,blue,13)+label(215,17,'Best subset',green,13)+label(309,17,'In both')
+  const tick=(x,y,yes,c,j)=>yes?show(box(x-10,y-10,20,20,c)+label(x,y+5,'✓','white',15),j):circle(x,y,'#deddd3',5)
+  const matrix=seq(5,j=>{
+   const y=41+j*30,on=mask & 1<<j,other=best & 1<<j
+   const highlight=step===0?on:step===1?other:!!on!==!!other
+   return (highlight?box(7,y-14,346,28,step===0?'#e6eff8':step===1?'#e0efe8':'#f7eae0'):'')+
+    label(52,y+4,names[j],ink,13)+tick(127,y,on,blue,j)+tick(215,y,other,green,j)+
+    label(309,y+4,on&&other?'Yes':on||other?'Differs':'—',highlight&&step!==0&&step!==1?red:ink)
+  })
+  const rmse=m=>money(errors[m][0])
+  return {summary,caption:'Hitters · 197 training players',
+   body:headline('Inputs kept',size+' of 5')+
+    svg(summary+'. Best subset · '+ids(best),headings+matrix,180)+
+    row(method+' RMSE',rmse(mask))+row('Best subset RMSE',rmse(best))+
+    key('RMSE measures the size of the misses. Lower wins.'),
+   math:[
+    method+' training RSS ≈ '+Math.round(errors[mask][0]**2*197).toLocaleString('en-US')+' in ($1,000)².',
+    'Best subset RMSE = √('+Math.round(errors[best][0]**2*197).toLocaleString('en-US')+' / 197) ≈ '+rmse(best)+'.',
+    method+' has '+allowed.length+' of '+all.length+' sets available at this size. '+(allowed.includes(best)?'The best set is reachable.':'The best set is out of reach.')
+   ],
+   evidence:['What do the five clues mean? See every fit',`<p>At-bats count official chances. Hits count successful hits, including home runs. RBI counts runs a batter drives in. Walks are free trips to first base.</p><p>Each row shows a separate fit. A dash means the previous choice rules it out.</p>`+
+    table(['Inputs',method,'RMSE'],[...all].sort((a,b)=>errors[a][0]-errors[b][0]).map(m=>[ids(m),allowed.includes(m)?'Yes':'—',rmse(m)]))]
+  }
+ }
+ function choose(out,[size,rule],step){
+  const {scores,variance,name,rows,winner}=out
+  const [train,valid]=scores[size]
+  const x=i=>36+308*i/5,y=v=>157-(v-350)*1.12
+  const grid=[350,390,430,470].map(t=>line(36,y(t),344,y(t))+label(17,y(t)+4,t)).join('')+
+    seq(6,i=>label(x(i),175,i,i===size?blue:ink,13))
+  const series=(j,c)=>trace(scores.map((s,i)=>x(i)+','+y(s[j])).join(' '),c,j===1)+
+   scores.map((s,i)=>circle(x(i),y(s[j]),c,i===size?6:3.5)).join('')
+  const selected=(i,k)=>k===0?money(rows[i][k]):k===3?rows[i][k].toFixed(3):Math.round(rows[i][k]).toLocaleString('en-US')
+  const summary=`Train ${money(train)} · Validate ${money(valid)} · ${name} picks ${winner}`
+  const guide=i=>line(x(i),12,x(i),159,ink,'stroke-dasharray="3 4"')
+  const charges=[0,rows[size][1]-train**2,rows[size][2]-train**2]
+  const count=v=>Math.round(v).toLocaleString('en-US')
+  const costs=label(180,20,'Same training MSE · different charges')+seq(3,i=>{
+   const y=52+48*i,c=[ink,blue,green][i]
+   return label(56,y,['No charge','Cₚ','BIC'][i],c,14)+label(204,y,count(train**2)+' + '+count(charges[i])+' ≈ '+count(train**2+charges[i]),c,14)+
+    box(112,y+9,190,6,'#ebe9de')+show(box(112,y+9,190*charges[i]/25000,6,c),i)
+  })+label(180,194,'Bars show the added cost in ($1,000)²')
+  return {summary,caption:step===1?'Hitters · complexity penalties':'Hitters · RMSE in $1,000',
+   body:headline(name+' favors',winner+' inputs')+
+    (step===1?svg('Penalty on training MSE. Cₚ adds '+count(charges[1])+', BIC adds '+count(charges[2]),costs,200):svg(summary,grid+guide(size)+series(0,blue)+
+     (step===0?'':series(1,red))+(step===2?label(x(winner),11,'Best',green):'')+
+     label(180,194,'Number of inputs'),200).replace('<svg ','<svg data-span="5" '))+
+     row(paint('Train · 197 players',blue),money(train))+row(paint('Validate · 66 players',red),money(valid))+
+     key(['Lower validation error wins. The dashed line shows the 66 unseen players.','Cₚ adds a cost for extra weights. Lower wins.','BIC charges more per weight than Cₚ here. Lower wins.','Adjusted R² rewards explaining more of the pay differences after accounting for model size. Higher wins.'][rule]),
+   math:[
+    'k = '+size+', d = '+(size+1)+'. Training RSS ≈ '+Math.round(train*train*197).toLocaleString('en-US')+' in ($1,000)².',
+    's² ≈ '+fmt(variance)+'. Cₚ ≈ '+selected(size,1)+'. BIC ≈ '+selected(size,2)+'. Both scores are in ($1,000)².',
+    name+' at size '+size+' = '+selected(size,rule)+'. The '+(rule===3?'maximum':'minimum')+' is '+selected(winner,rule)+' at size '+winner+'.'
+   ],
+   evidence:['Compare all six sizes by '+name,table(['Inputs','Train',rule===0?'Validate':name],rows.map((_,i)=>[i+(i===winner?' ★':''),money(scores[i][0]),selected(i,rule)]))+
+    '<p>★ Best by this rule. Each row uses the best training subset at its size. At size zero, everyone gets the training mean.</p>']
+  }
+ }
+ function shrink(out,[lambda,method],step){
+  const {r,p,q,sh,sa,sy,path,name,a,b,errors}=out
+  const x=i=>36+308*i/50,y=v=>101-v*94
+  const grid=[-.5,0,.5,1].map(v=>line(36,y(v),344,y(v),v===0?'#88877f':'#d5d4c9')+label(17,y(v)+4,v)).join('')+
+    seq(6,i=>label(x(10*i),168,i/10))
+  const at=x(lambda*100)
+  const curve=(j,c)=>trace(path.map((v,i)=>x(i)+','+y(v[j])).join(' '),c,j===1)
+  const summary=`${name} · Hits ${fmt(a,3)} · At-bats ${fmt(b,3)}`
+  const charge=method?lambda*(Math.abs(a)+Math.abs(b)):lambda*(a*a+b*b)/2
+  const scale=v=>180+v*270
+  const raw=q-r*a
+  const update=label(180,16,'One update for at-bats',ink,14)+
+   (method?box(scale(-lambda),50,540*lambda,100,'#f6e8dd'):'')+
+   line(45,102,315,102)+line(180,45,180,154,ink,'stroke-dasharray="2 3"')+
+   line(scale(raw),65,scale(b),135,blue,'stroke-width="2" class="sweep" pathLength="1"')+
+   circle(scale(raw),65,blue,6)+label(scale(raw),38,'Before '+fmt(raw,3),blue,13)+
+   show(circle(scale(b),135,red,6)+label(scale(b),165,'After '+fmt(b,3),red,13),3)+
+   label(180,188,method?'Inside the shaded band → zero':'Divide by 1 + λ')
+  return {summary,caption:'Hitters · standardized weights',
+   body:headline(paint('Hits   '+fmt(a,3),blue),paint('At-bats   '+fmt(b,3),red))+
+    (step===1?svg(name+' adjusts '+fmt(raw,3)+' to '+fmt(b,3),update,194):svg(summary,grid+line(at,6,at,150,ink,'stroke-dasharray="2 3"')+curve(0,blue)+curve(1,red)+
+     circle(at,y(a),blue,6)+circle(at,y(b),red,4.5)+label(180,188,'Penalty λ')+
+     (step===0?label(211,24,'Correlation = '+fmt(r,3)):step===2?label(222,24,'66 validation players'):''),
+     194).replace('<svg ','<svg data-span="0.5" '))+
+     key(step===1?'Total penalty charge on both weights = '+fmt(charge,4):'Solid · Hits　 Dashed · At-bats　 Zero means ignored. Lower validation error wins.')+
+     row('Ridge validation RMSE',money(errors[0]))+row('Lasso validation RMSE',money(errors[1])),
+   math:[
+    'One training standard deviation is '+fmt(sh)+' hits, '+fmt(sa)+' at-bats or '+money(sy)+' of pay. The two counts have correlation '+fmt(r,3)+'.',
+    method?'For at-bats, '+fmt(q,4)+' − '+fmt(r,4)+' × '+fmt(a,4)+' ≈ '+fmt(q-r*a,4)+'. Shrinking by '+lambda+' toward zero gives '+fmt(b,4)+'.':
+     'At-bats weight = ('+fmt(q,4)+' − '+fmt(r,4)+' × '+fmt(a,4)+') / '+fmt(1+lambda,2)+' ≈ '+fmt(b,4)+'.',
+    'RMSE = '+fmt(errors[method]/sy,4)+' salary standard deviations × '+money(sy)+' ≈ '+money(errors[method])+'.'
+   ],
+   evidence:['Convert the weights back to dollars',`<p>With at-bats fixed, one additional hit changes the prediction by ${dollars(a*sy/sh)}. With hits fixed, one additional at-bat changes it by ${dollars(b*sy/sa)}. These are fitted associations.</p><p>Training correlations with salary are ${fmt(p,3)} for hits and ${fmt(q,3)} for at-bats. Both are positive on their own. Their joint slopes can have opposite signs.</p>`]
+  }
+ }
+ function projection(out,[player,count],step){
+  const {hits,atBats,h,t,pcr,pls,actual,retained,p,q}=out
+  const who='Player '+'ABC'[player]
+  const x=val=>104+val/2000*238
+  const rows=[['PCR',pcr.guess,blue],['PLS',pls.guess,green],['Recorded',actual,ink]]
+  const bars=rows.map(([title,val,c],i)=>{
+    const y=33+i*41
+    return label(44,y+4,title,c,13)+box(104,y-6,238,12,'#ecebe2')+
+     show(box(104,y-6,x(val)-104,12,c),i+1)+label(x(val)+(val>1400?-30:30),y+4,money(val),val>1400?'white':ink)
+  }).join('')
+  const summary=who+' · PCR '+money(pcr.guess)+' · PLS '+money(pls.guess)+' · Actual '+money(actual)
+  const score=(title,v,y,c)=>label(55,y+4,title,c,14)+line(111,y,332,y)+
+   line(219,y-15,219,y+15,ink)+line(219,y,219+v*65,y,c,'stroke-width="5"')+
+   circle(219+v*65,y,c)+label(219+v*65,y-10,fmt(v,2),c)
+  const inputs=label(219,18,'Relative to training average')+score('Hits',h,55,blue)+score('At-bats',t,101,green)+label(219,142,'Standard deviations')
+  const weights=seq(2,i=>{
+   const fit=i?pls:pcr, c=i?green:blue,y=50+i*64
+   return label(40,y,i?'PLS':'PCR',c,14)+label(113,y,fmt(fit.u,3)+' × hits')+label(172,y,'+')+
+    label(230,y,fmt(fit.v,3)+' × at-bats')+show(label(317,y,'= '+fmt(fit.score,2),c),i+1)
+  })
+  return {summary,caption:who+' · '+hits+' hits in '+atBats+' at-bats',
+   body:headline('Input variance kept by PCR',fmt(retained*100)+'%')+
+    svg(step===0?'Standardized inputs '+fmt(h,3)+' and '+fmt(t,3):step===1?'First scores '+fmt(pcr.score,2)+' and '+fmt(pls.score,2):summary+'. Recorded '+money(actual),
+      step===0?inputs:step===1?label(180,17,'First score from standardized counts')+weights:bars,149)+
+    key(step===0||step===1?'Standardized inputs measure distance from average.':'The percentage describes the inputs alone. For prediction, compare the errors below. Lower wins.')+
+    row('PCR · 66-player RMSE',money(pcr.error))+row('PLS · 66-player RMSE',money(pls.error)),
+   math:[
+    'Hits ≈ '+fmt(h,3)+' SD. At-bats ≈ '+fmt(t,3)+' SD. Their sum divided by √2 gives '+fmt(pcr.score,3)+'.',
+    'PLS starts from ('+fmt(p,3)+', '+fmt(q,3)+'). Normalizing gives ('+fmt(pls.u,3)+', '+fmt(pls.v,3)+'). The first score is '+fmt(pls.score,3)+'.',
+    'Using '+count+(count===1?' score':' scores')+', PCR misses by '+money(Math.abs(actual-pcr.guess))+' and PLS misses by '+money(Math.abs(actual-pls.guess))+'. Compare the aggregate errors below the plot.'
+   ],
+   evidence:['What did the second score recover?',`<p>The PCR contrast (standardized hits minus standardized at-bats) / √2 is ${fmt((h-t)/Math.SQRT2,3)} for this player. With two scores the fitted model can use this information too.</p><p>For this setting the effective PCR weights on the two standardized counts are ${fmt(pcr.a,3)} and ${fmt(pcr.b,3)}. PLS uses ${fmt(pls.a,3)} and ${fmt(pls.b,3)}. Multiply the weighted sum by the salary standard deviation, then add average pay.</p>`]
+  }
+ }
+ function noise(out,[n,index],step){
+  const {one,chance,columns,expected}=out
+  const pct=p=>p>.9999?'over 99.99%':p<.0001?'under 0.01%':(100*p).toFixed(2)+'%'
+  const x=i=>36+i*308/20,y=p=>145-p*118
+  const grid=[0,.5,1].map(v=>line(36,y(v),344,y(v))+label(16,y(v)+4,100*v+'%')).join('')+
+   seq(5,i=>label(x(5*i),164,5+5*i))
+  const chanceAt=(i,m)=>-Math.expm1(m*Math.log1p(-(2**(-i-5))))
+  const path=(m,c)=>trace(seq(21,i=>x(i)+','+y(chanceAt(i,m))+' '),c)
+  const summary=columns.toLocaleString('en-US')+(columns===1?' column':' columns')+' · '+pct(chance)+' chance of a copy'
+  const first=label(180,20,'Chance of matching every row so far')+
+   seq(4,i=>{const k=[1,2,3,n][i],y=47+38*i
+    return show(label(45,y+4,k+' row'+(k===1?'':'s'))+box(89,y-6,126,12,'#ebe9df')+box(89,y-6,126*2**(1-k),12,blue)+label(286,y+4,'1 in '+(2**k).toLocaleString('en-US'),blue,13),i*2)
+   })+label(180,191,'Each new row halves the chance')
+  const fresh=step===2
+  return {summary,caption:'Coin experiment · exact probability',
+   body:headline(step===0?'One random column':'Chance of a perfect copy',pct(step===0?one:chance))+
+    (step===0?svg(n+' fair flips match with probability 1 in '+2**n,first,200):svg(summary,grid+line(x(n-5),22,x(n-5),145,ink,'stroke-dasharray="3 3"')+
+     path(columns,blue)+circle(x(n-5),y(chance),blue,6)+
+     (fresh?line(36,y(.5),344,y(.5),red,'stroke-dasharray="5 3"')+label(241,y(.5)-8,'Fresh accuracy · 50%',red):'')+
+     seq(21,i=>`<rect data-range="${i+5}" x="${x(i)-7.7}" y="20" width="15.4" height="130" fill="transparent"/>`)+
+     label(180,185,'Training rows'),192))+
+     row('One column matches',pct(one))+row('Fresh accuracy on average','50%')+
+     key(step===0?'We follow one random column through the rows.':'Tap a row count. A copy must match every training label.'),
+   math:[
+    'q = (½)^'+n+' = 1 in '+(2**n).toLocaleString('en-US')+'.',
+    'q = 1/'+(2**n)+'. Chance = 1 − (1 − q)^'+columns+' ≈ '+pct(chance)+'. Each column contributes q expected copies, so the total is '+columns+' × q ≈ '+fmt(expected,7)+'.',
+    'New row · P(match | selected on training rows) = ½. Expected correct on 100 new rows = 50.'
+   ],
+   evidence:['Compare the number of chances',table(['Columns','Chance of a copy','Expected copies'],[1,100,1000,6830].map(m=>[m,pct(chanceAt(n-5,m)),fmt(one*m,7)]))+
+    '<p>The expected count can exceed one because several columns can match at once. The probability of at least one match can never exceed 100%.</p>']
+  }
+ }
+ return {
+  'subset-selection':[search,'At four inputs, can forward search still match the best subset?',['No','Yes'],0,[4,0],'It kept home runs at size three. That leaves no space for hits in its next choice.'],
+  'choosing-model-size':[choose,'Will adding home runs as input five lower validation error?',['Yes','No'],1,[5,0],'Validation RMSE rises from $365.5k to $374.1k, even as training RMSE falls.'],
+  'ridge-and-lasso':[shrink,'At λ = 0.10, does ridge still give at-bats a negative weight?',['Yes','No'],1,[.1,0],'The weight turns slightly positive. Ridge shrinks the overall length of the weight vector. One weight can cross zero.'],
+  'pcr-and-pls':[projection,'For player B, does the second score shrink the PCR miss?',['No','Yes'],0,[1,2],'The prediction moves from $732.4k to $673.8k, farther from $1,900k. Average squared error across all 66 players still falls.'],
+  'high-dimensional-data':[noise,'At 6,830 columns, will 20 rows bring the chance of a perfect copy below 1%?',['Yes','No'],0,[20,3],'It falls from 99.87% at ten rows to about 0.65% at twenty. Each extra row halves an individual column’s chance.']
+ }
+}

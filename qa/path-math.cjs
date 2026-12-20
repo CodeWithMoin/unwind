@@ -300,11 +300,51 @@ const checks = {
               [.095359143,.0961754135,.0937086515,.0911375207]][seed][size])
     close(mean,sum(estimates)/estimates.length)
   },
-  'isl-ridge-and-lasso'([ridge, lasso, negative, sparse], penalty, scale) {
-    close(ridge * (scale ** 2 + penalty), 3 * scale ** 2)
-    close(lasso * scale, Math.max(0, 3 * scale - penalty))
-    close(negative * (1 + penalty), -1)
-    close(sparse, Math.min(0, penalty - 1))
+  'isl-subset-selection'([best,step],k,back,{selected,errors}){
+    assert.equal(selected.best,[0,4,12,11,15,31][k])
+    assert.equal(selected.mask,(back?[0,1,9,11,15,31]:[0,4,12,28,30,31])[k])
+    assert.equal(selected.all.length,[1,5,10,10,5,1][k])
+    assert.equal(best,Math.min(...selected.all.map(m=>errors[m][0])))
+    assert.equal(step,Math.min(...selected.allowed.map(m=>errors[m][0])))
+  },
+  'isl-choosing-model-size'([train,valid],k,rule,{scores,rows,winner}){
+    close(train,[444.448,402.284,394.474,388.998,381.801,380.242][k],.00051)
+    close(valid,[470.766,404.752,376.611,370.374,365.516,374.093][k],.00051)
+    assert.equal(winner,[4,4,4,5][rule])
+    close(rows[k][1]-train*train,2*(k+1)*scores[5][0]**2/191)
+    close(rows[k][2]-train*train,Math.log(197)*(k+1)*scores[5][0]**2/191)
+    close(rows[k][3],1-(train/scores[0][0])**2*196/(196-k))
+  },
+  'isl-ridge-and-lasso'([a,b],l,m,{r,p,q,path,errors}){
+    const gradient=[a+r*b-p,b+r*a-q]
+    for(const [j,v] of [a,b].entries()){
+      close(path[Math.round(l*100)][j],v)
+      if(m&&v===0)assert(Math.abs(gradient[j])<=l+1e-10)
+      else close(gradient[j]+l*(m?Math.sign(v):v),0)
+    }
+    if(!l)for(const v of errors)close(v,403.4746041,1e-6)
+  },
+  'isl-pcr-and-pls'([a,b,actual],i,count,{pcr,pls,retained}){
+    close(actual,[560,1900,200][i])
+    if(count===1){
+      close(retained,.983,.0005)
+      close(pcr.error,407.8827275,1e-6)
+      close(pls.error,407.52694,1e-6)
+      close(a,[477.74893,732.37344,636.99232][i],1e-5)
+      close(b,[480.10848,732.18063,637.04482][i],1e-5)
+    }else{
+      close(retained,1)
+      close(a,b)
+      close(a,[621.7604,673.82042,612.77655][i],1e-5)
+      close(pcr.error,403.4746041,1e-6)
+    }
+  },
+  'isl-high-dimensional-data'([one,any,fresh],n,k,{expected}){
+    const m=[1,100,1000,6830][k]
+    close(one,100/2**n)
+    close(any,100*(1-(1-1/2**n)**m))
+    close(expected,m/2**n)
+    close(fresh,50)
   },
   'isl-regression-splines'([before, at, after], knot, shape) {
     close(before, 8 + 2 * knot)
