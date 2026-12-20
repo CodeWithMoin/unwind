@@ -64,12 +64,15 @@ const lessons=require('../isl-'+chapter+'.cjs').lessons
      assert.equal(await find('readingResult').textContent(),l.run(...params).result)
     }
     await r.locator('[data-view=derive]').click()
+    const diagrams=new Set()
     for(let n=0;n<3;n++){
      if(n>0)await find('stepNext').click()
      const formula=await r.locator('.mathPart:visible output').textContent()
      assert(!/NaN|undefined/.test(formula))
+     diagrams.add(await r.locator('.picture svg').innerHTML())
      if(n===1)await shot('math')
     }
+    if(chapter===3)assert.equal(diagrams.size,3,'Each step should show the corresponding calculation in '+l.title)
     await r.locator('[data-view=check]').click()
     const wrong=(l.quiz[4]+1)%3
     await r.locator('.answerChoice').nth(wrong).click()

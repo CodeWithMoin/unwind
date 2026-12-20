@@ -136,3 +136,7 @@
  .marketMath b{font-size:15px}
  .marketMath{font-size:13px}
 }
+
+@media(prefers-reduced-motion:no-preference){
+ .watching:not(.adjusting) .mathTrace{animation:readData .32s ease-out both}
+}

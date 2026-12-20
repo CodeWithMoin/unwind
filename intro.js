@@ -224,7 +224,7 @@ window.introLesson=(root,{q,apply})=>{
   q('#roomCaption').textContent=screen.caption
   q('.picture').innerHTML=screen.body
   maths.forEach((el,i)=>{if(el.textContent!==screen.math[i])el.textContent=screen.math[i]})
-  let result=data.result
+  let result=screen.detail||data.result
   if(isMap){
    q('.groupLabels').innerHTML=screen.labels
    play.textContent=timer?'Pause':frame===last?'Replay':'Play'

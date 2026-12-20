@@ -1,6 +1,8 @@
 // Display coordinates are rounded at build time. The models use full-data sufficient statistics.
 window.lessonCharts=({blue,red,green,ink,fmt,label,line,svg,headline,key})=>{
 const dots=ADVERTISING_DOTS
+// A short trace changes what to attend to on each mathematical step.
+const trace=shape=>`<g class="mathTrace">${shape}</g>`
 const n=v=>Math.round(v).toLocaleString('en-US')
 const units=v=>n(v*1000)
 const change=v=>(v>0?'+':'')+n(v)
@@ -60,13 +62,17 @@ function intervals({b,mean,s,t,h,average,single},[tv,level],step){
  const interval=(m,color)=>line(x(tv),y(mean-m),x(tv),y(mean+m),color,'stroke-width="3"')+
   [-1,1].map(d=>line(x(tv)-6,y(mean+d*m),x(tv)+6,y(mean+d*m),color,'stroke-width="2"')).join('')
  const coverage=[90,95,99][level]
+ const showMean=step!==0,showSingle=step!==0&&step!==1
+ const marks=step===0?trace(dots.slice(0,20).map(([u,v])=>line(x(u),y(v),x(u),y(fit(u)),red)).join('')):''
  return {
   caption:coverage+'% intervals · TV only',
+  detail:step===0?'Vertical gaps from the fitted line show the scatter in sales.':step===1?'The blue band accounts for uncertainty in the average. The next step adds individual variation.':'',
   summary:'Mean ±'+units(average)+' · One market ±'+units(single),
   evidence:['Why do both intervals move?',`<p>For a $${tv}k budget the mean prediction is ${units(mean)}. The blue interval extends ${units(average)} units either way. The orange one extends ${units(single)}. The extra width allows for the individual market’s variation around the line.</p>`],
   body:headline('Predicted sales',units(mean))+
    interactive(320,svg('At a TV budget of '+tv+' thousand dollars the margin is '+units(average)+' units for the mean, '+units(single)+' for an individual market.',
-    grid+band(1,red)+band(0,blue)+cloud()+segment(fit(0),b,blue)+interval(single,red)+interval(average,blue)+point(x(tv),y(mean),'white',3,ink),214))+
+    grid+(showSingle?band(1,red):'')+(showMean?band(0,blue):'')+cloud()+marks+segment(fit(0),b,blue)+
+    (showSingle?trace(interval(single,red)):'')+(showMean?trace(interval(average,blue)):'')+point(x(tv),y(mean),'white',3,ink),214))+
    `<div class="intervalReadout"><div class="blueText">Average sales <b>${units(mean-average)} – ${units(mean+average)}</b></div>
     <div class="redText">One new market <b>${units(mean-single)} – ${units(mean+single)}</b></div></div>`+
    (tv>296.4?key('Beyond the highest observed TV budget'):''),
@@ -75,33 +81,47 @@ function intervals({b,mean,s,t,h,average,single},[tv,level],step){
    `One-market margin ≈ ${fmt(t,3)} × ${fmt(s,3)} × √(1 + ${fmt(h,5)}) ≈ ${fmt(single,3)}k. That’s ${fmt(single/average)} times as wide.`]
  }
 }
-function multiple({simple,adjusted,slope,change:delta,remaining,vif},[news,adjust]){
+function multiple({simple,adjusted,slope,change:delta,remaining,vif},[news,adjust],step){
  const {x,y,grid,segment}=plot({xmax:100,ymin:12,ymax:18,horizontal:'Newspaper budget ($k)',ticks:4})
  const val=(b,x)=>14.0225+(x-30.554)*b
+ const active=step===0?simple:step===1?adjusted:slope
+ const bracket=step===2?trace(line(x(30),160,x(news),160,ink,'stroke-width="2"')+
+    [30,news].map(v=>line(x(v),155,x(v),165,ink,'stroke-width="2"')).join('')+
+    label((x(30)+x(news))/2,150,change(news-30)+'k budget')):''
  const models=[simple,adjusted].map((b,i)=>{
   const c=i===0?blue:red
-  return segment(val(b,0),b,c,i===adjust?'':'stroke-dasharray="5 4" opacity=".64"')+
-    point(x(news),y(val(b,news)),c,i===adjust?5:3,'white')
+  const colorStep=step===0||step===1?step:adjust
+  return segment(val(b,0),b,c,i===colorStep?'':'stroke-dasharray="5 4" opacity=".64"')+
+    point(x(news),y(val(b,news)),c,i===colorStep?5:3,'white')
  }).join('')
  return {
   caption:'Newspaper · 200 markets',
+  detail:step===0?'First compare all markets using just newspaper spending.':step===1?'Now hold TV and radio fixed. The red line shows almost no predicted change.':'',
   summary:`${change(delta)} units vs $30k`,
   evidence:['Compare three newspaper budgets',`<p>Predicted unit sales. The adjusted column holds TV at $147,043 and radio at $23,264, close to their sample averages.</p>`+
     compareRows(['Newspaper','Alone','Adjusted'],[0,30,60].map(v=>['$'+v+'k',units(val(simple,v)),units(val(adjusted,v))]))],
-  body:headline('Change from $30k',change(delta)+' units')+
-   interactive(100,svg(`At $${news}k, comparing with $30k gives ${change(delta)} units. The solid line is the selected model.`,
+  body:headline('Change from $30k',change(1000*(news-30)*active)+' units')+
+   interactive(100,svg(`At $${news}k, the difference from $30k in the highlighted comparison is ${change(1000*(news-30)*active)} units.`,
     grid+line(x(30),20,x(30),171,ink,'stroke-dasharray="3 3"')+
-    label(x(30),12,'$30k reference')+line(x(news),y(val(slope,news)),x(news),171,ink)+models+
-    point(x(30),y(val(slope,30)),ink,4,'white'),214))+
-   legend('Newspaper alone','TV & radio fixed')+key('Solid line = selected comparison'),
+    label(x(30),12,'$30k reference')+line(x(news),y(val(active,news)),x(news),171,ink)+models+bracket+
+    point(x(30),y(val(active,30)),ink,4,'white'),214))+
+   legend('Newspaper alone','TV & radio fixed')+key(step===0?'Newspaper alone':step===1?'Holding TV and radio fixed':'Solid line = selected comparison'),
   math:[`5,162.337 ÷ 94,387.357 ≈ ${fmt(simple,5)}. That’s ${fmt(simple*1000)} units per $1,000.`,
     `Leftover squared spread ≈ ${fmt(remaining,2)}. Adjusted slope ≈ ${fmt(adjusted,5)}. VIF ≈ ${fmt(vif,2)}.`,
     `(${news} − 30) × ${fmt(slope,6)} × 1,000 ≈ ${change(delta)} units.`]
  }
 }
-function interaction({a,b,c,d,extra,at150},[radio,on]){
+function interaction({a,b,c,d,extra,at150},[radio,on],step){
  const {x,y,grid,segment}=plot({ymax:30})
- const draw=(r,color)=>segment(a+c*r,b+d*r,color)+point(x(150),y(a+c*r+(b+d*r)*150),color,4.5,'white')
+ const draw=(r,color)=>{
+  const start=a+c*r,tilt=b+d*r
+  const at=v=>y(start+tilt*v)
+  const path=segment(start,tilt,color)
+  if(step===0)return path+trace(point(x(0),at(0),color,4.5,'white'))
+  if(step===2)return path+trace(line(x(100),at(100),x(200),at(100),color,'stroke-dasharray="3 3"')+
+    line(x(200),at(100),x(200),at(200),color,'stroke-width="2.5"'))
+  return path+point(x(150),at(150),color,4.5,'white')
+ }
  return {
   caption:on?'TV × radio model':'Additive model',
   summary:`${fmt(extra)} more sales per $1k on TV`,
@@ -110,27 +130,31 @@ function interaction({a,b,c,d,extra,at150},[radio,on]){
   body:headline('Gain per $1k of TV',fmt(extra)+' units')+
    svg(`Sales against TV spending with $5k and $${radio}k radio budgets. ${on&&radio!==5?'The slopes differ.':'The slopes are the same.'}`,
     grid+line(x(150),20,x(150),171,'#827d73','stroke-dasharray="3 3"')+draw(5,blue)+draw(radio,red),214)+
-   legend('$5k radio','$'+radio+'k radio')+key(radio===5?'Same radio budget · lines overlap':`At $150k TV and $${radio}k radio → ${units(at150)} predicted units`),
+   legend('$5k radio','$'+radio+'k radio')+key(step===0?'Dots show the starting values at zero TV spend.':step===2?'Vertical steps show the gains for $100k more TV.':radio===5?'Same radio budget · lines overlap':`At $150k TV and $${radio}k radio → ${units(at150)} predicted units`),
   math:[`a ≈ ${fmt(a,4)}, b ≈ ${fmt(b,5)}, c ≈ ${fmt(c,5)}, d ≈ ${fmt(d,7)}. Budgets and sales in thousands.`,
    `R = ${radio}. Sales ≈ ${eq(a+c*radio,b+d*radio)}. At $150k TV, sales ≈ ${fmt(at150,3)}k.`,
    `1,000 × (${fmt(b,6)} + ${fmt(d,7)} × ${radio}) ≈ ${fmt(extra)} units per $1,000 of TV. Difference from $5k radio ≈ ${fmt(1000*d*(radio-5))} units.`]
  }
 }
-function leverage(out,[tv,surprise]){
+function leverage(out,[tv,surprise],step){
  const {x,y,grid,cloud,segment}=plot({xmax:600,ymax:48})
  const {original,slope,leverage:h,forecast,observed,residual,newX,newY,spread}=out
  const fitted=observed-residual
+ const shift=step===1?trace(line(x(newX),22,x(newX),171,ink,'stroke-dasharray="3 4"')+
+  line(x(tv),26,x(newX),26,ink,'stroke-width="2"')+label(x(newX),15,'Mean')):''
  return {
   caption:'12 markets + 1 hypothetical',
+  detail:step===0?'The dotted gap is the surprise before fitting the new market.':step===1?'A budget far from the center has more leverage. The height of the dot does not enter this calculation.':'',
   summary:`Leverage ${fmt(h,3)} · New slope ${fmt(slope*1000)}`,
   evidence:['Compare the refitted line',`<p>The new budget sits $${units(Math.abs(tv-out.x))} from the original mean. We recompute the entire line with this market included.</p>`+
    compareRows(['Sales in units','TV slope¹','At $'+tv+'k'],[['Before',fmt(original*1000,2),units(forecast)],['After',fmt(slope*1000,2),units(fitted)]])+'<p>¹ Predicted units per extra $1,000 of TV.</p>'],
   body:headline('Leverage',fmt(h,3))+
    interactive(600,svg(`Original slope ${fmt(original*1000)}, slope including the hypothetical market ${fmt(slope*1000)} units per thousand dollars.`,
-    grid+cloud(12)+segment(out.y-original*out.x,original,blue)+segment(newY-slope*newX,slope,red)+
-    line(x(tv),y(observed),x(tv),y(forecast),ink,'stroke-dasharray="3 3" stroke-width="1.6"')+
-    point(x(tv),y(forecast),'white',4,blue)+point(x(tv),y(fitted),'white',4,red)+point(x(tv),y(observed),ink,5,'white'),214))+
-   legend('Before new dot','Refit with dot')+key('● Hypothetical market · remaining miss '+change(residual*1000)+' units'),
+    grid+cloud(12)+segment(out.y-original*out.x,original,blue)+shift+(step===0?'':segment(newY-slope*newX,slope,red))+
+    line(x(tv),y(observed),x(tv),y(step===2?fitted:forecast),ink,'stroke-dasharray="3 3" stroke-width="1.6"')+
+    point(x(tv),y(forecast),'white',4,blue)+(step===0?'':point(x(tv),y(fitted),'white',4,red))+point(x(tv),y(observed),ink,5,'white'),214))+
+   (step===0?key('Blue line · original fit before seeing the new dot'):legend('Before new dot','Refit with dot'))+
+   key(step===1?'Horizontal gap · distance from the new mean':'● Hypothetical market · '+(step===0?'original miss '+change(surprise*1000):'remaining miss '+change(residual*1000))+' units'),
   math:[`Original prediction = ${fmt(forecast,2)}k. Add ${surprise}k → observed ${fmt(observed,2)}k.`,
    `h = 1/13 + (${tv} − ${fmt(newX,2)})² / ${fmt(spread,2)} ≈ ${fmt(h,3)}.`,
    `Residual = (1 − ${fmt(h,3)}) × ${surprise}k ≈ ${fmt(residual,2)}k. Slope change ≈ ${fmt((slope-original)*1000,2)} units per $1,000.`]
