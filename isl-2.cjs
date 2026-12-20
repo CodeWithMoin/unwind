@@ -145,7 +145,7 @@ module.exports={
   concept:'Bayes error and KNN',topic:'Vote with nearby dots',
   title:'Why can the best classifier still be wrong?',
   summary:'The book uses blue and orange dots to explain classification. Try a one-dimensional version. At the same position, either color can appear.',
-  prompt:'The ring marks a new point. Its nearest neighbors vote on the color. Change K and see whether their vote agrees with the best possible guess.',
+  prompt:'The ring is a new point. Filled dots vote on its color. Change K from 3 to 1. Which changes, the vote or the actual chance of blue?',
   controls:[['Position',0,10,1,6],['Neighbors K',1,11,2,3]],
   run:function run(x,k){
     // Simulated training labels. 1 is blue and 0 is orange.
@@ -160,8 +160,8 @@ module.exports={
     return {
       labels,near,votes,blue,p,
       bars:[['Vote error %',100*risk],['Best possible error %',100*best]],
-      result:votes+' of '+k+' vote blue. KNN says '+(blue?'blue':'orange')+
-        '. This guess misses '+Math.round(100*risk)+'% of new points here. The minimum is '+Math.round(100*best)+'%.'
+      result:'KNN guesses '+(blue?'blue':'orange')+', so it misses the '+(blue?'orange':'blue')+
+        ' points. That is '+Math.round(100*risk)+'% of new points here on average. The best possible guess still misses '+Math.round(100*best)+'%.'
     }
   },
   idea:'Training dots are past examples. A new dot at the same position can have a different color. In our simulation we know exactly how often that happens. In a real dataset we usually have to estimate it.',

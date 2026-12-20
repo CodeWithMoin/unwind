@@ -124,25 +124,52 @@ function repeat({distribution,center,bars},[n,percent],step,frame,index){
     `Variance = ${w}² × 16 ÷ ${n} ≈ ${fmt(variance,3)}. Total ≈ ${fmt(bias,2)} + ${fmt(variance,3)} + ${noise} ≈ ${fmt(risk,3)}.`]
  }
 }
-function vote({labels,near,votes,blue:choice,p,bars},[x,k]){
+function vote({labels,near,votes,blue:choice,p,bars},[x,k],step){
  const pos=v=>20+32*v
  const err=Math.round(bars[0][1]),best=Math.round(bars[1][1]),prob=Math.round(100*p)
+ const share=votes/k*100
+ const training=svg('Neighbors at '+near.join(', ')+'. Blue votes '+votes+'. Target position '+x+'.',
+   line(20,81,340,81)+dot(pos(x),24,'white',8,ink)+
+   near.map((i,j)=>`<g class="unfold" style="--i:${j}">${line(pos(x),32,pos(i),80,labels[i]?blue:red,'stroke-width="1.7"')}</g>`).join('')+
+   labels.map((v,i)=>`<g data-range="${i}"><rect x="${pos(i)-16}" y="62" width="32" height="50" fill="transparent"/>${dot(pos(i),81,near.includes(i)?v?blue:red:'white',7,v?blue:red)}
+    ${label(pos(i),104,i,i===x?ink:'#585851')}</g>`).join(''),112)
+ const chance=svg('Chance of blue grows from 10 to 90 percent. At '+x+' it is '+prob+' percent.',
+   line(20,106,340,106)+line(20,94,340,22,blue,'stroke-width="2"')+
+   labels.map((_,i)=>`<g data-range="${i}">${line(pos(i),106,pos(i),94-7.2*i,i===x?ink:'#dbd9ce')}
+    ${dot(pos(i),94-7.2*i,blue,i===x?6:3)}
+    ${i===x?label(pos(i),Math.max(13,80-7.2*i),prob+'%',blue):''}
+    ${label(pos(i),120,i)}<rect x="${pos(i)-15}" y="1" width="30" height="122" fill="transparent"/></g>`).join(''),127)
+ const mistakes=svg('For 100 new dots here, expect '+(100-prob)+' mistakes guessing blue or '+prob+' guessing orange.',
+   [100-prob,prob].map((v,i)=>{
+    const y=20+i*39
+    return label(57,y+5,i?'Guess orange':'Guess blue')+
+      `<rect x="118" y="${y-8}" width="190" height="16" rx="3" fill="#eeeae0"/>
+       <rect class="unfold" x="118" y="${y-8}" width="${1.9*v}" height="16" rx="3" fill="${i?blue:red}"/>`+
+      label(334,y+5,v+'%',ink,14)
+   }).join(''),78)
+ const tie=prob===50
+ const headlineText=step===0?'Chance of blue':step===1?'Lowest error':'Neighbor vote'
+ const headlineValue=step===0?prob+'%':step===1?best+'%':choice?'Blue':'Orange'
+ const row=(name,fraction)=>`<div class="voteBand"><div>${name}</div>
+   <div class="splitBar voteShare" aria-hidden="true"><div style="width:${fraction}%"></div><div></div></div></div>`
+ const showVotes=step!==0&&step!==1
+ const bestRule=tie?'Both guesses miss equally often.':(prob>50?'Blue':'Orange')+' is more likely here.'
  return {
   caption:'Two colors · simulation',
-  summary:`${votes}/${k} blue votes · error ${err}%`,
-  body:headline('Neighbor vote',choice?'Blue':'Orange')+
-   svg('Neighbors at '+near.join(', ')+'. Blue votes '+votes+'. Target position '+x+'.',
-    line(20,81,340,81)+dot(pos(x),24,'white',8,ink)+
-    near.map((i,j)=>`<g class="unfold" style="--i:${j}">${line(pos(x),32,pos(i),80,labels[i]?blue:red,'stroke-width="1.7"')}</g>`).join('')+
-    labels.map((v,i)=>`<g data-range="${i}"><rect x="${pos(i)-16}" y="62" width="32" height="50" fill="transparent"/>${dot(pos(i),81,near.includes(i)?v?blue:red:'white',7,v?blue:red)}
-     ${label(pos(i),104,i,i===x?ink:'#585851')}</g>`).join(''),112)+
-   key('New point above · filled dots vote')+
-   `<div class="splitBar voteShare"><div style="width:${prob}%">${prob}%</div><div>${100-prob}%</div></div>`+
-   key('True chance at this position · <span class="blueText">Blue</span> / <span class="redText">Orange</span>')+
-   `<div class="scorePair errors"><span>KNN error <b>${err}%</b></span><span>Bayes error <b>${best}%</b></span></div>`,
+  summary:`${votes}/${k} blue votes · ${prob}% true blue chance`,
+  body:headline(headlineText,headlineValue)+
+   (step===0?chance+key('Each step right adds 8 percentage points.'):
+    step===1?mistakes+key('Errors per 100 new points on average. '+bestRule):training)+
+   (showVotes?row(`<b>${votes} of ${k} votes blue</b> · ${fmt(share)}%`,share):'')+
+   row(`<b>True chance at ${x}</b> · ${prob}% blue · ${100-prob}% orange`,prob)+
+   (showVotes?`<div class="scorePair errors"><span>KNN error <b>${err}%</b></span><span>Bayes error <b>${best}%</b></span></div>`:''),
+  evidence:['Why can the two percentages differ?',
+   `<p>The filled dots are past examples. Only ${k} vote. The simulation sets the true chance of blue to 10% + 8% × ${x} = ${prob}%. Changing K leaves that chance alone.</p>
+   <p>${bestRule} If we guess blue, only orange points are mistakes (${100-prob}%). If we guess orange, only blue points are mistakes (${prob}%).</p>
+   <p>With equal costs the smaller error, ${best}%, is unavoidable here. ${err===best?'The vote already reaches that minimum.':'The vote adds '+(err-best)+' extra mistakes per 100 new points on average.'}</p>`],
   math:[`10% + ${x} × 8% = ${prob}% blue.`,
    `Guess blue → ${100-prob}% wrong. Guess orange → ${prob}% wrong. Minimum = ${best}%.`,
-   `Blue votes = ${votes}/${k} ≈ ${fmt(votes/k*100)}%. Guess ${choice?'blue':'orange'} → ${err}% wrong here.`]
+   `Blue votes = ${votes}/${k} ≈ ${fmt(share)}%. Guess ${choice?'blue':'orange'} → ${err}% wrong here.`]
  }
 }
 function dimensions({count,probability,bars},[d,percent]){
