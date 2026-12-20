@@ -151,8 +151,8 @@ module.exports={
  {
   concept:'PCR and PLS',topic:'Read one player’s prediction',
   title:'What gets lost when we combine two clues?',
-  summary:'Mix hits and at-bats into a single score. PCR looks for what varies most across players. PLS also looks at how the counts move with pay.',
-  prompt:'For player A, switch from one score to two. Does each prediction get closer to actual pay? Try player B. Both methods use the same number of scores.',
+  summary:'Hits and batting chances often rise together. Can we predict pay from one number that combines them? PCR keeps the biggest differences between players. PLS also looks at how the counts move with pay.',
+  prompt:'Try player B with two scores. Does the miss grow even as the group error falls? Switch to A and watch which numbers change. A miss is the gap between predicted and recorded pay.',
   controls:[['Validation player',0,2,1,0,'',['A','B','C']],['Scores to keep',1,2,1,1,'',['One','Two']]],
   run:function run(player,count){
    // Correlations, means and population SDs from the 197 training rows.
@@ -163,24 +163,25 @@ module.exports={
    const players=/*players*/[[110.0,341.0,560.0],[163.0,614.0,1900.0],[140.0,522.0,200.0]]
    const [hits,atBats,actual]=players[player]
    const h=(hits-mh)/sh,t=(atBats-ma)/sa
-   function fit(u,v){
+   function fit(u,v,d=count){
     // First component direction (u,v). Regress standardized salary on its score.
     const length=Math.hypot(u,v)
     u/=length; v/=length
     const slope=(p*u+q*v)/(1+2*r*u*v)
     // Two independent scores span both columns: same fit as ordinary regression.
-    const a=count===1?slope*u:(p-r*q)/(1-r*r)
-    const b=count===1?slope*v:(q-r*p)/(1-r*r)
+    const a=d===1?slope*u:(p-r*q)/(1-r*r)
+    const b=d===1?slope*v:(q-r*p)/(1-r*r)
     const guess=my+sy*(a*h+b*t)
     const error=sy*Math.sqrt(yy+a*a*hh+b*b*aa+2*(a*b*ha-a*hy-b*ay))
     return {u,v,slope,a,b,guess,error,score:u*h+v*t}
    }
    const pcr=fit(1,1),pls=fit(p,q)
+   const comparison=[1,2].map(d=>fit(1,1,d))
    const retained=count===1?(1+r)/2:1
-   return {h,t,hits,atBats,my,sy,actual,pcr,pls,retained,p,q,r,
+   return {h,t,hits,atBats,my,sy,actual,pcr,pls,retained,p,q,r,comparison,baseline:sy*Math.sqrt(yy),
     bars:[['PCR',pcr.guess],['PLS',pls.guess],['Recorded',actual]],
-    result:count===1?'One PCR score keeps '+(100*retained).toFixed(1)+'% of input variation. It misses this salary by $'+Math.abs(actual-pcr.guess).toFixed(1)+'k.':
-     'Both methods can now use the difference between the counts after scaling. They give the same prediction and miss by $'+Math.abs(actual-pcr.guess).toFixed(1)+'k.'}
+    result:count===1?'PCR keeps '+(100*retained).toFixed(1)+'% of the variation in the two batting counts. Salary never enters that percentage. Guessing the training average for everyone gives $'+(sy*Math.sqrt(yy)).toFixed(1)+'k RMSE.':
+     'Both methods can now use the difference between the scaled counts. The group error falls, but the PCR miss for this player '+(Math.abs(actual-pcr.guess)>Math.abs(actual-comparison[0].guess)?'grows. An improvement for the group can hide individual losses.':'shrinks too. See if that holds for player B.')}
   },
   idea:'A player can get 110 hits in 341 at-bats. That is slightly more hits than average in fewer chances than average. Adding the standardized counts hides some of this contrast. A second score can recover it.',
   terms:[['PCR','Principal components regression first finds the direction with the most input variation. It then fits salary using the resulting score.'],['PLS','Partial least squares uses salaries to find its first direction. It weights the two inputs by how much each moves with pay.'],['Score','One new number per player, formed by mixing the original inputs.']],

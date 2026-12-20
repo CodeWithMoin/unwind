@@ -85,6 +85,11 @@ for i,out in enumerate(penalties):
         assert abs(rmse(w-B@b)*sd[2]-err)<1e-6
 for i,pair in enumerate(projections):
     for n,out in enumerate(pair,1):
+        singular = np.linalg.svd(A,compute_uv=False)
+        assert abs(out['retained']-sum(singular[:n]**2)/sum(singular**2))<1e-9
+        assert abs(out['baseline']-rmse(y[v]-np.mean(y[t])))<1e-6
+        for j,fit in enumerate(out['comparison']):
+            assert fit == pair[j]['pcr']
         for name,basis in [('pcr',np.linalg.svd(A,full_matrices=False)[2][0]),('pls',A.T@u)]:
             D = basis[:,None] if n==1 else np.eye(2)
             beta = D@np.linalg.lstsq(A@D,u,rcond=None)[0]

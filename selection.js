@@ -171,12 +171,16 @@ window.lessonCharts=({blue,red,green,ink,fmt,label,line,svg,headline,key})=>{
    return label(40,y,i?'PLS':'PCR',c,14)+label(113,y,fmt(fit.u,3)+' × hits')+label(172,y,'+')+
     label(230,y,fmt(fit.v,3)+' × at-bats')+show(label(317,y,'= '+fmt(fit.score,2),c),i+1)
   })
+  const scores=table(['PCR scores',who+' miss','66-player RMSE'],out.comparison.map((fit,i)=>
+    [i===0?'One':'Two',money(Math.abs(actual-fit.guess)),money(fit.error)]))
   return {summary,caption:who+' · '+hits+' hits in '+atBats+' at-bats',
-   body:headline('Input variance kept by PCR',fmt(retained*100)+'%')+
+   body:headline('PCR miss for '+who,money(Math.abs(actual-pcr.guess)))+
     svg(step===0?'Standardized inputs '+fmt(h,3)+' and '+fmt(t,3):step===1?'First scores '+fmt(pcr.score,2)+' and '+fmt(pls.score,2):summary+'. Recorded '+money(actual),
       step===0?inputs:step===1?label(180,17,'First score from standardized counts')+weights:bars,149)+
-    key(step===0||step===1?'Standardized inputs measure distance from average.':'The percentage describes the inputs alone. For prediction, compare the errors below. Lower wins.')+
-    row('PCR · 66-player RMSE',money(pcr.error))+row('PLS · 66-player RMSE',money(pls.error)),
+    (step===0||step===1?key('Standardized inputs measure distance from average.'):key('Pay in thousands of dollars. RMSE gives extra weight to big misses. Lower is better.'))+
+    `<div class="weightPair scoreCompare" data-method="${count-1}">${scores}</div>`+
+    row('PLS · 66-player RMSE',money(pls.error))+
+    row('Batting variation kept by PCR',fmt(retained*100)+'%'),
    math:[
     'Hits ≈ '+fmt(h,3)+' SD. At-bats ≈ '+fmt(t,3)+' SD. Their sum divided by √2 gives '+fmt(pcr.score,3)+'.',
     'PLS starts from ('+fmt(p,3)+', '+fmt(q,3)+'). Normalizing gives ('+fmt(pls.u,3)+', '+fmt(pls.v,3)+'). The first score is '+fmt(pls.score,3)+'.',
