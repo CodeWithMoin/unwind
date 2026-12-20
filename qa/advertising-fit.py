@@ -72,3 +72,22 @@ for x,surprise,out in cases[4]:
           [slope,new_b,projection[-1,-1],responses[-1]-new_a-new_b*x])
 print('PASS 200 display coordinates and 45 comparisons with independent least squares, t cutoffs and projection matrix')
 
+
+# Check the actual chart readouts against 200 individual residuals, including
+# the held slider steps nearest the optimum and the two steepest endpoints.
+trials=json.loads(subprocess.check_output(['node','-e',"""
+const {lessons}=require('./isl-3.cjs')
+const values=[]
+for(let a=40;a<=120;a++)for(let b=0;b<=80;b++){
+ const {miss,bars}=lessons[0].run(a/10,b)
+ values.push([miss,bars[0][1],Math.round(1000*Math.sqrt(bars[0][1]/200))])
+}
+console.log(JSON.stringify(values))
+"""],cwd=root))
+for i,(miss,total,units) in enumerate(trials):
+    start,delta=divmod(i,81)
+    residuals=y-(start+40)/10-tv*delta/1000
+    assert abs(residuals[0]-miss)<1e-8
+    assert abs(residuals@residuals-total)<1e-7
+    assert units==round(1000*np.sqrt(np.mean(residuals**2)))
+print('PASS 6,561 trial lines checked against all 200 observations')

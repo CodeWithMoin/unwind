@@ -28,14 +28,19 @@ function fit(out,[start,gain],step){
  const {predicted,miss,intercept,slope,xMean,yMean,bars}=out
  const [trial,best,total]=bars.map(e=>e[1])
  const px=x(230.1),py=y(22.1)
+ const rmse=rss=>units(Math.sqrt(rss/200))
+ const impact=miss*miss,rest=trial-impact
  const highlight=step===1?line(x(xMean),y(yMean),x(xMean),171,ink,'stroke-dasharray="4 3"')+
     point(x(xMean),y(yMean),ink,5,'white')+label(x(xMean),y(yMean)-12,'Mean budget & sales',ink):''
  const compare=step===2?segment(yMean,0,ink,'stroke-dasharray="5 4"'):''
  const guide=step===0?`<g stroke="${red}" opacity=".36">${dots.slice(1,14).map(([t,s])=>line(x(t),y(s),x(t),y(start+gain*t/1000),red)).join('')}</g>`:''
  return {
-  caption:'TV ads · 200 markets',
+  caption:'One market · sales in units',
   summary:`22,100 actual − ${units(predicted)} predicted = ${change(miss*1000)}`,
-  evidence:['How close is my line?',`<p>Each row below shows a line and the sum of all 200 squared misses (RSS). Smaller is better. Sales and budgets are in thousands.</p>`+
+  evidence:['From one miss to 200 markets',`<p>First measure sales in thousands. The highlighted market’s miss is ${fmt(miss,4)} thousand units. Squaring it gives ${fmt(impact,3)}. A miss of the same size in the other direction costs just as much.</p>`+
+   `<p>Add the other 199 squared misses. ${fmt(impact,3)} + ${fmt(rest,3)} ≈ ${fmt(trial,3)}. This is the residual sum of squares (RSS) in squared thousands of units.</p>`+
+   `<p>Divide by 200 and take the square root to get root mean squared error (RMSE). For your line, √(${fmt(trial,3)} ÷ 200) × 1,000 ≈ ${rmse(trial)} units. Both scores rank these lines in the same order.</p>`+
+   `<p>The table uses thousands for sales and TV dollars. The background dots are rounded for display. All scores use the original measurements.</p>`+
    compareRows(['Line','Prediction','RSS'],[['Yours',eq(start,gain/1000),fmt(trial,2)],['Best',eq(intercept,slope),fmt(best,2)],['Flat',fmt(yMean,3),fmt(total,2)]])],
   body:`<div class="marketMath"><span>Actual<b>22,100</b></span>−<span>Predicted<b>${units(predicted)}</b></span>=<span>Miss<b>${change(miss*1000)}</b></span></div>`+
    svg('TV advertising versus sales. The highlighted market sold 22,100 units. Your prediction is '+units(predicted)+'.',
@@ -44,8 +49,8 @@ function fit(out,[start,gain],step){
     line(px,py,px,y(predicted),ink,'stroke-width="2.6"')+
     point(px,py,ink,4.4,'white')+point(px,y(predicted),'white',4,red)+highlight,214)+
    legend('Best fit','Your line')+
-   key('Total squared misses · lower is better')+
-   `<div class="scorePair errors"><span>Best fit <b>${fmt(best,2)}</b></span><span>Your line <b>${fmt(trial,2)}</b></span></div>`,
+   key('Training RMSE · sales units across all 200 markets')+
+   `<div class="scorePair errors fitScores"><span>Best fit <b>${rmse(best)}</b></span><span>Your line <b>${rmse(trial)}</b></span></div>`,
   math:[`ŷ = ${start} + ${fmt(gain/1000,3)} × 230.1 = ${fmt(predicted,4)}. Residual = 22.1 − ${fmt(predicted,4)} = ${fmt(miss,4)}. Its square ≈ ${fmt(miss**2,3)}.`,
    `b = ${fmt(out.xy,3)} ÷ ${fmt(out.xx,3)} ≈ ${fmt(slope,6)}. Then a = ${yMean} − b × ${xMean} ≈ ${fmt(intercept,4)}.`,
    `Best R² = 1 − ${fmt(best,2)}/${fmt(total,2)} ≈ ${fmt(1-best/total,3)}. Your R² ≈ ${fmt(1-trial/total,3)}. The dashed line predicts the mean.`]
@@ -161,7 +166,7 @@ function leverage(out,[tv,surprise],step){
  }
 }
 return {
- 'least-squares':[fit,'From the original settings, will starting at 7k and adding 48 units per $1k make the fit closer?',['Closer','Worse'],0,[7,48],'The best line starts near 7,033 and adds 47.54 units per $1,000. The sliders get very close. Compare the two RSS totals.'],
+ 'least-squares':[fit,'From the original settings, will starting at 7k and adding 48 units per $1k make the fit closer?',['Closer','Worse'],0,[7,48],'The best line starts near 7,033 and adds 47.54 units per $1,000. The two training errors nearly match. Open the calculation to compare the totals before rounding to whole units.'],
  'confidence-and-prediction-intervals':[intervals,'At $150k, which 95% interval is wider?',['Average','One market'],1,[150,1],'Both include uncertainty in the line. Only a new market also has its own scatter.'],
  'multiple-regression':[multiple,'At $60k, does fixing TV and radio make the predicted change from $30k larger or smaller in size?',['Larger','Smaller'],1,[60,1],'It shrinks from about 1,641 extra units to 31 fewer. The adjusted change is close to zero.'],
  'interactions':[interaction,'With the product term, is the TV slope steeper at $35k radio or $5k?',['$35k','$5k'],0,[35,1],'The fitted product coefficient is positive. The gain per $1k of TV rises from about 24.5 to 57.1 units.'],

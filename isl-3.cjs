@@ -8,7 +8,7 @@ module.exports={
   concept:'Least squares',topic:'Move the line',
   title:'How does a line learn from 200 markets?',
   summary:'A dot is a market. Its position tells you the TV budget and sales. A straight line turns any budget into a sales prediction.',
-  prompt:'Raise the starting value to lift the whole line. Change the slope to tilt it. Can you shorten the vertical misses? Watch the highlighted market.',
+  prompt:'Lift or tilt the red line. The black gap shows one market’s miss. Try to lower the error across all 200 markets, even if that gap gets bigger.',
   controls:[['Starting sales',4,12,.1,9,'k units'],['Extra units per $1,000 of TV',0,80,1,30,'']],
   run:function run(start,gain){
     // x = TV budget ($k), y = sales (thousands of units).
@@ -28,14 +28,14 @@ module.exports={
     const miss = 22.1-predicted
     return {
       xMean,yMean,xx,xy,slope,intercept,predicted,miss,
-      bars:[['Your squared error',trial],['Best line',best],['Mean alone',yy]],
+      bars:[['Your sum of squared errors',trial],['Best line',best],['Mean alone',yy]],
       result:'At $230,100 in TV ads, your line predicts '+Math.round(predicted*1000).toLocaleString('en-US')+
         ' sales. The market sold 22,100 units. '+
         (Math.abs(miss)<.0005?'An exact match for this market.':'You are '+Math.round(Math.abs(miss)*1000).toLocaleString('en-US')+' units '+(miss>0?'low.':'high.'))
     }
   },
   idea:'Start at the left end of your line. That height is your prediction at zero TV spending. Now step right by $1,000. The extra units you predict are the slope. A straight line uses the same step every time.',
-  terms:[['Residual','Actual sales minus predicted sales. The vertical gap is positive for a dot above the line and negative below it.'],['Least squares','Square every gap so a miss of +2 and a miss of −2 cost 4 each. Add all 200 squares. The line with the smallest total wins. That total is the residual sum of squares, or RSS.'],['R²','Start with a flat line at average sales. How much of its squared error did the fitted line remove? About 61% here. This describes the markets we fitted.']],
+  terms:[['Residual','Actual sales minus predicted sales. The vertical gap is positive for a dot above the line and negative below it.'],['Least squares','Square every gap so a miss of +2 and a miss of −2 cost 4 each. Add all 200 squares. The line with the smallest total wins. That total is the residual sum of squares, or RSS.'],['Training RMSE','Average the 200 squared misses, then take the square root. This puts the error back in sales units. Lower is better on these markets. Check on new markets to measure how well the line generalizes.'],['R²','Start with a flat line at average sales. How much of its squared error did the fitted line remove? About 61% here. This describes the markets we fitted.']],
   derive:['Use thousands for both dollars and units. A line predicts a + bx. Here a is the starting height and b is the slope. For one market the residual e is the observed y minus that prediction.',
     'Fix the tilt. If the line is too low overall, raise it. The best height makes the residuals sum to zero, so the line passes through the mean budget and mean sales. Then find the tilt that minimizes the remaining squared gaps.',
     'Compare the fitted line with always guessing the mean. Divide its RSS by the mean-only RSS to find the share of error left. Subtract from 1 to get R². A poorly chosen trial line can score below zero.'],
