@@ -1,4 +1,4 @@
-module.exports=function reference({read,ids,names,terms,issues,search,ic,page,cta,esc}){
+module.exports=function reference({read,put,ids,names,terms,issues,search,ic,page,cta,esc}){
  const examples=require('./glossary-tools.cjs')
  const common=`<style>
  .ref{max-width:1100px;margin-block:clamp(32px,6vw,84px) 90px}
@@ -68,22 +68,23 @@ module.exports=function reference({read,ids,names,terms,issues,search,ic,page,ct
  </style>`
  const chapters=[
  ['data','Prepare the data','Choose useful features, identify the target and set a baseline.','features clean missing duplicate records prediction data preprocessing'],
- ['loss','Measure a mistake','Calculate MAE and RMSE from five days of forecasts.','loss errors residual mean squared absolute lemonade'],
- ['bias','Bias and variance','Tell a missed pattern from an overly sensitive fit.','underfitting overfitting bias variance tradeoff'],
  ['splits','Split the examples','Separate training, validation and testing. Compare folds in time order.','cross validation kfold holdout training train test split evaluation leakage future time series'],
- ['metrics','Pick the right score','Compare precision and recall when two models get the same accuracy.','metrics precision recall imbalanced classification decision threshold']
+ ['loss','Measure a mistake','Compare MAE and RMSE for three rules on the same ten cars.','loss errors residual mean squared absolute mileage'],
+ ['bias','Bias and variance','Compare 19 fits and test one rule on untouched cars.','underfitting overfitting bias variance tradeoff'],
+ ['metrics','Pick the right score','Compare accuracy, precision and recall as you change the shortlist.','metrics precision recall imbalanced classification decision threshold']
  ]
  const primer=read('primer.html'),start=primer.indexOf('<h2')
  const intro=primer.slice(0,start),content=primer.slice(start)
  const first='How to tell if a model works'
- const pitch='Use a lemonade stand to learn about training data, prediction errors, fair tests and model scores.'
+ put('primer.js',read('primer.js').replace('PRIMER_CARS',read('auto-guide.json').trim()).replace('PRIMER_FITS',read('primer-auto.json').trim()))
+ const pitch='Predict mileage from horsepower using ISL’s Auto data. Compare training, validation and test error, then see how a cutoff changes precision and recall.'
  search(first,pitch,'primer.html','start here foundations beginner machine learning guide roadmap','Start here')
  chapters.forEach(([id,title,sub,keys])=>search(title,sub,'primer.html#'+id,keys,'Foundations'))
- page('primer',first,pitch,`<div class="wrap ref">
+ page('primer',first,pitch,`<div class="wrap ref autoStart">
  <div class="lead"><div class="eyebrow">Start here · Foundations</div>${intro}</div>
  <div class="refgrid"><nav class="refmenu refindex" aria-label="On this page"><div class="eyebrow">On this page</div>
  ${chapters.map(([id,title],i)=>`<a href="#${id}"><small>0${i+1}</small>${title}</a>`).join('')}</nav>
- <article class="read refguide">${content}<div class="trail">${cta('regression.html','Try regression','primary')}${cta('validation.html#imbalance','Test a score')}</div></article></div>
+ <article class="read refguide">${content}<div class="trail">${cta('regression.html#guide-1','Fit the same cars','primary')}${cta('learn-frame-the-problem.html','Start the course')}</div></article></div>
  </div><script>
  (()=>{
  const links=Array.from(document.querySelectorAll('.refindex a')),chapters=links.map(a=>document.getElementById(a.hash.slice(1)))
@@ -94,8 +95,19 @@ module.exports=function reference({read,ids,names,terms,issues,search,ic,page,ct
  links.forEach((a,i)=>{if(i===n)a.setAttribute('aria-current','location');else a.removeAttribute('aria-current')})
  }
  mark();window.addEventListener('scroll',mark,{passive:true});window.addEventListener('resize',mark)
+ // A reload can restore an offset from before the diagrams had their height.
+ // Respect Back and Forward, which should restore the original reading position.
+ const hash=location.hash,arrival=chapters.find(el=>'#'+el.id===hash)
+ if(arrival&&performance.getEntriesByType('navigation')[0]?.type!=='back_forward'){
+  addEventListener('pageshow',e=>{
+   if(!e.persisted)requestAnimationFrame(()=>{
+    if(location.hash===hash&&!document.querySelector('dialog[open]'))arrival.scrollIntoView({block:'start',behavior:'instant'})
+    mark()
+   })
+  },{once:true})
+ }
  })()
- </script>`,common)
+ </script>`,common+'<style>'+read('primer.css')+'</style><script defer src="models.js"></script><script defer src="primer.js"></script>')
  const finder=`<script>
  (()=>{
  const el=id=>document.getElementById(id),query=el('refquery'),clear=el('refclear'),reset=el('refreset')

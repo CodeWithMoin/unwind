@@ -25,7 +25,7 @@ module.exports=({studyPlan,ids,subs,names,ic,page,read,put,cta,article,search})=
  <div id="none" hidden>No saved labs yet. Select the bookmark on a lab to keep it here on this device.</div>
  <p id="notice" role="status"></p>
  </section><div class="wrap" id="paths"><h2>Find your next step</h2><div class="resources">
- <a href="primer.html"><h3>New to ML? ${ic('arrow')}</h3><p>Run a lemonade stand. Learn how data splits, loss and validation help you make a better guess.</p></a>
+ <a href="primer.html"><h3>New to ML? ${ic('arrow')}</h3><p>Guess a car’s mileage. Fit a rule on ten cars, then check it on ten you held back.</p></a>
  <a href="debug.html"><h3>Diagnose a problem ${ic('arrow')}</h3><p>Trace a surprising score back to the cause. Compare fixes on the same examples.</p></a>
  <a href="glossary.html"><h3>Look up a term ${ic('arrow')}</h3><p>Find a short definition, then jump into the lab where the idea comes to life.</p></a>
  </div></div>

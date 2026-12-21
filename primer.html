@@ -1,25 +1,82 @@
 <h1>How to tell if a model works</h1>
-<p>Imagine you run a lemonade stand. Each morning you need to decide how many cups to prepare. A friend suggests using yesterday’s sales. Another suggests checking the weather. How would you decide whose idea works better?</p>
-<h2 id="data">Start with the decision</h2>
-<p>At 8 a.m., you need a number for the day ahead. Write down one row for each day the stand opened. Include the morning weather forecast, the day of the week and whether a game is scheduled nearby. These are the <strong>features</strong>, the clues available when you make the decision. The number of cups people ask for is the <strong>target</strong>, the answer you want to predict.</p>
-<p>Suppose you prepared 40 cups, sold all 40 and turned away six customers who each wanted one cup. The register says 40, but demand was 46. A model trained on sales alone could keep recommending too little lemonade. Record unmet requests if you can. Flag days when you ran out and demand is unknown.</p>
-<p>Check for duplicate days, missing forecasts and mixed units. A closed stand and an open stand with zero customers tell different stories. Keep a missing forecast separate from a real forecast of zero degrees.</p>
-<p>Now try a simple <strong>baseline</strong>. If the average demand in your training records is 40 cups, guess 40 every day. A more complex model should earn its place by beating that guess on fresh days.</p>
-<h2 id="loss">Put a price on a miss</h2>
-<p>A loss gives a mistake a size. Consider five practice days in order. People requested <strong>30, 32, 40, 46 and 64</strong> cups. Your model predicted <strong>28, 35, 40, 50 and 58</strong>. Subtract each prediction from the matching request count. The differences are <strong>2, −3, 0, −4 and 6</strong>. A positive number means you prepared too little.</p>
-<p>For <strong>mean absolute error</strong>, ignore the signs. The five misses total 2 + 3 + 0 + 4 + 6 = 15 cups. Divide by five to get <strong>3 cups per day</strong>. The constant guess of 40 misses by 10, 8, 0, 6 and 24 cups. Its average miss is 48 ÷ 5 = 9.6 cups.</p>
-<p>For <strong>mean squared error</strong>, square each difference first. The average is (4 + 9 + 0 + 16 + 36) ÷ 5 = 13 square cups. Taking the square root gives an <strong>RMSE of about 3.61 cups</strong>. The six-cup miss accounts for more than half the squared error. Use this measure when larger misses deserve extra weight.</p>
-<p>In <a href="regression.html">Regression</a>, compare the line and the curve on the same dots. In <a href="descent.html">Gradient descent</a>, watch the model use its errors to update the line.</p>
-<h2 id="bias">Spot two kinds of mistakes</h2>
-<p>If the stand gets busier as the weather warms but empties in extreme heat, a straight line misses the turn. Even with many days of data, it may keep guessing too high on the hottest days. A systematic error across repeated fits is called <strong>bias</strong>.</p>
-<p>Now imagine a curve that bends around one unusual tournament weekend. Remove that weekend and the curve changes dramatically. Sensitivity to which examples a model learned from is called <strong>variance</strong>.</p>
-<p>If both training and validation errors are large, check the records and look for missing clues before adding complexity. If training error is tiny and validation error is large, compare a simpler model and check whether the two sets cover different conditions. In <a href="trees.html">Decision trees</a>, try larger leaves to reduce the influence of a single unusual day.</p>
-<h2 id="splits">Give the model a fair test</h2>
-<p>Suppose you have 84 open days. Keep them in order. Use the first 56 for <strong>training</strong>, the next 14 for <strong>validation</strong> and the last 14 for a final <strong>test</strong>. Fit on the training days. Choose settings using validation results. Once those choices are fixed, you can refit on the first 70 days and measure performance on the untouched final 14.</p>
-<p>For a steadier comparison, try <strong>cross-validation</strong> within the first 70 days. Train on days 1–28 and check days 29–42. Then train on 1–42 and check 43–56. Finally train on 1–56 and check 57–70. Compare the three errors as well as their average. Did every model struggle in the same fortnight?</p>
-<p>For independent examples without a time order, five-fold cross-validation divides the training data into five parts. Each part takes one turn as the check set while the other four train the model. Keep repeated records from one person together when you want to predict for new people.</p>
-<p>Using the day’s actual afternoon temperature at 8 a.m. gives the model an impossible clue. That is <a href="validation.html#leakage">data leakage</a>. Learn missing-value replacements and <a href="validation.html#scaling">feature scales</a> on the training portion of each round. Apply those same settings to its check set.</p>
-<h2 id="metrics">Choose the score that matches the job</h2>
-<p>Suppose a helper comes in when you expect at least 50 requests. This is now a <a href="classification.html">classification</a> problem. Of our five practice days, only the last day qualifies. The model calls for help on days four and five. It gets four decisions right out of five, or <strong>80% accuracy</strong>. Never calling for help would also get 80% and miss the busiest day.</p>
-<p>Only one of the two calls was necessary, so <strong>precision is 50%</strong>. The model caught the one day that needed help, so <strong>recall is 100%</strong>. This is why <a href="validation.html#imbalance">rare events</a> deserve a closer look. Pick the cutoff on validation data based on the cost of a wasted trip versus a missed rush.</p>
-<p>Five days make the arithmetic easy. For a real decision, test across enough busy and quiet days to see whether the advantage holds up. Keep the baseline in the comparison.</p>
+<p>Make a guess. Learn a rule from ten cars. Then test it on cars the rule has never seen.</p>
+<h2 id="data">How far will this car go?</h2>
+<p>Each blue dot is a car. Read horsepower (hp) across and miles per gallon (mpg) up. Use the slider to guess the mileage at 74 hp.</p>
+<div class="autoTrial" id="guessTrial" hidden>
+ <div class="autoHead"><b>First, make your own prediction</b><button data-reset>Reset</button></div>
+ <div class="autoPlot"></div>
+ <div class="guessActions"><label class="autoSlider">Your guess <output for="mpgGuess"></output><input id="mpgGuess" type="range" min="5" max="45" value="24"></label>
+ <button class="action primary" id="revealCar">Reveal mileage</button><a href="#splits" id="toSplits" hidden>Next · Split the cars ↓</a></div>
+ <div class="autoRead" role="status"></div>
+</div>
+<p>You just tried <strong>regression</strong>, predicting a number. Each car is one example, or row. Horsepower (hp) is a <strong>feature</strong>, a clue you get to see. Miles per gallon (mpg) is the <strong>target</strong>, the answer you want.</p>
+<details><summary>What would make this an unfair guess?</summary>
+<p>Imagine a column called “gallons used to travel 100 miles.” Divide 100 by that number and you have the answer. At the time you need the prediction, that road test hasn’t happened. Using its result would leak the target.</p>
+<p>Ask when every column becomes available. Also check units, missing entries and duplicates. Two rows showing 145 hp and 13 mpg overlap on this plot. Different cars can share two measurements. Check row identity before removing either one.</p>
+<a href="learn-split-without-leakage.html">Practice spotting leaks in time order →</a></details>
+<h2 id="splits">Who gets to see the answers?</h2>
+<p>Suppose a rule memorizes every car it sees. It could score perfectly on those cars. To find out how it handles new ones, set some aside <strong>before fitting</strong>.</p>
+<div class="autoTrial" id="splitTrial" hidden>
+ <div class="autoHead"><b>30 cars, three jobs</b><button data-reset>Reset</button></div>
+ <div class="autoChoices" role="group" aria-label="Follow the split"><button>1. Fit</button><button>2. Choose</button><button>3. Test</button></div>
+ <div id="splitRows"></div><div class="autoRead" role="status"></div>
+</div>
+<p>Use <strong>training</strong> data to learn the rule and <strong>validation</strong> data to choose between rules. Check your choice on the <strong>test</strong> set once. If its score makes you change the rule, you need a new test set.</p>
+<details><summary>When is a random split misleading?</summary>
+<p>A shuffled split asks about another car from a similar mix. Predicting next year’s models calls for a time split. Train on earlier years and check later ones. If you have repeated readings of the same car, keep them together when testing on new cars.</p>
+<p>For a steadier comparison on independent rows, divide the development data into folds. Fit on all but one fold, score on that fold, then rotate. Fit scaling and missing-value replacements inside each training fold. Keep the final test out of the rotation.</p>
+<a href="isl-cross-validation.html">Follow a car through cross-validation →</a></details>
+<h2 id="loss">Which rule would you trust?</h2>
+<p>Start with a <strong>baseline</strong>. Ignore horsepower and guess the training average for every car. Then fit a line or a curve. Each tries to keep the vertical gaps small.</p>
+<div class="autoTrial" id="fitTrial" hidden>
+ <div class="autoHead"><b>Choose a rule</b><button data-reset>Reset</button></div>
+ <div class="autoChoices" id="fitRule" role="group" aria-label="Prediction rule"><button>Average</button><button>Line</button><button>Curve</button></div>
+ <div class="autoPlot"></div>
+ <div class="autoChoices" id="fitRows" role="group" aria-label="Cars to score"><button>Training</button><button>Validation</button></div>
+ <div class="autoRead" role="status"></div>
+ <div id="fitScores"></div>
+ <details><summary>Check all ten calculations</summary><div id="fitLedger"></div></details>
+</div>
+<p>The gap is <strong>observed minus predicted</strong>. Positive means a low guess. Squaring each gap keeps misses from canceling out. Average the squares to get <strong>mean squared error</strong> (MSE). Take the square root to get <strong>RMSE</strong> back in mpg. Lower is better.</p>
+<p>The curve wins on the training cars. On the validation cars the line wins. A new 49 hp car falls outside the training range of 65–170 hp. Watch how far the curve bends where no training car can guide it.</p>
+<details><summary>How did the computer find that line?</summary>
+<p>Start with a height and a tilt. Change them until the total squared gap is as small as possible. This is <strong>least squares</strong>. For these ten cars, the fitted rule is approximately 40.48 − 0.17684 × horsepower. The curve adds a horsepower-squared term and fits all three weights together.</p>
+<p>If a miss of 6 should cost exactly twice as much as a miss of 3, average absolute gaps instead. That gives <strong>MAE</strong>. With squared gaps the same miss costs four times as much.</p>
+<a href="learn-linear-regression.html#derive-tilt">Derive the slope from the gaps →</a></details>
+<h2 id="bias">Would another sample change your mind?</h2>
+<p>Imagine starting over with ten different cars. The same fitting recipe can give a different prediction. Try it with 19 separate groups of ten training cars.</p>
+<div class="autoTrial" id="spreadTrial" hidden>
+ <div class="autoHead"><b>Compare repeated fits</b><button data-reset>Reset</button></div>
+ <div class="autoChoices" role="group" aria-label="Horsepower for repeated predictions"><button>49 hp</button><button>74 hp</button><button>170 hp</button></div>
+ <div class="autoPlot"></div><div class="autoKey">Each dot is a prediction from one fit. Black ticks mark averages. Spread is the standard deviation across the 19 predictions.</div><div class="autoRead" role="status"></div>
+</div>
+<p><strong>Variance</strong> measures how much predictions move across training samples at a fixed input. <strong>Bias</strong> asks whether the average of those predictions misses the true average mileage there. One car’s mileage cannot tell us the true average. These dots show sensitivity to the sample.</p>
+<p>A straight line can repeatedly miss a bend. A flexible curve can chase quirks in the sample. Compare validation errors before blaming either problem. Also check for changing conditions and missing clues.</p>
+<div class="autoTrial" id="testTrial" hidden>
+ <div class="autoHead"><b>Time for ten untouched cars</b><button data-reset hidden>Replay</button></div>
+ <p id="testPrompt">Pick a rule using the validation scores. The rule stays fixed when the answers appear.</p>
+ <div class="autoChoices" role="group" aria-label="Choose the final rule"><button>Average</button><button>Line</button><button>Curve</button></div>
+ <div id="lockScore"></div>
+ <button class="action primary" id="openTest">Test my choice</button>
+ <div class="autoRead" role="status"></div>
+ <details hidden><summary>Inspect the test cars</summary><div id="testLedger"></div></details>
+</div>
+<details><summary>Is the test result a guarantee?</summary>
+<p>Ten test cars give a noisy estimate. Be especially wary of predictions outside the training range. A model can even predict impossible negative mileage there. Inspect errors by horsepower, collect examples in thinly covered regions and compare against a simple baseline.</p>
+<a href="learn-bias-variance-and-learning-curves.html#derive-trade-off">Separate bias, variance and noise with a known population →</a></details>
+<h2 id="metrics">What if the answer is yes or no?</h2>
+<p>Now ask whether a car gets <strong>at least 30 mpg</strong>. That’s classification. Return to the ten validation cars and use the line’s predicted mileage to decide which ones to shortlist. You may accept some false alarms to miss fewer good cars.</p>
+<div class="autoTrial" id="flagTrial" hidden>
+ <div class="autoHead"><b>Who makes the shortlist?</b><button data-reset>Reset</button></div>
+ <label class="autoSlider">Predicted mpg needed <output for="minMpg"></output><input id="minMpg" type="range" min="10" max="35" value="30"></label>
+ <div class="autoChoices" role="group" aria-label="Shortlist presets"><button>25 mpg</button><button>30 mpg</button><button>35 mpg</button></div>
+ <div class="autoKey">Shortlist by the prediction. Check against the real target, always 30 mpg or more. Choose any car to see why.</div><div id="shortList"></div><div id="flagReason" role="status"></div><div id="flagScores"></div><div class="autoRead" role="status"></div>
+ <details><summary>Check each yes or no</summary><div id="flagLedger"></div></details>
+</div>
+<p><strong>Precision</strong> asks how many shortlisted cars qualify. <strong>Recall</strong> asks how many qualifying cars made your list. Accuracy counts all correct decisions. At 35 mpg the list is empty, yet seven of ten decisions are right.</p>
+<p>Choose a cutoff on validation examples according to the cost of a wasted inspection versus a missed car. For a final estimate of this new task you’d need fresh test data.</p>
+<details><summary>Try an interview question</summary>
+<p>A teammate reports a 70% accurate shortlist. What do you ask before using it?</p>
+<details><summary>Compare your reasoning</summary><p>Ask how common qualifying cars are, what a trivial rule achieves and which mistakes matter. Request the counts behind the score, the cutoff selection procedure and an evaluation on untouched cars that resemble those you’ll inspect. Here, rejecting every car already gets 70% accuracy.</p></details>
+</details>
+<p class="autoSource">Data from <a href="https://cran.r-project.org/package=ISLR">ISLR 1.4, Auto</a> (GPL-2). This is an Unwind exercise using a small shuffled sample. The ten validation cars are the same unseen cars the regression guide calls test cars. We use them to choose a rule here, so we reserve ten more for the final test. The repeated fits use the original ten training rows and 180 additional training rows.</p>
