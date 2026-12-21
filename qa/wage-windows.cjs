@@ -55,6 +55,8 @@ const url=process.env.INTRO_URL||pathToFileURL(path.resolve('dist/isl-introducti
    assert.match(await read(),/68–80/)
    assert.equal(await el('.chartMath').isVisible(),true)
    await el('[data-local=roomReset]').press('Enter')
+   const setAge=async value=>age.evaluate((s,v)=>{s.value=v;s.dispatchEvent(new Event('input'))},value)
+   await setAge(70)
    await el('.prediction button').first().press('Enter')
    assert.equal(await age.inputValue(),'70')
    assert.equal(await band.inputValue(),'5')
@@ -66,6 +68,7 @@ const url=process.env.INTRO_URL||pathToFileURL(path.resolve('dist/isl-introducti
    await el('[data-local=roomReset]').click()
    assert.match(await read(),/Age 40 · 113 workers/)
    assert.deepEqual(errors,[])
+   await setAge(70)
    await p.emulateMedia({reducedMotion:'no-preference'})
    const vote=el('.prediction button').last()
    await r.evaluate(root=>{
@@ -76,6 +79,7 @@ const url=process.env.INTRO_URL||pathToFileURL(path.resolve('dist/isl-introducti
     }).observe(root.querySelector('.picture'),{childList:true})
    })
    const answers=el('.prediction p')
+   assert.match(await el('.prediction span').innerText(),/Keep age 70.*58 workers.*90\.8k.*65–75/)
    await vote.click()
    await p.waitForFunction(()=>document.querySelector('#wage-regression .prediction p').textContent.startsWith('Look again.'))
    const frames=await p.evaluate(()=>window.radii)
@@ -94,13 +98,45 @@ const url=process.env.INTRO_URL||pathToFileURL(path.resolve('dist/isl-introducti
    await p.waitForTimeout(600)
    assert.equal(await age.inputValue(),'40')
    assert.equal(await band.inputValue(),'0')
+   await setAge(19)
    await vote.click()
    await p.emulateMedia({reducedMotion:'reduce'})
    await p.waitForFunction(()=>document.querySelectorAll('#wage-regression .knob input')[1].value==='5')
    assert.equal(await el('[aria-busy=true]').count(),0)
+   assert.equal(await age.inputValue(),'19')
+   assert.match(await read(),/18–24.*73\.3k/)
+   const pairs=await r.evaluate(root=>{
+    const [age,span]=root.querySelectorAll('.knob input')
+    const trial=root.querySelector('.prediction'),out=[]
+    for(let a=18;a<=80;a++){
+     age.value=a
+     age.dispatchEvent(new Event('input'))
+     for(let w=0;w<=10;w++){
+      span.value=w
+      span.dispatchEvent(new Event('input'))
+      const question=trial.querySelector('span').textContent
+      trial.querySelector('button').click()
+      out.push([a,w,question,+span.value,+age.value,trial.querySelector('p').textContent,root.querySelector('.readout').textContent])
+     }
+    }
+    return out
+   })
+   assert.equal(pairs.length,693)
+   for(const [a,w,text,v,next,reply,out] of pairs){
+    const from=lesson.run(a,w),to=lesson.run(a,v)
+    const money=x=>'$'+Number(x.toFixed(1))+'k'
+    assert.equal(a,next)
+    assert(text.includes('Keep age '+a+'.')&&text.includes(money(from.guess)),text)
+    assert(text.includes(Math.max(18,a-v)+'–'+Math.min(80,a+v)),text)
+    assert.notEqual(money(from.guess),money(to.guess))
+    assert.equal(reply.startsWith('Right.'),to.guess>from.guess)
+    assert(reply.includes(money(to.guess))&&out.includes(money(to.guess)),reply)
+    if(from.count)assert(text.includes(money((to.total-from.total)/(to.count-from.count))),text)
+    else assert(text.includes('fallback'))
+   }
    assert.deepEqual(errors,[])
    await p.close()
-   console.log('PASS 6-step prediction, keyboard, reset, motion change, age 80, both fallback cases, math, singleton and pooled wage table at',width)
+   console.log('PASS 693 contextual predictions, 6-step animation, keyboard, reset, motion change, age 80, both fallback cases, math, singleton and pooled wage table at',width)
   }
  }finally{await browser.close()}
 })().catch(e=>{console.error(e);process.exitCode=1})

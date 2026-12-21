@@ -8,7 +8,7 @@ module.exports={
   slug:'wage-regression',concept:'Regression',topic:'Predict a wage',
   title:'What can age tell us about pay?',
   summary:'Regression predicts a number. If you only knew a worker’s age, what yearly pay would you guess?',
-  prompt:'Pick an age. Each blue dot is an age average. Widen the band to average everyone inside it.',
+  prompt:'Pick an age on the chart. Widen the band to average nearby workers’ pay too.',
   controls:[['Worker’s age',18,80,1,40,' years'],['Years on each side',0,10,1,0,' years']],
   run:function run(age,radius){
     // Each row gives age, workers, total pay, lowest and highest pay in $1,000s.

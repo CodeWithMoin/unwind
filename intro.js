@@ -193,7 +193,7 @@ function clusters({points,rounds,labels},[k,reveal],frame){
 }
 
 const examples=window.lessonCharts?.({blue,red,green,ink,fmt,label,line,svg,headline,key})||{
- 'wage-regression':[wage,'At 70, will $90.8k rise or fall if we include ages 65–75?', ['Rise','Fall'],0,[70,5],'It rises from $90.8k for 6 workers to $102.5k for 64. More people smooth out bumps, but we mix different career stages.'],
+ 'wage-regression':[wage,'',['Rise','Fall']],
  'market-classification':[market,'', ['Up','Down']],
  'gene-expression-clustering':[clusters,'If we reveal the recorded types, will any dots change groups?', ['Yes','No'],1,[4,1],'We only peek at labels after K-means has finished. They never enter its distance calculation.'],
  'rows-and-features':[matrix,'From the starting values, will setting the age weight to zero make row 2’s guess rise or fall?', ['Rise','Fall'],0,[2,0],'Row 2 is younger than 40. Removing the original $11.2k subtraction raises the prediction.'],
@@ -239,7 +239,54 @@ window.introLesson=(root,{q,apply})=>{
   feedback.textContent=(up===(i===0)?'Right. ':'Look again. ')+
    `The same ${fmt(data.percent)}% ${up?'clears':'falls short of'} ${target}%. The guess is ${data.prediction}. Only the cutoff changed.`
  }
- let widening
+ let wageQuestion,widening
+ function askWage(){
+  const [age,start]=params
+  const {rows,count,guess,total}=data
+  const direction=start<=5?1:-1
+  // Avoid asking for a change too small to see at the displayed precision.
+  for(const distance of [5,4,3,2,1,6,7,8,9,10]){
+   const end=start+distance*direction
+   if(end<0||end>10)continue
+   const band=rows.filter(([a])=>Math.abs(a-age)<=end)
+   const n=band.reduce((s,r)=>s+r[1],0),sum=band.reduce((s,r)=>s+r[2],0)
+   if(!n||fmt(sum/n)===fmt(guess))continue
+   const up=sum/n>guess
+   const change=Math.abs(n-count)
+   const groupMean=(sum-total)/(n-count)
+   const span=Math.max(18,age-end)+'–'+Math.min(80,age+end)
+   const workers=n=>n===1?'1 worker':n+' workers'
+   const hint=count?`${direction>0?'Add':'Remove'} ${workers(change)} averaging $${fmt(groupMean)}k.`:'Replace the all-ages fallback with nearby workers.'
+   const prompt=`Keep age ${age}. ${hint} Will $${fmt(guess)}k rise or fall for ages ${span}?`
+   const why=`It ${up?'rises':'falls'} to $${fmt(sum/n)}k for ${workers(n)}. `+
+    (!count?'We now have people near this age.':direction>0?
+     `The extra wages average ${up?'more':'less'} than $${fmt(guess)}k, pulling the prediction ${up?'up':'down'}.`:
+     `Removing wages that average ${up?'less':'more'} than $${fmt(guess)}k shifts the remaining average ${up?'up':'down'}.`)
+   challenge.querySelector('span').textContent=prompt
+   wageQuestion={age,start,end,direction,up,why}
+   return
+  }
+ }
+ function finishWage(){
+  stopWidening()
+  apply([wageQuestion.age,wageQuestion.end])
+  feedback.textContent=wageQuestion.reply
+ }
+ function answerWage(i){
+  const trial=wageQuestion
+  trial.reply=(trial.up===(i===0)?'Right. ':'Look again. ')+trial.why
+  if(motion.matches)return finishWage()
+  view.classList.add('adjusting')
+  let radius=trial.start
+  q('#experimentSeat').setAttribute('aria-busy','true')
+  apply([trial.age,radius])
+  feedback.textContent='Watch the shaded band '+(trial.direction>0?'widen':'narrow')+' around age '+trial.age+'.'
+  widening=setInterval(()=>{
+   radius+=trial.direction
+   if(radius===trial.end)finishWage()
+   else apply([trial.age,radius])
+  },420)
+ }
  function stopWidening(){
   if(!widening)return
   clearInterval(widening)
@@ -253,17 +300,14 @@ window.introLesson=(root,{q,apply})=>{
    stopWidening()
    feedback.textContent=''
    choices.forEach(b=>b.setAttribute('aria-pressed','false'))
+   askWage()
   }
-  root.addEventListener('pointerdown',interrupt)
+  root.addEventListener('pointerdown',e=>{if(!challenge.contains(e.target))interrupt()})
   root.addEventListener('keydown',e=>{
    if(/^(Arrow|Home|End|Page)/.test(e.key))interrupt()
   })
   motion.addEventListener('change',()=>{
-   if(widening&&motion.matches){
-    stopWidening()
-    apply(values)
-    feedback.textContent=why
-   }
+   if(widening&&motion.matches)finishWage()
   })
  }
  choices.forEach((btn,i)=>btn.onclick=()=>{
@@ -272,27 +316,12 @@ window.introLesson=(root,{q,apply})=>{
   stopWidening()
   choices.forEach(b=>b.setAttribute('aria-pressed',String(btn===b)))
   if(draw===market)return answerMarket(i)
+  if(draw===wage)return answerWage(i)
   const trial=draw.trial?.(data,params)
   const reply=(i===correct?'Right. ':'Look again. ')+(trial?.why??why)
-  if(draw!==wage||motion.matches){
-   view.classList.remove('adjusting')
-   apply(trial?.values??values)
-   feedback.textContent=reply
-   return
-  }
-  // Each frame uses the same data filter as a manual slider change.
-  view.classList.add('adjusting')
-  let radius=0
-  q('#experimentSeat').setAttribute('aria-busy','true')
-  apply([values[0],radius])
-  feedback.textContent='Watch the shaded band widen around age 70.'
-  widening=setInterval(()=>{
-   apply([values[0],++radius])
-   if(radius===values[1]){
-    stopWidening()
-    feedback.textContent=reply
-   }
-  },420)
+  view.classList.remove('adjusting')
+  apply(trial?.values??values)
+  feedback.textContent=reply
  })
  const maths=[...root.querySelectorAll('.mathPart')].map(p=>p.appendChild(document.createElement('output')))
  const mobile=document.createElement('div')
@@ -482,15 +511,16 @@ window.introLesson=(root,{q,apply})=>{
  return {
   stage(name){
    if(stage&&stage!==name)replay?.stop()
-   if(widening){stopWidening();apply(values);feedback.textContent=why}
+   if(widening)finishWage()
    pause();view.classList.remove('adjusting');view.hidden=name==='code';stage=name
   },
-  touched(){replay?.stop();stopWidening();marketQuestion=null;view.classList.add('adjusting');feedback.textContent='';choices.forEach(b=>b.setAttribute('aria-pressed','false'))},
+  touched(){replay?.stop();stopWidening();marketQuestion=null;wageQuestion=null;view.classList.add('adjusting');feedback.textContent='';choices.forEach(b=>b.setAttribute('aria-pressed','false'))},
   paint(out,inputs,tab,part){
    pause()
    data=out;params=inputs;step=tab==='derive'?part:-1
    replay?.update()
    if(draw===market&&!marketQuestion)askMarket()
+   if(draw===wage&&!wageQuestion)askWage()
    if(playback){
     last=playback.last?playback.last(out):out.rounds.length*2-(isMap?2:1)
     const follow=stage==='explore'&&draw.seek&&probeValue!==undefined
