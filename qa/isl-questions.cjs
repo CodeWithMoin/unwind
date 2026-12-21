@@ -31,6 +31,13 @@ const checks={
   ([i,k],a,f)=>{const n=k===3?1:3,count=m=>m.rounds.reduce((s,r)=>s+r.misses,0);return [[i,n],+(count(f(i,n))>=count(a))]},
   ([n,i],a,f)=>{const k=(i+1)%3;return [[n,k],+(new Set(f(n,k).ids).size<n)]},
   ([i,s],a,f)=>{const n=i===3?1:3,spread=m=>Math.sqrt(m.estimates.reduce((v,x)=>v+(x-m.mean)**2,0)/(m.estimates.length-1));return [[n,s],+(spread(f(n,s))>=spread(a))]}
+ ],
+ 6:[
+  ([s,m],a,f)=>{const n=s===4?2:4;return [[n,m],+(f(n,m).bars[0][1]===f(n,m).bars[1][1])]},
+  ([s,m])=>[[s===5?4:s+1,m],+(s===4)],
+  ([l,m])=>[[l===.1?0:.1,m],+(l!==.1)],
+  ([p,c],a,f)=>[[p,3-c],+(Math.abs(a.pcr.guess-a.actual)>Math.abs(f(p,3-c).pcr.guess-a.actual))],
+  ([n,i],a)=>{const t=n===20?10:20;return [[t,i],+(1-(1-2**-t)**a.columns>=.01)]}
  ]
 }
 function permutations(controls){

@@ -17,6 +17,7 @@ const url=process.env.CHAPTER_URL||pathToFileURL(path.resolve('dist/isl-model-se
    await page.goto(url+'#subset-selection')
    const cases=await require('./sweep.cjs')(page,lessons)
    const chance=page.locator('#high-dimensional-data')
+   await chance.locator('.modeChoices button').last().click()
    await chance.locator('.prediction button').first().click()
    assert.match(await chance.locator('.prediction p').textContent(),/^Right.*0\.65%/)
    await chance.locator('[data-range="10"]').click()

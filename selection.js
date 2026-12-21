@@ -237,11 +237,62 @@ window.lessonCharts=({blue,red,green,ink,fmt,label,line,svg,headline,key})=>{
     '<p>The expected count can exceed one because several columns can match at once. The probability of at least one match can never exceed 100%.</p><p>Each draw uses a fixed set of simulated coin flips. If columns tie on training rows, the earliest wins. Widen the search to include more columns from that same draw. The curve gives the exact probability across all possible draws.</p>']
   }
  }
+ search.question=({method,path,errors},[size,backward])=>{
+  const n=size===4?2:4
+  const {mask,best,allowed,all}=path[n]
+  const match=mask===best
+  return {
+   prompt:`Keep ${n} inputs. Will ${method.toLowerCase()} search reach the best training fit at that size?`,
+   values:[n,backward],correct:match?1:0,
+   why:`${method} search checks ${allowed.length} of ${all.length} sets here. `+(match?
+    `The winner remains available. Both reach ${money(errors[best][0])} training RMSE.`:
+    `An earlier choice ruled out the winner. Training RMSE is ${money(errors[mask][0])} instead of ${money(errors[best][0])}.`)
+  }
+ }
+ choose.question=({scores,winner,name},[size,rule])=>{
+  const n=size===5?4:size+1
+  const change=j=>money(scores[size][j])+' to '+money(scores[n][j])
+  return {
+   prompt:`Move from ${size} to ${n} inputs. Does validation RMSE fall on the same 66 players?`,
+   values:[n,rule],correct:scores[n][1]<scores[size][1]?0:1,
+   why:`Training RMSE moves from ${change(0)}. Validation moves from ${change(1)}. Across all six sizes, ${name} favors ${winner} inputs. Only validation scores unseen players directly.`
+  }
+ }
+ shrink.question=({name,b},[lambda,method],run)=>{
+  const target=lambda===.1?0:.1
+  const after=run(target,method)
+  return {
+   prompt:`Keep ${name.toLowerCase()} and set λ to ${target.toFixed(2)}. Will the at-bats weight be negative?`,
+   values:[target,method],correct:after.b<0?0:1,
+   why:`The standardized at-bats weight goes from ${fmt(b,4)} to ${fmt(after.b,4)}. `+(target===0?'At zero penalty both methods recover least squares. Hits and at-bats have opposite signs.':
+    method?'Lasso sets this weight exactly to zero. Hits still carries information.':'Ridge shrinks the total length of the weight vector. A single weight can cross zero.')
+  }
+ }
+ projection.question=({actual,pcr},[player,count],run)=>{
+  const next=3-count
+  const after=run(player,next).pcr
+  const beforeMiss=Math.abs(actual-pcr.guess),afterMiss=Math.abs(actual-after.guess)
+  return {
+   prompt:`For player ${'ABC'[player]}, does keeping ${next===2?'both scores':'just one score'} shrink the PCR miss?`,
+   values:[player,next],correct:afterMiss<beforeMiss?1:0,
+   why:`The miss changes from ${money(beforeMiss)} to ${money(afterMiss)}. Across 66 players, RMSE goes from ${money(pcr.error)} to ${money(after.error)}. One player can move in a different direction from the whole group.`
+  }
+ }
+ noise.question=({columns},[n,index])=>{
+  const target=n===20?10:20
+  const p=-Math.expm1(columns*Math.log1p(-(2**-target)))
+  const show=p<.0001?'below 0.01%':p>.9999?'above 99.99%':(p*100).toFixed(2)+'%'
+  return {
+   prompt:`Search ${columns.toLocaleString('en-US')} random ${columns===1?'column':'columns'} on ${target} rows. Is the chance of at least one perfect copy below 1%?`,
+   values:[target,index],correct:p<.01?0:1,
+   why:`The chance is ${show}. A single column has to match every row. Each extra row halves that column’s chances, while searching more columns gives more ways to get lucky.`
+  }
+ }
  return {
-  'subset-selection':[search,'At four inputs, can forward search still match the best subset?',['No','Yes'],0,[4,0],'It kept home runs at size three. That leaves no space for hits in its next choice.'],
-  'choosing-model-size':[choose,'Will adding home runs as input five lower validation error?',['Yes','No'],1,[5,0],'Validation RMSE rises from $365.5k to $374.1k, even as training RMSE falls.'],
-  'ridge-and-lasso':[shrink,'At λ = 0.10, does ridge still give at-bats a negative weight?',['Yes','No'],1,[.1,0],'The weight turns slightly positive. Ridge shrinks the overall length of the weight vector. One weight can cross zero.'],
-  'pcr-and-pls':[projection,'For player B, does the second score shrink the PCR miss?',['No','Yes'],0,[1,2],'The prediction moves from $732.4k to $673.8k, farther from $1,900k. Average squared error across all 66 players still falls.'],
-  'high-dimensional-data':[noise,'At 6,830 columns, will 20 rows bring the chance of a perfect copy below 1%?',['Yes','No'],0,[20,3],'It falls from 99.87% at ten rows to about 0.65% at twenty. Each extra row halves an individual column’s chance.']
+  'subset-selection':[search,'',['No','Yes']],
+  'choosing-model-size':[choose,'',['Yes','No']],
+  'ridge-and-lasso':[shrink,'',['Yes','No']],
+  'pcr-and-pls':[projection,'',['No','Yes']],
+  'high-dimensional-data':[noise,'',['Yes','No']]
  }
 }
