@@ -326,3 +326,10 @@ body.isStory:has(#chart) #toolbar :is(#reset,a.action){display:none}
 #scoreBody #cutChange{font-size:15px;color:#384f65;font-variant-numeric:tabular-nums;min-height:3em}
 #scoreBody table[aria-label="Test confusion matrix"]{table-layout:fixed}
 #scoreBody table[aria-label="Test confusion matrix"] th:first-child{width:29%}
+#kCompare tr[aria-current] th{color:var(--ice)}
+#kCompare tr[aria-current]{background:#f1f5fc}
+#kCompare .kMeter{display:block;padding:2px 5px;min-width:4em;background:linear-gradient(to right,#f3dfd4 var(--size),transparent var(--size))}
+#kCompare td:last-child .kMeter{background:linear-gradient(to right,#d2e3f3 var(--size),transparent var(--size))}
+#kCompare td:last-child{width:38%}
+#kCompare th:first-child{white-space:nowrap}
+@media(min-width:580px){#scoreBody #cutChange{min-height:1.5em}}

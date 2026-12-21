@@ -1,4 +1,4 @@
-// Read the current fit on demand. The dialog never trains or changes a model.
+// Inspect the current fit. Optional comparisons use the same dots and leave the lab unchanged.
 ;(()=>{
  const sheet=$('scoreSheet')
  const fixed=(v,n=3)=>Math.abs(v)>1e5?v.toExponential(2):v.toFixed(n)
@@ -89,13 +89,38 @@
   if(method==='kmeans'){
    const {cost,separation}=ML.clusterScores(model)
    return heading+section('Are the groups compact?',`You asked for ${params.k} ${params.k===1?'group':'groups'}. Each iteration assigns dots to their closest centers and moves each center to its group’s mean. After ${params.steps} updates we assign dots once more. Square each dot’s distance to its center and add them up. The total is ${fixed(cost)}. Lower means a tighter fit on these dots. More centers can lower that total just by splitting groups.`)+
-    more('Check separation',`<p>${separation===null?'Silhouette needs at least two nonempty groups, with fewer groups than dots.':'Average silhouette is '+fixed(separation)+'. It compares each dot’s average distance within its group with the smallest average distance to another group. Near 1 means well separated. Negative values suggest a dot is closer on average to another group. A singleton scores zero here.'}</p>`)
+    `<details id="kCompare"><summary>Compare 1 to 8 groups on these dots</summary>
+     <p>Look for a big drop in squared distance (cost) followed by smaller gains. Does that bend agree with the highest silhouette? A higher silhouette means tighter groups relative to their separation.</p>
+     <div id="kTable"></div></details>`+
+    more('How silhouette works',`<p>${separation===null?'Silhouette needs at least two nonempty groups, with fewer groups than dots.':'Average silhouette is '+fixed(separation)+'. It compares each dot’s average distance within its group with the smallest average distance to another group. Near 1 means well separated. Negative values suggest a dot is closer on average to another group. A singleton scores zero here.'}</p>`)
   }
   if(method==='dbscan'){
    const core=model.core.filter(Boolean).length
    return heading+section('Why can a dot be left out?',`${core} core dots have at least ${params.minPts} dots within ${params.eps} units, including themselves. Another ${labels.length-core-noise} border dots are close enough to a core dot to join. Noise dots meet neither condition.`)
   }
   return heading+section('Where did the number of groups come from?',`We began with ${labels.length} separate dots. Each merge picked the two groups with the lowest average distance between their members. After ${labels.length-count} merges, the algorithm reached the number you requested. That count is a choice you made.`)
+ }
+ function compareK(){
+  const root=$('kCompare')
+  root.ontoggle=()=>{
+   if(!root.open||root.querySelector('table'))return
+   const {k,steps}=model.params
+   const options=Array.from({length:8},(_,i)=>{
+    const requested=i+1
+    const fit=requested===k?model:ML.fit('clustering','kmeans',model.train,{k:requested,steps})
+    return {requested,...ML.clusterScores(fit)}
+   })
+   const top=Math.max(...options.map(v=>v.cost))
+   const best=options.filter(v=>v.separation!==null).sort((a,b)=>b.separation-a.separation)[0]
+   const bar=(v,fraction)=>`<span class="kMeter" style="--size:${100*fraction}%">${fixed(v)}</span>`
+   const rows=options.map(v=>`<tr${v.requested===k?' aria-current="true"':''}>
+    <th scope="row">${v.requested}${v.requested===k?' · lab':''}</th><td>${bar(v.cost,top?v.cost/top:0)}</td>
+    <td>${v.separation===null?'—':bar(v.separation,(v.separation+1)/2)}</td></tr>`)
+   $('kTable').innerHTML=`<table aria-label="K-means comparison">
+    <thead><tr><th>Groups</th><th>Cost ↓</th><th>Silhouette ↑</th></tr></thead><tbody>${rows.join('')}</tbody></table>
+    <p>${best?'The highest silhouette here is <b>'+fixed(best.separation)+' at '+best.requested+' groups</b>.':'No split here has a defined silhouette.'} With just one group there is no other group to compare.</p>
+    <p>Each row uses the same ${model.train.length} dots, one repeatable start and ${steps} ${steps===1?'update':'updates'}. Cost bars start at zero. Silhouette runs from −1 to 1. Both scores favor compact shapes. Try Moons to see why a tidy score can still split a natural group.</p>`
+  }
  }
  function projection(){
   const {center,predict,explained,optimal}=model
@@ -119,6 +144,7 @@
  $('explainScores').onclick=()=>{
   $('scoreBody').innerHTML=explanations[lab]()+dataNote()
   if($('previewCut'))previewClass()
+  if($('kCompare'))compareK()
   sheet.showModal()
   sheet.scrollTop=0
  }

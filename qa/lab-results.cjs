@@ -4,6 +4,29 @@ const base=process.env.SITE_URL||require('node:url').pathToFileURL(path.resolve(
 const labs=['regression','classification','trees','clustering','pca','descent']
 const sum=xs=>xs.reduce((a,b)=>a+b,0)
 const square=x=>x*x
+function checkK(rows,train){
+ assert.equal(rows.length,8)
+ for(const [index,{cells,centers}] of rows.entries()){
+  const groups=centers.map(()=>[])
+  let cost=0
+  const distance=(p,q)=>Math.hypot(p.x-q.x,p.y-q.y)
+  train.forEach(p=>{
+   const d=centers.map(c=>distance(p,c)),min=Math.min(...d)
+   groups[d.indexOf(min)].push(p)
+   cost+=min*min
+  })
+  const occupied=groups.filter(g=>g.length)
+  const silhouette=occupied.length<=1?null:sum(occupied.flatMap(group=>group.map(p=>{
+   if(group.length<2)return 0
+   const a=sum(group.map(q=>distance(p,q)))/(group.length-1)
+   const b=Math.min(...occupied.filter(g=>g!==group).map(g=>sum(g.map(q=>distance(p,q)))/g.length))
+   return (b-a)/Math.max(a,b)||0
+  })))/train.length
+  assert.equal(parseInt(cells[0]),index+1)
+  assert.equal(cells[1],cost.toFixed(3))
+  assert.equal(cells[2],silhouette===null?'—':silhouette.toFixed(3))
+ }
+}
 function verify({lab,train,test,labels,centers,axis,params,method},body,table,cut=.5){
  const check=v=>assert(body.includes(v),v+' missing in '+body)
  if(['regression','descent'].includes(lab)){
@@ -94,6 +117,18 @@ function verify({lab,train,test,labels,centers,axis,params,method},body,table,cu
       return {lab,method,axis,labels,centers,params,train:points.train.map(add),test:points.test.map(add)}
      })
      verify(data,await sheet.innerText(),await sheet.locator('td').allTextContents())
+     if(data.method==='kmeans'){
+      const table=page.locator('#kTable table')
+      await table.waitFor()
+      await table.evaluate(t=>t.scrollIntoView({block:'center'}))
+      if(!i&&process.env.SHOTS)await page.screenshot({path:path.join(process.env.SHOTS,'step-scorek-'+width+'.jpg'),quality:91})
+      const rows=await table.evaluate(el=>Array.from(el.tBodies[0].rows,(r,j)=>({
+       cells:Array.from(r.cells,c=>c.textContent),
+       centers:ML.fit('clustering','kmeans',points.train,{...model.params,k:j+1}).centers
+      })))
+      checkK(rows,data.train)
+      assert.equal(parseInt(await table.locator('[aria-current] th').innerText()),data.params.k)
+     }
      if(['classification','trees'].includes(id)){
       const trials=await page.evaluate(()=>{
        const original=model,input=document.querySelector('#previewCut')
@@ -128,7 +163,7 @@ function verify({lab,train,test,labels,centers,axis,params,method},body,table,cu
     }
    }
    assert.deepEqual(errors,[])
-   console.log('PASS',cases,'fits, 707 cutoffs, disclosure, overflow, focus and close at',width)
+   console.log('PASS',cases,'fits, 707 cutoffs, 16 K comparisons, disclosure, overflow, focus and close at',width)
    await page.close()
   }
  }finally{await browser.close()}
