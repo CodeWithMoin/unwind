@@ -171,7 +171,11 @@ document.querySelectorAll('a[href^="#try-"],a[href^="#fix-"]').forEach(a=>a.oncl
 window.addEventListener('hashchange',hashAction)
 load();hashAction()
 new ResizeObserver(draw).observe(plots)
-new ResizeObserver(()=>{$('inspector').style.setProperty('--toolbar-space',$('toolbar').offsetHeight+'px')}).observe($('toolbar'))
+function positionSummary(){
+ $('inspector').style.setProperty('--toolbar-space',$('toolbar').getBoundingClientRect().height+'px')
+}
+positionSummary()
+new ResizeObserver(positionSummary).observe($('toolbar'))
 $('showResults').onclick=()=>{
  $('results').focus({preventScroll:true})
  $('results').scrollIntoView({block:'center'})
