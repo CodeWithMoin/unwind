@@ -61,38 +61,49 @@ window.lessonCharts=({blue,red,green,ink,fmt,label,line,svg,headline,key})=>{
    evidence:['Compare with the straight line',`<p>The line gives ${cash(straight)} at ${a}. The selected rule gives ${cash(prediction)}. Larger dots represent more workers.</p><p>${shape===3?'The four age bands are '+bands.join(', ')+'. A vertical jump marks the switch between means.':'Each choice refits all the weights. The blue dots and workers stay fixed.'}</p>`]
   }
  }
- function join(out,[index,rule],step){
+ function join(out,[index,rule],step,frame,probe=0){
   const {knot,left,right,limits}=out
-  const x=a=>184+(a-knot)*18,y=v=>150-(v-90)*3.75
-  const height=(a,coefs)=>coefs.reduce((s,c,j)=>s+c*((a-knot)/10)**j,0)
-  const interval=Array.from({length:49},(_,j)=>j/6)
+  const order=step>=0&&step<3?step:probe
+  const labels=['Height','Slope','Bend']
+  const units=['Pay · $1,000','Slope · $1,000 per year','Change in slope · $1,000 per year²']
+  // Fixed scales for all four knots and all four constraints.
+  const [low,high,ticks]=[[90,124,[90,100,110,120]],[-2,4,[-2,0,2,4]],[-.9,.3,[-.8,-.4,0,.2]]][order]
+  const x=d=>184+d*18,y=v=>150-(v-low)*126/(high-low)
+  const value=([a,b,c,d],t)=>[a+t*(b+t*(c+t*d)),(b+2*c*t+3*d*t*t)/10,(2*c+6*d*t)/100][order]
   const oneSide=(sign,b,c)=>{
-   const at=limits[sign===1?1:0]
-   const curve=series(interval.map(d=>[x(knot+sign*d),y(height(knot+sign*d,b))]),c)
-   const tangent=step===1?line(x(knot),y(at[0]),x(knot+sign*3),y(at[0]+sign*3*at[1]),ink,dash):''
-   return curve+tangent+dot(x(knot),y(at[0]),sign===1?c:'white',sign===1?4:6,c)
+   const points=Array.from({length:49},(_,j)=>{
+    const years=sign*j/6
+    return [x(years),y(value(b,years/10))]
+   })
+   const knotValue=limits[sign===1?1:0][order]
+   return series(points,c)+dot(x(0),y(knotValue),sign===1?c:'white',sign===1?4:6,c)
   }
-  const labels=['Height','Slope','Second derivative']
-  const summary=['Free · jump of '+cash(Math.abs(out.difference)),'Joined · same height, new slope','Smooth · all three agree'][rule]
-  const grid=[90,100,110,120].map(v=>line(40,y(v),328,y(v))+label(20,y(v)+4,v)).join('')+
-   [-8,-4,0,4,8].map(i=>label(x(knot+i),169,knot+i)).join('')+label(180,188,'Close-up · age and pay in $1,000')
+  const explain=['Fit each side separately. The open dot is the limit from the left. The filled dot shows the right side at the knot.',
+   'The pieces touch. Their directions can still differ, leaving a corner.',
+   'The pieces meet and point the same way. The rate at which they turn can still change abruptly.',
+   'All three match. The curves can still take different paths away from the knot.'][rule]
+  const summary=labels[order]+' at '+knot+' · '+limits.map(v=>fmt(v[order],3)).join(' → ')+'. '+explain
+  const grid=ticks.map(v=>line(40,y(v),328,y(v),v===0?ink:undefined)+label(20,y(v)+4,v)).join('')+
+   [-8,-4,0,4,8].map(i=>label(x(i),169,knot+i)).join('')+label(180,188,'Age in years')
   const compare=labels.map((s,i)=>{
    const [a,b]=limits.map(v=>v[i])
-   return row(step===i?color(s,red):s,a===b?'Same · '+fmt(a,3):fmt(a,2)+' → '+fmt(b,2))
+   return row(order===i?color(s,blue):s,a===b?'Same · '+fmt(a,3):fmt(a,3)+' → '+fmt(b,3))
   }).join('')
+  const tabs=['Pay','Slope','Bend'].map((s,i)=>`<button data-probe="${i}" aria-pressed="${i===order}" aria-label="Plot ${s.toLowerCase()}">${s}</button>`).join('')
+  const hint=['Height gives predicted pay.','Slope measures how fast the prediction changes.','Bend measures how fast the slope changes. It is the second derivative.'][order]
   return {caption:'Wage · knot at '+knot,summary,
-   body:headline(step===0?'Height':step===1?'Slope':step===2?'Second derivative':'At the knot',step>=0&&step<3?(limits[0][step]===limits[1][step]?'Same':'Different'):['Jump','Corner','Smooth'][rule])+
-    svg(summary+'. Left and right heights '+limits.map(v=>cash(v[0])).join(' and '),grid+line(184,18,184,151,ink,dash)+
-     oneSide(-1,left,blue)+oneSide(1,right,red)+
-     (step===0?line(176,y(left[0]),176,y(right[0]),ink,'stroke-width="3"'):'')+
-     label(184,13,step===1?'Dashed guides · slopes':step===2?'Compare bending':'Knot at '+knot),194)+
-     key(color('Blue · younger',blue)+'　'+color('Red · older',red))+compare,
+   body:headline(labels[order]+' at '+knot,order<rule?'Same':'Different')+
+    svg(units[order]+'. '+summary,grid+line(184,21,184,151,ink,dash)+
+     oneSide(-1,left,blue)+oneSide(1,right,red)+label(184,13,units[order]),194)+
+     key(color('Blue · below '+knot,blue)+'　'+color('Red · '+knot+' and up',red))+
+     (step<0?`<div class="transport lambdaPicks joinPicks" role="group" aria-label="Plot a property"><span>Plot</span>${tabs}</div>`:'')+
+     key(hint+(step<0?' Changing the plot keeps the fit fixed.':''))+compare+`<div class="probeText statInfo">${explain}</div>`,
    math:[
     'At t = 0 only the constants survive. Left '+cash(left[0])+', right '+cash(right[0])+'.',
     'Slopes at '+knot+' · '+fmt(left[1],3)+' / 10 and '+fmt(right[1],3)+' / 10 in $1,000 per year.',
     'Second derivatives are 2 × the quadratic coefficients / 100. Left '+fmt(out.second,3)+', right '+fmt(out.last,3)+' in $1,000 per year².'
    ],
-   evidence:['Read the two pieces',`<p>Read each row from the younger side to the older side. Values use thousands of dollars, slopes use thousands per year, and second derivatives use thousands per year squared.</p><p>${['The open circle is the left limit. The filled point is the prediction at the knot.','One shared height still allows two different slopes.','Both sides share the first three coefficients. Only the cubic coefficient can change.'][rule]}</p>`]
+   evidence:['Read the two pieces',`<p>The fit uses ${8-rule} coefficients. Two separate cubics start with eight. Each rule ties one more pair together.</p><p>Read each row from the younger side to the older side. Values use thousands of dollars, slopes use thousands per year, and second derivatives use thousands per year squared.</p><p>${['The open circle is the left limit. The filled point is the prediction at the knot.','One shared height still allows two different slopes.','Sharing height and slope leaves two independent quadratic coefficients. The second derivatives may differ.','Both sides share the first three coefficients. Only the cubic coefficient can change.'][rule]}</p>`]
   }
  }
  function smooth(out,[a,level],step){

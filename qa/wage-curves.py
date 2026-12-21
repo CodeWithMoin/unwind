@@ -50,7 +50,7 @@ def spline(k,d):
 
 
 knots=[35,45,50,55]
-joins=[[spline(k,d).tolist() for d in [0,1,3]] for k in knots]
+joins=[[spline(k,d).tolist() for d in [0,1,2,3]] for k in knots]
 
 # Natural cubic roughness matrix on the actual ages, including a gap at 78–79.
 h=np.diff(x)
@@ -91,7 +91,7 @@ const [basis,join,smooth,local,gam]=require('./isl-7.cjs').lessons.map(l=>l.run)
 const seq=(n,f)=>Array.from({length:n},(_,i)=>f(i))
 console.log(JSON.stringify([
  seq(4,i=>basis(40,i).curve),
- seq(4,i=>seq(3,d=>join(i,d).curve)),
+ seq(4,i=>seq(4,d=>[join(i,d).curve,join(i,d).limits])),
  seq(5,i=>smooth(72,i).curve),
  [4,8,15,25].map(r=>seq(60,i=>local(i+18,r).prediction)),
  seq(2,i=>seq(41,j=>gam(j+25,i).pair))
@@ -103,9 +103,15 @@ for i,curve in enumerate(cases[0]):
          np.array(steps)[np.searchsorted([30,45,60],grid,side='right')])
     np.testing.assert_allclose(y,ref,atol=1e-6)
 for k,curves in zip(knots,cases[1]):
-    for d,curve in zip([0,1,3],curves):
+    for d,(curve,limits) in zip([0,1,2,3],curves):
         grid,y=np.array(curve)[:,:2].T
         a=spline(k,d)
+        left=a[:4]
+        right=left+np.r_[np.zeros(d),a[4:]]
+        # Limit and first two derivatives from independent polynomial fits.
+        expected_limits=[[np.polynomial.Polynomial(b).deriv(order)(0)/10**order
+                          for order in range(3)] for b in [left,right]]
+        np.testing.assert_allclose(limits,expected_limits,atol=1e-7)
         t=(grid-k)/10
         expected=np.polynomial.polynomial.polyval(t,a[:4])
         expected+=(t>=0)*t**d*np.polynomial.polynomial.polyval(t,a[4:])
@@ -128,4 +134,4 @@ for i,case in enumerate(cases[4]):
             if i:
                 row=np.r_[row,flags*t]
             np.testing.assert_allclose(row@gam[i],pair[j],atol=1e-6)
-print('PASS 4 basis curves, 12 joins, 5 smoothing splines, 240 local regressions and 164 additive/interaction predictions')
+print('PASS 4 basis curves, 16 joins and 96 one-sided limits, 5 smoothing splines, 240 local regressions and 164 additive/interaction predictions')

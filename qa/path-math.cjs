@@ -368,8 +368,8 @@ const checks = {
   'isl-regression-splines'([a,b,c],index,shape,{limits,curve,knot}){
     assert.equal(knot,[35,45,50,55][index])
     assert.equal(a===b,shape>0)
-    assert.equal(limits[0][1]===limits[1][1],shape===2)
-    assert.equal(limits[0][2]===limits[1][2],shape===2)
+    assert.equal(limits[0][1]===limits[1][1],shape>=2)
+    assert.equal(limits[0][2]===limits[1][2],shape===3)
     close(curve[(knot-18)*2][1],b)
     close(curve[(knot-17)*2][1],c)
   },

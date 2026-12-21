@@ -56,15 +56,15 @@ module.exports={
  {
   concept:'Regression splines',topic:'Inspect the join',
   title:'How can two curves meet smoothly?',
-  summary:'Fit a separate curve on each side of an age called the knot. The two pieces can jump apart, meet with a corner or flow smoothly into each other.',
-  prompt:'At 50, Joined removes the jump. Look at the slope, how fast pay changes per year. What happens to the corner when you switch to Smooth?',
-  controls:[['Knot age',0,3,1,2,'',['35','45','50','55']],['Join',0,2,1,0,'',['Free','Joined','Smooth']]],
+  summary:'Imagine drawing the wage curve in two pieces. The age where they meet is called a knot. What would it take to draw across the knot without lifting your pencil or turning a sharp corner?',
+  prompt:'At 50, match Height to close the gap. Match Slope to remove the corner. Now plot Bend and see what still jumps. Match Bend to close that gap too.',
+  controls:[['Knot age',0,3,1,2,'',['35','45','50','55']],['Match through (each adds a rule)',0,3,1,0,'',['None','Height','Slope','Bend']]],
   run:function run(index,join){
    // Cubic on the left plus extra terms on the right. Fitted to all 3,000 rows.
    const fits=
-    /*joins*/[[[108.49946379273,-3.06589082551,-30.36669238494,-6.33249851793,8.31144878051,4.61642404032,31.44031310884,5.6561023515],[115.43236143963,29.9182780713,10.7680370576,8.42761854886,-25.5734318195,-11.19480660297,-8.87564220211],[111.96199142252,13.54058508131,-6.0485752869,3.7039872715,-3.22653525277]],[[118.47987934414,-6.35644863597,-11.88027682806,-0.42428880002,2.37987085155,-4.55604996511,23.06483645857,-3.06062455017],[120.05891793649,-1.56993349969,-8.0661928253,0.45243042002,-7.10939961119,17.66152280301,-3.62594341312],[119.05614102566,2.06416863559,-1.69137986515,2.47976511976,-2.96955278934]],[[116.94936071516,-10.57314408913,-8.3313942639,0.26138507934,-4.02278913379,32.44336038031,-9.87704813417,2.29364183522],[114.6216433892,-16.3938101828,-12.21114306894,-0.48888924378,32.79460560771,-1.51429700702,2.03610638907],[119.01683363813,-0.44162423331,0.29218973761,2.1639245165,-3.72127469585]],[[114.6787848319,-8.30184395849,-2.11081866762,1.21891527445,1.15285035169,35.84405146438,-37.46611217227,8.62274521657],[115.21696884017,-7.17572018702,-1.47156445204,1.32497772827,37.066739121,-40.32561706618,9.09333160124],[118.01982820917,-1.66311214745,1.49599585913,1.79671359109,-4.92881706244]]]
+    /*joins*/[[[108.49946379273,-3.06589082551,-30.36669238494,-6.33249851793,8.31144878051,4.61642404032,31.44031310884,5.6561023515],[115.43236143963,29.9182780713,10.7680370576,8.42761854886,-25.5734318195,-11.19480660297,-8.87564220211],[113.11507744038,9.66019434957,-20.36965767718,-4.03248084621,16.90696218696,4.06413080746],[111.96199142252,13.54058508131,-6.0485752869,3.7039872715,-3.22653525277]],[[118.47987934414,-6.35644863597,-11.88027682806,-0.42428880002,2.37987085155,-4.55604996511,23.06483645857,-3.06062455017],[120.05891793649,-1.56993349969,-8.0661928253,0.45243042002,-7.10939961119,17.66152280301,-3.62594341312],[119.16407083577,-5.30098192706,-11.44947570756,-0.3826171744,18.31377636351,-2.21834697416],[119.05614102566,2.06416863559,-1.69137986515,2.47976511976,-2.96955278934]],[[116.94936071516,-10.57314408913,-8.3313942639,0.26138507934,-4.02278913379,32.44336038031,-9.87704813417,2.29364183522],[114.6216433892,-16.3938101828,-12.21114306894,-0.48888924378,32.79460560771,-1.51429700702,2.03610638907],[118.54951151502,-4.04789400812,-3.10288505785,1.3774770562,9.54818062555,-4.80745621539],[119.01683363813,-0.44162423331,0.29218973761,2.1639245165,-3.72127469585]],[[114.6787848319,-8.30184395849,-2.11081866762,1.21891527445,1.15285035169,35.84405146438,-37.46611217227,8.62274521657],[115.21696884017,-7.17572018702,-1.47156445204,1.32497772827,37.066739121,-40.32561706618,9.09333160124],[119.02381056501,2.01646084303,4.12352156862,2.29256032543,-12.85600658172,-1.49192575701],[118.01982820917,-1.66311214745,1.49599585913,1.79671359109,-4.92881706244]]]
    const knot=[35,45,50,55][index],b=fits[index][join]
-   const d=[0,1,3][join]
+   const d=join
    const left=b.slice(0,4)
    const right=left.map((v,j)=>j<d?v:v+b[4+j-d])
    const evaluate=(a,coefs)=>coefs.reduce((sum,c,j)=>sum+c*((a-knot)/10)**j,0)
@@ -76,8 +76,9 @@ module.exports={
    const at=c=>[c[0],c[1]/10,2*c[2]/100]
    const [a,before,second]=at(left),[z,after,last]=at(right)
    const difference=z-a
-   const result=join===0?'The two predictions at the join differ by $'+Math.abs(difference).toFixed(1)+'k. The right piece supplies the prediction at age '+knot+'.':
+   const result=join===0?'The left and right limits differ by $'+Math.abs(difference).toFixed(1)+'k. The right piece supplies the prediction at age '+knot+'.':
     join===1?'Same height. The slope changes from '+before.toFixed(2)+' to '+after.toFixed(2)+' thousand dollars per year.':
+    join===2?'The direction matches. The slope still changes at different rates on either side. Look at the bend row.':
     'The pieces agree in height, slope and second derivative. The third derivative can still change.'
    return {knot,curve,left,right,limits:[at(left),at(right)],difference,before,after,second,last,result,
     bars:[['Left limit',a],['Right limit',z],['Next year',evaluate(knot+1,right)]]}
@@ -89,7 +90,7 @@ module.exports={
    'A smooth cubic spline adds only a multiple of max(0,t)³ to the first cubic. This extra term, its slope and its second derivative are all zero at the knot.'],
   deeper:['How many parameters did we save?', 'Two independent cubics have eight coefficients. Three matching conditions leave five. With K fixed interior knots a cubic spline has K + 4 coefficients including the intercept. A natural cubic spline also forces linear tails beyond its boundary knots, reducing erratic extrapolation.'],
   pitfall:'A knot is a modeling choice. A visible corner at 50 is not evidence of a real change at that birthday. Compare knots inside training folds or place them at training quantiles. Check how much data supports each end.',
-  edit:'In the Smooth model, double b[4] after selecting the fit. The right piece bends differently. Which three properties still agree at the knot?',
+  edit:'With Bend selected, double b[4] after selecting the fit. The right piece bends differently. Which three properties still agree at the knot?',
   quiz:['Two cubics agree in height and slope. What might still jump?', 'The second derivative','The fitted value','The first derivative',0,'Matching the first two properties does not constrain the quadratic coefficients. The second derivatives could differ.'],
   hints:['','Height is the fitted value.','Slope is another name for first derivative.'],
   interview:['Could I get the same fit by running separate regressions on either side?', 'Only for the unrestricted case. A shared join couples the two fits. Construct a single design matrix with a common cubic and right-side terms that vanish to the required order. Fit all coefficients together.'],
