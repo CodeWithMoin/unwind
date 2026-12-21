@@ -182,4 +182,45 @@
   }
   return {source,draw,render}
  }
- const evaluationFigures={'thresholds-roc-and-precision-recall':alarmProof,'regression-metrics':metricProof,'bias-variance-and-learning-curves':riskProof,'cross-validation-and-tuning':selectionProof,}
+
+ function calibrateProof(_,stage){
+  const source=[
+   'Brier loss · Square the gap between the forecast and 1 (default) or 0 (repayment). Multiply by each outcome’s chance. Add both shares. Lower is better.',
+   'Illustration · The dashed curve scores a forecast that always tells the truth. The solid curve keeps reporting 80%.',
+   'Illustration · Bars show the chance of exactly that many defaults at 60% risk. Use the observed rate as the forecast. Compare average Brier losses below.'
+  ][stage]
+  const score=(p,q)=>p*(1-q)**2+(1-p)*q*q
+  const chances=[1,10,45,120,210,252,210,120,45,10,1].map((c,i)=>c*.6**i*.4**(10-i))
+  function draw(v){
+   if(!stage){
+    const q=v/100
+    return `<table class="proofLedger"><thead><tr><th>Outcome</th><th>Chance</th><th>Gap²</th><th>Share of loss</th></tr></thead><tbody>${['Default','Repaid'].map((name,i)=>{
+     const w=i ? .4 : .6,loss=i?q*q:(1-q)**2
+     return `<tr><th>${name}</th><td>${percent(w,0)}</td><td>${number(loss,3)}</td><td class="emphasis">${number(w*loss,4)}</td></tr>`
+    }).join('')}</tbody></table>`
+   }
+   if(stage===1){
+    const x=t=>30+300*t,y=s=>130-170*s,p=v/100
+    const lines=[t=>score(t,.8),t=>score(t,t)]
+    return `<div class="proofKey"><span>Report 80%</span><span>Report truth</span></div>`+
+     figureSvg(162,lines.map((fn,i)=>trace(Array.from({length:101},(_,j)=>[x(j/100),y(fn(j/100))]),colors[i],i===1)).join('')+
+      trace(lines.map(fn=>[x(p),y(fn(p))]),'var(--fg)')+
+      lines.map((fn,i)=>spot(x(p),y(fn(p)),colors[i],i?4:6)).join('')+
+      labelAt(330,23,'Brier score','end')+labelAt(30,155,'0%')+labelAt(180,155,'True risk')+labelAt(330,155,'100%'))
+   }
+   return figureSvg(147,labelAt(7,16,'Probability of this count','start')+labelAt(351,16,percent(chances[v],3),'end')+
+    chances.map((q,i)=>`<rect x="${12+31*i}" y="${116-q*325}" width="23" height="${q*325}" fill="${i===v?colors[1]:'#adc2dc'}"/>`+
+     labelAt(23+31*i,138,i===v?'['+i+']':i)).join(''))
+  }
+  function render(v){
+   const p=stage===1?v/100:.6,q=!stage?v/100:stage===1 ? .8 : v/10
+   const truthful=score(p,p),risk=score(p,q),extra=(p-q)**2
+   if(stage===2)return {display:v+' of 10',values:[['Observed',percent(q,0)],['Loss on 10',number(score(q,q),2)],['Fresh loss',number(risk,2)]],
+    hint:`This count occurs with probability ${percent(chances[v],3)}. ${v===6?'The sample fraction matches the truth.':v===10?'A 100% forecast fits all ten. It costs 1 per repayment on fresh data. Forecasting 60% cuts expected loss from 0.40 to 0.24.':'Reporting 60% instead gives 0.24 on fresh cards on average.'}`}
+   return {display:v+'%',values:[['Best loss',number(truthful,4)],['Your loss',number(risk,4)],['Extra loss',number(extra,4)]],
+    hint:(!stage?`${number(.6*(1-q)**2,4)} + ${number(.4*q*q,4)} ≈ ${number(risk,4)}. `:'')+
+     `Extra loss = (${number(q,2)} − ${number(p,2)})² = ${number(extra,4)}. ${p===q?'The forecast matches the true risk.':stage?'Try a true rate of 80%.':'Try reporting 60%.'}`}
+  }
+  return {source,draw,render,duration:stage===2?3200:null}
+ }
+ const evaluationFigures={'probability-calibration':calibrateProof,'thresholds-roc-and-precision-recall':alarmProof,'regression-metrics':metricProof,'bias-variance-and-learning-curves':riskProof,'cross-validation-and-tuning':selectionProof,}

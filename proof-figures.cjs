@@ -7,6 +7,17 @@ const hitters=require('./isl-6.cjs').lessons[2].run(0,1)
 const groups=require('./mini-groups.cjs').data
 const foundation=require('./mini-foundations.cjs').data
 module.exports={
+ 'probability-calibration':{
+  data:null,
+  steps:[
+   ["Imagine cards that default 60% of the time. Report one probability for all of them. Do you get a better score by rounding up to sound more confident?",
+    "Why a Brier score rewards honesty","Reported risk",0,100,1,60,80,"Report 80%"],
+   ["Keep reporting 80%. Now change the true rate. The best possible score moves too. How much extra error comes from the wrong forecast alone?",
+    "Separate uncertainty from the cost of a wrong probability","True risk",0,100,1,0,60,"Try 60%"],
+   ["The true risk is 60% again. Fit your forecast to ten independent cards by copying their observed rate. Compare your score on those ten with the expected score on fresh cards.",
+    "How to test a calibration adjustment","Defaults in 10",0,10,1,6,10,"All 10 default"]
+  ]
+ },
  'thresholds-roc-and-precision-recall':{
   data:require('./mini-audit.cjs').data.bins,
   steps:[
