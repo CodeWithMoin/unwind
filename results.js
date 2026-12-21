@@ -207,7 +207,7 @@
   }
   return title('What survives the projection?')+
    `<p>Each dot casts a shadow on the line. The positions of those shadows keep <b>${pct(explained)}</b> of the original spread. The calculation uses every dot, with no class labels.</p>`+
-   calc(`Spread along line ÷ total spread<br>${fixed(along)} ÷ ${fixed(total,4)} ≈ ${pct(explained)}`)+
+   calc(`Spread along line ÷ total spread<br>${fixed(along,4)} ÷ ${fixed(total,4)} ≈ ${pct(explained)}`)+
    section('What is PC1?',`The first principal component points in the direction with the widest spread of shadows. Its maximum here is ${pct(optimal)}. ${model.params.angle?'Set rotation to 0° to see that direction again.':'Rotate toward 90° and compare the spread of the shadows.'} The original dots stay put.`)+
    more('Where do these numbers come from?',`<p>Sum squared distances from the center, first for the shadows and then for the original dots. Converting both sums to sample variances divides them by the same number, so the ratio stays the same.</p>`)
  }
@@ -222,6 +222,8 @@
   if($('missRank'))previewError()
   if($('previewCut'))previewClass()
   if($('kCompare'))compareK()
+  // WebKit leaves pointer-activated buttons unfocused. Give the dialog a return target.
+  $('explainScores').focus({preventScroll:true})
   sheet.showModal()
   sheet.scrollTop=0
  }
