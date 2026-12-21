@@ -83,4 +83,53 @@
   }
   return {source,draw,render,choices:stage===0?['18 mpg','19 mpg','22 mpg']:null,duration:stage?null:2400}
  }
- const evaluationFigures={'bias-variance-and-learning-curves':riskProof,'cross-validation-and-tuning':selectionProof,}
+
+ function metricProof(mpg,stage){
+  const mean=total(mpg)/3,rss=c=>total(mpg.map(y=>(y-c)**2)),base=rss(mean)
+  const snap=v=>v===19.67?mean:v
+  const errs=v=>mpg.map(y=>Math.abs(y-v))
+  const source=[
+   'Illustrative edit · Only 22 mpg is the actual third value. Squared error favors the mean. Absolute error favors the median.',
+   'Auto · Blue is the total squared error in mpg². The dashed line is the smallest possible total. At 19.67 we snap to the exact mean, 59/3.',
+   'Auto · Absolute gaps in mpg. The change column shows the effect on each gap of moving right by 0.1 mpg.'
+  ][stage]
+  function draw(v){
+   if(!stage){
+    const x=y=>24+(y-18)*14,avg=(37+v)/3
+    return figureSvg(153,trace([[24,47],[332,47]],'#ada99e')+
+     [18,19,v].map((t,i)=>spot(x(t),47,i===2?colors[1]:'var(--fg)',5)+labelAt(x(t),i===1?70:30,t)).join('')+
+     [19,avg].map((t,i)=>{
+      const h=96+i*35
+      return trace([[x(t),78],[x(t),h]],colors[i],true)+spot(x(t),h,colors[i],6)+
+       trace([[x(t)+7,h],[170,h]],colors[i])+labelAt(180,h+5,(i?'Mean ':'Median ')+number(t,2),'start')
+     }).join(''))
+   }
+   if(stage===1){
+    const x=t=>27+(t-17)*51,y=t=>116-2.65*(t-base)
+    return figureSvg(152,labelAt(30,18,'Sum of squares','start')+
+     trace([[27,y(base)],[333,y(base)]],colors[1],true)+
+     trace(Array.from({length:121},(_,i)=>17+i/20).map(t=>[x(t),y(rss(t))]),colors[0])+
+     spot(x(snap(v)),y(rss(snap(v))),colors[0],6)+labelAt(27,145,17)+labelAt(163,145,'Mean')+labelAt(333,145,23))
+   }
+   const next=errs(v+.1)
+   return `<table class="proofLedger"><thead><tr><th>Car</th><th>${number(v,1)}</th><th>${number(v+.1,1)}</th><th>Change</th></tr></thead><tbody>${errs(v).map((a,i)=>`<tr><th>${mpg[i]} mpg</th><td>${number(a,1)}</td><td>${number(next[i],1)}</td><td class="${next[i]<a?'emphasis':''}">${next[i]<a?'−':'+'}0.1</td></tr>`).join('')}</tbody></table>`
+  }
+  function render(v){
+   if(!stage){
+    const avg=(37+v)/3
+    return {display:v+' mpg',values:[['Last car moves','+'+(v-22)],['Mean moves','+'+number(avg-mean,2)],['Median moves','0']],
+     hint:`(18 + 19 + ${v}) ÷ 3 ≈ ${number(avg,2)}. The mean takes a third of the change. The middle reading stays at 19.`}
+   }
+   if(stage===1){
+    const t=snap(v),extra=rss(t)-base
+    return {display:t===v?number(t,2):'59/3 ≈ 19.67',values:[['Minimum',number(base,3)],['Extra',number(extra,extra<.01&&extra>0?4:3)],['RMSE',number(Math.sqrt(rss(t)/3),3)]],
+     hint:t===mean?'Extra cost is zero. Divide the minimum by 3 and take the square root for the lowest RMSE.':`Extra cost = 3 × (${number(t,2)} − 59/3)² ≈ ${number(rss(t)-base,4)}. ${t<mean?'Move right.':'Move left.'}`}
+   }
+   const old=total(errs(v)),next=total(errs(v+.1))
+   const shrink=mpg.filter(t=>v<t).length
+   return {display:number(v,1)+' mpg',values:[['Old sum',number(old,1)],['New sum',number(next,1)],['New MAE',number(next/3,3)]],
+    hint:`Smaller gaps · ${shrink} of 3. The total ${next<old?'falls':'rises'} by ${number(Math.abs(next-old),1)} mpg. ${v===19?'Moving from 18.9 to 19 helped. Moving past 19 hurts.':'Try 18.9 and then 19.'}`}
+  }
+  return {source,draw,render}
+ }
+ const evaluationFigures={'regression-metrics':metricProof,'bias-variance-and-learning-curves':riskProof,'cross-validation-and-tuning':selectionProof,}

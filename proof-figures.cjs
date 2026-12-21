@@ -7,6 +7,17 @@ const hitters=require('./isl-6.cjs').lessons[2].run(0,1)
 const groups=require('./mini-groups.cjs').data
 const foundation=require('./mini-foundations.cjs').data
 module.exports={
+ 'regression-metrics':{
+  data:require('./mini-evaluation.cjs').data.mpg,
+  steps:[
+   ["Our three Auto readings are 18, 19 and 22 mpg. Imagine the last value was entered incorrectly. When you raise it, which single forecast follows it farther, the mean or the middle reading?",
+    "Why choose a scoring rule first?","Last reading",22,40,1,22,34,"Try 34 mpg"],
+   ["Restore the real readings. Square each gap and add the three squares. Can you make the total smaller than it is at the mean?",
+    "Derive the extra cost of missing the mean","Forecast",17,23,0.01,22,19.67,"Use the mean"],
+   ["Now charge equally for every mpg missed. Increase your forecast by 0.1 mpg. Which gaps get bigger and which get smaller? Try moving through 19.",
+    "Why the median minimizes absolute error","Starting forecast",17,23,0.1,18.5,19,"Start at 19"]
+  ]
+ },
  'bias-variance-and-learning-curves':{
   data:require('./mini-evaluation.cjs').data.mpg,
   steps:[
