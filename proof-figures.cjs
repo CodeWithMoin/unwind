@@ -7,6 +7,17 @@ const hitters=require('./isl-6.cjs').lessons[2].run(0,1)
 const groups=require('./mini-groups.cjs').data
 const foundation=require('./mini-foundations.cjs').data
 module.exports={
+ 'gaussian-mixtures':{
+  data:groups.points.map(row=>row[0]),
+  steps:[
+   ["Try dividing sample 7 between the two bells. The real log likelihood stays fixed. Your split gives a score that can approach it from below. Which share closes the gap?",
+    "How the gap measures disagreement with the model","Credit given to A",0,100,0.1,0,40.7,"Use exact share"],
+   ["Give all eight samples their best shares. Hold those shares still while you move the centers and group sizes toward their new values. Can the real score drop below its starting value here?",
+    "Why an EM step cannot hurt the training fit","Progress toward the update",0,100,1,0,100,"Finish update"],
+   ["What if we let one bell get arbitrarily narrow? Center it on sample 7 and shrink its spread. Watch that one sample lift the total score even as the bell loses contact with the others.",
+    "The danger of a collapsing component","Tenfold reductions in spread",0,6,1,0,4,"Shrink 10,000×"]
+  ]
+ },
  'dbscan':{
   data:require('./nci60-map.json'),
   steps:[

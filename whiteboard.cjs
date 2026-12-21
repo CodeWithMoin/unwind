@@ -61,7 +61,7 @@ module.exports={
  'With centers fixed, moving a point x from B to A changes the cost by ‖x − A‖² − ‖x − B‖². A switch to a nearer center makes this negative. In a tie either choice gives the same cost. Dot 8 saves about 175.2 − 52.1 = 123.1.',
  'Once each center is its group’s mean and every point has its nearest center, neither step can help on its own. Changing the assignments and centers together can still give a better solution. That is why the two starts can stop at different costs. Absolute distance in one dimension would lead to a median instead.'],
  'gaussian-mixtures':['What makes an EM update safe?',
- 'For observed x, latent group z and any distribution q over groups, log p(x) equals the average under q of log p(x,z) − log q(z), plus the KL divergence from q to the model posterior p(z|x).',
+ 'Call the two weighted bell heights a and b. Give A a fraction q and B the rest. Then log(a + b) is at least q log(a/q) + (1 − q) log(b/(1 − q)), treating zero-weight terms as zero. Equality holds when q = a/(a + b). More generally, for observation x, hidden group z and a distribution q over groups, log p(x) equals the average under q of log p(x,z) − log q(z), plus the KL divergence from q to the model posterior p(z|x).',
  'The divergence is nonnegative. Choosing q equal to the current posterior in the E step makes this lower bound tight. Increasing the bound with q fixed in the M step cannot reduce the observed log likelihood.',
  'This reasoning assumes the update actually increases the bound. It does not ensure a global optimum. For unconstrained Gaussian mixtures a component may collapse on a single point, so monitor covariance eigenvalues and constrain them.'],
  'pca-svd':['Show why the first component is an eigenvector',

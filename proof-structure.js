@@ -93,4 +93,53 @@
   }
   return {source,draw,render,choices:stage===2?['1 → 64','64 → 1']:null,duration:stage===2?2600:null}
  }
- const structureFigures={'dbscan':borderProof,'hierarchical-clustering':linkageProof,}
+
+ function boundProof(x,stage){
+  const density=(z,m,s)=>Math.exp(-.5*((z-m)/s)**2)/(Math.sqrt(2*Math.PI)*s)
+  const start=x.map(z=>[.5*density(z,20,8),.5*density(z,40,8)])
+  const credits=start.map(([a,b])=>a/(a+b)),count=total(credits)
+  const muA=total(x.map((z,i)=>z*credits[i]))/count,muB=total(x.map((z,i)=>z*(1-credits[i])))/(8-count)
+  const share=v=>v===40.7?credits[6]:v/100
+  const term=(a,q)=>q?q*Math.log(a/q):0
+  const bound=([a,b],q)=>term(a,q)+term(b,1-q)
+  function scores(v){
+   if(!stage)return [Math.log(total(start[6])),bound(start[6],share(v))]
+   if(stage===1){
+    const mix=(a,b)=>a+(b-a)*v/100
+    const p=mix(.5,count/8),a=mix(20,muA),b=mix(40,muB)
+    const rows=x.map(z=>[p*density(z,a,8),(1-p)*density(z,b,8)])
+    return [total(rows.map(row=>Math.log(total(row)))),total(rows.map((row,i)=>bound(row,credits[i])))]
+   }
+   const log=x.map(z=>Math.log(.5*density(z,x[6],8*10**(-v))+.5*density(z,30,15)))
+   return [total(log),log[6]]
+  }
+  const source=[
+   'NCI60 · Sample 7 alone at 31.20. Centers 20 and 40, equal weights, spread 8. Higher means better. The 40.7% tick uses the exact share.',
+   'All eight samples · Gray marks the starting score. Less negative is better. Spread stays 8. Drag to inspect the path to the first full EM step.',
+   'Stress test · Equal weights. The other bell stays at 30 with spread 15. This is a constructed failure case, separate from the fixed-spread fit.'
+  ][stage]
+  const axis=stage===2?6:100
+  const left=stage===0?-4.8:stage===1?-31.5:-35,right=stage===0?-3.7:stage===1?-30.25:-21
+  const X=v=>68+260*v/axis,Y=y=>123-102*(y-left)/(right-left)
+  const series=Array.from({length:201},(_,j)=>scores(j*axis/200))
+  function draw(v){
+   const s=scores(v)
+   const title=stage===2?'Sum of log densities':'Log likelihood'
+   return `<div class="proofKey"><span>${title}</span>${stage===2?'':'<span>Lower bound</span>'}</div>`+
+    figureSvg(160,labelAt(58,26,right,'end')+labelAt(58,128,left,'end')+labelAt(68,149,0)+
+     trace([[68,21],[68,123],[328,123]],'#c9c5b8')+
+     (stage===1?trace([[X(0),Y(series[0][0])],[X(100),Y(series[0][0])]],'#827c6e',true):'')+
+     (stage===2?[0]:[0,1]).map(i=>trace(series.map((pair,j)=>[X(axis*j/200),Y(pair[i])]),colors[i],i===1)+
+      spot(X(v),Y(s[i]),colors[i],i?4:6)).join('')+labelAt(198,149,['Credit to A','Progress','Tenfold reductions'][stage])+labelAt(325,149,stage===2?6:'100%'))
+  }
+  function render(v){
+   const [l,b]=scores(v)
+   if(stage===2)return {display:v+(v===1?' step':' steps'),values:[['Start',number(scores(0)[0],2)],['Sample 7',number(b,2)],['All eight',number(l,2)]],
+    hint:`Spread = ${number(8*10**(-v),v)}. ${v<2?'At first, the other points lose more than sample 7 gains. Keep shrinking.':'A narrower bell gives sample 7 a taller peak. The broad bell keeps the other scores finite. Set a minimum spread to stop this trick.'}`}
+   return {display:v===40.7?'≈ '+percent(credits[6],2):v+'%',values:[['Actual',number(l,4)],['Bound',number(b,4)],['Gap',l-b<1e-12?'0':l-b<.0001?'<0.0001':number(l-b,4)]],
+    hint:!stage?(v===40.7?'No gap. Dividing A’s height by both heights together gives this share. This is the E step.':`The model gives A ${percent(credits[6],2)}. ${share(v)<credits[6]?'Increase':'Decrease'} A’s credit to tighten the bound.`):
+     `Start ≤ bound ≤ actual\n${number(series[0][0],3)} ≤ ${number(b,3)} ≤ ${number(l,3)}. The gap is actual minus bound. ${v===100?'The next E step closes the new gap.':''}`}
+  }
+  return {source,draw,render,duration:stage===2?3600:null}
+ }
+ const structureFigures={'gaussian-mixtures':boundProof,'dbscan':borderProof,'hierarchical-clustering':linkageProof,}
