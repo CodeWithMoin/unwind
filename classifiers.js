@@ -124,7 +124,7 @@ function compare(out,[balance,income],step){
  const max=[.05,.125,.25,.5,1].find(v=>v>=Math.max(...overall,...fitted))
  function pair(title,values,top,index){
   const lines=values.map((v,i)=>{
-   const color=i===0?blue:red,h=top+26+i*26,w=v/max*158
+   const color=i===0?red:blue,h=top+26+i*26,w=v/max*158
    return `<g class="unfold" style="--i:${index*2+i}">${label(48,h+4,i?'Students':'Others',color,13)}
     <rect x="99" y="${h-7}" width="${w}" height="14" rx="2" fill="${color}"/>
     ${label(305,h+4,pct(v,3),color,13)}</g>`
@@ -133,7 +133,7 @@ function compare(out,[balance,income],step){
  }
  const overallTitle='Observed · all balances and incomes'
  const modelTitle=`Fitted · ${dollars(balance)} balance, ${dollars(income*1000)} income`
- const summary=`Same inputs · Students ${pct(fitted[1],3)}, others ${pct(fitted[0],3)}`
+ const summary=`Students default more often overall (${pct(overall[1])} vs ${pct(overall[0])}). At the same inputs, the model gives students less risk (${pct(fitted[1],3)} vs ${pct(fitted[0],3)}).`
  return {
   caption:'Default · two different questions',
   summary,
@@ -145,9 +145,9 @@ function compare(out,[balance,income],step){
     key('Shared scale adjusts from 0 to '+pct(max,1)+'.')+
     (step<0?`<div class="balanceMix">
      <b>Share of each group by balance</b>
-     <div class="bandKey"><span class="blueText">Left · Others</span>　<span class="redText">Right · Students</span>　0–40%</div>
+     <div class="bandKey"><span class="redText">Left · Others</span>　<span class="blueText">Right · Students</span>　0–40%</div>
      <div class="balanceBands" role="group" aria-label="Share of each group by starting balance">${histogram}</div>
-     <div class="chartNote" role="status">${selection}</div></div>`:''),
+     <div class="chartNote" role="status">${selection}</div><a class="mixLesson" href="${window.unwindLink('learn-confounding-and-standardization.html#derive-reweight')}">Give both groups the same balance mix →</a></div>`:''),
 
   math:[
    `Students 127 / 2,944 = ${pct(overall[1])}. Others 206 / 7,056 = ${pct(overall[0])}.`,
@@ -203,7 +203,23 @@ function scorecard({held,qda},block=0){
   </div>
  </div>`
 }
-function map(out,[x,y],step,frame,block){
+// On this Smarket fit the linear log odds decrease as yesterday’s return
+// increases. Find the two adjacent slider ticks straddling 50% at this y.
+function crossing(x,y,run){
+ let lo=-30,hi=30
+ while(hi-lo>1){
+  const mid=Math.floor((lo+hi)/2)
+  if(run(mid/10,y).up>=.5)lo=mid
+  else hi=mid
+ }
+ const pair=[lo/10,hi/10].map(value=>({value,p:run(value,y).up}))
+ const buttons=pair.map(({value,p})=>`<button data-range="${value}" aria-pressed="${x===value}">
+   ${value}% → ${p>=.5?'Up':'Down'}<span>${pct(p,Math.abs(p-.5)<.00005?4:2)} Up</span></button>`).join('')
+ return `<div class="crossing"><b>Cross the blue line</b> · 50% chance of Up
+   <div role="group" aria-label="Yesterday’s return on either side of the line">${buttons}</div>
+   <p>Keep the earlier day at ${y}%. The label flips, but the chance of Up changes by only ${((pair[0].p-pair[1].p)*100).toFixed(2)} percentage points.</p></div>`
+}
+function map(out,[x,y],step,frame,block,run){
  const {groups,shared,prior,densities,weights,lda,qda}=out
  const linear=lda?.up??out.up
  const check=step===-1?scorecard(out,block):''
@@ -222,7 +238,8 @@ function map(out,[x,y],step,frame,block){
    label(xx(k),250,k+'%')+label(60,yy(k)+4,k+'%')).join('')
  const names=label(188,267,'Yesterday',ink,14)+
   `<g transform="translate(24,125) rotate(-90)">${label(0,0,'Two days ago',ink,14)}</g>`
- const selected=line(px,py,px,233,ink,dashed)+line(80,py,px,py,ink,dashed)+dot(px,py,ink,5.4)
+ const guides=dashed+' stroke-width="1.5"'
+ const selected=line(px,py,px,233,ink,guides)+line(80,py,px,py,ink,guides)+dot(px,py,ink,6.5)
  const summary=qda?`LDA ${linear>=.5?'Up':'Down'} · QDA ${qda.up>=.5?'Up':'Down'} · ${(linear>=.5)===(qda.up>=.5)?'agree':'disagree'}`:`LDA · Up ${pct(linear)}, Down ${pct(1-linear)}`
  const zones=label(118,203,'Up',green,17)+label(252,52,'Down',red,17)
  const display=(step===0&&qda?line1:step===1&&qda?line2:line1+line2)
@@ -243,9 +260,9 @@ function map(out,[x,y],step,frame,block){
   const f=v=>fmt(v,7)
   return {
    caption:'Smarket · 998 training days', summary,
-   body:headline('Chance of Up',pct(linear))+
+   body:headline('Chance of Up',pct(linear,gap<.005?4:2))+
     key(`${near}LDA picks ${linear>=.5?'Up':'Down'} · ${distance} percentage points from 50%.`)+
-    (readout?graph.replace('360 274','360 302').replace('</svg>',readout+'</svg>'):graph)+key('Blue line = 50% Up. Tap to try another day.')+check,
+    (readout?graph.replace('360 274','360 302').replace('</svg>',readout+'</svg>'):graph)+(step<0?crossing(x,y,run):key('Blue line = 50% Up. Tap to try another day.'))+check,
    math:[
     `Down 491 / 998 = ${pct(prior[0])}. Up 507 / 998 = ${pct(prior[1])}.`,
     `Up weight ≈ ${fmt(prior[1],5)} × ${f(densities[1])} ≈ ${f(weights[1])}. Down weight ≈ ${f(weights[0])}.`,
@@ -276,7 +293,7 @@ function map(out,[x,y],step,frame,block){
 function decisions(out,[t,cost],step){
  const {tp,fp,tn,fn,penalty,recall,precision,rule,accuracy,bins}=out
  const f=precision===null?'Undefined':pct(precision,1)
- const summary=`${pct(accuracy)} accurate · ${tp} of 79 defaults caught · ${penalty.toLocaleString('en-US')} points lost`
+ const summary=`${pct(accuracy)} accurate · ${tp} of 79 defaults caught. ${fp.toLocaleString('en-US')} false ${fp===1?'alarm':'alarms'} + ${fn} missed × ${cost} = ${penalty.toLocaleString('en-US')} points lost.`
  const highlight=(i,j)=>(step===0&&i===0)||(step===1&&j===0)||(step===2&&i!==j)
  const cell=(i,j,value,name)=>{
   const percentage=100*value/(i===0?79:1921)
@@ -316,7 +333,7 @@ function decisions(out,[t,cost],step){
  return {
   caption:'Default · 2,000 held-out cards',summary,
   body:'<div class="decisionDisplay">'+(step<0?picks+strip.replace('<svg ','<svg data-span="100" '):strip)+matrix+
-   key('Each bar shows a share of its row.')+
+   key('Each bar shows a share of its row. A false alarm costs 1 point. A miss costs '+cost+(cost===1?' point.':' points.'))+
    track('Accuracy',pct(accuracy))+track('Recall',pct(recall,1))+track('Precision',f)+(precision===null?key('With no alerts, precision would require dividing 0 by 0.'):'')+
    track('Points lost',fp+' + '+fn+' × '+cost+' = '+penalty)+
    (step<0?key(score):'')+

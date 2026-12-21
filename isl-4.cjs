@@ -52,8 +52,8 @@ module.exports = {
  {
   concept:'Confounding',topic:'Compare similar cards',
   title:'Do students default more often?',
-  summary:'Students have a higher default rate overall. Compare cards at the same balance and income, and the fitted order reverses.',
-  prompt:'Look at the top pair, then the bottom pair. Who looks riskier each time? Pick a balance band below the bars to see who carries more debt.',
+  summary:'Default means failing to repay a debt. In this sample, students default more often. Compare cards at the same balance and income and the model gives students a lower risk.',
+  prompt:'Read the blue student bars first. Why does the top one beat the red bar while the bottom one falls short? Compare the shares in the highest balance band.',
   controls:[['Same balance',0,2500,50,1500],['Same annual income',15,55,5,30]],
   displayValues:[dollars(50),Array.from({length:9},(_,i)=>'$'+(15+i*5)+',000')],
   run:function run(balance,income){
@@ -185,7 +185,7 @@ module.exports = {
   concept:'Decision thresholds',topic:'Choose a cutoff',
   title:'Can 96% accuracy miss every default?',
   summary:'A model gives a chance. You choose when it triggers an alert. If only 79 of 2,000 cards default, staying silent is 96.05% accurate.',
-  prompt:'Start with no alerts. Try 50%, then 20%. Watch defaults move from Missed to Caught. What happens to false alarms?',
+  prompt:'Alert when a card’s score reaches the cutoff. Lower it to 50%, then 20%, to catch more defaults. Change the cost of a miss. The bill changes even when the alerts stay the same.',
   controls:[['Alert at or above',0,100,5,100,'%'],['Cost of one miss',1,20,1,5,' points']],
   run:function run(cutoff,cost){
     // Fit on 8,000 rows. Hold out every fifth card for this exercise.

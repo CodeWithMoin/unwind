@@ -17,7 +17,7 @@ const falseAlerts=[1921,192,107,79,55,39,30,23,18,13,10,7,6,3,2,0,0,0,0,0,0]
    const r=p.locator('#decision-thresholds')
    const knob=r.locator('.knob input'),reset=r.locator('[data-local=roomReset]')
    const brief=r.locator('.selectionSummary')
-   assert.match(await brief.innerText(),/96.05% accurate · 0 of 79 defaults caught · 395 points lost/)
+   assert.match(await brief.innerText(),/96\.05% accurate · 0 of 79 defaults caught\. 0 false alarms \+ 79 missed × 5 = 395 points lost/)
    assert(await brief.isVisible())
    for(const t of [50,20,100]){
     const button=r.locator('[data-range="'+t+'"]')
@@ -42,7 +42,7 @@ const falseAlerts=[1921,192,107,79,55,39,30,23,18,13,10,7,6,3,2,0,0,0,0,0,0]
       const read=s=>Array.from(el.querySelectorAll(s),b=>b.textContent)
       rows.push({k,t,counts:read('.alertGrid td b').map(v=>+v.replace(',','')),metrics:read('.decisionDisplay .classPair b'),
        bars:Array.from(el.querySelectorAll('.rowScale i'),b=>parseFloat(b.style.width)/100),
-       costText:read('.decisionDisplay .chartNote').at(-2),
+       costText:read('.decisionDisplay .chartNote').at(-2),summary:read('.selectionSummary')[0],
        options:Array.from(el.querySelectorAll('.costDot'),e=>Math.round((140-e.cy.baseVal.value)*2000/122)),
        best:el.querySelector('.observedCost').innerText,
        chosen:el.querySelector('.chosenCost').cx.baseVal.value})
@@ -50,7 +50,7 @@ const falseAlerts=[1921,192,107,79,55,39,30,23,18,13,10,7,6,3,2,0,0,0,0,0,0]
     }
     return rows
    })
-   for(const {k,t,counts,metrics,bars,costText,options,best,chosen} of scores){
+   for(const {k,t,counts,metrics,bars,costText,summary,options,best,chosen} of scores){
     const tp=caught[t/5],fp=falseAlerts[t/5],fn=79-tp,tn=1921-fp
     assert.deepEqual(counts,[tp,fn,fp,tn])
     ;[tp/79,fn/79,fp/1921,tn/1921].forEach((v,i)=>assert(Math.abs(bars[i]-v)<1e-6))
@@ -60,6 +60,7 @@ const falseAlerts=[1921,192,107,79,55,39,30,23,18,13,10,7,6,3,2,0,0,0,0,0,0]
     assert(best.includes(winners.join(' and ')+' gave'))
     assert(Math.abs(chosen-36-t*3.08)<.0001)
     const total=fp+k*fn
+    assert(summary.includes(`${fp.toLocaleString('en-US')} false ${fp===1?'alarm':'alarms'} + ${fn} missed × ${k} = ${total.toLocaleString('en-US')} points lost.`))
     assert.deepEqual(metrics,[(100*((tp+tn)/2000)).toFixed(2)+'%',(100*(tp/79)).toFixed(1)+'%',tp+fp?(100*(tp/(tp+fp))).toFixed(1)+'%':'Undefined',fp+' + '+fn+' × '+k+' = '+total])
     const diff=total-10-k*55
     if(diff!==0)assert(costText.includes(Math.abs(diff)+' point')&&costText.includes(diff>0?'more':'less'))

@@ -235,8 +235,15 @@
 .balanceBands button:hover{border-color:var(--hair)}
 .balanceBands button[aria-pressed=true]{border-color:var(--ice);background:#eff4fb;color:#174875}
 .balanceBands span{box-sizing:content-box;display:flex;align-items:end;justify-content:center;height:40px;gap:2px;border-bottom:1px solid #aaa796;margin:0 4px 4px}
-.balanceBands i{width:30%;max-width:20px;background:#205894}
-.balanceBands i+i{background:#b43b1c}
+.balanceBands i{width:30%;max-width:20px;background:#b43b1c}
+.balanceBands i+i{background:#205894}
+.mixLesson{display:block;color:var(--ice);font-size:14px;text-align:center;padding:10px 0}
+.crossing{font-size:14px;line-height:1.45;margin-top:7px}
+.crossing>div{display:flex;gap:7px;margin:6px 0}
+.crossing button{flex:1;color:var(--ice);padding:6px 3px;min-height:44px;font-weight:600;border:1px solid var(--hair);border-radius:5px;background:var(--surface)}
+.crossing button[aria-pressed=true]{border-color:var(--ice);background:#e6eff7}
+.crossing button span{display:block;font-weight:400;color:var(--fg);font-size:13px;margin-top:2px}
+.crossing p{font-size:14px;line-height:1.4;color:var(--dim)}
 .balanceMix .chartNote{font-size:14px;color:var(--fg)}
 .bandKey{font-size:13px;margin-top:4px;color:var(--dim)}
 .holdout{font-size:15px;margin-top:12px;border-top:1px solid var(--hair);padding:10px 0 0}
