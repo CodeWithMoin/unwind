@@ -122,6 +122,17 @@
   clearTimeout(timer)
   arriving=push&&!motion.matches
   select(paper)
+  const step=paper.showProof?.(part)
+  if(step){
+   arriving=false
+   if(push){
+    step.part.tabIndex=-1
+    step.part.focus({preventScroll:true})
+   }
+   step.board.scrollIntoView({block:'start',behavior:'instant'})
+   spy()
+   return
+  }
   const panel=paper.querySelector('.classroom')
   if(part&&panel&&panel.dataset.stage!==part)paper.changeView(part)
   const target=panel&&part?paper.querySelector('.stepTabs'):document.getElementById(hash.slice(1))||paper

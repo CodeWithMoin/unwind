@@ -3,6 +3,7 @@ module.exports=({read,put,has,ic,page,lesson,search,esc,names})=>{
  const modules=name=>require('./course-'+name+'.cjs')
  const [data,evaluation]=modules('data'),[unsup,applied]=modules('applied')
  const figures=require('./proof-figures.cjs')
+ const steps=require('./proof-steps.cjs')
  const answers=require('./experiment-answers.cjs')
  const proofs=Object.assign({},...['whiteboard','theory-foundations','theory-models','theory-inference'].map(name=>require('./'+name+'.cjs')))
  if(has('course-decisions.cjs'))applied.lessons.push(...modules('decisions'))
@@ -80,13 +81,18 @@ module.exports=({read,put,has,ic,page,lesson,search,esc,names})=>{
   const g=groups[l.m],before=lessons[n-1],after=lessons[n+1],checkpoint=after?.m!==l.m
   const lab=names[l.lab.split('.')[0]]||'Worked example'
   const proof=proofs[l.id],answer=answers[l.id],figureSet=figures[l.id]
+  const views=steps[l.id].map(item=>{
+   const [title,slug]=Array.isArray(item)?item:[item,item.toLowerCase().replaceAll(' ','-')]
+   return {title,id:'derive-'+slug}
+  })
+  if(views.length!==3||new Set(views.map(v=>v.id)).size!==3||views.some(v=>!/^derive-[a-z0-9-]+$/.test(v.id)))throw Error('Invalid derivation links '+l.id)
   function proofPart(t,i){
-   const caption=['Set up','Reason it through','What follows'][i]
+   const caption=(i+1)+' · '+esc(views[i].title)
    const part=figureSet?.steps[i]
    const explanation=part?`<p>${esc(part[0])}</p>
     <div class="proofFigure" data-config="${esc(JSON.stringify(part.slice(2)))}" ${i?'':`data-stats="${esc(JSON.stringify(figureSet.data))}"`} hidden></div>
     <details class="proofDeep"><summary>${esc(part[1])}</summary><p>${esc(t)}</p></details>`:`<p>${esc(t)}</p>`
-   return `<div class="proofPart"><div class="folio">${caption}</div>${explanation}</div>`
+   return `<div class="proofPart" id="${views[i].id}" aria-label="Step ${i+1} of 3 · ${esc(views[i].title)}" role="group"><div class="folio">${caption}</div>${explanation}</div>`
   }
   if(answer?.length!==2||answer.some(a=>!a.trim()))throw Error('Missing experiment answer '+l.id)
   const figure='<figure id="mini" hidden></figure>'
@@ -103,7 +109,10 @@ module.exports=({read,put,has,ic,page,lesson,search,esc,names})=>{
   <section id="derive" aria-labelledby="proofTitle">
    <div class="readingHead"><div class="folio">Theory</div><a class="textLink" href="theory.html#arguments">All derivations ↗</a></div>
    <h2 id="proofTitle">${esc(proof[0])}</h2>
-   <div class="board">
+   <div class="board" id="derive-all">
+   <nav class="proofSteps" aria-label="Derivation steps · ${esc(l.title)}">
+    ${views.map((v,i)=>`<a href="#${v.id}"><span>${i+1}</span>${esc(v.title)}</a>`).join('')}
+   </nav>
    ${proof.slice(1).map(proofPart).join('')}
    <div class="boardNav" hidden><button class="textLink" id="proofPrev">← Back</button><span role="status" id="proofCount"></span><button class="action tiny" id="proofNext">Next step →</button></div>
    </div>

@@ -146,24 +146,33 @@
   const {q,all}=window.scopeLesson(section),here=section.dataset.current
   const parts=all('.proofPart'),nextProof=q('#proofNext'),prevProof=q('#proofPrev')
   let stage=0
+  const nav=all('.proofSteps a'),board=q('.board')
   q('.boardNav').hidden=false
-  function showProof(move){
+  function showProof(){
    const full=stage===parts.length
-   parts.forEach((p,i)=>p.hidden=!full&&stage!==i)
+   board.classList.toggle('oneProof',!full)
+   parts.forEach((p,i)=>{
+    p.hidden=!full&&stage!==i
+    if(stage===i)nav[i].setAttribute('aria-current','step')
+    else nav[i].removeAttribute('aria-current')
+   })
    q('#proofCount').textContent=full?'All steps':(stage+1)+' of '+parts.length
    prevProof.disabled=stage===0
    nextProof.textContent=full?'Start over':stage===parts.length-1?'Read all':'Next step →'
-   if(move){
-    const part=parts[full?0:stage]
-    part.tabIndex=-1;part.focus({preventScroll:true})
-    const inset=parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--reading-inset'))
-    const rect=part.getBoundingClientRect()
-    if(full||rect.top<inset||rect.bottom>innerHeight)part.scrollIntoView({block:'start'})
-   }
   }
-  nextProof.onclick=()=>{stage=(stage+1)%(parts.length+1);showProof(true)}
-  prevProof.onclick=()=>{stage=Math.max(0,stage-1);showProof(true)}
-  showProof(false)
+  // The chapter router also calls this on reload and history traversal.
+  section.showProof=target=>{
+   if(target==='derive'){stage=0;showProof();return}
+   const index=target==='derive-all'?parts.length:parts.findIndex(p=>p.dataset.local===target)
+   if(index===-1)return
+   stage=index
+   showProof()
+   return {board,part:parts[stage]||parts[0]}
+  }
+  const go=index=>section.goTo(index===parts.length?'derive-all':parts[index].dataset.local)
+  nextProof.onclick=()=>go((stage+1)%(parts.length+1))
+  prevProof.onclick=()=>go(Math.max(0,stage-1))
+  showProof()
   const answer=+q('#check fieldset').dataset.correct,buttons=all('#check fieldset button')
   const response=q('#check .response')
   if(session.done.includes(here))response.textContent='You passed this check earlier. Try it again from memory.'
