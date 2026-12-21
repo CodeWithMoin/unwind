@@ -5,12 +5,19 @@
  const styles=document.createElement('style')
  styles.textContent=`
  #foldTable{font:15px/1.55 system-ui,sans-serif;color:#23241f;font-variant-numeric:tabular-nums}
+ #foldTable .cv-rounds{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px}
+ #foldTable .cv-rounds button{padding:6px 1px;border-radius:5px;background:var(--wash);font-size:13px;line-height:1.4}
+ #foldTable .cv-rounds span{display:block;font-size:12px}
+ #foldTable .cv-rounds [aria-pressed=true]{background:var(--ice);color:white}
+ #foldTable .cv-rounds :focus-visible{outline-offset:1px}
+ #foldTable .cv-note{font:500 14px/1.5 system-ui,sans-serif;margin:12px 0 16px}
+ #foldTable .cv-current{font-weight:600;color:var(--ice)}
  #foldTable .cv-box{border:1px solid var(--hair);border-radius:6px;background:#fffef9;overflow:hidden}
  #foldTable table{border-collapse:collapse;width:100%;table-layout:fixed}
  #foldTable caption{padding:15px 16px;color:#23241f;background:#efede4;text-align:left;font:400 19px/1.35 Georgia,serif}
  #foldTable :is(td,th){text-align:right;vertical-align:middle;padding:13px 16px;color:#23241f;border-top:1px solid var(--hair);font-weight:500}
  #foldTable thead th{font:500 12px/1.4 ui-monospace,Menlo,monospace;letter-spacing:.04em;color:#616158}
- #foldTable :is(td,th):first-child{width:54%;text-align:left;overflow-wrap:anywhere}
+ #foldTable :is(td,th):first-child{width:46%;text-align:left;overflow-wrap:anywhere}
  #foldTable tr[aria-current]{background:#edf2f7}
  #foldTable tr[aria-current] strong,#foldTable .cv-active{color:var(--ice)}
  #foldTable td{font-size:16px}
@@ -25,9 +32,11 @@
  #foldTable li small{margin:0 0 2px;font:11px/1.5 ui-monospace,Menlo,monospace}
  @media(max-width:560px){
   #foldTable :is(td,th),#foldTable caption{padding:11px 7px;font-size:14px}
-  #foldTable :is(td,th):first-child{width:50%}
+  #foldTable :is(td,th):first-child{width:43%}
   #foldTable :is(thead th,small){font-size:12px}
-  #foldTable li{font-size:12px}
+  #foldTable li,#foldTable .cv-rounds button{font-size:12px}
+  #foldTable [data-score] small{font-size:11px}
+  #foldTable :is(td,th){padding-inline:4px;letter-spacing:0}
  }
  `
  document.head.append(styles)
@@ -60,6 +69,7 @@
   }
   return isRegression?Math.sqrt(total/rows.length):100*total/rows.length
  }
+ let selected=0
  function compare(){
   const rows=points.train,reg=lab==='regression'
   const partitions=split(rows,(current.seed^0x51a7e)>>>0,reg)
@@ -76,22 +86,46 @@
   const spread=n=>fmt(n)+(reg?'':' pp')
   const metric=reg?'RMSE':'accuracy',dataset=ML.labs[lab].shapes[current.shape]
   const preserve=!!host.querySelector('details[open]')
-  const focused=host.querySelector('summary')===document.activeElement
+  const focused=host.contains(document.activeElement)?document.activeElement:null
+  const round=focused?.dataset.round
   const line=result.map(r=>`<tr${r.active?' aria-current="true"':''}>
    <th scope="row"><strong>${r.name}</strong>
    <small><span${r.active?' class="cv-active"':''}>${r.active?'Current':'Default'}</span>${r.params?' · '+r.params:''}</small></th>
-   <td>${score(r.mean)}</td><td>${spread(r.sd)}</td></tr>`).join('')
-  const breakdown=result.map(r=>`<div class="cv-row"><b>${r.name}</b>
+   <td data-score></td><td>${score(r.mean)}</td></tr>`).join('')
+  const breakdown=result.map(r=>`<div class="cv-row"><b>${r.name}</b> · Spread ${spread(r.sd)}
    <ol aria-label="${r.name} validation ${metric}">${r.scores.map((x,k)=>`<li><small>Fold ${k+1}</small>${score(x)}</li>`).join('')}</ol></div>`).join('')
   host.innerHTML=`<p>${dataset} · ${rows.length} training points · Noise ${current.noise} · Seed ${current.seed}</p>
-   <p>Each method trains on four groups and predicts the fifth. Each point gets a turn in the held-out group. ${reg?'We shuffle the points before splitting.':'We shuffle within each class to keep class proportions similar.'} All methods use the same five splits. The test set stays separate.</p>
+   <p>Train on four groups and predict the fifth. Pick a fold to see which group sat out. The test set stays separate.</p>
+   <div class="cv-rounds" role="group" aria-label="Choose the held-out fold">
+    ${partitions.map((p,i)=>`<button data-round="${i}">Fold ${i+1}<span></span></button>`).join('')}
+   </div>
+   <p class="cv-note" role="status"></p>
    <div class="cv-box"><table><caption>Validation ${metric} · ${reg?'Lower error':'Higher accuracy'} is better</caption>
-   <thead><tr><th scope="col">Method</th><th scope="col">Mean</th><th scope="col">Spread</th></tr></thead>
+   <thead><tr><th scope="col">Method</th><th scope="col" class="cv-current"></th><th scope="col">Mean</th></tr></thead>
    <tbody>${line}</tbody></table></div>
-   <p>The mean gives each fold equal weight. Spread is the standard deviation of the five scores${reg?'':' in percentage points (pp)'}. A large spread means the result depends more on which points you held out.</p>
+   <p>${reg?'We shuffle before splitting.':'We shuffle within each class so the folds have similar shares of A and B.'} Every method sees the same five splits. Mean gives each fold equal weight. Spread measures how much the five scores vary (standard deviation${reg?'':', in percentage points'}).</p>
    <details${preserve?' open':''}><summary>Inspect individual folds</summary>${breakdown}</details>
    <p>Change the selected method’s controls to compare it with the other methods at their defaults. Small differences can reverse on a new split. After choosing settings, check once on fresh data.</p>`
-  if(focused)host.querySelector('summary').focus({preventScroll:true})
+  const buttons=[...host.querySelectorAll('[data-round]')]
+  function show(k){
+   selected=k
+   const {fit,hold}=partitions[k]
+   const count=hold.reduce((a,p)=>a+(p.c===1),0)
+   buttons.forEach((button,i)=>{
+    button.setAttribute('aria-pressed',i===k)
+    button.querySelector('span').textContent=i===k?'Hold out':'Train'
+   })
+   host.querySelector('.cv-note').textContent=`Fold ${k+1} · Train on ${fit.length} dots. Predict ${hold.length} unseen dots${reg?'':` (${hold.length-count} A, ${count} B)`}.`
+   host.querySelector('th.cv-current').textContent='Fold '+(k+1)
+   host.querySelectorAll('[data-score]').forEach((cell,i)=>{
+    const n=result[i].scores[k]
+    cell.innerHTML=`<span class="cv-current">${score(n)}</span>${reg?'':`<small>${Math.round(n*hold.length/100)} of ${hold.length}</small>`}`
+   })
+   host.querySelectorAll('ol').forEach(list=>[...list.children].forEach((li,i)=>li.classList.toggle('cv-current',i===k)))
+  }
+  buttons.forEach((button,i)=>button.onclick=()=>show(i))
+  show(selected)
+  if(focused)(buttons[round]||host.querySelector('summary')).focus({preventScroll:true})
  }
  let timer
  function refreshFolds(){
@@ -104,4 +138,11 @@
  }
  panel.addEventListener('toggle',refreshFolds)
  window.refreshFolds=refreshFolds
+ function openLinkedComparison(){
+  if(location.hash!=='#folds')return
+  panel.open=true
+  panel.scrollIntoView({block:'start'})
+ }
+ window.addEventListener('hashchange',openLinkedComparison)
+ openLinkedComparison()
 })()
