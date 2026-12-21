@@ -1,9 +1,9 @@
-const {chromium}=require('playwright')
+const launch=require('./launch.cjs')
 const assert=require('node:assert/strict')
-const url=process.env.CHAPTER_URL||require('node:url').pathToFileURL(require('node:path').resolve('dist/isl-nonlinear-models.html')).href
+const url=process.env.SITE_URL?process.env.SITE_URL+'isl/nonlinear-models':process.env.CHAPTER_URL||require('node:url').pathToFileURL(require('node:path').resolve('dist/isl-nonlinear-models.html')).href
 const run=require('../isl-7.cjs').lessons[1].run
 ;(async()=>{
- const browser=await chromium.launch({channel:'chrome'})
+ const browser=await launch()
  try{
   for(const width of [1366,390,320]){
    const p=await browser.newPage({viewport:{width,height:820},reducedMotion:'reduce',hasTouch:width<500})
@@ -61,6 +61,19 @@ const run=require('../isl-7.cjs').lessons[1].run
    }
    await r.locator('[data-local=roomReset]').click()
    assert.equal(await r.locator('.joinPicks [aria-pressed=true]').textContent(),'Pay')
+   for(const knot of [35,45,50,55]){
+    await go(r.getByRole('button',{name:String(knot),exact:true}))
+    const walk=r.locator('.joinWalk button')
+    for(const rule of [1,2,3,0]){
+     await go(walk)
+     assert(await walk.evaluate(el=>el===document.activeElement))
+     const current=r.locator('.modeChoices button[aria-pressed=true]')
+     assert.deepEqual(await current.allTextContents(),[String(knot),['None','Height','Slope','Bend'][rule]])
+     assert.equal(await r.locator('.joinPicks [aria-pressed=true]').textContent(),['Pay','Slope','Bend','Pay'][rule])
+     assert.equal(await r.locator('.readout strong').textContent(),rule===3?'Same':'Different')
+     if(rule===3&&process.env.SHOTS&&knot===50)await r.locator('.picture').screenshot({path:process.env.SHOTS+'/step-joined'+width+'.jpg'})
+    }
+   }
    assert.deepEqual(errors,[])
    await p.close()
    console.log('PASS 48 Wage spline views and 4,704 plot coordinates plus focus and reset at',width)

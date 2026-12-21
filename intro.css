@@ -423,3 +423,16 @@
 .rareCopy button{padding:7px 10px;min-height:42px;font-size:14px;border-radius:5px;border:1px solid var(--hair);background:var(--surface);color:var(--ice);margin-bottom:5px}
 .rareCopy button[aria-pressed=true]{border-color:var(--ice);background:#e6eff7}
 @media(max-width:380px){.rareCopy,.coinRole{font-size:13px}}
+.joinWalk,.localWeights{margin:9px 0;padding:9px 0;border-block:1px solid var(--hair);font-size:14px;line-height:1.4}
+.joinWalk p,.localWeights p{font-size:14px;margin:0}
+.joinWalk button{display:block;margin-top:7px;width:100%;padding:8px 3px;color:var(--ice);background:#eaf1f8;border-radius:4px;border:1px solid #9eb5cf;min-height:41px;font-size:15px}
+.joinWalk button:hover{border-color:var(--ice)}
+.localWeight{display:grid;align-items:center;gap:7px;grid-template-columns:7em 1fr 4.7em;margin:5px 0;color:var(--dim);font-variant-numeric:tabular-nums}
+.localWeight>span:last-child{text-align:right}
+.localWeight i{height:7px;display:block;background:#e2dfd5;border-radius:2px}
+.localWeight i i{background:#8599aa}
+.localWeight[data-picked=true]{color:var(--ice);font-weight:600}
+.localWeight[data-picked=true] i i{background:var(--ice)}
+@media(max-width:380px){.localWeight{font-size:13px;gap:3px}}
+@media(prefers-reduced-motion:no-preference){.localWeight i i{transform-origin:left;animation:showWeight .24s ease-out}.adjusting .localWeight i i{animation:none}}
+@keyframes showWeight{from{transform:scaleX(0)}}

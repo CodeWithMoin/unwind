@@ -82,6 +82,13 @@ window.lessonCharts=({blue,red,green,ink,fmt,label,line,svg,headline,key})=>{
    'The pieces touch. Their directions can still differ, leaving a corner.',
    'The pieces meet and point the same way. The rate at which they turn can still change abruptly.',
    'All three match. The curves can still take different paths away from the knot.'][rule]
+  const tasks=['Match height → check slope','Match slope → check bend','Match bend → see the curve','Start again at '+knot]
+  const guide=[
+   'An open circle and a filled dot show what each side predicts at the join. First make their heights equal.',
+   'Same height (value). The two slopes can still form a corner.',
+   'Same height and slope (first derivative). How fast the slope changes can still jump.',
+   'Height, slope and bend (second derivative) all match. The two cubics can differ away from the join.'
+  ][rule]
   const summary=labels[order]+' at '+knot+' · '+limits.map(v=>fmt(v[order],3)).join(' → ')+'. '+explain
   const grid=ticks.map(v=>line(40,y(v),328,y(v),v===0?ink:undefined)+label(20,y(v)+4,v)).join('')+
    [-8,-4,0,4,8].map(i=>label(x(i),169,knot+i)).join('')+label(180,188,'Age in years')
@@ -96,8 +103,9 @@ window.lessonCharts=({blue,red,green,ink,fmt,label,line,svg,headline,key})=>{
     svg(units[order]+'. '+summary,grid+line(184,21,184,151,ink,dash)+
      oneSide(-1,left,blue)+oneSide(1,right,red)+label(184,13,units[order]),194)+
      key(color('Blue · below '+knot,blue)+'　'+color('Red · '+knot+' and up',red))+
+     (step<0?`<div class="joinWalk"><p role="status">${guide}</p><button data-scenario="nextRule">${tasks[rule]}</button></div>`:'')+
      (step<0?`<div class="transport lambdaPicks joinPicks" role="group" aria-label="Plot a property"><span>Plot</span>${tabs}</div>`:'')+
-     key(hint+(step<0?' Changing the plot keeps the fit fixed.':''))+compare+`<div class="probeText statInfo">${explain}</div>`,
+     key(hint+(step<0?' Changing the plot keeps the fit fixed.':''))+compare+(step<0?'':`<div class="probeText statInfo">${explain}</div>`),
    math:[
     'At t = 0 only the constants survive. Left '+cash(left[0])+', right '+cash(right[0])+'.',
     'Slopes at '+knot+' · '+fmt(left[1],3)+' / 10 and '+fmt(right[1],3)+' / 10 in $1,000 per year.',
@@ -106,6 +114,10 @@ window.lessonCharts=({blue,red,green,ink,fmt,label,line,svg,headline,key})=>{
    evidence:['Read the two pieces',`<p>The fit uses ${8-rule} coefficients. Two separate cubics start with eight. Each rule ties one more pair together.</p><p>Read each row from the younger side to the older side. Values use thousands of dollars, slopes use thousands per year, and second derivatives use thousands per year squared.</p><p>${['The open circle is the left limit. The filled point is the prediction at the knot.','One shared height still allows two different slopes.','Sharing height and slope leaves two independent quadratic coefficients. The second derivatives may differ.','Both sides share the first three coefficients. Only the cubic coefficient can change.'][rule]}</p>`]
   }
  }
+ join.scenarios={nextRule:([i,rule])=>{
+  const next=(rule+1)%4
+  return {values:[i,next],probe:next%3}
+ }}
  function smooth(out,[a,level],step){
   const {count,rows,curve,observed,prediction,miss,df,lambda,bend,metrics,scores}=out
   const {x,y,grid,dots,guide,taps}=axes(18,80,40,150,80)
@@ -178,6 +190,18 @@ window.lessonCharts=({blue,red,green,ink,fmt,label,line,svg,headline,key})=>{
   }).join('')
   const labels=bars.map(({a:u},i)=>unit>=24||u===chosen||((!i||i===bars.length-1)&&Math.abs(chosen-u)*unit>=24)?
    label(41+(i+.5)*unit,91,u,u===chosen?blue:ink):'').join('')
+  const distance=Math.abs(chosen-a)
+  const samples=[...new Set([0,distance,far,radius-1,radius])].sort((a,b)=>a-b)
+  const weights=`<div class="localWeights">
+   <b>Weight per worker · radius ${radius}</b>
+   ${samples.map(d=>{
+    const w=weight(a+d)
+    return `<div class="localWeight" data-distance="${d}" data-picked="${d===distance}">
+     <span>${d===0?'Center':d===1?'1 year away':d+' years away'}</span>
+     <i aria-hidden="true"><i style="width:${100*w}%"></i></i><span>${fmt(100*w,2)}%</span></div>`
+   }).join('')}
+   <p>${picked.n?`Age ${chosen} · ${picked.n} × ${fmt(weight(chosen),4)} ≈ ${fmt(picked.n*weight(chosen),3)} total weight.`:
+    `Age ${chosen} has no workers. Its total weight is zero.`}</p></div>`
   const experiment=`<div class="probeText statInfo refitShift">Add $1,000 per worker at one age<br><b>${change}</b></div>`+
    svg(description,shifts+line(41,zero,335,zero,ink)+label(19,zero+4,'$0')+labels,97)+
    `<div class="probeText refitTotal">Prediction at ${a} · ${money(prediction)} → ${money(picked.changed)}</div>`+
@@ -189,7 +213,7 @@ window.lessonCharts=({blue,red,green,ink,fmt,label,line,svg,headline,key})=>{
      (step===0||step===1?'':shape)+active+(step===0?'':piece+fade(dot(x(a),y(prediction),red,5)))+
      (step===0?label(182,15,'Darker dots have more weight'):step===1?label(182,15,'One weighted line'):step===2?label(182,15,'Repeat at every age'):'')+taps,201)+
      key(step===0?'Dots outside the band get zero weight.':color('━ Local line',red)+(step===1?'':color('　┄ All center predictions',green)))+
-     (step<0?experiment:row('Weight at distance zero','100%')+row(far+' years away',fmt(weight(a+far)*100)+'% weight')),
+     (step<0?weights+experiment:row('Weight at distance zero','100%')+row(far+' years away',fmt(weight(a+far)*100)+'% weight')),
    math:[
     'At distance '+far+', u = '+far+' / '+radius+'. Weight ≈ '+fmt(weight(a+far),3)+'. At distance '+radius+' the weight is zero.',
     'Weighted slope = '+fmt(xy-dx*pay/total,2)+' / '+fmt(xx-dx*dx/total,2)+' ≈ '+fmt(slope,3)+' in $1,000 per year.',

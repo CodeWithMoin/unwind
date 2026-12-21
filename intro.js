@@ -630,11 +630,13 @@ window.introLesson=(root,{q,apply})=>{
   const scenario=e.target.closest('button[data-scenario]')
   if(scenario&&draw.scenarios){
    const id=scenario.dataset.scenario
-   const values=draw.scenarios[id]
-   if(!values)return
+   const scenarioValue=draw.scenarios[id]
+   if(!scenarioValue)return
+   const next=typeof scenarioValue==='function'?scenarioValue(params):{values:scenarioValue}
    replay?.stop()
    resetAnswer()
-   apply(values)
+   if(next.probe!==undefined)probeValue=next.probe
+   apply(next.values)
    q('button[data-scenario="'+id+'"]')?.focus({preventScroll:true})
    return
   }

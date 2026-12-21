@@ -1,9 +1,9 @@
-const {chromium}=require('playwright')
+const launch=require('./launch.cjs')
 const assert=require('node:assert/strict')
-const url=process.env.CHAPTER_URL||require('node:url').pathToFileURL(require('node:path').resolve('dist/isl-nonlinear-models.html')).href
+const url=process.env.SITE_URL?process.env.SITE_URL+'isl/nonlinear-models':process.env.CHAPTER_URL||require('node:url').pathToFileURL(require('node:path').resolve('dist/isl-nonlinear-models.html')).href
 const run=require('../isl-7.cjs').lessons[3].run
 ;(async()=>{
- const b=await chromium.launch({channel:'chrome'})
+ const b=await launch()
  try{
   for(const width of [1366,390,320]){
    const p=await b.newPage({viewport:{width,height:820},reducedMotion:'reduce',hasTouch:width<500})
@@ -34,7 +34,8 @@ const run=require('../isl-7.cjs').lessons[3].run
       const desc=slider.getAttribute('aria-valuetext')
       const rect=root.querySelector('[data-probe="'+u+'"] rect')
       const zero=root.querySelector('.picture svg:last-of-type line').y1.baseVal.value
-      results.push([u,desc,rect.y.baseVal.value,rect.height.baseVal.value,zero,root.ownerDocument.documentElement.scrollWidth])
+      const chart=Array.from(root.querySelectorAll('.localWeight'),row=>[Number(row.dataset.distance),row.dataset.picked==='true',parseFloat(row.querySelector('i i').style.width),parseFloat(row.lastElementChild.textContent)])
+      results.push([u,desc,chart,rect.y.baseVal.value,rect.height.baseVal.value,zero,root.ownerDocument.documentElement.scrollWidth])
      }
      return results
     },[a,d])
@@ -43,7 +44,14 @@ const run=require('../isl-7.cjs').lessons[3].run
     assert.equal(shown.length,Math.min(80,a+d-1)-Math.max(18,a-d+1)+1)
     const values=o.shifts.map(s=>s.dollars)
     const scale=58/(Math.max(...values)-Math.min(0,...values))
-    for(const [age,desc,y,h,y0,w] of shown){
+    for(const [age,desc,chart,y,h,y0,w] of shown){
+     assert.deepEqual(chart.filter(r=>r[1]).map(r=>r[0]),[Math.abs(age-a)])
+     for(const [distance,,bar,text] of chart){
+      const pct=100*(1-Math.pow(distance/d,3))**3
+      assert(Math.abs(pct-bar)<.0001&&Math.abs(text-pct)<=.005001)
+     }
+     assert.equal(chart[0][2],100)
+     assert.equal(chart.at(-1)[2],0)
      const t=o.shifts.find(s=>s.a===age)||{changed:o.prediction,dollars:0}
      assert(desc.includes(money(o.prediction)+' → '+money(t.changed)))
      assert(Math.abs(Math.abs(t.dollars)*scale-h)<.001)
