@@ -223,4 +223,46 @@
   }
   return {draw,render,source,choices:stage===2?['Degree 7','Degree 8']:null}
  }
- const modelFigures={'polynomial-regression':autoDegree,'k-means':centroidProof,'nearest-neighbors':neighborProof,'gradient-descent':gradientProof,}
+ function shrinkProof([z,q,r,weights],stage){
+  const objective=w=>(1+w*w-2*w*z)/2
+  const ridge=l=>z/(1+l),lasso=l=>Math.max(z-l,0)
+  const source=['ISL Hitters · 197 training players. Loss is half the mean squared error in standardized salary units.',
+   'One input · All points use the same 197 players. A weight of zero leaves only the average salary.',
+   'Hold the fitted hits weight fixed. The dot is the at-bats weight before its own penalty. The axis zooms to keep the dot and the interval in view.'][stage]
+  const X=x=>34+292*(x+.1)/.9,Y=y=>121-100*(y-.4)/.15
+  const xRate=l=>34+584*l,yWeight=w=>120-232*w
+  const path=(f,x,y,lo,hi)=>Array.from({length:121},(_,i)=>{
+   const t=lo+i*(hi-lo)/120
+   return [x(t),y(f(t))]
+  })
+  function draw(v){
+   if(stage===0)return figureSvg(154,trace(path(objective,X,Y,-.1,.8),colors[0])+
+    trace([[X(z),17],[X(z),122]],'#928e7d',true)+spot(X(v),Y(objective(v)),colors[0],6)+
+    [0,.4,.8].map(t=>labelAt(X(t),144,t)).join('')+labelAt(9,16,'Loss','start')+labelAt(332,16,'Weight →','end'))
+   if(stage===1)return '<div class="proofKey"><span>Ridge</span><span>Lasso</span></div>'+
+    figureSvg(151,trace([[34,120],[326,120]],'#c4bfaf')+
+     trace(path(ridge,xRate,yWeight,0,.5),colors[0])+trace(path(lasso,xRate,yWeight,0,.5),colors[1],true)+
+     trace([[xRate(v),12],[xRate(v),120]],'#928e7d',true)+spot(xRate(v),yWeight(ridge(v)),colors[0],6)+
+     spot(xRate(v),yWeight(lasso(v)),colors[1])+[0,.25,.5].map(t=>labelAt(xRate(t),144,t)).join('')+
+     labelAt(334,18,'Hits weight','end'))
+   const [a]=weights[Math.round(v*100)],left=q-r*a
+   const limit=Math.ceil(Math.max(v,Math.abs(left))*20-1e-10)/20||.05
+   const coord=t=>180+t*145/limit
+   return figureSvg(113,`<rect x="${coord(-v)}" y="33" width="${v*290/limit}" height="35" fill="#d6e3f5" stroke="var(--ice)"/>`+
+    trace([[26,51],[334,51]],'#888577')+trace([[180,31],[180,72]],'var(--fg)',true)+
+    spot(coord(left),51,colors[1],6)+labelAt(180,18,`Zero interval [${number(-v,2)}, ${number(v,2)}]`)+
+    [-limit,0,limit].map(t=>labelAt(coord(t),94,t)).join(''))
+  }
+  function render(v){
+   if(!stage)return {display:number(v,3),values:[['Loss',number(objective(v),5)],['Loss slope',number(v-z,5)]],
+    hint:v===.402?'Very close. The slope of the loss vanishes at about 0.40176. The next step adds a penalty.':v<z?'Negative slope. Raise the weight to lower the loss.':'Positive slope. Lower the weight to lower the loss.'}
+   const display=number(v,2)
+   if(stage===1)return {display,values:[['Ridge',number(ridge(v),4)],['Lasso',number(lasso(v),4)]],
+    hint:v===0?'With no penalty, the two weights coincide.':v<z?`${number(z,5)} − ${display} is still positive. Try the first tick above 0.40.`:'Lasso stops at zero. With this nonzero starting weight, ridge approaches zero but never reaches it at a finite penalty.'}
+   const [a,b]=weights[Math.round(v*100)],left=q-r*a
+   return {display,values:[['Hits',number(a,3)],['Before',number(left,3)],['At-bats',number(b,3)]],
+    hint:`At-bats · ${number(left,3)} → ${number(b,3)}. ${Math.abs(left)<=v?(a===0?'Both weights are zero.':'Inside the interval. The penalty erases the remaining effect.'):'Outside the interval. Reduce the size by '+display+' and keep the sign.'}`}
+  }
+  return {source,draw,render}
+ }
+ const modelFigures={'ridge-and-lasso':shrinkProof,'polynomial-regression':autoDegree,'k-means':centroidProof,'nearest-neighbors':neighborProof,'gradient-descent':gradientProof,}

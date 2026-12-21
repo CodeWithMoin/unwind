@@ -1,9 +1,21 @@
 // Each proof keeps its technical argument in the static page. The extra steps
 // connect that argument to measurements from the same lesson.
 const {ads}=require('./mini-regression.cjs').data
+const hitters=require('./isl-6.cjs').lessons[2].run(0,1)
 const groups=require('./mini-groups.cjs').data
 const foundation=require('./mini-foundations.cjs').data
 module.exports={
+ 'ridge-and-lasso':{
+  data:[hitters.p,hitters.q,hitters.r,require('./mini-regression.cjs').data.penalties.map(row=>row[1])],
+  steps:[
+   ["Start with hits alone. Standardize hits and salary. Choose the weight on hits. How far can you lower the loss before it starts climbing again?",
+    "Why a single coefficient gives a bowl","Hits weight",-0.1,0.8,0.001,0,0.402,"Near the minimum"],
+   ["Keep just hits. Both penalties pull its weight toward zero. Ridge divides the fitted weight by 1 + λ. Lasso subtracts λ until it reaches zero. Which weight disappears first?",
+    "Derive both updates","Penalty λ",0,0.5,0.01,0.05,0.41,"Try 0.41"],
+   ["Put at-bats back in. The hits count already explains part of the salary signal. The dot shows what is left for at-bats after accounting for hits. Lasso sets the at-bats weight to zero inside the shaded interval.",
+    "Why the interval includes zero","Penalty λ",0,0.5,0.01,0.01,0.02,"Try 0.02"]
+  ]
+ },
  'polynomial-regression':{
   data:require('./auto-curves.json'),
   steps:[
