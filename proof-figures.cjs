@@ -1,8 +1,20 @@
 // Each proof keeps its technical argument in the static page. The extra steps
 // connect that argument to measurements from the same lesson.
 const {ads}=require('./mini-regression.cjs').data
+const groups=require('./mini-groups.cjs').data
 const foundation=require('./mini-foundations.cjs').data
 module.exports={
+ 'k-means':{
+  data:[groups.points,groups.runs['1 & 2'],groups.runs['1 & 8']],
+  steps:[
+   ["Start with centers at dots 1 and 2. Seven dots join the second center. Keep those assignments fixed. Slide the second center toward their average, then past it. Where is the cost lowest?",
+    "Derive the extra cost of missing the mean","Move toward the mean",0,150,1,0,100,"Use the mean"],
+   ["Freeze the two centers. Check each dot again, starting at 1. A dot switches only if the other center is closer. Which two switch? Watch the cost as you check them.",
+    "Why can switching only help?","Dots checked",0,8,1,0,8,"Check all 8"],
+   ["Run the same algorithm twice. Both start at dot 1. The second center starts at 2 on the left and 8 on the right. Does the first run to finish always have the smaller cost?",
+    "Why stopping does not guarantee the best answer","Step",1,8,1,1,8,"Finish both"]
+  ]
+ },
  'nearest-neighbors':{
   data:require('./mini-classification.cjs').data.dots,
   steps:[

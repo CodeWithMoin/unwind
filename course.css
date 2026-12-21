@@ -265,7 +265,7 @@ body:has(#experimentDialog[open]){overflow:hidden}
 .waitTrack i{position:absolute;top:0;bottom:0;background:var(--ice)}
 .waitTrack .pending{left:66.667%;background:var(--heat)}
 .waitTrack:after{content:"";position:absolute;left:66.667%;background:var(--fg);width:2px;top:-6px;bottom:-6px}
-.waitTrack+.proofKey span+span::before{border-top-style:solid}
+.centerKey span+span::before,.waitTrack+.proofKey span+span::before{border-top-style:solid}
 @container(max-width:370px){
  .deadlineClock,.waitingGrid{font-size:12px}
  :is(.deadlineClock,.waitingGrid) strong{font-size:13px}

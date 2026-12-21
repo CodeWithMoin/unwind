@@ -153,8 +153,10 @@
    const epoch=performance.now()
    function animate(now){
     if(edited||reduce.matches||!box.getClientRects().length){show(end);return}
-    const t=Math.max(0,Math.min(1,(now-epoch-450)/1550))
-    show(start+(end-start)*t*t*(3-2*t))
+    const t=Math.max(0,Math.min(1,(now-epoch-450)/(config.duration||1550)))
+    const f=config.duration?Math.min(1,Math.floor(t*(end-start+1))/(end-start)):t*t*(3-2*t)
+    const next=start+(end-start)*f
+    if(range.valueAsNumber!==next)show(next)
     if(t<1)timer=requestAnimationFrame(animate)
    }
    timer=requestAnimationFrame(animate)

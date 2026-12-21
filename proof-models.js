@@ -119,4 +119,60 @@
   }
   return {source,draw,render}
  }
- const modelFigures={'nearest-neighbors':neighborProof,'gradient-descent':gradientProof,}
+ function centroidProof([points,a,b],stage){
+  const squared=([x,y],[u,v])=>(x-u)**2+(y-v)**2
+  const cost=(centers,groups)=>total(points.map((p,i)=>squared(p,centers[groups[i]])))
+  function frame(run,step){
+   const clamped=Math.min(step,run.length*2)
+   const row=run[Math.floor((clamped-1)/2)],move=clamped%2===0
+   return {centers:move?row.next:row.centers,groups:row.groups,
+    cost:move?row.after:row.before,label:move?(row.stable?'Stopped':'Move'):'Assign'}
+  }
+  const origin=a[0].centers[1],mean=a[0].next[1]
+  const fixed=a[0].groups,minimum=a[0].after
+  const source=['ISL NCI60 · Eight samples projected onto two axes. Rings mark centers. Cost adds the squared lengths of the links.',
+   'The outlined dot was checked last. The two distances below are squared. Each switch reduces the total by their difference.',
+   'Same eight projected points and same scale. Rings mark centers. One round assigns the dots, then moves the centers. Compare total cost after each step.'][stage]
+  function map(centers,groups,small=false,active=-1){
+   const scale=small?4.1:8.8,r=small?5:10
+   const layout=([x,y])=>[(x-19.68)*scale+(small?15:23),(10.31-y)*scale+(small?16:20)]
+   const at=centers.map(layout)
+   return points.map((p,i)=>trace([layout(p),at[groups[i]]],colors[groups[i]])).join('')+
+    points.map((p,i)=>{
+     const [x,y]=layout(p)
+     return `<g class="clusterPoint" data-group="${groups[i]}">${spot(x,y,colors[groups[i]],r)}
+      ${small?'':`<text x="${x}" y="${y+4.5}" fill="white" font-size="13" text-anchor="middle">${i+1}</text>`}
+      ${active===i?`<circle cx="${x}" cy="${y}" r="17" fill="none" stroke="currentColor" stroke-width="2"/>`:''}</g>`
+    }).join('')+at.map(([x,y],i)=>`<circle class="clusterRing" cx="${x}" cy="${y}" r="${r+3}" fill="none" stroke="${colors[i]}" stroke-width="3"/>`).join('')
+  }
+  function state(v){
+   const centers=stage?a[1].centers:[points[0],origin.map((n,i)=>n+(mean[i]-n)*v/100)]
+   const groups=stage?fixed.map((g,i)=>i<v?a[1].groups[i]:g):fixed
+   return {centers,groups,value:cost(centers,groups)}
+  }
+  function draw(v){
+   if(stage===2)return figureSvg(143,[a,b].map((run,i)=>{
+    const row=frame(run,v)
+    return `<g transform="translate(${182*i},0)">${map(row.centers,row.groups,true)}
+     ${labelAt(88,128,row.label)}</g>`
+   }).join(''))
+   const {centers,groups}=state(v)
+   return figureSvg(215,map(centers,groups,false,stage?v-1:-1))+
+    '<div class="proofKey centerKey"><span>Center A</span><span>Center B</span></div>'
+  }
+  function render(v){
+   if(stage===2)return {display:v+' / 8',values:[['Start 1 & 2',number(frame(a,v).cost,1)],['Start 1 & 8',number(frame(b,v).cost,1)]],
+    hint:v===1?'Both runs have assigned the dots. Now move each ring to its group’s average.':v===8?'Both have stopped. Only the left run groups the two far-right dots together. Compare several starts at the same K.':
+     'The right run stops after one round. No dot wants to switch, yet the left run can do better.'}
+   const {centers,value}=state(v)
+   if(stage===0)return {display:v+'%',values:[['Cost',number(value,1)],['Extra cost',number(value-minimum,1)]],
+    hint:v===100?'The extra cost is zero. The remaining cost measures the spread of the seven dots.':`The extra cost is 7 × the squared distance from B to the mean. ${v>100?'We have passed the mean.':'Keep moving toward 100%.'}`}
+   const pair=centers.map(c=>v?number(squared(points[v-1],c),1):'—')
+   const changed=v&&fixed[v-1]!==a[1].groups[v-1]
+   const saving=changed?squared(points[v-1],centers[1])-squared(points[v-1],centers[0]):0
+   return {display:v+' / 8',values:[['To A',pair[0]],['To B',pair[1]],['Cost',number(value,1)]],
+    hint:!v?'Begin with the assignments from the first step.':changed?`Dot ${v} switches to A, saving ${number(saving,1)}. ${v===8?'Together, dots 2 and 8 save '+number(minimum-value,1)+' this round.':'Its squared distance falls from '+pair[1]+' to '+pair[0]+'.'}`:`Dot ${v} stays with ${fixed[v-1]?'B':'A'}. Its current center is already nearer.`}
+  }
+  return {source,draw,render,duration:stage===2?4800:stage===1?4000:0}
+ }
+ const modelFigures={'k-means':centroidProof,'nearest-neighbors':neighborProof,'gradient-descent':gradientProof,}

@@ -5,7 +5,7 @@ const base=process.env.SITE_URL?new URL('course/'+chapter,process.env.SITE_URL).
 const id=process.env.PROOF_ID||'split-without-leakage'
 async function check(browser,width,height){
  const page=await browser.newPage({viewport:{width,height},reducedMotion:'no-preference'})
- page.setDefaultTimeout(5400)
+ page.setDefaultTimeout(9000)
  page.setDefaultNavigationTimeout(45000)
  const errors=[]
  page.on('pageerror',e=>errors.push(e.message))
