@@ -773,7 +773,7 @@ window.introLesson=(root,{q,apply})=>{
    data=out;params=inputs;step=tab==='derive'?part:-1
    replay?.update()
    if(draw.question&&!currentTrial){
-    currentTrial=draw.question(data,params)
+    currentTrial=draw.question(data,params,q('.classroom').lessonExample)
     challenge.querySelector('span').textContent=currentTrial.prompt
    }
    if(draw===market&&!marketQuestion)askMarket()

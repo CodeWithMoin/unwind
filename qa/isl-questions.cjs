@@ -1,0 +1,86 @@
+// For each challenge, verify that the indicated change actually occurs, the
+// correct choice follows the calculation, and both answers can be undone.
+const launch=require('./launch.cjs'),path=require('node:path'),assert=require('node:assert/strict')
+const chapters=require('../curriculum.cjs').books.isl.chapters
+const url=s=>process.env.SITE_URL?process.env.SITE_URL+'isl/'+s:require('node:url').pathToFileURL(path.resolve('dist/isl-'+s+'.html')).href
+const checks={
+ 2:[
+  ([band,mode])=>[[band,1-mode],1],
+  ([k,i],a,f)=>{const next=k===5?1:5;return [[next,i],+(a.folds[i]>f(next,i).folds[i])]},
+  ([n,w])=>[[n===25?1:25,w],1],
+  ([x,k],a,f)=>{const target=k===1?3:1;const [p,min]=f(x,target).bars;return [[x,target],Number(Math.abs(p[1]-min[1])>1e-7)]},
+  ([d,w])=>[[d===5?10:5,w],+(w!==100)]
+ ]
+}
+function permutations(controls){
+ let cases=[[]]
+ for(const [,min,max,step] of controls){
+  const count=Math.round((max-min)/step)+1
+  cases=cases.flatMap(args=>Array.from({length:count},(_,i)=>[...args,Number((min+i*step).toPrecision(10))]))
+ }
+ if(cases.length<=525||process.env.EXHAUSTIVE)return cases
+ return Array.from({length:101},(_,i)=>cases[Math.round(i*(cases.length-1)/100)])
+}
+async function test(b,width,chapter){
+ const p=await b.newPage({viewport:{width,height:800},hasTouch:width<500,reducedMotion:'reduce'})
+ const issues=[]
+ p.on('pageerror',e=>issues.push(e.message))
+ p.setDefaultTimeout(10000);p.setDefaultNavigationTimeout(60000)
+ await p.goto(url(chapters[chapter-1]))
+ const cases=require('../isl-'+chapter+'.cjs').lessons
+ let count=0
+ for(const [i,check] of checks[chapter].entries()){
+  if(!check)continue
+  const {controls,run}=cases[i]
+  const rows=permutations(controls).map(inputs=>{
+   const [after,correct]=check(inputs,run(...inputs),run)
+   return {inputs,after,correct}
+  })
+  const r=p.locator('.paper').nth(i)
+  await r.locator('.prediction').waitFor({state:'attached'})
+  await r.evaluate((root,{controls,rows})=>{
+   const q=s=>root.querySelector(s),all=s=>Array.from(root.querySelectorAll(s))
+   const knobs=all('.knob')
+   function read(){
+    return knobs.map((el,i)=>{
+     const input=el.querySelector('input')
+     const [,min,,step]=controls[i]
+     return input?+input.value:min+[...el.querySelectorAll('button')].indexOf(el.querySelector('[aria-pressed=true]'))*step
+    })
+   }
+   function set(values){
+    values.forEach((x,i)=>{
+     const input=knobs[i].querySelector('input')
+     const [,min,,step]=controls[i]
+     if(input){input.value=x;input.dispatchEvent(new Event('input'))}
+     else knobs[i].querySelectorAll('button')[Math.round((x-min)/step)].click()
+    })
+   }
+   const same=(a,b)=>a.every((v,i)=>Math.abs(v-b[i])<1e-8)
+   for(const {inputs,after,correct} of rows){
+    set(inputs)
+    const prompt=q('.prediction span').textContent
+    for(const [j,btn] of all('.prediction button').entries()){
+     btn.click()
+     const feedback=q('.prediction p').textContent
+     const fail=msg=>{throw Error(root.id+' '+msg+' '+inputs+' → '+read()+' wanted '+after+' '+prompt+' '+feedback)}
+     if((j===correct)!==feedback.startsWith('Right.')||!feedback||/undefined|NaN|Infinity/.test(prompt+feedback))fail('answer')
+     if(!same(read(),after))fail('unexpected controls')
+     if(!same(inputs,after)){
+      if(q('.answerCompare').hidden)fail('no restore button')
+      q('.compareKeys button').click()
+      if(!same(read(),inputs))fail('restore')
+     }
+    }
+   }
+   if(document.documentElement.scrollWidth>innerWidth)throw Error('overflow '+root.id)
+  },{controls,rows},{timeout:120000})
+  count+=rows.length
+ }
+ assert.deepEqual(issues,[]);await p.close()
+ console.log('PASS',chapter,width,count,'settings,',2*count,'answer branches and restores')
+}
+;(async()=>{const b=await launch();try{
+ for(const ch of (process.env.CHAPTERS||Object.keys(checks).join(',')).split(',').map(Number))
+  for(const w of [1366,390,320])await test(b,w,ch)
+}finally{await b.close()}})().catch(e=>{console.error(e);process.exitCode=1})

@@ -287,6 +287,48 @@ function dimensions({count,probability,bars},[d,percent],step,frame,seed=1){
     `Width = (10 ÷ 1,000)^(1/${d}) ≈ ${fmt(needed,2)}%.`]
  }
 }
+// Keep the learner's dataset and change a single setting for each prediction.
+sales.question=({n,average,met},[band,binary])=>{
+ const mean=number(Math.round(average))
+ const range=band?'$'+band*50+'k to under $'+(band+1)*50+'k':'under $50k'
+ return {
+  prompt:binary?`With the same ${n} markets, does a count of ${met} reaching 15,000 tell you their exact average sales?`:
+   `Does the average of ${mean} units alone tell you whether most of these markets reached 15,000?`,
+  values:[band,1-binary],correct:1,
+  why:binary?`The count ignores how far each market was above or below the target. Adding all sales and dividing by ${n} gives about ${mean} units.`:
+   `The average loses the individual counts. In the TV range ${range}, we counted ${met} Yes answers out of ${n}. ${met*2>n?'A majority reached the target.':'Fewer than half reached the target.'}`
+ }
+}
+repeat.question=({bars},[n,percent],run)=>{
+ const target=n<25?25:1
+ const after=run(target,percent)
+ return {
+  prompt:`Keep the weight at ${percent}%. If the sample changes from ${n} to ${target} people, does the new person’s own noise shrink?`,
+  values:[target,percent],correct:1,
+  why:`Their income is still 4 away from 50 in either direction. Noise stays at 4² = 16. ${percent?`The variance of the fitted guesses changes from ${short(bars[1][1])} to ${short(after.bars[1][1])}.`:'With zero weight on the sample, every fit predicts 46. Even fit variance stays at zero.'}`
+ }
+}
+vote.question=({},[position,k],run)=>{
+ const target=k===1?3:1
+ const {blue,p,votes,bars}=run(position,target)
+ const optimal=Math.abs(bars[0][1]-bars[1][1])<1e-9
+ return {
+  prompt:`At position ${position}, if K changes to ${target}, will the vote have the lowest possible error here?`,
+  values:[position,target],correct:optimal?0:1,
+  why:`${votes} of ${target} vote blue. The model picks ${blue?'blue':'orange'}. The true chance of blue is ${Math.round(100*p)}%. ${p===.5?'Either guess has the same risk.':optimal?'This picks the more likely color.':'The opposite color is more likely.'} Error is ${fmt(bars[0][1])}% against a best possible ${fmt(bars[1][1])}%.`
+ }
+}
+dimensions.question=({},[d,w],run)=>{
+ const target=d===5?10:5
+ const {count,probability}=run(target,w)
+ const rate=probability>99.99?'above 99.99%':probability<.01?'below 0.01%':'about '+fmt(probability,2)+'%'
+ return {
+  prompt:`Keep ${w}% width and use ${target} features. Is at least one match guaranteed among 1,000 points?`,
+  values:[target,w],correct:w===100?0:1,
+  why:w===100?'Every band covers the whole feature. All 1,000 points pass every check.':
+   `We expect ${short(count)} matches on average. The chance of at least one is ${rate}. Whenever a band excludes part of a feature, all the points could miss it.`
+ }
+}
 return {
  'prediction-and-inference':[sales,'Does an average of 15,881 units prove most markets reached 15,000?',['Yes','No'],1,[3,1],'A few very large sales could lift the average. In this $150k–$200k range we counted 17 Yes answers out of 32. That count tells us a majority reached the target.'],
  'overfitting':[income,'With the original split, will going from K = 1 to 5 raise or lower validation error?',['Raise','Lower'],1,[5,1],'It falls from 37.5 to 21.75. Averaging several neighbors helps even though training error goes up.'],
