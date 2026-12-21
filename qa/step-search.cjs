@@ -39,6 +39,8 @@ async function visit(browser,width){
  assert.deepEqual(bad,[])
  await search.fill('what is mse')
  await search.press('Enter')
+ // The glossary filters run inline. Global shortcuts load in a deferred script.
+ await page.waitForURL('**#mean-squared-error',{waitUntil:'load'})
  await page.locator('#mean-squared-error').waitFor()
  for(const [q,id] of glossary){
   await page.locator('#refquery').fill(q)
@@ -51,7 +53,7 @@ async function visit(browser,width){
   const [lesson,step]=url.slice(6).split('.html#')
   const target=page.locator('#'+lesson+' [data-local="'+step+'"]')
   await target.locator('.proofFigure:visible').waitFor()
-  await page.waitForURL('**#'+lesson+'--'+step)
+  await page.waitForURL('**#'+lesson+'--'+step,{waitUntil:'load'})
   await page.waitForFunction(()=>document.activeElement.id===location.hash.slice(1))
   assert(await target.evaluate(t=>t.getBoundingClientRect().top<innerHeight&&document.documentElement.scrollWidth<=innerWidth))
  }
