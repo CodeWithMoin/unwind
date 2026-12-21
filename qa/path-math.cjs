@@ -373,11 +373,13 @@ const checks = {
     close(curve[(knot-18)*2][1],b)
     close(curve[(knot-17)*2][1],c)
   },
-  'isl-smoothing-splines'([mean,fitted],age,level,{df,bend,curve,rows}){
+  'isl-smoothing-splines'([mean,fitted],age,level,{df,bend,curve,rows,count,observed,miss,metrics}){
     close(df,[61,30.4477,17.88629,7.24684,2.50501][level],1e-5)
     close(bend,[82899.91356,939.44499,43.75091,1.46288,.05317][level],1e-4)
     close(fitted,curve[(age-18)*4][1])
-    if(!level)close(fitted,mean)
+    if(!level&&count)close(fitted,mean)
+    if(!count){assert([78,79].includes(age));assert.equal(observed,null);assert.equal(miss,null)}
+    close(metrics[1],[40.28404,40.05518,39.98115,39.91758,40.39062][level],1e-5)
     // The curvature penalty leaves affine functions unpenalized.
     for(const order of [0,1])close(sum(rows.map(([x,n,y])=>n*(curve[(x-18)*4][1]-y)*x**order)),0,1e-5)
   },

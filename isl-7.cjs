@@ -100,15 +100,19 @@ module.exports={
   concept:'Smoothing splines',topic:'Follow the bump at 72',
   title:'Should we follow every bump?',
   summary:'Three workers aged 72 earn an average of $123.4k. Their neighbors earn less on average. Should the curve climb all the way up for just three observations?',
-  prompt:'Move from None to Max. Each step makes a change of direction more expensive. Watch the gap at 72, then tap age 40, where we have 113 workers.',
-  controls:[['Age',18,77,1,72,' years'],['Cost of bending',0,4,1,0,'',['None','Low','Mid','High','Max']]],
+  prompt:'Raise the penalty to smooth out bumps. Which setting predicts unseen workers best? At 72, even a perfect fit to the blue dot can miss all three salaries.',
+  controls:[['Age',18,80,1,72,' years'],['Bending penalty',0,4,1,0,'',['None','Low','Mid','High','Max']]],
   run:function run(age,level){
    // One row per observed age: age, worker count, mean wage in thousands.
    const rows=observations(),n=rows.length
    const lambda=[0,10,100,5000,1000000][level]
    const degrees=
     /*edf*/[61.0,30.44769962525,17.88628669174,7.24684261066,2.50500503132]
-   const df=degrees[level]
+   // Precomputed on the original 3,000 workers. Columns are training RMSE,
+   // leave-one-out RMSE and pay predicted without the only 77-year-old.
+   const scores=
+    /*validation*/[[39.52387761086,40.28403771153,142.26340915065],[39.6882875857,40.05517537098,95.27949078414],[39.77096701297,39.98114783622,92.29935712486],[39.83493857246,39.91757944502,91.53495900621],[40.35907646431,40.39061892704,121.73396027551]]
+   const df=degrees[level],metrics=scores[level]
    const x=rows.map(v=>v[0]),w=rows.map(v=>v[1]),y=rows.map(v=>v[2])
    const i=x.indexOf(age),m=n-2
    // Q takes differences of neighboring slopes. R accounts for age spacing.
@@ -157,26 +161,30 @@ module.exports={
     }
    }
    curve.push([x[n-1],f[n-1]])
-   const miss=f[i]-y[i]
-   return {rows,curve,lambda,df,bend,observed:y[i],count:w[i],prediction:f[i],miss,
-    bars:[['Age mean',y[i]],['Fitted wage',f[i]]],
-    result:lambda===0?'The fit passes through all 61 age averages, even where just one worker supplies the average.':
+   const prediction=curve[4*(age-18)][1]
+   const count=w[i]||0,observed=count?y[i]:null
+   const miss=count?prediction-observed:null
+   return {rows,curve,lambda,df,bend,observed,count,prediction,miss,metrics,scores,
+    bars:count?[['Age mean',observed],['Fitted wage',prediction]]:
+     [['Fit at 77',curve[236][1]],['Fitted wage',prediction],['Fit at 80',curve[248][1]]],
+    result:!count?'No workers here. The fitted curve connects ages 77 and 80. There is no age average to compare with.':
+     lambda===0?'The fit passes through all 61 age averages, even where just one worker supplies the average.':
      'At '+age+', the fit is $'+Math.abs(miss).toFixed(1)+'k '+(miss>=0?'above':'below')+' the age average. '+(level===4?'A very high cost pushes the whole curve toward a straight line.':'The curve can now miss a dot to avoid a sharp bend.')}
    function observations(){return (
     /*ages*/[[18,11,64.493062936],[19,14,53.990486416],[20,20,69.033341251],[21,15,75.906952313],[22,38,72.25166745],[23,45,74.730470905],[24,32,85.696151173],[25,56,85.460934596],[26,47,98.653447407],[27,53,93.722908535],[28,59,98.703740415],[29,58,100.096307324],[30,74,106.542350013],[31,63,104.384695036],[32,78,101.22044276],[33,87,108.14956059],[34,76,110.990058661],[35,75,111.425469146],[36,66,117.228780164],[37,77,110.237089952],[38,83,132.210792377],[39,89,116.12739296],[40,113,117.279514926],[41,92,115.190873176],[42,88,117.830289401],[43,98,125.181109153],[44,93,115.972417942],[45,95,122.519771353],[46,80,123.117385581],[47,98,119.200829838],[48,93,114.400859047],[49,83,120.119954247],[50,95,112.70631041],[51,82,119.965482882],[52,69,108.382467914],[53,62,122.800265656],[54,68,119.153464135],[55,65,117.435450786],[56,62,115.903689019],[57,42,123.218807444],[58,57,115.157765496],[59,39,125.39192081],[60,37,119.4037183],[61,33,124.074556288],[62,30,116.942409766],[63,27,127.635681862],[64,11,102.703030528],[65,8,95.759702982],[66,13,119.255953292],[67,7,112.678429065],[68,4,100.953951138],[69,5,92.451777454],[70,6,90.847078457],[71,8,99.498470425],[72,3,123.373680169],[73,5,83.562433464],[74,3,106.192880816],[75,2,69.389643635],[76,3,109.219665427],[77,1,99.689463698],[80,4,86.147071284]]
    )}
   },
   idea:'Put a knot at every observed age. The fit pays for missing wages and for bending. A sharp wiggle can reduce the first bill while increasing the second. When just three workers support a bump, there is little reward for chasing it.',
-  terms:[['Cost of bending','The multiplier λ sets how expensive a bend is. At zero we use the natural cubic passing through the age averages.'],['Flexibility','Effective degrees of freedom describe how strongly the fitted values can respond to the data. A line with a slope and intercept uses two.']],
+  terms:[['Bending penalty','The multiplier λ sets how expensive a bend is. At zero we use the natural cubic passing through the age averages.'],['Flexibility','Effective degrees of freedom describe how strongly the fitted values can respond to the data. A line with a slope and intercept uses two.']],
   derive:['At a single age, everyone gets the same prediction. The part of squared error we can change is the worker count times the squared gap from their mean. This is why a dot with more workers has more pull.',
    'Add the cost of bending. The second derivative measures change in slope. Square it so opposite bends cannot cancel. Integrate along the age axis and multiply by λ.',
    'The best curve balances these costs. As λ grows, the fit approaches a straight line. Choose λ using validation, never by picking the smallest training error.'],
   deeper:['What are effective degrees of freedom?', 'At fixed ages and λ the predictions at the observed ages are a linear transformation of the age means, f = Sy. Each diagonal entry of S measures how much a fitted value responds to its own mean. Their sum, trace(S), is the effective degrees of freedom. We precompute this trace for the five settings. The curve itself is solved in the browser.'],
   pitfall:'One dot is an average. A curve hitting every dot still misses individual salaries. The highest penalty shown is finite, so some bending remains. A flatter fit can miss the rise at young ages.',
-  edit:'Change the third penalty from 100 to 200. The predictions update. The degrees of freedom are a lookup for the original settings, so they would need a new calculation.',
+  edit:'Change the third penalty from 100 to 200. The fit updates. The reference degrees of freedom and validation scores were computed separately for the original settings.',
   quiz:['Which fit must win on training squared error here?', 'The smoothest line','The one passing through each age mean','Whichever has seven effective degrees of freedom',1,'The mean minimizes the sum of squared misses at a fixed age. The interpolating fit attains that minimum at every observed age.'],
   hints:['A line must compromise across ages.','','Seven limits flexibility. It can help validation performance.'],
-  interview:['Can you get leave-one-out errors without thousands of refits?', 'For a fixed linear smoothing spline, divide each individual residual by one minus its individual leverage. With repeated ages the individual leverage is the grouped diagonal divided by the group count. Check for values near one and keep any tuning separate from a final performance estimate.'],
+  interview:['Can you get leave-one-out errors without thousands of refits?', 'For a fixed linear smoothing spline, divide each individual residual by one minus its individual leverage. With repeated ages the individual leverage is the grouped diagonal divided by the group count. For the only 77-year-old with zero penalty, leverage is one. The shortcut divides by zero. Omit that worker and interpolate from the remaining age means. Reserve separate data to evaluate a tuned choice.'],
   companion:['isl-leave-one-out','See the same leverage correction for cars →']
  },
  {

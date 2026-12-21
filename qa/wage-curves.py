@@ -60,6 +60,35 @@ K=Q@np.linalg.solve(R,Q.T)
 penalties=[0,10,100,5000,1000000]
 smoothers=[np.linalg.solve(np.diag(n)+l*K,np.diag(n)) for l in penalties]
 dfs=[np.trace(S) for S in smoothers]
+# For a fixed omitted age, all workers share the same left-hand matrix.
+# Each column of the right-hand side holds out a different individual's wage.
+def validation_scores(lam,S):
+    prediction=S@m
+    train=prediction[idx]-wage
+    held=np.zeros_like(train)
+    for j in range(len(n)):
+        sel=idx==j
+        counts=n.copy()
+        counts[j]-=1
+        rhs=np.repeat((m*n)[:,None],n[j],axis=1)
+        rhs[j]-=wage[sel]
+        system=np.diag(counts)+lam*K
+        if lam==0 and counts[j]==0:
+            # No 77-year-old left. Minimize roughness subject to all remaining
+            # age means. The derivative with respect to this free value is zero.
+            system=system.astype(float)
+            system[j]=K[j]
+            rhs[j]=0
+        held[sel]=np.linalg.solve(system,rhs)[j]-wage[sel]
+    leverage=np.diag(S)/n
+    keep=leverage[idx]<1-1e-9
+    np.testing.assert_allclose(held[keep],train[keep]/(1-leverage[idx[keep]]),atol=1e-6)
+    rmse=lambda e: float(np.sqrt(np.mean(e**2)))
+    return [rmse(train),rmse(held),float((held+wage)[age==77][0])]
+
+
+scores=[validation_scores(l,S) for l,S in zip(penalties,smoothers)]
+print('PASS 15,000 held-out Wage predictions and 14,999 deletion identities')
 edu=w.education.cat.codes.to_numpy()
 assert list(w.education.cat.categories)[1:4:2]==['2. HS Grad','4. College Grad']
 D=np.eye(5)[edu,1:]
@@ -76,7 +105,7 @@ def clean(obj):
     return round(float(obj),11)
 
 
-for name,data in dict(ages=groups,polys=polys+[steps],joins=joins,edf=dfs,gam=gam).items():
+for name,data in dict(ages=groups,polys=polys+[steps],joins=joins,edf=dfs,gam=gam,validation=scores).items():
     marker='/*'+name+'*/'
     text,count=re.subn(re.escape(marker)+r'[^\n]+',marker+json.dumps(clean(data),separators=(',',':')),text)
     assert count==(3 if name=='ages' else 1),name
@@ -94,7 +123,8 @@ console.log(JSON.stringify([
  seq(4,i=>seq(4,d=>[join(i,d).curve,join(i,d).limits])),
  seq(5,i=>smooth(72,i).curve),
  [4,8,15,25].map(r=>seq(60,i=>local(i+18,r).prediction)),
- seq(2,i=>seq(41,j=>gam(j+25,i).pair))
+ seq(2,i=>seq(41,j=>gam(j+25,i).pair)),
+ seq(5,i=>seq(63,j=>{const r=smooth(j+18,i);return [r.prediction,r.observed,r.count,r.metrics]}))
 ]))
 """],cwd=src.parent))
 for i,curve in enumerate(cases[0]):
@@ -119,6 +149,22 @@ for k,curves in zip(knots,cases[1]):
 for S,curve in zip(smoothers,cases[2]):
     pred=dict(curve)
     np.testing.assert_allclose([pred[a] for a in x],S@m,atol=1e-5)
+for level,S in enumerate(smoothers):
+    vals=S@m
+    curv=np.r_[0,np.linalg.solve(R,Q.T@vals),0]
+    for a,(pred,obs,nrows,metrics) in enumerate(cases[5][level],18):
+        np.testing.assert_allclose(metrics,scores[level],rtol=1e-8)
+        assert nrows==(age==a).sum()
+        if nrows:
+            assert abs(obs-wage[age==a].mean())<1e-7
+        else:
+            assert obs is None
+        j=min(np.searchsorted(x,a,side='right')-1,len(x)-2)
+        # Independent local monomial expansion of the natural cubic.
+        b=(vals[j+1]-vals[j])/h[j]-h[j]*(2*curv[j]+curv[j+1])/6
+        d=(curv[j+1]-curv[j])/(6*h[j])
+        u=a-x[j]
+        assert abs(pred-(vals[j]+b*u+curv[j]*u**2/2+d*u**3))<1e-6
 for radius,case in zip([4,8,15,25],cases[3]):
     for target,val in enumerate(case,18):
         t=age-target

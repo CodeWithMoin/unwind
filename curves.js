@@ -107,26 +107,38 @@ window.lessonCharts=({blue,red,green,ink,fmt,label,line,svg,headline,key})=>{
   }
  }
  function smooth(out,[a,level],step){
-  const {count,rows,curve,observed,prediction,miss,df,lambda,bend}=out
-  const {x,y,grid,dots,guide,taps}=axes()
-  const summary=`Age ${a} · Mean ${cash(observed)} · Fit ${cash(prediction)}`
-  const gap=line(x(a),y(observed),x(a),y(prediction),ink,'stroke-width="3"')
-  const costs=step===1?row('Bend cost · λ × roughness',fmt(lambda*bend,1)):step===2?row('Flexibility · effective df',fmt(df,2)):row('Distance from the dot',cash(Math.abs(miss)))
+  const {count,rows,curve,observed,prediction,miss,df,lambda,bend,metrics,scores}=out
+  const {x,y,grid,dots,guide,taps}=axes(18,80,40,150,80)
+  const dollars=v=>'$'+Math.round(v*1000).toLocaleString('en-US')
+  const names=['None','Low','Mid','High','Max']
+  const winner=scores.reduce((best,v,i)=>v[1]<scores[best][1]?i:best,0)
+  const actual=count?cash(observed):'No data'
+  const summary=`Age ${a} · Mean ${actual} · Fit ${cash(prediction)} · Leave-one-out RMSE ${dollars(metrics[1])}`
+  const gap=count?line(x(a),y(observed),x(a),y(prediction),ink,'stroke-width="3"')+dot(x(a),y(observed),blue,6):''
+  const marks=[40,72,77,78].map(v=>`<button data-range="${v}" aria-pressed="${a===v}" aria-label="Age ${v}">${v}</button>`).join('')
+  const compare=`<table class="wages"><thead><tr><th>Penalty</th><th>Training</th><th>Held out</th></tr></thead><tbody>${scores.map(([train,test],i)=>`<tr class="${i===level?'markedFit':''}"><th>${names[i]}</th><td>${dollars(train)}</td><td>${dollars(test)}</td></tr>`).join('')}</tbody></table>`
+  const delta=metrics[1]-scores[winner][1]
+  const verdict=level===winner?'Lowest held-out RMSE among these five settings.':dollars(delta)+' above the lowest held-out RMSE ('+names[winner]+').'
+  const description=a===77?'Without this worker the refit predicts '+cash(metrics[2])+'. The dot shows their recorded pay.':a===72?'The three workers earned about $88k, $93k and $189k. One prediction cannot match all three.':!count?'No age mean here. The curve fills the gap.':'More workers give this age more weight in fitting the curve.'
+  const diagnostics=`<div class="smoothScores">${row('Training RMSE',dollars(metrics[0]))}${row('Held-out RMSE',dollars(metrics[1]))}</div>`+key('Each worker predicted once by a fit without them. '+verdict)
+  const costs=step===1?row('Bend cost · λ × roughness',fmt(lambda*bend,1)):step===2?row('Flexibility · effective df',fmt(df,2)):count?row('Distance from the dot',cash(Math.abs(miss))):''
   const nearby=rows.filter(([age])=>Math.abs(age-a)<=2).map(([age,n,v])=>`<tr><th>${age}</th><td>${n}</td><td>${cash(v)}</td></tr>`).join('')
   return {summary,caption:'Wage · each dot averages one age',
    body:headline('Prediction at '+a,cash(prediction))+
+    (step<0?diagnostics:'')+
     svg(summary+'. '+count+' workers at this age.',grid+guide(a)+dots(rows)+
      series(curve.map(([u,v])=>[x(u),y(v)]),red)+
-     fade(gap+dot(x(a),y(observed),blue,6)+dot(x(a),y(prediction),red,4))+
-     (step===0?label(178,13,count+' workers at age '+a):step===1?label(178,13,'λ = '+lambda.toLocaleString('en-US')):step===2?label(178,13,fmt(df,2)+' effective degrees of freedom'):'')+taps,201)+
+     fade(gap+dot(x(a),y(prediction),red,4))+
+     (step===0?label(178,13,count+(count===1?' worker':' workers')+' at age '+a):step===1?label(178,13,'λ = '+lambda.toLocaleString('en-US')):step===2?label(178,13,fmt(df,2)+' effective degrees of freedom'):'')+taps,201)+
     key(color('● Age mean',blue)+'　'+color('━ Fitted curve',red)+'　·　Tap an age')+
-    row('Mean of '+count+' workers',cash(observed))+costs,
+    (step<0?`<div class="transport lambdaPicks agePicks" role="group" aria-label="Try an age"><span>Age</span>${marks}</div>`:'')+
+    row('Mean of '+count+(count===1?' worker':' workers'),actual)+costs+key(description)+(step>=0?diagnostics:''),
    math:[
-    count+' × ('+fmt(prediction,2)+' − '+fmt(observed,2)+')² ≈ '+fmt(count*miss**2,2)+' in ($1,000)².',
+    !count?'Zero observations add zero to the training loss at this age. The bending penalty still applies.':count+' × ('+fmt(prediction,2)+' − '+fmt(observed,2)+')² ≈ '+fmt(count*miss**2,2)+' in ($1,000)².',
     'Roughness ≈ '+fmt(bend,5)+'. λ = '+lambda.toLocaleString('en-US')+'. Total bending cost ≈ '+fmt(lambda*bend,1)+'.',
     'At this setting, effective degrees of freedom ≈ '+fmt(df,2)+'. The flexible end has 61. A straight line has 2.'
    ],
-   evidence:['Who is behind the dots?',`<table class="wages"><thead><tr><th>Age</th><th>Workers</th><th>Mean pay</th></tr></thead><tbody>${nearby}</tbody></table><p>The fit uses all 61 observed ages. A larger dot means more workers at that age. Lower flexibility means less freedom to follow each dot.</p>`]
+   evidence:['Compare all five penalties',`<p>Errors in dollars per worker. RMSE gives extra weight to big misses. The curve above uses all 3,000 workers. For the held-out column we omitted each worker in turn, refit the curve and predicted their wage.</p>${compare}<p>These are precomputed validation scores. The differences are small. Selecting a penalty on these workers leaves us needing fresh data to assess that choice.</p><p>Who is behind the nearby dots?</p><table class="wages"><thead><tr><th>Age</th><th>Workers</th><th>Mean pay</th></tr></thead><tbody>${nearby}</tbody></table><p>The fit uses all 61 observed ages. A larger dot means more workers at that age. Lower flexibility means less freedom to follow each dot.</p>`]
   }
  }
  function local(out,[a,radius],step){
