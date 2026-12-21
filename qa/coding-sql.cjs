@@ -1,7 +1,7 @@
 const launch=require('./launch.cjs'),path=require('node:path'),assert=require('node:assert/strict')
 const base=process.env.SITE_URL||require('node:url').pathToFileURL(path.resolve('dist')+'/').href
 const route=name=>base+name+(process.env.SITE_URL?'':'.html')
-const checkpoint=process.env.SITE_URL?'checkpoint-data-foundations':'milestone-1'
+const checkpoint='checkpoint-data-foundations'
 async function run(b,width){
  const p=await b.newPage({viewport:{width,height:800},hasTouch:width<500,reducedMotion:'reduce'})
  const errors=[]
