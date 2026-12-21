@@ -56,7 +56,7 @@
  addEventListener('storage',progress)
  addEventListener('pageshow',progress)
  document.addEventListener('click',e=>{if(e.target.closest('fieldset button'))progress()})
- let current,queued=false,arriving=false,timer
+ let current,queued=false,arriving=false,timer,lastWidth=innerWidth
  function mark(el,active){
   if(active)el.setAttribute('aria-current','location')
   else el.removeAttribute('aria-current')
@@ -81,6 +81,15 @@
  function spy(){
   queued=false
   const line=Math.max(156,innerHeight*.27)
+  if(lastWidth!==innerWidth){
+   // Text reflow can leave the viewport an entire lesson away. Preserve the
+   // active anchor before a resize-induced scroll overwrites browser history.
+   lastWidth=innerWidth
+   if(current&&current.id===location.hash.slice(1).split('--')[0]){
+    const rect=current.getBoundingClientRect()
+    if(rect.top>line||rect.bottom<=line){navigate(location.hash);return}
+   }
+  }
   if(!arriving){
    const visible=scrollY+innerHeight>=document.documentElement.scrollHeight-2?papers.at(-1):papers.filter(el=>el.getBoundingClientRect().top<=line).at(-1)||papers[0]
    if(visible!==current){
@@ -96,6 +105,7 @@
   clearTimeout(timer)
   timer=setTimeout(()=>{arriving=false;spy()},180)
  }
+ addEventListener('resize',()=>{if(!queued){queued=true;requestAnimationFrame(spy)}})
  addEventListener('scroll',()=>{
   if(arriving)settle()
   if(!queued){queued=true;requestAnimationFrame(spy)}
@@ -107,7 +117,10 @@
   menu(false)
   if(filtering&&push){search.value='';search.oninput()}
   if(push&&hash!==location.hash)history.pushState(null,'',hash)
-  arriving=true
+  // Only animated jumps cross intermediate lessons. An instant link must not
+  // keep the old chapter selected throughout a subsequent manual scroll.
+  clearTimeout(timer)
+  arriving=push&&!motion.matches
   select(paper)
   const panel=paper.querySelector('.classroom')
   if(part&&panel&&panel.dataset.stage!==part)paper.changeView(part)
@@ -119,7 +132,7 @@
   if(!id)window.scrollTo(0,0)
   else if(!panel||!part||target.getBoundingClientRect().top<76||target.getBoundingClientRect().top>innerHeight*.48||innerWidth<=850)
    target.scrollIntoView({block:'start',behavior:push&&!motion.matches?'smooth':'instant'})
-  spy();settle()
+  spy();if(arriving)settle()
  }
  for(const paper of papers)paper.goTo=stage=>navigate('#'+paper.id+'--'+stage,true)
  document.addEventListener('click',e=>{
