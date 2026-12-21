@@ -7,17 +7,18 @@ module.exports={
  {
   concept:'Principal components',topic:'Turn the line',
   title:'Can one number stand in for two?',
-  summary:'A dot holds two measurements. Drop it onto a line and keep just its position along that line. That number is its score.',
-  prompt:'Follow California’s blue dot. Rotate the line toward 45°. The shadow slides along it. Can you keep the shadows of all 50 states as spread out as possible?',
+  summary:'Each dot represents a state. Its two coordinates are arrest rates for murder and assault. Drop the dot onto a line. Its position along the line is one number called a score.',
+  prompt:'Turn the line from 0° to 45°. Watch California’s shadow and the strip of scores. Wider spread keeps more information about how the states differ. Now double the vertical scale. Does 45° still win?',
   controls:[['Line angle',0,180,3,0,'°'],['Vertical scale',1,2,1,1,'',['Equal spread','Double height']]],
   run:function run(degrees,scale){
-    // Standardized murder and assault arrest rates. 16 state dots for display.
-    const rows=/*rateDots*/[[0.2782682316,1.2628144219],[1.2425640839,0.7828393471],[-1.305932097,-1.0530653142],[1.7476714351,1.9707776574],[2.2068599361,0.4828549253],[-0.5712304953,-1.4970422585],[0.438984207,-0.7410815156],[-0.433473945,0.8068381008],[0.0257145561,0.3988592872],[-0.6630681955,-0.141112672],[-1.1911349718,-0.60908837],[0.1634711064,-0.1771108026],[1.5180771845,1.2988125526],[0.7604161578,0.9988281308],[-1.282972672,-1.3770484898],[1.2425640839,0.2068692573]]
+    // Standardized murder and assault arrest rates. All 50 states, California first.
+    const rows=/*rateDots*/[[0.2782682316,1.2628144219],[1.2425640839,0.7828393471],[-1.305932097,-1.0530653142],[1.7476714351,1.9707776574],[2.2068599361,0.4828549253],[-0.5712304953,-1.4970422585],[0.438984207,-0.7410815156],[-0.433473945,0.8068381008],[0.0257145561,0.3988592872],[-0.6630681955,-0.141112672],[-1.1911349718,-0.60908837],[0.1634711064,-0.1771108026],[1.5180771845,1.2988125526],[0.7604161578,0.9988281308],[-1.282972672,-1.3770484898],[1.2425640839,0.2068692573],[0.5078624822,1.1068225226],[0.0716334062,1.4788032056],[0.2323493815,0.230868011],[-1.0304189964,-0.7290821387],[0.5997001824,0.9388312464],[-0.1350014193,-0.6930840081],[-0.41051452,-0.6690852543],[1.7476714351,0.9388312464],[0.8063350079,1.5507994669],[-0.7778653208,-0.2611064407],[0.9900104083,1.0108275076],[-1.1681755467,-1.1850584598],[1.9083874104,1.0588250151],[0.2782682316,0.0868754885],[-0.41051452,-0.7410815156],[-0.8008247459,-0.8250771537],[1.0129698333,0.974829377],[-1.305932097,-1.3650491129],[-0.0890825692,-0.141112672],[0.8292944329,1.3708088138],[1.1966452338,1.9947764111],[-1.6044046227,-1.5090416353],[-0.1120419943,-0.60908837],[-0.2727579696,-0.237107687],[-0.3416362448,-0.7770796462],[-1.0074595713,0.0388779811],[-0.9156218711,-1.0170671836],[1.1277669586,0.3628611566],[-1.0533784214,-0.60908837],[-1.282972672,-1.4730435047],[-0.869703021,-0.3091039482],[-0.4793927951,-1.077064068],[-1.1911349718,-1.4130466204],[-0.2268391195,-0.1171139183]]
     // Correlation calculated on all 50 states.
     const r=/*r*/0.8018733117
     const t=degrees*Math.PI/180
     const u=Math.cos(t), v=Math.sin(t)
-    const dots=rows.map(([x,y])=>[x,y*scale])
+    const dots=rows.slice(0,16).map(([x,y])=>[x,y*scale])
+    const allScores=rows.map(([x,y])=>x*u+y*scale*v)
     const scores=dots.map(([x,y])=>x*u+y*v)
     const shadow=scores.map(s=>[s*u,s*v])
     // Variance of uX + vY from both variances and their covariance.
@@ -27,14 +28,14 @@ module.exports={
     const best=(total+Math.hypot(1-scale*scale,2*r*scale))/2
     const kept=100*variance/total
     return {
-      u,v,dots,scores,shadow,r,variance,angle,best,total,kept,
+      u,v,dots,scores,allScores,shadow,r,variance,angle,best,total,kept,
       bars:[['Your variance',variance],['Maximum',best]],
       result:'California scores '+scores[0].toFixed(2)+'. This line keeps '+kept.toFixed(1)+
         '% of total variation. The best direction is '+angle.toFixed(1)+'° and keeps '+
         (100*best/total).toFixed(1)+'%.'
     }
   },
-  idea:'Each state has two 1973 arrest rates, for murder and assault. We subtract the average of each column and divide by its standard deviation. Zero now means average. One means one typical spread above average. The plot shows 16 states for clarity. All 50 determine the best line.',
+  idea:'Each state has two 1973 arrest rates, for murder and assault. We subtract the average of each column and divide by its standard deviation. Zero now means average. One means one typical spread above average. The upper plot shows 16 states for clarity. The strip below shows all 50 scores. A large spread means the scores preserve more of the differences between states. There are no correct labels to predict here.',
   terms:[['Principal component analysis (PCA)','Find the direction that gives the most spread in the scores. That direction captures the most variation a single straight axis can keep.'],['Loading','A weight on a column. The two weights point along the line. They have squared lengths adding to one, so stretching the ruler cannot win.'],['Projection','Follow the shortest path from a dot to the line. Its landing point is the shadow. Its signed distance along the line from zero is the score.']],
   derive:['Draw a unit arrow along your line. At 0° it points right. At 90° it points up. Its horizontal and vertical parts are the two weights u and v.',
    'Multiply each coordinate by its weight and add. That is the dot product. Multiply this one score by the unit arrow to put its shadow back on the chart.',

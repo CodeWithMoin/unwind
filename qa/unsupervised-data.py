@@ -12,6 +12,7 @@ import json
 from pathlib import Path
 import re
 import sys
+import subprocess
 import numpy as np
 import pandas as pd
 import rdata
@@ -30,6 +31,7 @@ else:
 show = ['California', 'Alabama', 'Maine', 'Florida']
 dots = show + ['Georgia', 'Hawaii', 'Kentucky', 'Delaware', 'Colorado', 'Oregon',
                'Idaho', 'Virginia', 'South Carolina', 'New York', 'Iowa', 'Tennessee']
+dots += [s for s in z.index if s not in dots]
 _, sigma, axes = np.linalg.svd(z, full_matrices=False)
 # Fix arbitrary signs for reproducible scores across LAPACK implementations.
 axes *= np.sign(axes[:, :1]) * np.array([1, -1, 1, 1])[:, None]
@@ -95,3 +97,28 @@ if '--write' in sys.argv:
 else:
     assert path.read_text()==source, 'Unexpected summary drift. Check inputs.'
 
+# Compare the live projection formula to direct projection of all standardized rows.
+actual = json.loads(subprocess.check_output(['node', '-e', """
+const [a,r] = require('./isl-10.cjs').lessons
+console.log(JSON.stringify({
+ projections:[1,2].map(s=>Array.from({length:61},(_,i)=>{
+  const {allScores,kept}=a.run(i*3,s)
+  return {allScores,kept}
+ })),
+ recon:Array.from({length:4},(_,j)=>Array.from({length:5},(_,k)=>r.run(j,k)))
+}))
+"""], cwd=path.parent))
+for scale, projections in enumerate(actual['projections'], 1):
+    matrix = z.loc[dots].to_numpy()[:,:2] * [1,scale]
+    for degree, item in zip(range(0,181,3), projections):
+        rad = np.deg2rad(degree)
+        truth = matrix @ [np.cos(rad),np.sin(rad)]
+        np.testing.assert_allclose(item['allScores'], truth, atol=1e-8)
+        np.testing.assert_allclose(item['kept'], 100*truth.var(ddof=1)/matrix.var(axis=0,ddof=1).sum(), atol=1e-8)
+for state, items in enumerate(actual['recon']):
+    row = z.loc[show[state]].to_numpy()
+    for k, item in enumerate(items):
+        rec = (row @ axes[:k].T) @ axes[:k]
+        np.testing.assert_allclose(item['rebuilt'], rec, atol=1e-8)
+        np.testing.assert_allclose(item['error'], np.sum((rec-row)**2), atol=1e-8)
+print('PASS 6,100 scores, 122 variance shares and all 20 state reconstructions')

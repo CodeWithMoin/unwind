@@ -9,7 +9,7 @@ const pair=p=>'('+p.map(v=>fmt(v,2)).join(', ')+')'
 const samples=ids=>ids.map(i=>i+1).join(', ')
 const stageLine=(name,value)=>`<div class="classPair"><span>${name}</span><b>${value}</b></div>`
 function axis(out,[angle,scale],step){
- const {u,v,dots,scores,shadow,variance,best,total,kept,r}=out
+ const {u,v,dots,scores,allScores,shadow,variance,best,total,kept,r}=out
  const radius=scale===1?2.8:4.4
  const x=a=>182+107*a/radius,y=b=>117-107*b/radius
  const [a,b]=dots[0],[m,n]=shadow[0]
@@ -26,14 +26,27 @@ function axis(out,[angle,scale],step){
  const focus=step===0?trace(unit):step===1?trace(guide+score):step===2?trace(
    line(x(Math.min(...scores)*u),y(Math.min(...scores)*v),x(Math.max(...scores)*u),y(Math.max(...scores)*v),green,'stroke-width="4"')):guide+score
  const markers=dot(x(a),y(b),blue,6.5)+dot(x(m),y(n),'none',7,red)
- const summary=`California scores ${fmt(scores[0],2)} · ${fmt(kept)}% kept`
+ const summary=`California scores ${fmt(scores[0],2)} · ${fmt(kept)}% of all 50 states’ variation`
+ const closest=Math.round(out.angle/3)*3
+ const choices=Array.from(new Set([0,45,closest,90]))
+ const presets=choices.map(deg=>`<button data-range="${deg}" aria-pressed="${deg===angle}">${deg}°</button>`).join('')
+ const pos=n=>180+n*36
+ const ticks=allScores.map((s,i)=>`<g class="pcTick" data-pos="${pos(s)}">${line(pos(s),6,pos(s),24,blue,'stroke-width="2" opacity=".58"')}</g>`).join('')
+ const strip=svg('One mark per state. California is the red ring. Scores run from '+fmt(Math.min(...allScores),2)+' to '+fmt(Math.max(...allScores),2)+'.',
+   line(18,15,342,15)+ticks+[-4,-2,0,2,4].map(s=>label(pos(s),38,s)).join('')+
+   `<g class="pcTick" data-pos="${pos(scores[0])}">${dot(pos(scores[0]),15,'none',6,red)}</g>`,43)
+ const compare=`<div class="transport lambdaPicks" role="group" aria-label="Compare line angles">${presets}</div>`+
+   stageLine('All 50 scores','CA '+fmt(scores[0],2))+strip+
+   stageLine('From 0° to '+angle+'°',fmt(100/total)+'% → '+fmt(kept)+'%')+
+   key('Closest slider setting to the best line · '+closest+'°')
+
  return {
   caption:'USArrests · 1973 · 16 of 50 states',summary,
-  body:headline('Variation kept',fmt(kept)+'%')+
+  body:'<div class="pcProjection">'+headline('Variation kept · 50 states',fmt(kept)+'%')+
    svg(`California ${pair(dots[0])} projects to ${pair(shadow[0])}. ${summary}.`,grid+cloud+axis+focus+markers,231)
     .replace('<svg ','<svg data-pca-angle="true" ')+
    key('<span class="blueText">● California</span>　<span class="redText">○ Its shadow</span>　·　Tap to rotate')+
-   stageLine('Coordinates → score',pair(dots[0])+' → '+fmt(scores[0],2)),
+   (step<0?compare:stageLine('Coordinates → score',pair(dots[0])+' → '+fmt(scores[0],2)))+'</div>',
   math:[
    `u = cos(${angle}°) ≈ ${fmt(u,3)}, v = sin(${angle}°) ≈ ${fmt(v,3)}. Their squared sum is 1.`,
    `California · ${fmt(a,3)} × ${fmt(u,3)} + ${fmt(b,3)} × ${fmt(v,3)} ≈ ${fmt(scores[0],3)}. Its shadow is ${pair(shadow[0])}.`,
@@ -46,6 +59,16 @@ function axis(out,[angle,scale],step){
    stageLine('Covariance',fmt(r*scale,4))+`<p>Variance = u² × 1 + 2uv × ${fmt(r*scale,4)} + v² × ${scale**2} ≈ ${fmt(variance,4)}. These three statistics include even the states left off the chart.</p>`]
  }
 }
+// Reuse each state's position so learners can follow one score as the line turns.
+function slideMarks(from,to,selector,attribute){
+ const previous=from.querySelectorAll(selector)
+ to.querySelectorAll(selector).forEach((mark,i)=>{
+  if(!previous[i]||!mark.animate)return
+  const dx=Number(previous[i].getAttribute(attribute))-Number(mark.getAttribute(attribute))
+  if(Math.abs(dx)>1)mark.animate([{transform:'translateX('+dx+'px)'},{transform:'translateX(0)'}],{duration:360,easing:'ease-out'})
+ })
+}
+axis.animate=(from,to)=>slideMarks(from,to,'.pcTick','data-pos')
 function rebuild(out,[row,k],step){
  const {name,axes,variance,scores,original,rebuilt,error,kept}=out
  const cols=['Murder','Assault','Urban %','Rape']
