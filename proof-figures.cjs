@@ -7,6 +7,17 @@ const hitters=require('./isl-6.cjs').lessons[2].run(0,1)
 const groups=require('./mini-groups.cjs').data
 const foundation=require('./mini-foundations.cjs').data
 module.exports={
+ 'power-and-sample-size':{
+  data:null,
+  steps:[
+   ["You have 800 people to compare delivery times. Move people between two designs. With the same 10-minute spread in each group, which split gives the most precise comparison?",
+    "Add uncertainty from both groups","People in A",50,750,5,200,400,"Split evenly"],
+   ["Keep groups equal. Assume the new design saves two minutes. Which studies would detect the change? Watch the curve narrow and the two cutoffs move as you add people.",
+    "From a balanced split to power","People per group",100,800,1,200,393,"Plan for 80%"],
+   ["The standard deviation is now 20 minutes in A and 10 in B. Would you still split evenly? Try allocating twice as many participants to the noisier group.",
+    "Optimize with different group spreads","People in A",100,700,1,400,533,"Try 533 in A"]
+  ]
+ },
  'testing-a-claim':{
   data:require("./mini-stat.cjs").calculate({}).fair(20,15,false).rows.map(r=>r.count),
   steps:[
