@@ -1,7 +1,11 @@
 // Interactive traces use the public examples bundled with the exercises.
 const sql=require('./coding-sql.cjs')
 const classifiers=require('./coding-classifiers.cjs')
+const ranking=require('./coding-ranking.cjs')
 const intro={
+ 'roc-auc':['One positive ties a negative and beats another. What’s its score?','Slide the positive score past the negatives. Each win counts as 1, each tie as ½ and each loss as 0. ROC AUC averages that credit across positive–negative pairs.'],
+ 'ndcg-at-k':['Two results tie for the top spot. Only one is useful. How much credit should the ranking get?', 'Result A can earn a relevance grade from 0 to 4. B has grade 0. When scores tie, imagine flipping a fair coin to choose which result comes first.'],
+ 'cosine-top-k':['Can an empty document beat one that points the wrong way?', 'Think of a document as an arrow. Compare its direction with the search query. The workbook assigns 0 to an empty vector, whose direction is undefined.'],
  'logistic-gradient':['Both predictions are 50%. One label is 1 and the other is 0. Is the model done learning?', 'In the first example, two rows each have two inputs. We start with zero weights and a zero intercept. Follow each error into the weights.'],
  'best-split':['Where would you cut this line to separate the two labels?', 'Each tile is a row, sorted by its input x. Send every row with x at or below the cut to the left. A pure group has only one label.'],
  'choose-threshold':['If two cases score 7 and only one review slot remains, can we take just one?', 'With one score cutoff, tied cases move together. Choose how many cases the team can handle and see which rule costs least.'],
@@ -76,6 +80,7 @@ function ui(){
 const script=`(function(){
  const helpers=(${ui})()
  ;(${classifiers.run})(helpers,(${classifiers.calculate})())
+ ;(${ranking.run})(helpers,(${ranking.calculate})())
  ;(${sql.run})(helpers,(${sql.calculate})(${JSON.stringify(require('./coding-data.json'))}))
 })()`
 module.exports={markup,back,script}

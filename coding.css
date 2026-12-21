@@ -90,3 +90,17 @@
 .codeRun .runRule.compact{font-size:14px;margin:8px 0}
 .codeRun .current{color:var(--ice)}
 .codeRun tr:has(.current){background:#edf3fa}
+.rankBar{display:grid;grid-template-columns:88px 1fr 18px;gap:10px;align-items:center;margin:7px 0;font-size:15px}
+.rankBar span:nth-child(2){background:#eeede3;border-radius:3px}
+.rankBar i{display:block;height:12px;background:var(--heat);border-radius:3px}
+.rankBar:first-child i{background:var(--ice)}
+.rankBar:last-of-type{margin-bottom:12px}
+.rankOrder{display:grid;grid-template-columns:1fr 1fr 1.6fr 1.5fr;align-items:center;gap:4px;text-align:center;margin-block:6px;color:#615f54;font-size:14px}
+.rankOrder span{background:var(--wash);border-radius:5px;padding:8px 0}
+.rankOrder.used{color:var(--ice)}
+.rankOrder.used span{background:#eaf0fa}
+.rankOrder .excluded{text-decoration:line-through;color:#70665a}
+.rankOrder small{font-size:13px}
+.rankCompass{display:block;width:min(100%,400px);margin:auto}
+.rankCompass text{font:600 13px var(--sans);text-anchor:middle}
+@media(max-width:380px){.rankOrder,.rankBar{font-size:13px}.rankOrder small{font-size:12px}}
