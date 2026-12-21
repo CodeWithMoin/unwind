@@ -154,6 +154,40 @@ function verify({lab,train,test,labels,centers,axis,params,method},body,table,cu
       const issues=await page.evaluate(async()=>(await axe.run('#scoreSheet')).violations.map(v=>[v.id,v.nodes[0].target]))
       assert.deepEqual(issues,[])
      }
+     if(['regression','descent'].includes(id)){
+      const dots=data.test.sort((a,b)=>Math.abs(a.y-a.pred)-Math.abs(b.y-b.pred))
+      const total=sum(dots.map(p=>square(p.y-p.pred)))
+      const values=await page.locator('#missRank').evaluate(slider=>Array.from({length:Number(slider.max)},(_,j)=>{
+       slider.value=j+1
+       slider.dispatchEvent(new Event('input',{bubbles:true}))
+       const bars=document.querySelector('#errorBars')
+       const chosen=bars.querySelector('.chosen')
+       return [document.querySelector('#oneMiss').textContent,[...bars.children].indexOf(chosen),parseFloat(chosen.style.height)]
+      }))
+      assert.equal(values.length,dots.length)
+      for(const [j,[text,index,size]] of values.entries()){
+       const {x,y,pred}=dots[j],err=square(y-pred)
+       assert.equal(index,j)
+       assert(Math.abs(size-100*err/square(dots.at(-1).y-dots.at(-1).pred))<.001)
+       for(const s of [x.toFixed(3),y.toFixed(3),pred.toFixed(3),err.toFixed(5),(100*err/total).toFixed(1)+'%'])assert(text.includes(s),s+' in '+text)
+      }
+      await page.locator('#missRank').press('Home')
+      assert.equal(await page.locator('#missRank').inputValue(),'1')
+      await page.locator('#worstMiss').click()
+      assert.equal(await page.locator('#missRank').inputValue(),String(dots.length))
+      await page.locator('#errorBars').evaluate(t=>t.scrollIntoView({block:'center'}))
+      if(!i&&id==='regression'&&process.env.SHOTS)await page.screenshot({path:path.join(process.env.SHOTS,'step-scoregap-'+width+'.jpg'),quality:91})
+      if(width<768)await page.tap('#errorBars')
+      else await page.locator('#errorBars').click()
+      const j=Number(await page.locator('#missRank').inputValue())-1
+      assert(Math.abs(j-dots.length/2)<=1)
+      if(width<768)await page.tap('#locateMiss')
+      else await page.locator('#locateMiss').press('Enter')
+      if(process.env.SHOTS&&id==='regression'&&!i)await page.screenshot({path:path.join(process.env.SHOTS,'step-foundgap-'+width+'.jpg'),quality:91})
+      assert.deepEqual(await page.evaluate(()=>[probe.x,probe.y,current.showTest,document.activeElement.id]),[dots[j].x,dots[j].y,true,'chart'])
+      assert.equal(await page.locator('#metricsGrid').innerText(),before)
+      await trigger.click()
+     }
      if(i%2)await page.locator('.scoreHead button').click()
      else await page.keyboard.press('Escape')
      assert(!await sheet.isVisible())
@@ -163,7 +197,7 @@ function verify({lab,train,test,labels,centers,axis,params,method},body,table,cu
     }
    }
    assert.deepEqual(errors,[])
-   console.log('PASS',cases,'fits, 707 cutoffs, 16 K comparisons, disclosure, overflow, focus and close at',width)
+   console.log('PASS',cases,'fits, 350 gaps, 707 cutoffs, 16 K comparisons, disclosure, overflow, focus and close at',width)
    await page.close()
   }
  }finally{await browser.close()}

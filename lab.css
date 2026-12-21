@@ -333,3 +333,8 @@ body.isStory:has(#chart) #toolbar :is(#reset,a.action){display:none}
 #kCompare td:last-child{width:38%}
 #kCompare th:first-child{white-space:nowrap}
 @media(min-width:580px){#scoreBody #cutChange{min-height:1.5em}}
+#errorBars{display:flex;align-items:end;height:90px;border-bottom:1px solid var(--hair);margin-top:14px;cursor:pointer}
+#errorBars i{background:var(--ice);flex:1;min-height:1px;box-shadow:inset 1px 0 var(--surface)}
+#errorBars .chosen{background:var(--rust);outline:1px solid var(--rust);min-height:3px}
+#oneMiss{font-variant-numeric:tabular-nums}
+#locateMiss{margin-bottom:9px;color:var(--ice)}

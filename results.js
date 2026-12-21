@@ -12,26 +12,73 @@
   const residuals=test.map(p=>p.y-model.predict(p.x))
   const total=residuals.reduce((s,r)=>s+r*r,0)
   const mse=total/n
-  const j=residuals.reduce((best,v,i)=>Math.abs(v)>Math.abs(residuals[best])?i:best,0)
-  const dot=test[j],pred=model.predict(dot.x)
-  const gap=`<p>At x = ${fixed(dot.x)}, the observed height is ${fixed(dot.y)}. The model predicts ${fixed(pred)}. The vertical gap is ${fixed(Math.abs(residuals[j]))}.</p>`
+  const inspect=more('Explore all '+n+' test misses',`
+   <p>Each bar is one test dot’s squared error. The biggest misses are on the right. Pick a bar or use the slider.</p>
+   <div id="errorBars" aria-hidden="true"></div>
+   <div class="resultSlider">
+    <label for="missRank">Rank by size <output id="missLabel" for="missRank"></output></label>
+    <button class="minor" id="worstMiss">Largest</button>
+    <input id="missRank" type="range" min="1" max="${n}" value="${n}">
+   </div>
+   <div id="oneMiss" aria-live="polite" aria-atomic="true"></div>
+   <button class="action tiny" id="locateMiss">Show on plot ↗</button>`)
   if(lab==='descent'){
    const {trace,params,optimum}=model
    return title('How much error is left?')+
     `<p>Mean squared error (MSE) averages the squared vertical gaps. The optimizer tries to bring the training value down. Lower is better.</p>`+
     calc(`Training MSE · ${fixed(trace[0].loss,4)} → ${fixed(trace.at(-1).loss,4)}<br>Test MSE · ${fixed(total,4)} ÷ ${n} ≈ ${fixed(mse,4)}`)+
     section('How low could it go?',`After ${params.steps} updates, compare the training error with ${fixed(optimum.loss,4)}, the lowest MSE any straight line can reach on these training dots. Test error can still rise after a training improvement.`)+
-    more('Largest test miss',gap)
+    inspect
   }
   const [rmse,r2]=ML.metrics(model,test)
   const avg=test.reduce((s,p)=>s+p.y,0)/n
   const baseline=test.reduce((s,p)=>s+(p.y-avg)**2,0)
   return title('How far off is a prediction?')+
    `<p>The line misses by <b>${rmse[1]} vertical units</b> on the test dots, measured by root mean squared error (RMSE). Square the gaps, average them, then take the square root. Big misses count more.</p>`+
-   calc(`√(${fixed(total,4)} ÷ ${n}) ≈ ${rmse[1]}`)+
+   calc(`√(${fixed(total,4)} ÷ ${n}) ≈ ${rmse[1]}`)+inspect+
    section('What does R² compare?',`A constant line at the test set’s own mean has squared errors totaling ${fixed(baseline,4)}. Your model’s total is ${fixed(total,4)}. ${baseline?(total<=baseline?'The model removed '+pct(1-total/baseline)+' of that error.':'The negative R² means the mean did better. The model added '+pct(total/baseline-1)+' more squared error.'):''}`)+
-   calc(baseline?`1 − ${fixed(total,4)} ÷ ${fixed(baseline,4)} ≈ ${r2[1]}`:'R² is undefined when all test heights are equal.')+
-   more('Inspect the largest test miss',gap+`<p>This one point accounts for ${pct(total?residuals[j]**2/total:0)} of the total squared test error. Compare the largest miss with RMSE.</p>`)
+   calc(baseline?`1 − ${fixed(total,4)} ÷ ${fixed(baseline,4)} ≈ ${r2[1]}`:'R² is undefined when all test heights are equal.')
+ }
+ function previewError(){
+  const ordered=points.test.map(p=>{
+   const predicted=model.predict(p.x)
+   return {...p,predicted,error:p.y-predicted}
+  }).sort((a,b)=>Math.abs(a.error)-Math.abs(b.error))
+  const total=ordered.reduce((s,p)=>s+p.error**2,0)
+  const scale=ordered.at(-1).error**2||1
+  const slider=$('missRank'),bars=$('errorBars')
+  bars.innerHTML=ordered.map(p=>`<i style="height:${100*p.error**2/scale}%"></i>`).join('')
+  const point=()=>ordered[slider.valueAsNumber-1]
+  function select(){
+   const {x,y,predicted,error}=point()
+   const miss=fixed(Math.abs(error))
+   const message=error===0?'An exact hit.':'The prediction is '+(error>0?'low':'high')+' by '+miss+'.'
+   $('missLabel').textContent=slider.value+' of '+ordered.length
+   slider.setAttribute('aria-valuetext',$('missLabel').textContent+' from smallest to largest')
+   bars.querySelector('.chosen')?.classList.remove('chosen')
+   bars.children[slider.valueAsNumber-1].classList.add('chosen')
+   $('oneMiss').innerHTML=`<p>At x = ${fixed(x)}, the dot is at ${fixed(y)} and the prediction is ${fixed(predicted)}. ${message}</p>`+
+    calc(`Gap² ≈ ${fixed(error**2,5)}<br>${pct(error**2,total||1)} of total squared error`)
+  }
+  slider.oninput=select
+  $('worstMiss').onclick=()=>{slider.value=slider.max;select()}
+  bars.onclick=e=>{
+   const rect=bars.getBoundingClientRect()
+   slider.value=1+Math.floor(ordered.length*(e.clientX-rect.left)/rect.width)
+   select()
+  }
+  $('locateMiss').onclick=()=>{
+   const {x,y,predicted,error}=point()
+   sheet.close()
+   current.showTest=$('showTest').checked=true
+   setTool('probe')
+   probe={x,y}
+   draw()
+   $('message').textContent=`Test dot at x = ${fixed(x)}. Observed ${fixed(y)}, predicted ${fixed(predicted)}. Observed minus predicted ≈ ${fixed(error)}.`
+   plots.focus({preventScroll:true})
+   plots.scrollIntoView({block:'center'})
+  }
+  select()
  }
  function classification(){
   return title('Which guesses went wrong?')+
@@ -143,6 +190,7 @@
  }
  $('explainScores').onclick=()=>{
   $('scoreBody').innerHTML=explanations[lab]()+dataNote()
+  if($('missRank'))previewError()
   if($('previewCut'))previewClass()
   if($('kCompare'))compareK()
   sheet.showModal()
