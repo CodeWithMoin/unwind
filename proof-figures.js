@@ -142,25 +142,13 @@
    el('.proofHint').textContent=hint
    range.setAttribute('aria-valuetext',display+'. '+values.map(a=>a.join(' ')).join('. ')+'. '+hint)
   }
-  let timer,observer,edited=false
-  function stop(){
-   edited=true
-   observer?.disconnect()
-   cancelAnimationFrame(timer)
-  }
-  function begin(){
-   if(edited||reduce.matches)return
-   const epoch=performance.now()
-   function animate(now){
-    if(edited||reduce.matches||!box.getClientRects().length){show(end);return}
-    const t=Math.max(0,Math.min(1,(now-epoch-450)/(config.duration||1550)))
-    const f=config.duration?Math.min(1,Math.floor(t*(end-start+1))/(end-start)):t*t*(3-2*t)
-    const next=start+(end-start)*f
-    if(range.valueAsNumber!==next)show(next)
-    if(t<1)timer=requestAnimationFrame(animate)
-   }
-   timer=requestAnimationFrame(animate)
-  }
+  box.hidden=false
+  show(reduce.matches?end:start)
+  const stop=window.autoplayLesson(box.firstElementChild,450,config.duration||1550,t=>{
+   const f=config.duration?Math.min(1,Math.floor(t*(end-start+1))/(end-start)):t*t*(3-2*t)
+   const next=t===1?end:start+step*Math.round((end-start)*f/step)
+   if(range.valueAsNumber!==next)show(next)
+  })
   range.onpointerdown=range.onkeydown=range.onfocus=stop
   range.oninput=()=>{stop();show(range.valueAsNumber)}
   if(choices)buttons.forEach((button,i)=>{
@@ -170,17 +158,6 @@
   else{
    preset.onclick=()=>{stop();show(end)}
    reset.onclick=()=>{stop();show(start)}
-  }
-  box.hidden=false
-  show(reduce.matches?end:start)
-  if(!reduce.matches&&'IntersectionObserver' in window){
-   observer=new IntersectionObserver(entries=>{
-    if(entries.some(e=>e.intersectionRatio>=.45)){
-     observer.disconnect()
-     begin()
-    }
-   },{threshold:.45})
-   observer.observe(box)
   }
  }
  document.querySelectorAll('.proofFigure').forEach(mount)

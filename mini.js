@@ -121,7 +121,7 @@
   box.append(twice)
  }
  Object.assign(range,{min,max,step})
- let frame,first,previous,timer,play,choice=choiceSet?.[2]??choiceSet?.[1][0]
+ let cancelAuto,previous,timer,play,choice=choiceSet?.[2]??choiceSet?.[1][0]
  function show(v){
   if(v===previous)return
   previous=v;range.value=v
@@ -136,12 +136,11 @@
   range.setAttribute('aria-valuetext',display+'. '+result)
  }
  function stop(){
-  cancelAnimationFrame(frame)
+  cancelAuto?.()
   clearInterval(timer);timer=undefined
   if(play)play.textContent=range.value===range.max?'Replay':'Play'
  }
  function begin(){
-  if(!playback){frame=requestAnimationFrame(animate);return}
   if(range.value===range.max)show(start)
   play.textContent='Pause'
   timer=setInterval(()=>{
@@ -154,30 +153,26 @@
   play.type='button'
   play.className='miniPlay'
   play.onclick=()=>{
-   if(timer!=null){stop();return}
+   if(play.textContent==='Pause'){stop();return}
    range.dispatchEvent(new Event('input'))
    begin()
   }
   reset.after(play)
  }
- function animate(now){
-  if(reduced.matches){show(end);return}
-  first??=now
-  const t=Math.min(1,Math.max(0,(now-first-650)/1650))
-  const offset=step*Math.round((end-start)*t*t*(3-2*t)/step)
-  show(fmt(start+offset,4))
-  if(t<1)frame=requestAnimationFrame(animate)
- }
  box.hidden=false
  show(reduced.matches?end:start)
- if(!reduced.matches){
-  const observer=new IntersectionObserver(entries=>{
-   if(entries[0].isIntersecting){observer.disconnect();begin()}
-  })
-  observer.observe(box)
-  box.addEventListener('focusin',e=>{observer.disconnect();if(e.target!==play)stop()})
+ const steps=(end-start)/step
+ cancelAuto=window.autoplayLesson(q('#picture'),playback?0:650,playback?steps*playback.interval:1650,t=>{
+  if(playback){
+   show(start+step*Math.floor(t*steps))
+   play.textContent=t<1?'Pause':'Replay'
+  }else show(fmt(start+step*Math.round(steps*t*t*(3-2*t)),4))
+ })
+ function interrupt(e){
+  if(e.target!==play&&e.target.closest('button,input,summary'))stop()
  }
- box.addEventListener('pointerdown',e=>{if(e.target!==play)stop()})
+ box.addEventListener('focusin',interrupt)
+ box.addEventListener('pointerdown',interrupt)
  range.onkeydown=stop
  range.oninput=()=>{stop();show(range.valueAsNumber)}
  reset.onclick=()=>{stop();if(!choiceSet)show(end)}

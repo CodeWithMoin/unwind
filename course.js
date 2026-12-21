@@ -404,3 +404,47 @@
  checklist.forEach(el=>el.onchange=update)
  update();show(0,false)
 })()
+
+// Play once while the figure is visible. Elapsed time excludes offscreen
+// pauses, background tabs and a student's own changes to the controls.
+window.autoplayLesson=(target,delay,duration,draw)=>{
+ const reduced=matchMedia('(prefers-reduced-motion: reduce)')
+ if(reduced.matches||!window.IntersectionObserver){
+  draw(1)
+  return ()=>{}
+ }
+ let frame,last,elapsed=0,visible=false,done=false
+ function tick(now){
+  if(done)return
+  if(last!=null)elapsed+=now-last
+  last=now
+  const t=Math.max(0,Math.min(1,(elapsed-delay)/duration))
+  draw(t)
+  if(t===1)cancel()
+  else frame=requestAnimationFrame(tick)
+ }
+ function sync(){
+  if(done)return
+  cancelAnimationFrame(frame)
+  last=null
+  if(visible&&!document.hidden)frame=requestAnimationFrame(tick)
+ }
+ function cancel(){
+  done=true
+  cancelAnimationFrame(frame)
+  observer.disconnect()
+  document.removeEventListener('visibilitychange',sync)
+  reduced.removeEventListener('change',preference)
+ }
+ function preference(){
+  if(reduced.matches){cancel();draw(1)}
+ }
+ const observer=new IntersectionObserver(entries=>{
+  visible=entries.at(-1).intersectionRatio>=.45
+  sync()
+ },{threshold:.45})
+ observer.observe(target)
+ document.addEventListener('visibilitychange',sync)
+ reduced.addEventListener('change',preference)
+ return cancel
+}
