@@ -7,6 +7,17 @@ const hitters=require('./isl-6.cjs').lessons[2].run(0,1)
 const groups=require('./mini-groups.cjs').data
 const foundation=require('./mini-foundations.cjs').data
 module.exports={
+ 'uncertainty':{
+  data:foundation.scores,
+  steps:[
+   ["The rule got 112 of 252 days right. Draw from those results with replacement. Watch the number right spread out as you draw more days. Does the fraction right also spread out?",
+    "Add up independent outcomes","Days drawn",1,12,1,1,9,"Draw nine"],
+   ["Hold accuracy at 44.44%. How many independent days would cut the standard error in half? Compare the interval for 252 days with a bigger or smaller study.",
+    "Why precision improves with the square root of sample size","Independent days",63,2016,9,252,1008,"Four times as many"],
+   ["Return to 252 days. Suppose every pair of results tends to move together a little. How many independent results would give the same precision?",
+    "Count all the pairs sharing noise","Correlation per pair",0,0.1,0.001,0,0.01,"Try 0.01"]
+  ]
+ },
  'gradients':{
   data:require("./mini-math.cjs").data.ad,
   steps:[

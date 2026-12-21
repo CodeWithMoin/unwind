@@ -152,4 +152,41 @@
   }
   return {source,draw,render}
  }
- const mathFigures={'gradients':chainProof,'likelihood':likelihoodProof,'distributions':dayProof,'vectors':vectorProof,}
+
+ function spreadProof([hits,n],stage){
+  const p=hits/n,sd=Math.sqrt(p*(1-p)),baseline=sd/Math.sqrt(n)
+  const source=[
+   'Bar height = chance of that many correct days. Dashed line = average count. Spread means standard deviation. Accuracy spread uses percentage points.',
+   'Normal approximation · Bars show approximate 95% intervals centered on 112/252. Standard error (SE) is in percentage points.',
+   'Both studies have 252 days. Here the bars show ±1 SE. The previous 95% intervals used ±1.96 SE. The correlation is hypothetical.'
+  ][stage]
+  function se(v){return stage===1?sd/Math.sqrt(v):baseline*Math.sqrt(1+(n-1)*v)}
+  function draw(v){
+   if(!stage){
+    const x=i=>24+312*i/v,w=Math.min(44,238/v),mass=[(1-p)**v]
+    for(let i=1;i<=v;i++)mass.push(mass[i-1]*(v-i+1)*p/(i*(1-p)))
+    return figureSvg(154,mass.map((q,i)=>{
+     const h=180*q
+     return `<rect x="${x(i)-w/2}" y="${119-h}" width="${w}" height="${h}" fill="${colors[0]}"/>`+labelAt(x(i),142,i)
+    }).join('')+trace([[x(p*v),10],[x(p*v),119]],'var(--fg)',true))
+   }
+   const x=f=>180+850*(f-p),scale=stage===1?1.96:1
+   return figureSvg(151,trace([[180,5],[180,121]],'#929182',true)+[baseline,se(v)].map((s,i)=>{
+    const y=42+i*61,w=s*scale,c=colors[i]
+    const title=stage===1?number(i?v:n)+' days':i?'Shared noise':'Independent'
+    return labelAt(4,y-17,title,'start')+labelAt(354,y-17,percent(p-w,1)+' – '+percent(p+w,1),'end')+
+     trace([[x(p-w),y],[x(p+w),y]],c)+spot(x(p-w),y,c)+spot(x(p+w),y,c)+spot(180,y,c,6)
+   }).join('')+[.3,p,.6].map(t=>labelAt(x(t),140,percent(t,t===p?2:0))).join(''))
+  }
+  function render(v){
+   const s=se(v)
+   if(!stage)return {display:v,values:[['Avg. right',number(p*v,2)],['Count spread',number(sd*Math.sqrt(v),2)],['Accuracy spread',number(100*sd/Math.sqrt(v),2)]],
+    hint:`Count spread ÷ ${v} × 100 ≈ ${number(100*sd/Math.sqrt(v),2)} points. ${v===1?'A single draw gives 0% or 100%.':'A single result now changes accuracy by '+number(100/v,2)+' points.'}`}
+   if(stage===1)return {display:number(v),values:[['SE',number(100*s,2)],['Lower',percent(p-1.96*s,2)],['Upper',percent(p+1.96*s,2)]],
+    hint:`With 252 independent days, SE is ${number(100*baseline,2)} points. ${v===4*n?'Quadrupling the data halves the interval width.':v>4*n?'Less than half the starting width.':'Try 1,008 days. The center stays fixed.'}`}
+   return {display:number(v,3),values:[['Effective days',number(n/(1+(n-1)*v),1)],['SE · points',number(100*s,2)],['SE ratio',number(s/baseline,2)+'×']],
+    hint:v?'Shared noise leaves the precision of about '+number(n/(1+(n-1)*v))+' independent days. In real data, check how dependence changes with the time gap.':'Zero correlation gives the original spread. Try even a small positive value.'}
+  }
+  return {source,draw,render}
+ }
+ const mathFigures={'uncertainty':spreadProof,'gradients':chainProof,'likelihood':likelihoodProof,'distributions':dayProof,'vectors':vectorProof,}
