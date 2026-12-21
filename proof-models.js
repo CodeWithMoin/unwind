@@ -265,4 +265,62 @@
   }
   return {source,draw,render}
  }
- const modelFigures={'ridge-and-lasso':shrinkProof,'polynomial-regression':autoDegree,'k-means':centroidProof,'nearest-neighbors':neighborProof,'gradient-descent':gradientProof,}
+ function bellProof(groups,stage){
+  const prior=groups[1][0]/groups[0][0]
+  const pooled=total(groups.map(([n,,,s])=>n*s*s))/10000
+  function density(x,m,s){return Math.exp(-.5*((x-m)/s)**2)/(Math.sqrt(2*Math.PI)*s)}
+  const income=groups.map(([,,m,,s])=>density(30,m,s))
+  const heights=(x,v=0)=>groups.map(([,m,,s])=>density(x,m,Math.sqrt((1-v)*s*s+v*pooled)))
+  const odds=(x,v=0)=>{
+   const [paid,failed]=heights(x,v)
+   return prior*failed/paid*income[1]/income[0]
+  }
+  const prob=o=>o/(1+o)
+  const source=['ISL Default · Balance in dollars. Heights are densities per $1,000. Prior odds compare 333 defaults to 9,667 repayments.',
+   'Same fitted curves and $30,000 income. The second calculation mistakenly treats an exact copy as independent evidence.',
+   'Illustrative variance change · Income stays at $30,000. Both balance variances move toward their sample-size weighted average.'][stage]
+  const ratio=v=>{
+   const [paid,failed]=heights(v/1000)
+   return failed/paid
+  }
+  function draw(v){
+   if(stage===1){
+    const normal=odds(v/1000)
+    return [normal,normal*ratio(v)].map((o,i)=>`<div class="distanceLine"><strong>${i?'Risk · twice':'Risk · once'}</strong><span>${percent(prob(o),2)}</span></div>
+      <div class="penaltyBar" aria-hidden="true"><i style="width:${100*prob(o)}%;background:${colors[i]}"></i></div>`).join('')
+   }
+   const X=x=>36+284*x/2.5
+   if(!stage){
+    const Y=y=>117-y*86,values=heights(v/1000)
+    return '<div class="proofKey"><span>Repaid</span><span>Default</span></div>'+figureSvg(153,
+     trace([[36,117],[320,117]],'#aba999')+trace([[X(v/1000),7],[X(v/1000),117]],'#78766d',true)+
+     [0,1].map(k=>trace(Array.from({length:101},(_,i)=>[X(i/40),Y(heights(i/40)[k])]),colors[k],k)+
+      spot(X(v/1000),Y(values[k]),colors[k],k?4:6)).join('')+
+     [0,1,1.8,2.5].map(t=>labelAt(X(t),142,number(t*1000))).join(''))
+   }
+   const S=x=>Math.log(odds(x,v/100)),U=x=>Math.log(odds(x,0))
+   const x=t=>42+265*(t-1),y=t=>44-13*t
+   return '<div class="proofKey"><span>Adjusted</span><span>Original</span></div>'+figureSvg(155,
+    trace([[33,y(0)],[323,y(0)]],'#ada999')+labelAt(14,49,'0')+
+    [U,S].map((f,k)=>trace(Array.from({length:101},(_,i)=>[x(1+i/100),y(f(1+i/100))]),colors[1-k],!k)).join('')+
+    [1,1.5,2].map(t=>spot(x(t),y(S(t)),colors[0])+labelAt(x(t),144,number(t*1000))).join(''))
+  }
+  function render(v){
+   if(stage===2){
+    const s=[1,1.5,2].map(t=>Math.log(odds(t,v/100)))
+    return {display:v+'%',values:[['$1k to $1.5k','+'+number(s[1]-s[0],3)],['$1.5k to $2k','+'+number(s[2]-s[1],3)]],
+     hint:v===100?'The score is now a straight line in balance. The probability still follows a curve.':'The first $500 adds more to log odds than the next $500. The two groups have different spreads.'}
+   }
+   const display='$'+number(v),r=ratio(v)
+   if(stage===0){
+    const [a,b]=heights(v/1000)
+    return {display,values:[['Repaid',number(a,4)],['Default',number(b,4)],['Ratio',number(r,2)+'×']],
+     hint:`Odds = (333 ÷ 9,667) × ${number(r,3)}. That gives about ${percent(prob(prior*r),2)} risk. ${r>1&&prior*r<1?'The clue favors default, yet repayment remains more likely.':''}`}
+   }
+   const o=odds(v/1000)
+   return {display,values:[['Odds once',number(o,4)],['Odds twice',number(o*r,4)]],
+    hint:`Counting balance twice multiplies the odds by ${number(r,2)} again, moving the estimate ${r>1?'up':'down'} without new evidence. Remove the duplicate and recheck calibration on unseen cards.`}
+  }
+  return {source,draw,render}
+ }
+ const modelFigures={'gaussian-naive-bayes':bellProof,'ridge-and-lasso':shrinkProof,'polynomial-regression':autoDegree,'k-means':centroidProof,'nearest-neighbors':neighborProof,'gradient-descent':gradientProof,}

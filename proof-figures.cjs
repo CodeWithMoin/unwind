@@ -5,6 +5,17 @@ const hitters=require('./isl-6.cjs').lessons[2].run(0,1)
 const groups=require('./mini-groups.cjs').data
 const foundation=require('./mini-foundations.cjs').data
 module.exports={
+ 'gaussian-naive-bayes':{
+  data:require('./mini-classification.cjs').data.groups,
+  steps:[
+   ["Where do the two groups overlap? Move the line along the balance axis. Divide the height of the default curve by the height of the repayment curve. A ratio above 1 favors default.",
+    "Why multiply by the curve-height ratio?","Balance",1000,2500,25,1000,1800,"Try $1,800"],
+   ["Now include a $30,000 income. A data import accidentally adds a copy of the balance column. The copy tells us nothing new. Why does the estimated risk still move?",
+    "How a duplicated feature changes the odds","Balance",1000,2500,25,1300,1800,"Try $1,800"],
+   ["Look at log odds, a score where zero means 50% risk. Move each group’s balance variance toward one shared value. When do two $500 increases have the same effect on the score?",
+    "See which terms cancel","Move to shared variance",0,100,1,0,100,"Use equal variances"]
+  ]
+ },
  'ridge-and-lasso':{
   data:[hitters.p,hitters.q,hitters.r,require('./mini-regression.cjs').data.penalties.map(row=>row[1])],
   steps:[
