@@ -436,3 +436,13 @@
 @media(max-width:380px){.localWeight{font-size:13px;gap:3px}}
 @media(prefers-reduced-motion:no-preference){.localWeight i i{transform-origin:left;animation:showWeight .24s ease-out}.adjusting .localWeight i i{animation:none}}
 @keyframes showWeight{from{transform:scaleX(0)}}
+.slackShares{margin-top:10px;border-top:1px solid var(--hair);padding-top:6px;font-size:13px;font-variant-numeric:tabular-nums}
+.slackShares>div{display:grid;align-items:center;grid-template-columns:6.3em minmax(0,1fr) 4.6em;gap:5px;min-height:23px}
+.slackShares>div>:last-child{text-align:right}
+.slackLegend span:nth-child(-n+2)::before{display:inline-block;content:"";width:9px;height:9px;background:var(--ice);margin-right:4px;border-radius:2px}
+.slackLegend span:nth-child(2)::before{background:var(--rust)}
+.slackStrip{display:flex;border-radius:2px;overflow:hidden;height:10px;background:#eeede5}
+.slackStrip i:first-child{background:var(--ice)}
+.slackStrip i+i{background:var(--rust)}
+[data-kernel-map]+.lambdaPicks button:nth-child(2){flex:1.45}
+@media(max-width:430px){[data-kernel-map]+.lambdaPicks button{font-size:13px}}

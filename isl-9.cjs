@@ -96,7 +96,7 @@ module.exports={
   concept:'The kernel trick',topic:'Bend the boundary',
   title:'Can a straight line surround the red dots?',
   summary:'Blue squares form a ring around red circles. A single line cannot separate them. A radial kernel lets each training point influence a patch around it. The patches add up to a curved boundary.',
-  prompt:'Red belongs inside the dashed circle. Move the cross left or right to test a prediction. Switch to the grid and raise γ from 0.2 to 1. Both fits get 21/21. Do they miss the same places?',
+  prompt:'Red belongs inside the dashed circle. Choose Reach and raise γ from 0.2 to 1. Watch the green ring shrink. Switch to Grid and compare the same two settings. Both fit all 21 training points. Where do they disagree?',
   controls:[['Move the cross · x on row y = 2',-4,2,.1,.7],['Faster fade → larger γ',0,3,1,1,'',['0.03','0.2','1','5']]],
   run:function run(x,setting){
    // Nine inside points, then twelve outside. The circle is centered at (−1, 2).

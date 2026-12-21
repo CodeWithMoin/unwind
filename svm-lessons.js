@@ -33,7 +33,11 @@ window.lessonCharts=({blue,red,green,ink,fmt,label,line,svg,headline,key})=>{
   const [a,c]=test.foot
   const ratio=Math.min(10,27/(40*Math.abs(gap)||1))
   const dx=(test.x-a)*40*ratio,dy=(c-test.y)*40*ratio
-  const inset=gap===0?'':label(321,63,'Point '+test.id)+
+  const unit=gap===0?0:Math.min(6,Math.hypot(dx,dy)/2)
+  const tx=unit/length,ty=-slope*tx
+  const fx=unit?unit*dx/Math.hypot(dx,dy):0,fy=unit?unit*dy/Math.hypot(dx,dy):0
+  const angle=`<path d="M${321+tx} ${123+ty}l${fx} ${fy}l${-tx} ${-ty}" stroke="${green}" fill="none"/>`
+  const inset=gap===0?'':label(321,63,'Point '+test.id)+label(321,79,'90°',green,13)+angle+
    line(321-28/length,123+28*slope/length,321+28/length,123-28*slope/length,ink,'stroke-width="1.8"')+
    line(321,123,321+dx,123+dy,green,sweep)+glyph(321+dx,123+dy,test.label>0?0:1,4)+
    label(321,169,f(Math.abs(gap)),green,13)+label(321,184,'units')
@@ -44,7 +48,7 @@ window.lessonCharts=({blue,red,green,ink,fmt,label,line,svg,headline,key})=>{
   const comparison=`<div class="transport lambdaPicks" role="group" aria-label="Compare lines">${choices}</div>`+
     `<div class="classPair gapTarget"><span>${safe} of 7 correctly separated</span><b>${optimal?'Widest strip':'Best gap · '+f(Math.SQRT1_2/2)}</b></div>`+
     `<div class="probeText">${optimal?'Support vectors':gap>0?'Closest to the line':'Lowest signed distance'} · ${ids.join(', ')}<br>Pivot at (3, ${f(2.5+shift)}) · y = ${slope}x ${b<0?'−':'+'} ${f(Math.abs(b))}</div>`
-  const note=step===0?'Point '+test.id+' has raw score '+f(test.score)+'. Above is positive.':step===2?'The green bridge between the two segments bounds the strip width.':gap>0?'Rings limit the strip. The close-up shows the shortest path, perpendicular to the line.':'Rings mark the worst signed distance. A point on the wrong side makes it negative.'
+  const note=step===0?'Point '+test.id+' has raw score '+f(test.score)+'. Above is positive.':step===2?'The green bridge between the two segments bounds the strip width.':gap>0?'Measure at 90° to the line. The shortest green path limits the strip.'+(optimal?' Four points touch its edges.':''):'Rings mark the worst signed distance. A point on the wrong side makes it negative.'
   return {
    caption:'ISL exercise 9.3 · seven observations',summary,
    body:headline(gap>0?'Margin · half the strip width':'Smallest signed distance',f(gap))+
@@ -72,7 +76,7 @@ window.lessonCharts=({blue,red,green,ink,fmt,label,line,svg,headline,key})=>{
   }
  }
  margin.mount=mountCases(trials,'data-line-case')
- function soft({rows,point:p,initialTotal,total,size,price,width,u,v,b,C},[id],step){
+ function soft({rows,point:p,initialTotal,total,size,price,width,u,v,b,C},[id],step,frame,probe,run){
   const limit=step===0?0:1
   const shortfall=rows.filter(r=>r.slack>0&&(step!==1||r.id===id)).map(r=>{
    const t=r.slack*r.label*width**2
@@ -81,6 +85,20 @@ window.lessonCharts=({blue,red,green,ink,fmt,label,line,svg,headline,key})=>{
   const summary='Point '+id+' · '+p.state+' · '+f(p.slack)+' slack'
   const start=C===.25
   const compare=(a,b)=>start?f(b):f(a)+' → '+f(b)
+  // Price both boundaries at the same C. Scoring each under its own C
+  // would change the objective at the same time as the model.
+  const rival=step<0?run(id,start?4:1):null
+  const shares=o=>{
+   const other=Math.max(0,o.total-o.point.slack)
+   return `<div><span>C = ${o.C} fit</span><span class="slackStrip" aria-hidden="true"><i style="width:${100*o.point.slack/6}%"></i><i style="width:${100*other/6}%"></i></span><b>${f(o.total)}</b></div>`
+  }
+  const both=step<0?`<div class="slackShares">
+    <div class="slackLegend"><span>Point ${id}</span><span>Other 7</span><span>Total slack</span></div>
+    ${shares(rival)}${shares({C,total,point:p})}
+   </div>`:''
+  const bill=o=>[o.C,f(o.size),f(C*o.total),f(o.size+C*o.total)]
+  const costs=step<0?table('Compare both fits at the same price of '+C+' per unit of slack',['Fit C','Weights','Penalty','Total'],[bill(rival),bill({C,total,size})])+
+   key('Use C = '+C+' for both lines. The selected line minimizes weight cost + penalty. A wider margin lowers weight cost.'):''
   const comparison=`<div class="classPair slackPoint"><span>Point ${id} · ${p.label===1?'red':'blue'} slack</span><b>${compare(p.initial,p.slack)}</b></div>
    <div class="classPair slackTotal"><span>Total slack · 8 points</span><b>${compare(initialTotal,total)}</b></div>`
   return {
@@ -89,12 +107,12 @@ window.lessonCharts=({blue,red,green,ink,fmt,label,line,svg,headline,key})=>{
     square('soft-strip',summary,band(u,v,b,limit)+(step===0?'':shortfall),numbered(rows,[id],true)+(step===2?
      label(40,98,'Weights')+label(40,118,f(size),blue,15)+label(320,98,'Slack × C')+label(320,118,f(price),red,15):''))+
     key(step===0?'Black is score zero. The ring marks your point.':step===1?'Green covers the distance to the dashed target when the point falls short.':'Black decides the class. Green shows how far each point falls short of its dashed target.')+
-    (step<0?`<div class="probeText slackScore">Score ${f(p.score)} · needs ${p.label>0?'at least +1':'−1 or less'}</div>`+comparison:'')+
+    (step<0?`<div class="probeText slackScore">Score ${f(p.score)} · needs ${p.label>0?'at least +1':'−1 or less'}</div>`+comparison+both:'')+
     `<div class="scorePair"><span>${start?'Starting fit · C = 0.25':'C = 0.25 → '+C}</span><span>${f(total)} × ${C} ≈ ${f(price)} penalty</span></div>`,
    math:[`Point ${id} → (${f(u)}) × ${p.x} + ${f(v)} × ${p.y} + (${f(b)}) ≈ ${f(p.score)}. Signed score = ${p.label} × (${f(p.score)}) ≈ ${f(p.signed)}.`,
     `Point ${id} needs max(0, 1 − (${f(p.signed)})) ≈ ${f(p.slack)}. Sum across all points ≈ ${f(total)}.`,
     `Weight cost ${f(size)} + penalty ${C} × ${f(total)} ≈ ${f(size+price)}. Half-width ≈ ${f(width)} plot units.`],
-   evidence:['Who uses the slack?',table('Slack at the starting price and your price',['Point','C = 0.25','C = '+C,'Now costs'],rows.map(p=>[p.id,f(p.initial),f(p.slack),f(C*p.slack)]))]
+   evidence:[step<0?'Which line costs less at C = '+C+'?':'Who uses the slack?',costs+table('Slack by point',['Point','C = '+(rival?.C??.25),'C = '+C,'Now costs'],rows.map((p,i)=>[p.id,f(rival?.rows[i].slack??p.initial),f(p.slack),f(C*p.slack)]))]
   }
  }
  // The shaded region is a grid of model evaluations, cached per fitted model.
@@ -120,26 +138,29 @@ window.lessonCharts=({blue,red,green,ink,fmt,label,line,svg,headline,key})=>{
  function radial(o,[x],step,frame,gridMode=0){
   const {points,weights,b,gamma,correct,similarity,score,red:positive,radius,distance}=o
   const scale=200/6,xx=v=>180+scale*(v+1),yy=v=>120-scale*(v-2)
-  const checking=step<0&&gridMode===1
+  const checking=step<0&&gridMode===1,reach=step<0&&gridMode===2
   const summary=(positive?'Red':'Blue')+' · score '+f(score)+' · '+correct+'/21 training · '+o.misses+'/400 grid errors'
   const cells=checking?o.grid.map(({a,b,miss})=>{
    const cx=xx(a),cy=yy(b)
    return miss?`<path data-miss="" d="M${cx-2.4} ${cy-2.4}l4.8 4.8m-4.8 0l4.8 -4.8" stroke="${ink}" stroke-width="1.6"/>`:
     `<circle data-match="" cx="${cx}" cy="${cy}" r="1.2" fill="${ink}" opacity=".35"/>`
   }).join(''):''
-  const tabs=`<div class="transport lambdaPicks" role="group" aria-label="Check model predictions"><button data-probe="0" aria-pressed="${!checking}">Training dots</button><button data-probe="1" aria-pressed="${checking}">Grid · ${o.misses}/400 wrong</button></div>`
+  const tabs=`<div class="transport lambdaPicks" role="group" aria-label="Check model predictions"><button data-probe="0" aria-pressed="${!checking&&!reach}">Training dots</button><button data-probe="1" aria-pressed="${checking}">Grid · ${o.misses}/400 wrong</button><button data-probe="2" aria-pressed="${reach}">Reach</button></div>`
   const circle=(r,color)=>`<circle cx="180" cy="120" r="${r*scale}" stroke="${color}" stroke-width="1.6" stroke-dasharray="4 3" fill="none"/>`
   const dots=points.map(([a,b],i)=>glyph(xx(a),yy(b),i<9?0:1,4.5)).join('')
   const axis=[-4,-3,-2,-1,0,1,2].map(t=>label(xx(t),237,t)+label(65,yy(t+3)+4,t+3)).join('')
-  const plot=svg(summary+' at x = '+x+', y = 2.',(step===0||step===1?'':surface(o))+
+  const halo=`<defs><clipPath id="reachCut"><rect x="80" y="20" width="200" height="200"/></clipPath>
+    <radialGradient id="kernelGlow">${Array.from({length:25},(_,i)=>`<stop offset="${i/24}" stop-color="${green}" stop-opacity="${.58*Math.exp(-9*(i/24)**2)}"/>`).join('')}</radialGradient></defs>
+    <g clip-path="url(#reachCut)"><g class="reachRing" data-radius="${radius}" style="transform-origin:180px 120px"><circle cx="180" cy="120" r="${3*radius*scale}" fill="url(#kernelGlow)"/>${circle(radius,green)}</g></g>`
+  const plot=svg(summary+' at x = '+x+', y = 2.',(step===0||step===1||reach?'':surface(o))+
    line(80,120,280,120,ink,'opacity=".4"')+axis+circle(2,ink)+
-   (step===1?circle(radius,green):'')+(checking?cells:dots)+(step===0||step===1?line(180,120,xx(x),120,green,sweep):'')+
+   (reach||step===1?halo:'')+(checking?cells:dots)+(step===0||step===1||reach?line(180,120,xx(x),120,green,sweep):'')+
    probe(xx(x),120)+label(296,223,'x')+label(80,11,'y'),240).replace('<svg ','<svg data-kernel-map="" ')
   const sums=`<div class="contributions">${[['Start',b],['Red',o.redSum],['Blue',o.blueSum],['Score',score]].map(([name,n],i)=>`<span class="unfold" style="--i:${i*2}">${name}<b>${n>0?'+':''}${f(n)}</b></span>`).join('')}</div>`
-  const note=step===0?'Dashed circle = original rule. Cross = probe.':step===1?'Green ring = where center similarity falls to 0.37. It may extend off the plot.':checking?'Each × is a mistake. Tiny dots agree with the circle. These 400 evenly spaced locations were never used for fitting.':'Shading shows predictions. The dashed circle gives the true boundary. Tap to move along the middle row.'
+  const note=reach?`Center similarity falls from 1 to 0.37 at ${f(radius)} units${radius>3?' (beyond the plot)':''}. Increase γ to shrink this green ring. The black circle is the true boundary.`:step===0?'Dashed circle = original rule. Cross = probe.':step===1?'Green ring = where center similarity falls to 0.37. It may extend off the plot.':checking?'Each × is a mistake. Tiny dots agree with the circle. These 400 evenly spaced locations were never used for fitting.':'Shading shows predictions. The dashed circle gives the true boundary. Tap to move along the middle row.'
   return {
    caption:'ISL circle · 21 illustrative training points',summary,
-   body:headline('Score '+f(score)+' · '+correct+'/21 training',positive?'Red':'Blue')+plot+(step<0?tabs:'')+key(note)+(step===0||step===1||checking?'':sums),
+   body:'<div class="kernelFrame">'+(reach?headline('Similarity to the center',f(similarity)):headline('Score '+f(score)+' · '+correct+'/21 training',positive?'Red':'Blue'))+plot+(step<0?tabs:'')+key(note)+(step===0||step===1||checking||reach?'':sums)+'</div>',
    math:[`d² = (${x} + 1)² + (2 − 2)² ≈ ${f(distance**2)}. ${Math.abs(distance-2)<1e-9?'On the circle.':distance<2?'Inside the circle.':'Outside the circle.'}`,
     `Center similarity = exp(−${gamma} × ${f(distance**2)}) ≈ ${f(similarity)}. Reach ≈ ${f(radius)} units.`,
     `Intercept ${f(b)} + weighted similarities (${f(score-b)}) ≈ ${f(score)}. ${weights.filter(v=>v!==0).length} of 21 points contribute.`],
@@ -147,6 +168,13 @@ window.lessonCharts=({blue,red,green,ink,fmt,label,line,svg,headline,key})=>{
     const k=Math.exp(-gamma*((x-a)**2+(2-c)**2))
     return [i+1,f(weights[i]),f(k),f(weights[i]*k)]
    }))+key('Rows 1–9 are red. Add the intercept '+f(b)+' to the last column’s sum. Small entries round to zero.')]
+  }
+ }
+ radial.animate=(previous,next)=>{
+  const a=previous.querySelector('.reachRing')
+  const b=next.querySelector('.reachRing')
+  if(a&&b&&a.dataset.radius!==b.dataset.radius){
+   b.animate([{transform:'scale('+a.dataset.radius/b.dataset.radius+')'},{transform:'scale(1)'}],{duration:390,easing:'ease-out'})
   }
  }
  const voteCases=[[1.5,2,'Disagree'],[2,2,'Tie'],[2.5,2,'Agree']]

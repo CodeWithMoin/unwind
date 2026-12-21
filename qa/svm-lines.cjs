@@ -55,20 +55,27 @@ async function checkSlack(page,width){
    b.click()
    for(let id=1;id<=8;id++){
     root.querySelector('[data-range="'+id+'"]').dispatchEvent(new MouseEvent('click',{bubbles:true}))
-    result.push([id,c,text('.slackScore'),text('.slackPoint b'),text('.slackTotal b'),text('.scorePair')])
+    result.push([id,c,text('.slackScore'),text('.slackPoint b'),text('.slackTotal b'),text('.scorePair'),
+     Array.from(root.querySelectorAll('.slackStrip i'),i=>parseFloat(i.style.width)*.06),
+     Array.from(root.querySelector('.chartMath table').tBodies[0].rows,tr=>Array.from(tr.cells,td=>td.textContent))])
    }
   })
   return result
  })
  assert.equal(rows.length,40)
  const f=x=>Number(x.toFixed(3))+''
- for(const [id,c,target,one,all,bill] of rows){
+ for(const [id,c,target,one,all,bill,strips,costs] of rows){
   const {point:p,C,total,price}=require('../isl-9.cjs').lessons[1].run(id,c)
   const compare=(a,b)=>c===1?f(b):f(a)+' → '+f(b)
   assert.equal(one,compare(p.initial,p.slack))
   assert.equal(all,compare(4.1875,total))
   assert(target.includes(p.label===1?'at least +1':'−1 or less'))
   assert(bill.includes(C+' ≈ '+f(price)+' penalty'))
+  const fits=[c===1?4:1,c].map(i=>require('../isl-9.cjs').lessons[1].run(id,i))
+  assert.equal(strips.length,4)
+  fits.flatMap(o=>[o.point.slack,o.total-o.point.slack]).forEach((v,i)=>assert(Math.abs(strips[i]-v)<1e-5))
+  assert.deepEqual(costs,fits.map(o=>[String(o.C),f(o.size),f(C*o.total),f(o.size+C*o.total)]))
+  assert(+costs[1][3]<=+costs[0][3])
  }
  assert.equal(rows.at(-1)[3],'1.375 → 3')
  assert.equal(rows.at(-1)[4],'4.188 → 3')
@@ -77,6 +84,28 @@ async function checkSlack(page,width){
 }
 async function checkGrid(page,width){
  const r=page.locator('#kernel-trick')
+ const reach=r.getByRole('button',{name:'Reach',exact:true})
+ await reach.click()
+ for(const reduced of [true,false]){
+  await page.emulateMedia({reducedMotion:reduced?'reduce':'no-preference'})
+  await page.waitForFunction(flag=>matchMedia('(prefers-reduced-motion: reduce)').matches===flag,reduced)
+  // WebKit updates persistent MediaQueryList objects in the next rendering cycle.
+  await page.evaluate(()=>new Promise(done=>requestAnimationFrame(()=>requestAnimationFrame(()=>done()))))
+  for(const i of [0,2,3,1]){
+   const g=[.03,.2,1,5][i]
+   const [radius,shown,anim]=await r.evaluate((el,i)=>{
+    el.querySelectorAll('.modeChoices button')[i].click()
+    const ring=el.querySelector('.reachRing')
+    return [ring.lastChild.r.baseVal.value,el.querySelector('.readout strong').textContent,ring.getAnimations().length]
+   },i)
+   assert(Math.abs(radius-200/6/Math.sqrt(g))<.001)
+   assert(Math.abs(+shown-Math.exp(-g*1.7**2))<.00051)
+   assert.equal(anim,reduced?0:1,'gamma '+g+' reduced motion '+reduced+' width '+width)
+  }
+ }
+ await page.emulateMedia({reducedMotion:'reduce'})
+ await r.locator('.knob input').fill('-1')
+ assert.equal(await r.locator('.readout strong').textContent(),'1')
  const grid=r.locator('button[data-probe="1"]')
  if(width<500)await grid.tap()
  else await grid.press('Enter')
@@ -187,7 +216,7 @@ async function checkCosts(page,width){
    assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth),width)
    assert.deepEqual(errors,[])
    await page.close()
-   console.log('PASS 861 margins, pivot, limiting points, three presets, 40 slack comparisons, 1,600 grid predictions, 441 vote traces, 123 cutoff costs and reset at',width)
+   console.log('PASS 861 margins, pivot, limiting points, three presets, 40 paired slack strips and cost comparisons, 8 kernel transitions, 1,600 grid predictions, 441 vote traces, 123 cutoff costs and reset at',width)
   }
  }finally{await b.close()}
 })()
