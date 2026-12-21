@@ -15,7 +15,7 @@ module.exports={
   'Why Holm’s stopping rule protects a family',
   'Order three planned p-values from smallest to largest. For 0.013, 0.022 and 0.040, compare them in order with 0.05/3, 0.05/2 and 0.05. All three pass. Change the middle value to 0.026 and you stop there. Only the first claim passes.',
   'Suppose m₀ of the tested claims really have zero effect. To make even one false rejection, the procedure must reject the first true null it reaches. At that point at least m₀ claims remain, so the cutoff can be at most 0.05/m₀. Each valid true-null p-value has probability at most 0.05/m₀ of falling that low. Adding those m₀ probabilities bounds the chance of any false rejection by 0.05.',
-  'This argument allows the metrics to be correlated. It still requires valid p-values for the stated testing plan. Repeatedly checking a fixed-sample test and keeping its smallest p-value can break that requirement before Holm’s procedure even begins.'
+  'This argument allows the metrics to be correlated. It still requires valid p-values for the stated testing plan. Repeatedly checking a fixed-sample test and keeping its smallest p-value can break that requirement before Holm’s procedure even begins. In the voting example, consider all 2²⁰ equally likely sequences under a tie. Test each growing prefix from vote 5 to vote 20 at the one-sided 5% level. Count each sequence only on its first crossing. This flags 103,472 sequences, compared with just 21,700 when checking once at vote 20. Reusing votes makes the checks dependent. Dividing the limit by 16 flags only 5,348 sequences but sacrifices power.'
  ],
  'confounding-and-standardization':[
   'Account for a 32-point reversal',

@@ -93,4 +93,53 @@
   }
   return {source,draw,render}
  }
- const inferenceFigures={'power-and-sample-size':designProof,'testing-a-claim':contestProof,}
+
+ function holmProof(_,stage){
+  const source=[
+   'Three planned tests · Compare each p-value with 5% divided by the number of tests left. Pass means reject the no-effect claim.',
+   'Worst ordering · Put real improvements first. A false alarm means rejecting a true no-effect claim. The first such claim must pass the blue cutoff or a stricter one.',
+   'Tied contest · The 5% limit applies to one look. Bars show the chance of at least one false alarm across all looks. Splitting shares 5% equally.'
+  ][stage]
+  // Number of fair paths still running at each total, removing first crossings only.
+  function crossed(m,alpha){
+   let live=[1],all=[1]
+   const next=a=>Array.from({length:a.length+1},(_,i)=>(a[i]||0)+(a[i-1]||0))
+   for(let i=1;i<=20;i++){
+    live=next(live);all=next(all)
+    if(i<=20-m)continue
+    let tail=0
+    for(let j=i;j>=0;j--){
+     tail+=all[j]
+     if(tail<=alpha*2**i)live[j]=0
+    }
+   }
+   return 1-total(live)/2**20
+  }
+  const risk=Array.from({length:17},(_,m)=>m?[crossed(1,.05),crossed(m,.05),crossed(m,.05/m)]:[])
+  function draw(v){
+   if(stage===2){
+    const y=i=>23+42*i
+    return figureSvg(134,risk[v].map((q,i)=>
+     labelAt(4,y(i),['Final only','5% limit per look','Split the 5%'][i],'start')+labelAt(354,y(i),percent(q,2),'end')+
+     `<rect x="4" y="${y(i)+6}" width="${q*2000}" height="9" rx="2" fill="${colors[i===1?1:0]}"/>`+
+     trace([[104,y(i)+2],[104,y(i)+18]],'var(--fg)',true)).join(''))
+   }
+   const rows=[.013,v,.040].map((p,i)=>{
+    const k=3-i,mark=stage?k===v:i===1
+    const status=stage?k>v?'Real':'Zero':i===2&&v>.025?'Skipped':p<=.05/k?'Pass':'Stop'
+    return `<tr><th>${stage?i+1:number(p,3)}</th><td class="${mark?'emphasis':''}">${number(.05/k,4)}</td><td>${status}</td></tr>`
+   })
+   return `<table class="proofLedger"><thead><tr><th>${stage?'Rank':'p'}</th><th>Cutoff</th><th>${stage?'Effect':'Decision'}</th></tr></thead><tbody>${rows.join('')}</tbody></table>`
+  }
+  function render(v){
+   if(!stage)return {display:number(v,3),values:[['Holm rejects',v<=.025?'3 of 3':'1 of 3'],['Bonferroni',v<=.05/3?'2 of 3':'1 of 3']],
+    hint:v<=.025?'The second p-value passes 0.025. We can now compare 0.040 with 0.050.':'Stop at rank 2. Testing the last result on its own would ignore that stop.'}
+   if(stage===1)return {display:v,values:[['Latest first zero',4-v],['Max cutoff','5% ÷ '+v],['Risk at most','5%']],
+    hint:`A false alarm needs at least one zero-effect p-value at or below 5% ÷ ${v}. Even adding all ${v} chances gives at most 5%.`}
+   const [once,repeat,adjusted]=risk[v]
+   return {display:v,values:[['First look','Vote '+(21-v)],['Any alarm',percent(repeat,2)],['With split',percent(adjusted,2)]],
+    hint:`Ticks mark 5%. ${v===1?'One chance to declare victory. Add earlier looks.':'Each sequence counts once, at its first crossing. Checking earlier adds '+number((repeat-once)*100,2)+' percentage points of risk.'}`}
+  }
+  return {source,draw,render,choices:stage===1?['One','Two','Three']:null}
+ }
+ const inferenceFigures={'multiple-tests-and-stopping':holmProof,'power-and-sample-size':designProof,'testing-a-claim':contestProof,}

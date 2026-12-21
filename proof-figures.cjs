@@ -7,6 +7,17 @@ const hitters=require('./isl-6.cjs').lessons[2].run(0,1)
 const groups=require('./mini-groups.cjs').data
 const foundation=require('./mini-foundations.cjs').data
 module.exports={
+ 'multiple-tests-and-stopping':{
+  data:null,
+  steps:[
+   ["A team tests three improvements, smallest p-value first. Holm’s rule stops at the first miss. Raise the middle p-value. Why does the last decision also change?",
+    "Follow Holm’s rule in order","Second p-value",0.014,0.039,0.001,0.022,0.026,"Try 0.026"],
+   ["What if some changes really help? Choose how many of the three claims have zero effect. Find the latest position where the first false alarm could start.",
+    "Bound the chance of any false rejection","Claims with zero effect",1,3,1,1,3,"Three nulls"],
+   ["Return to the 20 voters. If the team can declare victory early, how often would a tied contest produce a false headline? Add earlier looks at the same growing vote count.",
+    "Count overlapping looks exactly","Number of looks",1,16,1,1,16,"Check after every vote from 5"]
+  ]
+ },
  'power-and-sample-size':{
   data:null,
   steps:[
