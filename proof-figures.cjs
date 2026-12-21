@@ -7,6 +7,17 @@ const hitters=require('./isl-6.cjs').lessons[2].run(0,1)
 const groups=require('./mini-groups.cjs').data
 const foundation=require('./mini-foundations.cjs').data
 module.exports={
+ 'testing-a-claim':{
+  data:require("./mini-stat.cjs").calculate({}).fair(20,15,false).rows.map(r=>r.count),
+  steps:[
+   ["In a tied contest, count every way the new result could get at least 15 of 20 votes. Lower the cutoff by one vote. Why does the chance of a false alarm more than double?",
+    "Count the extra ways to win","Minimum votes",12,17,1,15,14,"Include 14"],
+   ["What if the new result is worse than a tie? Freeze one set of 20 random numbers, one per voter. A voter picks the new result when their number falls below its win chance.",
+    "Why testing at a tie covers worse results","True win chance",0,50,1,25,50,"Raise to a tie"],
+   ["Before inviting voters, set a false alarm limit. Which cutoff comes closest without going over? Compare the chance of detecting a real improvement if the new result wins 70% of the time.",
+    "Why some of the allowance goes unused","False alarm limit (%)",0.5,15,0.1,1,5,"Allow 5%"]
+  ]
+ },
  'uncertainty':{
   data:foundation.scores,
   steps:[

@@ -79,7 +79,7 @@
  }
  //THEORY_BOARDS
  const factories={'linear-regression':sales,'logistic-regression':defaultRisk,...foundationFigures,...modelFigures,
-  ...ensembleFigures,...evaluationFigures,...structureFigures,...mathFigures}
+  ...ensembleFigures,...evaluationFigures,...structureFigures,...mathFigures,...inferenceFigures}
  function curve(el,{axis,bounds,label,legend,lines,tangent}){
   const [lo,mid,hi]=axis,[floor,ceil]=bounds
   const X=v=>32+296*(v-lo)/(hi-lo)
