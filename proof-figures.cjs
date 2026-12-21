@@ -3,6 +3,17 @@
 const {ads}=require('./mini-regression.cjs').data
 const foundation=require('./mini-foundations.cjs').data
 module.exports={
+ 'sampling-and-selection':{
+  data:foundation.wage,
+  steps:[
+   ["Give the survey a new job. Use its 3,000 workers to represent a population where 60% hold degrees. How many people must each surveyed worker now stand for?",
+    "From a target share to a weight","Target with degrees",0,100,1,50,60,"Try 60%"],
+   ["Keep the 60% target. Suppose the survey missed some lower earners with degrees. If the true average for that group is $10k lower, can the right mix still give the wrong answer?",
+    "Calculate the weighted average","Error in degree average",0,30,1,0,10,"Try $10k"],
+   ["Each survey answer carries equal weight at the original mix. Now ask a smaller group to represent more people. What happens to the amount of independent information in the estimate?",
+    "Where effective sample size comes from","Degree holders to represent",0,3000,1,1111,1800,"Represent 1,800"]
+  ]
+ },
  'conditional-probability':{
   data:foundation.bins,
   steps:[

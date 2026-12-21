@@ -119,4 +119,45 @@
   }
   return {source,draw,render,choices:stage===0?['Defaults','Alerts']:null}
  }
- const foundationFigures={'conditional-probability':cardGroups,'frame-the-problem':wageDecision,'center-and-spread':wageLoss}
+ function surveyMix([[others,paidOther],[grads,paidGrad]],stage){
+  const n=others+grads
+  const mean=p=>p*paidGrad+(1-p)*paidOther
+  const source=['ISL Wage · Weight per worker = target count ÷ surveyed count. The survey stays fixed.',
+   'Hypothetical error within one group. Both estimates use the same 60% and 40% shares.',
+   'Equivalent count for independent workers with equal wage variance. This only measures how concentrated the weights are.'][stage]
+  function figures(v){
+   const target=stage===2?v:stage===1 ? .6*n:Math.round(n*v/100)
+   const w1=target/grads,w0=(n-target)/others
+   const eff=n*n/(grads*w1*w1+others*w0*w0)
+   return {target,w0,w1,eff}
+  }
+  function draw(v){
+   const {target,w1,w0,eff}=figures(v)
+   if(stage===1)return `<table class="proofLedger"><thead><tr><th scope="col">Group</th><th scope="col">Survey</th><th scope="col">What if?</th></tr></thead>
+    <tbody><tr><th scope="row">Degree</th><td>${pay(paidGrad)}</td><td class="emphasis">${pay(paidGrad-v)}</td></tr>
+     <tr><th scope="row">Other</th><td>${pay(paidOther)}</td><td>${pay(paidOther)}</td></tr></tbody></table>
+    <div class="proofSum">60% × ${pay(v)} = ${pay(.6*v)}</div>`
+   if(stage===2)return `<table class="proofLedger"><thead><tr><th scope="col">Group</th><th scope="col">Survey</th><th scope="col">Weight each</th></tr></thead><tbody>
+    <tr><th scope="row">Degree</th><td>${number(grads)}</td><td>${number(w1,3)}×</td></tr>
+    <tr><th scope="row">Other</th><td>${number(others)}</td><td>${number(w0,3)}×</td></tr></tbody></table>
+    <div class="proofKey"><span>Effective sample</span>${percent(eff/n)} of 3,000</div>
+    <div class="penaltyBar" aria-hidden="true"><i style="width:${100*eff/n}%"></i></div>`
+   return `<table class="proofLedger"><thead><tr><th scope="col">Group</th><th scope="col">Survey</th><th scope="col">Target</th><th scope="col">Each</th></tr></thead>
+    <tbody><tr><th scope="row">Degree</th><td>${number(grads)}</td><td class="emphasis">${number(target)}</td><td>${number(w1,2)}×</td></tr>
+     <tr><th scope="row">Other</th><td>${number(others)}</td><td class="emphasis">${number(n-target)}</td><td>${number(w0,2)}×</td></tr></tbody></table>
+    <div class="penaltyBar" aria-hidden="true"><i style="width:${v}%"></i><i style="width:${100-v}%"></i></div>
+    <div class="proofKey"><span>Degree ${pay(paidGrad)}</span><span>Other ${pay(paidOther)}</span></div>`
+  }
+  function render(v){
+   const {target,w1,w0,eff}=figures(v)
+   if(stage===1)return {display:pay(v),values:[['Survey estimate',pay(mean(.6))],['If corrected',pay(mean(.6)-.6*v)]],
+    hint:v?`The degree group is ${pay(v)} too high. That puts the overall estimate ${pay(.6*v)} too high, even with the right group sizes.`:'The estimate works here because each group average is right. Now add a survey error.'}
+   if(stage===2)return {display:number(v),values:[['Workers surveyed',number(n)],['Effective count','≈ '+number(eff)]],
+    hint:v===grads?'Everyone counts once. The full sample contributes equally.':v===n||v===0?'Only one group counts. Its survey size is the effective count.':
+      `All 3,000 rows stay. With these weights the mean is about as precise as a simple average of ${number(eff)} equally weighted workers.`}
+   return {display:v+'%',values:[['Survey mean',pay(mean(grads/n))],['New estimate',pay(mean(target/n))]],
+    hint:`${number(target)} ÷ ${number(grads)} ≈ ${number(w1,2)} per degree holder. Only the shares changed. Nobody got a raise.`}
+  }
+  return {source,draw,render}
+ }
+ const foundationFigures={'sampling-and-selection':surveyMix,'conditional-probability':cardGroups,'frame-the-problem':wageDecision,'center-and-spread':wageLoss}
