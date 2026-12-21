@@ -59,6 +59,13 @@ const checks={
   ([x,g],a,f)=>{const k=g===2?1:2;return [[x,k],+((f(x,k).score>0)!==(a.score>0))]},
   ([x,y],a,f)=>{const k=x===2?1.5:2,[first,second]=f(k,y).scores.sort((a,b)=>b-a);return [[k,y],+(first-second<1e-7)]},
   ([z,t])=>[[z,t===.8?0:.8],1]
+ ],
+ 10:[
+  ([a,s],o,f)=>{const t=s===1?45:66,n=a===t?0:t;return [[n,s],+(o.variance>=f(n,s).variance)]},
+  ([i,k])=>{const n=k===4?2:k+1;return [[i,n],+(n!==4)]},
+  ([i,n],o,f)=>{const j=(i+1)%3;return [[j,n],+(f(j,n).rounds.at(-1).after>=o.rounds.at(-1).after-1e-7)]},
+  ([i,t],o,f)=>{const j=i?0:2;return [[j,t],+(o.groups.length===f(j,t).groups.length)]},
+  ([id,i],o,f)=>{const j=(i+1)%3;return [[id,j],+(o.order[0].id!==f(id,j).order[0].id)]}
  ]
 }
 function permutations(controls){

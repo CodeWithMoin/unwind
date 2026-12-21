@@ -15,7 +15,8 @@ async function checkRounds(page,width){
     const probe=q('.chartProbe')
     for(let t=1;t<=Number(probe.max);t++){
      set(probe,t)
-     rows.push([i,n,t,q('.round b').textContent,q('.classPair b').textContent,q('.blueText').textContent,q('.kmAction').textContent,q('.chartNote').textContent])
+     rows.push([i,n,t,q('.round b').textContent,q('.classPair b').textContent,q('.blueText').textContent,q('.kmAction').textContent,q('.chartNote').textContent,
+       Array.from(q('.chartMath table').tBodies[0].rows,tr=>Array.from(tr.cells,c=>c.textContent))])
     }
    }
   }
@@ -23,7 +24,7 @@ async function checkRounds(page,width){
  })
  assert.equal(states.length,36)
  const shown=n=>Number(n.toFixed(1))+''
- for(const [i,n,t,label,change,blue,action,low] of states){
+ for(const [i,n,t,label,change,blue,action,low,contributions] of states){
   const {rounds,minimum}=lessons[2].run(i,n)
   const j=Math.floor((t-1)/2),move=t%2===0
   const {groups,before,after,stable}=rounds[j]
@@ -34,6 +35,10 @@ async function checkRounds(page,width){
   assert.equal(blue,'Blue · '+groups.flatMap((g,q)=>g===0?[q+1]:[]).join(', '))
   if(!move&&j)assert.equal(action,'Changed sides · '+groups.flatMap((g,q)=>rounds[j-1].groups[q]===g?[]:[q+1]).join(', '))
   assert(low.includes(current-minimum<1e-7?'Best of 127':shown(current-minimum)+' above best'))
+  const centers=move?rounds[j].next:rounds[j].centers
+  const expected=lessons[2].run(i,n).points.map((p,k)=>[String(k+1),groups[k]?'Red':'Blue',
+   String(+( (p[0]-centers[groups[k]][0])**2+(p[1]-centers[groups[k]][1])**2 ).toFixed(3))])
+  assert.deepEqual(contributions,expected)
  }
  await r.locator('[data-local=roomReset]').click()
  const slider=r.locator('.chartProbe')
@@ -71,16 +76,20 @@ async function checkJoins(page,width){
     set(q('.knob input'),t)
     for(let j=1;j<=7;j++){
      set(q('.chartProbe'),j)
-     rows.push([i,t,j,q('.joinRead').textContent,root.querySelectorAll('.chartMath table:last-child tbody tr').length])
+     rows.push([i,t,j,q('.joinRead').textContent,root.querySelectorAll('.chartMath table:last-child tbody tr').length,
+      q('.nextJoin circle')?.cy.baseVal.value??null])
     }
    }
   })
   return rows
  })
  assert.equal(states.length,1281)
- for(const [i,t,j,read,n] of states){
+ for(const [i,t,j,read,n,mark] of states){
   const {height,cross}=lessons[3].run(i,t).joins[j-1]
   assert.equal(n,cross.length)
+  const next=lessons[3].run(i,t).joins.find(v=>v.height>t)
+  if(next)assert(Math.abs(mark-(197-2.8*(next.height-70)))<.001)
+  else assert.equal(mark,null)
   assert(read.includes('→ '+Number(height.toFixed(2))))
   assert(read.includes(height<=t?'Joined at this cut':'Still separate'))
  }
