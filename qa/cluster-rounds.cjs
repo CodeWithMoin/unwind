@@ -111,18 +111,25 @@ async function checkRanks(page,width){
      b.click()
      results.push([i,j,m,[...root.querySelectorAll('.rankChoices button')].map(button=>+button.dataset.probe),
        q('.rankRead').innerText,q('.rankChoices [aria-pressed=true]').textContent,document.documentElement.scrollWidth,
-       q('.distanceParts span').textContent,parseFloat(q('.distanceBar i').style.width)])
+       q('.distanceParts span').textContent,parseFloat(q('.distanceBar i').style.width),
+       q('[data-follow-link]')?.getAttribute('x2')??null,q('[data-follow-link]')?.getAttribute('y2')??null])
     })
    }
   }
   return results
  })
  assert.equal(states.length,168)
- for(const [i,j,m,ids,read,pressed,w,parts,share] of states){
+ for(const [i,j,m,ids,read,pressed,w,parts,share,linkX,linkY] of states){
   const o=lessons[4].run(i,m)
   assert.equal(w,width)
   assert.deepEqual(ids,o.order.map(p=>p.id))
   assert.equal(pressed,String(j))
+  if(j===o.winners[m])assert.equal(linkX,null)
+  else{
+   const [x,y]=o.points[j-1]
+   assert(Math.abs(+linkX-(27+(x-18)*8.18))<1e-8)
+   assert(Math.abs(+linkY-(23+(11-y)*8.18))<1e-8)
+  }
   assert(read.includes('rank '+(ids.indexOf(j)+1)+' of 7'))
   assert(read.includes(Number(o.order[ids.indexOf(j)].dist[m].toFixed(3))))
   const [map,full]=o.ranked[0].find(p=>p.id===j).dist

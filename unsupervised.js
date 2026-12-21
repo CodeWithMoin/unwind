@@ -267,17 +267,18 @@ function distance(out,[id,mode],step,frame,follow){
  const projection=`<div class="distanceParts" aria-label="Approximate squared distance breakdown">
   <b>Sample ${tracking} · squared distance</b>
   <div class="distanceBar" aria-hidden="true"><i style="width:${share}%"></i></div>
-  <span>On map ≈ ${fmt(visible,1)} · outside map ≈ ${fmt(Math.max(0,whole-visible),1)}</span>
+  <span>On map ≈ ${fmt(visible,1)} · outside map ≈ ${fmt(Math.max(0,whole-visible),1)} · ${fmt(share,1)}% visible</span>
  </div>`
  const tracked=points[tracking-1]
+ const followLine=step<0&&tracking!==nearest?segment(a,tracked,green,dashed+' data-follow-link="true"'):''
  const ring=step<0?`<circle cx="${px(tracked[0])}" cy="${py(tracked[1])}" r="13" stroke="${ink}" fill="none" stroke-width="1.6" pointer-events="none"/>`:''
  const matches=`<div class="dotProduct matches">${['Map','All genes','Pattern'].map((title,i)=>
    `<div class="${i===pick?'selected':''}">${title}<b>Sample ${winners[i]}</b><small>${fmt(info[i],3)}</small></div>`).join('')}</div>`
  return {
   caption:'NCI60 · '+caption,summary,
   body:'<div class="neighborMap">'+headline('Nearest to '+id,'Sample '+nearest)+
-    svg(summary,mapGrid()+segment(a,b,red,thick)+read+dots+ring,228)+
-    key('<span class="blueText">● Start</span>　<span class="redText">● Nearest</span>　'+(step<0?'○ Following　':'')+'·　Tap a dot to start')+
+    svg(summary,mapGrid()+segment(a,b,red,thick)+followLine+read+dots+ring,228)+
+    key('<span class="blueText">● Start</span>　<span class="redText">● Nearest</span>　'+(step<0?'<span class="followText">○ Following</span>　':'')+'·　Tap a dot to start')+
     matches+key(reason)+(step<0?row+projection+key('Compare ranks within each rule. The three distance scales differ.'):'')+'</div>',
   math:[
    `Sample ${winners[0]} wins on the map. √(${fmt((a[0]-points[winners[0]-1][0])**2,2)} + ${fmt((a[1]-points[winners[0]-1][1])**2,2)}) ≈ ${fmt(info[0],3)}.`,
