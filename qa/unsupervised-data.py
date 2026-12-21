@@ -100,8 +100,9 @@ else:
 
 # Compare the live projection formula to direct projection of all standardized rows.
 actual = json.loads(subprocess.check_output(['node', '-e', """
-const [a,r] = require('./isl-10.cjs').lessons
+const [a,r,,,neighbor] = require('./isl-10.cjs').lessons
 console.log(JSON.stringify({
+ ranks:Array.from({length:8},(_,i)=>neighbor.run(i+1,0).ranked),
  projections:[1,2].map(s=>Array.from({length:61},(_,i)=>{
   const {allScores,kept}=a.run(i*3,s)
   return {allScores,kept}
@@ -109,6 +110,14 @@ console.log(JSON.stringify({
  recon:Array.from({length:4},(_,j)=>Array.from({length:5},(_,k)=>r.run(j,k)))
 }))
 """], cwd=path.parent))
+metrics = [np.linalg.norm(p[:,None,:]-p[None,:,:],axis=2), euclidean, correlation]
+for origin, orders in enumerate(actual['ranks']):
+    for metric, ranking in zip(metrics, orders):
+        expected = np.argsort(metric[origin])[1:]
+        np.testing.assert_array_equal([u['id'] for u in ranking], expected+1)
+        for i, item in zip(expected, ranking):
+            np.testing.assert_allclose(item['dist'],[m[origin,i] for m in metrics],atol=1e-8)
+print('PASS 168 neighbor ranks and distances vs raw NCI60 profiles and the displayed PCA map')
 for scale, projections in enumerate(actual['projections'], 1):
     matrix = z.loc[dots].to_numpy()[:,:2] * [1,scale]
     for degree, item in zip(range(0,181,3), projections):

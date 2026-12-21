@@ -226,8 +226,8 @@ function hierarchy(out,[rule,cut],step,frame,inspect=2){
      table(['Pair','Distance'],sorted.map(p=>[(p.i+1)+' and '+(p.j+1),fmt(p.value,3)]))]
  }
 }
-function distance(out,[id,mode],step){
- const {points,winners,order}=out
+function distance(out,[id,mode],step,frame,follow){
+ const {points,winners,order,ranked}=out
  const pick=step>=0&&step<3?step:mode
  const nearest=winners[pick],a=points[id-1],b=points[nearest-1]
  const info=winners.map((winner,i)=>order.find(p=>p.id===winner).dist[i])
@@ -237,14 +237,26 @@ function distance(out,[id,mode],step){
    step===1?trace(label(285,40,'6,830 genes',green,13)):
    step===2?trace(label(285,40,'r = '+fmt(1-info[2],3),green,13)):''
  const caption=['Two PCA scores','All 6,830 genes','Profile correlation'][pick]
+ const tracking=follow&&follow!==id?follow:winners[0]
+ const rank=ranked[pick].findIndex(p=>p.id===tracking)
+ const dist=ranked[pick][rank].dist[pick]
+ const units=['Distance on two map axes','Distance across 6,830 genes','Pattern distance · 1 − correlation'][pick]
+ const reason=['Straight-line distance on the two axes shown.','All gene values count. The line still shows just the two map axes.','Similar highs and lows mean a larger correlation and a smaller distance.'][pick]
+ const path=ranked.map(list=>list.findIndex(p=>p.id===tracking)+1)
+ const choices=ranked[pick].map((p,i)=>`<button data-probe="${p.id}" aria-label="Sample ${p.id}, rank ${i+1} of 7" aria-pressed="${p.id===tracking}">${p.id}</button>`).join('')
+ const row=`<div class="scorePair"><span>Nearest</span><span>Follow a sample</span><span>Farthest</span></div>
+    <div class="transport lambdaPicks rankChoices" role="group" aria-label="Samples in order of distance">${choices}</div>
+    <div class="probeText rankRead">Sample ${tracking} · <b>rank ${rank+1} of 7</b><br>${units} · ${fmt(dist,3)}<br>Ranks · Map ${path[0]} → All genes ${path[1]} → Pattern ${path[2]}</div>`
+ const tracked=points[tracking-1]
+ const ring=step<0?`<circle cx="${px(tracked[0])}" cy="${py(tracked[1])}" r="13" stroke="${ink}" fill="none" stroke-width="1.6" pointer-events="none"/>`:''
  const matches=`<div class="dotProduct matches">${['Map','All genes','Pattern'].map((title,i)=>
    `<div class="${i===pick?'selected':''}">${title}<b>Sample ${winners[i]}</b><small>${fmt(info[i],3)}</small></div>`).join('')}</div>`
  return {
   caption:'NCI60 · '+caption,summary,
-  body:headline('Nearest to '+id,'Sample '+nearest)+
-    svg(summary,mapGrid()+segment(a,b,red,thick)+read+dots,228)+
-    key('<span class="blueText">● Selected</span>　<span class="redText">● Nearest</span>　·　Tap a dot to compare')+
-    matches+key('Closest sample and distance by rule. Each column uses its own scale.'),
+  body:'<div class="neighborMap">'+headline('Nearest to '+id,'Sample '+nearest)+
+    svg(summary,mapGrid()+segment(a,b,red,thick)+read+dots+ring,228)+
+    key('<span class="blueText">● Start</span>　<span class="redText">● Nearest</span>　'+(step<0?'○ Following　':'')+'·　Tap a dot to start')+
+    matches+key(reason)+(step<0?row:'')+'</div>',
   math:[
    `Sample ${winners[0]} wins on the map. √(${fmt((a[0]-points[winners[0]-1][0])**2,2)} + ${fmt((a[1]-points[winners[0]-1][1])**2,2)}) ≈ ${fmt(info[0],3)}.`,
    `Sample ${winners[1]} wins across all genes at distance ${fmt(info[1],3)}. The red connector still shows only two dimensions.`,
@@ -255,11 +267,22 @@ function distance(out,[id,mode],step){
    '<p>Read down one column at a time. A smaller value is a closer match. The three scales differ.</p>']
  }
 }
+distance.animate=(from,to)=>{
+ const ids=[...from.querySelectorAll('.rankChoices button')].map(b=>b.dataset.probe)
+ const buttons=to.querySelectorAll('.rankChoices button')
+ if(!ids.length||!buttons.length||buttons.length!==ids.length)return
+ const stride=buttons[1].offsetLeft-buttons[0].offsetLeft
+ buttons.forEach((button,i)=>{
+  const old=ids.indexOf(button.dataset.probe)
+  if(old<0||old===i||!button.animate)return
+  button.animate([{transform:'translateX('+(old-i)*stride+'px)'},{transform:'translateX(0)'}],{duration:440,easing:'ease-out'})
+ })
+}
 return {
  'principal-components':[axis,'With equal spread, will 45° keep more variation than 0°?',['More','Less'],0,[45,1],'The two measurements often rise together. The diagonal keeps about 90% versus 50% horizontally.'],
  'pca-reconstruction':[rebuild,'Will keeping two scores reproduce California exactly?',['Yes','No'],1,[0,2],'About 87% of the table’s variation survives. California still has two nonzero scores left out.'],
  'k-means':[kmeans,'With four rounds allowed, will 1 & 8 beat 1 & 2?',['Yes','No'],1,[1,4],'Starting at 1 and 8 settles after one update with error 1,246.5. Starting at 1 and 2 reaches 217.8.'],
  'hierarchical-clustering':[hierarchy,'At 105, will single linkage leave fewer groups than complete?',['Fewer','More'],0,[0,105],'A single close pair can join two groups. At 105 single linkage leaves three groups, complete leaves six.'],
- 'choosing-a-distance':[distance,'On the map 3 picks 7. Will 7 still win using all genes?',['Yes','No'],1,[3,1],'Sample 1 is closer across all genes. Missing directions can hide large differences.']
+ 'choosing-a-distance':[distance,'Sample 4 picks 5 on the map. Will 5 also win by pattern?',['Yes','No'],0,[4,2],'Both rules pick 5, even though 3 wins by full distance. Check the pattern of highs and lows separately from the size of the gaps.']
 }
 }

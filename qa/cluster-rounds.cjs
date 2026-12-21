@@ -88,6 +88,47 @@ async function checkJoins(page,width){
  assert.equal(await r.locator('.chartProbe').inputValue(),'2')
  assert.equal(await r.locator('.knob input').inputValue(),'105')
 }
+async function checkRanks(page,width){
+ const r=page.locator('#choosing-a-distance')
+ const states=await r.evaluate(root=>{
+  const q=s=>root.querySelector(s)
+  const results=[]
+  for(let i=1;i<=8;i++){
+   q('[data-range="'+i+'"]').dispatchEvent(new MouseEvent('click',{bubbles:true}))
+   for(let j=1;j<=8;j++)if(j!==i){
+    q('[data-probe="'+j+'"]').click()
+    root.querySelectorAll('.modeChoices button').forEach((b,m)=>{
+     b.click()
+     results.push([i,j,m,[...root.querySelectorAll('.rankChoices button')].map(button=>+button.dataset.probe),
+       q('.rankRead').innerText,q('.rankChoices [aria-pressed=true]').textContent,document.documentElement.scrollWidth])
+    })
+   }
+  }
+  return results
+ })
+ assert.equal(states.length,168)
+ for(const [i,j,m,ids,read,pressed,w] of states){
+  const o=lessons[4].run(i,m)
+  assert.equal(w,width)
+  assert.deepEqual(ids,o.order.map(p=>p.id))
+  assert.equal(pressed,String(j))
+  assert(read.includes('rank '+(ids.indexOf(j)+1)+' of 7'))
+  assert(read.includes(Number(o.order[ids.indexOf(j)].dist[m].toFixed(3))))
+ }
+ await r.locator('[data-local=roomReset]').click()
+ const tracked=r.locator('[data-probe="7"]')
+ if(width<500)await tracked.tap()
+ else await tracked.press('Space')
+ assert.match(await r.locator('.rankRead').innerText(),/Sample 7 · rank 1 of 7/)
+ await r.locator('.modeChoices button').nth(1).click()
+ assert.match(await r.locator('.rankRead').innerText(),/Sample 7 · rank 7 of 7/)
+ await page.emulateMedia({reducedMotion:'no-preference'})
+ const n=await r.evaluate(root=>{
+  root.querySelector('.modeChoices button').click()
+  return root.querySelector('[data-probe="7"]').getAnimations().length
+ })
+ assert.equal(n,1)
+}
 ;(async()=>{
  const b=await chromium.launch({channel:'chrome'})
  try{
@@ -100,10 +141,11 @@ async function checkJoins(page,width){
    await page.goto(url+'#k-means')
    await checkRounds(page,width)
    await checkJoins(page,width)
+   await checkRanks(page,width)
    assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth),width)
    assert.deepEqual(errors,[])
    await page.close()
-   console.log('PASS 36 K-means frames, error comparison, membership switches, 1,281 linkage cases and scrubbing at',width)
+   console.log('PASS 36 K-means frames, error comparison, membership switches, 1,281 linkage cases, 168 ranked neighbors and scrubbing at',width)
   }
  }finally{await b.close()}
 })()

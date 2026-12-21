@@ -227,7 +227,7 @@ module.exports={
   concept:'Choosing a distance',topic:'Check the closest match',
   title:'Can the map hide a neighbor?',
   summary:'The nearest dot on a flat map can be far away in the original measurements. Test the same eight samples three ways.',
-  prompt:'Start with sample 3. Switch from the map to all genes, then compare the pattern of highs and lows. Does the same sample win?',
+  prompt:'Start at sample 3. Follow sample 7 in the row below the map. Switch to All genes, then Pattern. Where does 7 move in the ranking?',
   controls:[['Sample',1,8,1,3],['Compare by',0,2,1,0,'',['Map','All genes','Pattern']]],
   run:function run(sample,mode){
     const points=/*map*/[[19.68,3.53],[22.91,6.39],[27.24,2.45],[42.48,-9.69],[54.98,-5.16],[26.96,6.73],[31.2,3.83],[22.16,10.31]]
@@ -251,14 +251,14 @@ module.exports={
     const winner=order[0].id
     const lead=['On the map','Using all genes','By pattern'][mode]
     return {
-      points,order,winners,
+      points,order,winners,ranked,
       bars:order.slice(0,3).map(p=>['Sample '+p.id,p.dist[mode]]),
       result:lead+', sample '+winner+' is closest to '+sample+'. '+
         (winners[0]===winners[1]?'The map and full Euclidean distance agree here.':
          'The map picks '+winners[0]+' while full Euclidean distance picks '+winners[1]+'.')
     }
   },
-  idea:'The map keeps only two directions, about 18% of variation across the 64 original cell lines. A gap in one of the other directions disappears on screen. The map always shows the same positions. Only the rule for picking a neighbor changes.',
+  idea:'The map keeps only two directions, about 18% of variation across the 64 original cell lines. A gap in one of the other directions disappears on screen. The map always shows the same positions. Only the rule for picking a neighbor changes. Sample 7 is first for sample 3 on the map and last by full distance. Compare ranks across rules. Their distance numbers use different scales.',
   terms:[['Map','Use straight-line distance on the first two PCA scores, rounded to match Chapter 1.'],['All genes','Use straight-line distance on all 6,830 measurements. Each gene was standardized across the 64 cell lines first.'],['Pattern','Compare the shape of the two standardized profiles across genes. Pearson correlation is high when their relative highs and lows line up. Use 1 minus correlation so smaller means closer.']],
   derive:['On the two-dimensional map, square the horizontal and vertical gaps, add them and take the square root. Search only the other seven samples.',
    'Repeat in 6,830 dimensions using the same recipe. Here we look up the full distances computed from the original standardized table. Projection drops terms and can change the ranking.',
