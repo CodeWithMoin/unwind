@@ -64,7 +64,7 @@
   }else{
    q('#upLabel').textContent='All checks passed'
    q('#upTitle').textContent='Explain what you learned'
-   first.href='interview.html';first.firstChild.data='Practice an interview '
+   first.href=window.unwindLink('interview.html');first.firstChild.data='Practice an interview '
   }
  }
  refresh()

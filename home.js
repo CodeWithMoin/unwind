@@ -40,7 +40,7 @@
   if(progress.last&&q('.copy .primary'))q('.copy .primary').firstChild.textContent='Continue learning '
  }catch{}
  if(typeof constellation==='undefined'||typeof atlasWords==='undefined')return
- const cloud=constellation(q('#stars'),atlasPoints,atlasWords,{cover:true,select:i=>location.href='embeddings.html#words/'+atlasWords[i]})
+ const cloud=constellation(q('#stars'),atlasPoints,atlasWords,{cover:true,select:i=>location.href=window.unwindLink('embeddings.html')+'#words/'+atlasWords[i]})
  cloud.focus([atlasWords.indexOf('moon')],true,false,true)
  function toggle(){
   q('#motion').hidden=reduced.matches

@@ -33,7 +33,7 @@ function rebuild(){
  }
  intro.append(lesson.methods[m].simple)
  $('detailsLink').href='#read-'+m
- $('symptomLink').href='debug.html#'+m
+ $('symptomLink').href=window.unwindLink('debug.html#'+m)
  $('startFix').href='#fix-'+m
  document.querySelectorAll('#shapes button').forEach((b,i)=>b.setAttribute('aria-pressed',i===current.shape))
  $('controls').replaceChildren()

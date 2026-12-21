@@ -27,7 +27,7 @@
    const next=boxes.find(b=>!b.checked),count=boxes.filter(b=>b.checked).length
    q('#readScore').textContent=count+' of '+boxes.length+' questions worked'
    q('#readNext').textContent=next?(count?'Continue':'Start reading'):'Compare models'
-   q('#readNext').href=next?'#'+next.dataset.read:'book-lab.html'
+   q('#readNext').href=next?'#'+next.dataset.read:window.unwindLink('book-lab.html')
   }
   const done=ids.filter(x=>session.done.includes(x))
   for(const a of all('[data-lesson]')){
@@ -57,7 +57,7 @@
   const reviewCount=ids.filter(id=>session.ratings[id]==='again').length
   q('#reviewLink').hidden=!reviewCount
   if(reviewCount){
-   q('#reviewLink').href='interview.html#review'
+   q('#reviewLink').href=window.unwindLink('interview.html#review')
    q('#reviewLink').textContent='Review '+reviewCount+' question'+(reviewCount===1?'':'s')+' →'
   }
   q('#extraCount').textContent=cleared+' of '+units.length+' practical checkpoints'
@@ -76,7 +76,7 @@
   }else{
    label.textContent='Learning path complete'
    heading.textContent='Defend a system design'
-   link.href='design.html';link.firstChild.data='Start an interview '
+   link.href=window.unwindLink('design.html');link.firstChild.data='Start an interview '
   }
 
  }
