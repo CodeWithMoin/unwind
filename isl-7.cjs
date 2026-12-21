@@ -190,28 +190,34 @@ module.exports={
  {
   concept:'Local regression',topic:'Fit one age at a time',
   title:'Which workers pull on this prediction?',
-  summary:'A local line listens most to the workers nearest your chosen age. Move one year and the weights change. A whole curve comes from repeating that small fit.',
-  prompt:'At 70, widen the radius from 4 to 15 years. More workers join the shaded band. Each worker farther away has less pull.',
-  controls:[['Age',18,77,1,70,' years'],['Radius in years',4,25,1,4]],
+  summary:'To predict pay at 70, fit a line to workers near 70. Give closer workers more weight. Move the center one year and refit. The green curve connects the resulting predictions.',
+  prompt:'Keep the center at 70. Which group would move the prediction more if everyone in it earned $1,000 extra, age 70 or 71? Tap their bars. Then widen the radius to 15.',
+  controls:[['Age',18,80,1,70,' years'],['Radius in years',4,25,1,4]],
   run:function run(age,radius){
    const rows=observations()
-   function fit(target){
+   function fit(target,raiseAge){
     let total=0,x=0,xx=0,y=0,xy=0,count=0
     for(const [a,n,mean] of rows){
      const d=a-target
      const w=n*Math.max(0,1-(Math.abs(d)/radius)**3)**3
      if(w===0)continue
      count+=n
-     total+=w;x+=w*d;xx+=w*d*d;y+=w*mean;xy+=w*d*mean
+     const pay=mean+(a===raiseAge?1:0) // Pay is in thousands. Change one age at a time.
+     total+=w;x+=w*d;xx+=w*d*d;y+=w*pay;xy+=w*d*pay
     }
     const slope=(total*xy-x*y)/(total*xx-x*x)
     return {slope,prediction:(y-slope*x)/total,total,count,x,y,xx,xy}
    }
    const selected=fit(age)
-   const curve=Array.from({length:60},(_,i)=>[i+18,fit(i+18).prediction])
+   const curve=Array.from({length:63},(_,i)=>[i+18,fit(i+18).prediction])
    const {prediction,slope,count}=selected
-   return {...selected,rows,curve,
-    bars:[['Local prediction',prediction],['Age mean',rows.find(r=>r[0]===age)[2]]],
+   const shifts=rows.filter(([a])=>Math.abs(a-age)<radius).map(([a,n])=>{
+    const changed=fit(age,a).prediction
+    return {a,n,changed,dollars:1000*(changed-prediction)}
+   })
+   const observed=rows.find(r=>r[0]===age)
+   return {...selected,rows,curve,shifts,
+    bars:[['Local prediction',prediction],observed?['Age mean',observed[2]]:['Local weighted mean',selected.y/selected.total]],
     result:count+' workers have positive weight. The local line '+(slope>=0?'rises':'falls')+' by $'+Math.round(Math.abs(slope)*1000).toLocaleString('en-US')+' per year at this setting. Only its center prediction joins the curve.'}
    function observations(){return (
     /*ages*/[[18,11,64.493062936],[19,14,53.990486416],[20,20,69.033341251],[21,15,75.906952313],[22,38,72.25166745],[23,45,74.730470905],[24,32,85.696151173],[25,56,85.460934596],[26,47,98.653447407],[27,53,93.722908535],[28,59,98.703740415],[29,58,100.096307324],[30,74,106.542350013],[31,63,104.384695036],[32,78,101.22044276],[33,87,108.14956059],[34,76,110.990058661],[35,75,111.425469146],[36,66,117.228780164],[37,77,110.237089952],[38,83,132.210792377],[39,89,116.12739296],[40,113,117.279514926],[41,92,115.190873176],[42,88,117.830289401],[43,98,125.181109153],[44,93,115.972417942],[45,95,122.519771353],[46,80,123.117385581],[47,98,119.200829838],[48,93,114.400859047],[49,83,120.119954247],[50,95,112.70631041],[51,82,119.965482882],[52,69,108.382467914],[53,62,122.800265656],[54,68,119.153464135],[55,65,117.435450786],[56,62,115.903689019],[57,42,123.218807444],[58,57,115.157765496],[59,39,125.39192081],[60,37,119.4037183],[61,33,124.074556288],[62,30,116.942409766],[63,27,127.635681862],[64,11,102.703030528],[65,8,95.759702982],[66,13,119.255953292],[67,7,112.678429065],[68,4,100.953951138],[69,5,92.451777454],[70,6,90.847078457],[71,8,99.498470425],[72,3,123.373680169],[73,5,83.562433464],[74,3,106.192880816],[75,2,69.389643635],[76,3,109.219665427],[77,1,99.689463698],[80,4,86.147071284]]

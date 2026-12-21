@@ -35,7 +35,7 @@ const lessons=require('../isl-'+chapter+'.cjs').lessons
      await details.locator('summary').click()
      assert(await details.locator('div').first().isVisible())
      if(({3:[1,2,4],4:[0,2,3,4],6:[1,2],7:[0,2,3,4],9:[2,3],10:[0,3]})[chapter]?.includes(i)){
-      const el=r.locator('.picture .introPlot')
+      const el=r.locator(chapter===7&&i===3?'.picture .introPlot:has([data-range])':'.picture .introPlot')
       const before=await r.locator('.knob input').first().inputValue()
       const rect=await el.boundingBox()
       await el.click({position:{x:rect.width*.35,y:rect.height*(chapter===10?.34:.5)}})

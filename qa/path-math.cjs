@@ -383,7 +383,7 @@ const checks = {
     // The curvature penalty leaves affine functions unpenalized.
     for(const order of [0,1])close(sum(rows.map(([x,n,y])=>n*(curve[(x-18)*4][1]-y)*x**order)),0,1e-5)
   },
-  'isl-local-regression'([prediction],age,radius,{rows,count,slope,curve}){
+  'isl-local-regression'([prediction],age,radius,{rows,count,slope,curve,shifts}){
     let n=0,total=0,weighted=0
     for(const [a,m,y] of rows){
       const d=a-age
@@ -397,6 +397,9 @@ const checks = {
     close(total,0,1e-6)
     close(weighted,0,1e-6)
     close(curve[age-18][1],prediction)
+    close(sum(shifts.map(o=>o.dollars)),1000,1e-5)
+    close(sum(shifts.map(o=>(o.a-age)*o.dollars)),0,1e-5)
+    close(sum(shifts.map(o=>o.n)),count)
   },
   'isl-generalized-additive-models'([low,high,gap],age,interaction){
     close(gap,high-low)

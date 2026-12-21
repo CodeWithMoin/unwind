@@ -141,9 +141,9 @@ window.lessonCharts=({blue,red,green,ink,fmt,label,line,svg,headline,key})=>{
    evidence:['Compare all five penalties',`<p>Errors in dollars per worker. RMSE gives extra weight to big misses. The curve above uses all 3,000 workers. For the held-out column we omitted each worker in turn, refit the curve and predicted their wage.</p>${compare}<p>These are precomputed validation scores. The differences are small. Selecting a penalty on these workers leaves us needing fresh data to assess that choice.</p><p>Who is behind the nearby dots?</p><table class="wages"><thead><tr><th>Age</th><th>Workers</th><th>Mean pay</th></tr></thead><tbody>${nearby}</tbody></table><p>The fit uses all 61 observed ages. A larger dot means more workers at that age. Lower flexibility means less freedom to follow each dot.</p>`]
   }
  }
- function local(out,[a,radius],step){
+ function local(out,[a,radius],step,frame,probe=a){
   const {rows,curve,prediction,total,x:dx,y:pay,xx,xy,slope,count}=out
-  const {x,y,grid,dots,guide,taps}=axes()
+  const {x,y,grid,guide,taps}=axes(18,80,40,150,80)
   const weight=u=>Math.max(0,1-(Math.abs(u-a)/radius)**3)**3
   const lo=Math.max(18,a-radius),hi=Math.min(80,a+radius)
   const band=(step===2?'':area(x(lo),x(hi)-x(lo)))
@@ -154,19 +154,48 @@ window.lessonCharts=({blue,red,green,ink,fmt,label,line,svg,headline,key})=>{
   const far=Math.floor(radius/2)
   const included=rows.filter(([u])=>weight(u)>0)
   const limits=included[0][0]+'–'+included.at(-1)[0]
+  const start=Math.max(18,a-radius+1),end=Math.min(80,a+radius-1)
+  const chosen=Math.max(start,Math.min(end,probe))
+  const byAge=new Map(out.shifts.map(s=>[s.a,s]))
+  const bars=Array.from({length:end-start+1},(_,j)=>byAge.get(start+j)||{a:start+j,n:0,dollars:0,changed:prediction})
+  const picked=bars[chosen-start]
+  const money=v=>'$'+Math.round(v*1000).toLocaleString('en-US')
+  const signed=v=>Math.abs(v)<1e-6?'$0':(v<0?'−':'+')+(Math.abs(v)<.5?'under $1':'$'+Math.round(Math.abs(v)))
+  const rounded=Math.round(picked.changed*1000)-Math.round(prediction*1000)!==Math.round(picked.dollars)
+  const change=`Age ${chosen} · ${picked.n} ${picked.n===1?'worker':'workers'} · ${signed(picked.dollars)}`
+  const description=change+' at age '+a+'. '+money(prediction)+' → '+money(picked.changed)
+  const insight=picked.n===0?'Nobody at this age. There is no pay to change.':
+   picked.dollars<-.000001?'The line tilts. Raising pay on one side can lower the fitted value at the center.':
+   Math.abs(picked.dollars)<1e-6?'The line pivots through the center. Its slope changes while the prediction stays still.':
+   'Each worker here gets '+fmt(weight(chosen)*100,2)+'% of the center weight. Group size and the line’s tilt also matter.'
+  const high=Math.max(...bars.map(b=>b.dollars)),low=Math.min(0,...bars.map(b=>b.dollars))
+  const scale=v=>12+58*(high-v)/(high-low),zero=scale(0)
+  const unit=294/bars.length
+  const shifts=bars.map(({a:u,dollars:v},i)=>{
+   const x=41+i*unit,w=unit*.8
+   return `<g data-probe="${u}"><rect x="${x+.1*unit}" y="${Math.min(zero,scale(v))}" width="${w}" height="${Math.abs(zero-scale(v))}" fill="${v<-.000001?red:blue}"/>
+   <rect x="${x}" y="7" width="${unit}" height="68" stroke="${u===chosen?ink:'none'}" stroke-width="1.6" fill="transparent"/></g>`
+  }).join('')
+  const labels=bars.map(({a:u},i)=>unit>=24||u===chosen||((!i||i===bars.length-1)&&Math.abs(chosen-u)*unit>=24)?
+   label(41+(i+.5)*unit,91,u,u===chosen?blue:ink):'').join('')
+  const experiment=`<div class="probeText statInfo refitShift">Add $1,000 per worker at one age<br><b>${change}</b></div>`+
+   svg(description,shifts+line(41,zero,335,zero,ink)+label(19,zero+4,'$0')+labels,97)+
+   `<div class="probeText refitTotal">Prediction at ${a} · ${money(prediction)} → ${money(picked.changed)}</div>`+
+   key(insight+(rounded?' Changes use unrounded predictions.':'')+' Tap a bar or use the slider.')
   return {summary,caption:count+' workers · ages '+limits,
+   probe:step<0?{name:'Age receiving a $1,000 pay increase per worker',min:start,max:end,value:chosen,description}:undefined,
    body:headline('Prediction at '+a,cash(prediction))+
     svg(summary+'. Radius '+radius+' years.',band+grid+guide(a)+
      (step===0||step===1?'':shape)+active+(step===0?'':piece+fade(dot(x(a),y(prediction),red,5)))+
      (step===0?label(182,15,'Darker dots have more weight'):step===1?label(182,15,'One weighted line'):step===2?label(182,15,'Repeat at every age'):'')+taps,201)+
      key(step===0?'Dots outside the band get zero weight.':color('━ Local line',red)+(step===1?'':color('　┄ All center predictions',green)))+
-     row('Per worker at age '+a,'100% weight')+row(far+' years away',fmt(weight(a+far)*100)+'% weight'),
+     (step<0?experiment:row('Weight at distance zero','100%')+row(far+' years away',fmt(weight(a+far)*100)+'% weight')),
    math:[
     'At distance '+far+', u = '+far+' / '+radius+'. Weight ≈ '+fmt(weight(a+far),3)+'. At distance '+radius+' the weight is zero.',
     'Weighted slope = '+fmt(xy-dx*pay/total,2)+' / '+fmt(xx-dx*dx/total,2)+' ≈ '+fmt(slope,3)+' in $1,000 per year.',
     'Prediction ≈ '+fmt(pay/total,2)+' − ('+fmt(slope,3)+' × '+fmt(dx/total,3)+') ≈ '+cash(prediction)+'.'
    ],
-   evidence:['Check each age’s contribution',`<p>Worker count and per-person weight both matter. A radius of ${radius} uses observed ages strictly between ${a-radius} and ${a+radius}.</p><table class="wages"><thead><tr><th>Age</th><th>People</th><th>Each</th><th>Total weight</th></tr></thead><tbody>${included.map(([u,n])=>`<tr><th>${u}</th><td>${n}</td><td>${fmt(weight(u),4)}</td><td>${fmt(n*weight(u),3)}</td></tr>`).join('')}</tbody></table>`]
+   evidence:['Check each age’s contribution',`<p>Each bar shows a separate refit. Taller bars mean a larger change within the current window. The bars rescale when the window changes. The main curve stays on the original data. Try a radius of 4 at age 18 and raise pay at age 21. Which way does the line tilt? A radius of ${radius} uses observed ages strictly between ${a-radius} and ${a+radius}.</p><table class="wages"><thead><tr><th>Age</th><th>People</th><th>Each</th><th>Total weight</th></tr></thead><tbody>${included.map(([u,n])=>`<tr><th>${u}</th><td>${n}</td><td>${fmt(weight(u),4)}</td><td>${fmt(n*weight(u),3)}</td></tr>`).join('')}</tbody></table>`]
   }
  }
  function additive(out,[a,interaction],step){

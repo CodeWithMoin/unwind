@@ -122,7 +122,7 @@ console.log(JSON.stringify([
  seq(4,i=>basis(40,i).curve),
  seq(4,i=>seq(4,d=>[join(i,d).curve,join(i,d).limits])),
  seq(5,i=>smooth(72,i).curve),
- [4,8,15,25].map(r=>seq(60,i=>local(i+18,r).prediction)),
+ seq(22,r=>seq(63,i=>{const o=local(i+18,r+4);return [o.prediction,o.shifts.map(v=>[v.a,v.dollars])]})),
  seq(2,i=>seq(41,j=>gam(j+25,i).pair)),
  seq(5,i=>seq(63,j=>{const r=smooth(j+18,i);return [r.prediction,r.observed,r.count,r.metrics]}))
 ]))
@@ -165,12 +165,21 @@ for level,S in enumerate(smoothers):
         d=(curv[j+1]-curv[j])/(6*h[j])
         u=a-x[j]
         assert abs(pred-(vals[j]+b*u+curv[j]*u**2/2+d*u**3))<1e-6
-for radius,case in zip([4,8,15,25],cases[3]):
-    for target,val in enumerate(case,18):
+changed_groups=0
+for radius,case in enumerate(cases[3],4):
+    for target,(val,shifts) in enumerate(case,18):
         t=age-target
         root=np.maximum(0,1-(abs(t)/radius)**3)**1.5
-        coef=np.linalg.lstsq(np.column_stack((root,t*root)),wage*root,rcond=None)[0]
-        np.testing.assert_allclose(coef[0],val,atol=1e-6)
+        # First row of the weighted pseudoinverse gives each worker's influence
+        # on the intercept. Grouping it by age checks the browser's explicit refits.
+        influence=np.linalg.pinv(np.column_stack((root,t*root)))[0]*root
+        np.testing.assert_allclose(influence@wage,val,atol=1e-6)
+        included=abs(x-target)<radius
+        np.testing.assert_array_equal(np.array(shifts)[:,0],x[included])
+        by_age=np.bincount(idx,weights=influence)
+        np.testing.assert_allclose(by_age[included]*1000,np.array(shifts)[:,1],atol=1e-6)
+        changed_groups+=len(shifts)
+print('PASS',changed_groups,'age-group changes using individual weighted pseudoinverse')
 for i,case in enumerate(cases[4]):
     for a,pair in enumerate(case,25):
         t=(a-40)/10
@@ -180,4 +189,4 @@ for i,case in enumerate(cases[4]):
             if i:
                 row=np.r_[row,flags*t]
             np.testing.assert_allclose(row@gam[i],pair[j],atol=1e-6)
-print('PASS 4 basis curves, 16 joins and 96 one-sided limits, 5 smoothing splines, 240 local regressions and 164 additive/interaction predictions')
+print('PASS 4 basis curves, 16 joins and 96 one-sided limits, 5 smoothing splines, 1386 local regressions and 164 additive/interaction predictions')
