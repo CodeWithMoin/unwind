@@ -96,6 +96,43 @@ async function checkGrid(page,width){
  assert.equal(await grid.getAttribute('aria-pressed'),'false')
  assert.match(await grid.textContent(),/28\/400/)
 }
+async function checkVotes(page,width){
+ const r=page.locator('#multiclass-svm')
+ for(const i of [1,2,0]){
+  const button=r.locator('[data-vote-case="'+i+'"]')
+  if(width<500)await button.tap()
+  else await button.press('Enter')
+  assert.equal(await button.getAttribute('aria-pressed'),'true')
+  const coords=await r.locator('.knob input').evaluateAll(a=>a.map(el=>el.valueAsNumber))
+  assert.deepEqual(coords,[1.5+i/2,2])
+  assert.deepEqual(await r.locator('.scorePair b').allTextContents(),[['Red','Green'],['Red','Tie (Red, Blue, Green)'],['Blue','Blue']][i])
+ }
+ const values=await r.evaluate(root=>{
+  const set=(i,x)=>{
+   const slider=root.querySelectorAll('.knob input')[i]
+   slider.value=x
+   slider.dispatchEvent(new Event('input'))
+  }
+  const rows=[]
+  for(let x=0;x<=5;x+=.25){
+   set(0,x)
+   for(let y=0;y<=5;y+=.25){
+    set(1,y)
+    rows.push([x,y,root.querySelector('.voteTrace').innerText,...Array.from(root.querySelectorAll('.scorePair b'),b=>b.innerText)])
+   }
+  }
+  return rows
+ })
+ assert.equal(values.length,441)
+ for(const [x,y,trace,winning,rank] of values){
+  const {colors,matches,scores,byVote,byScore}=require('../isl-9.cjs').lessons[3].run(x,y)
+  assert.equal(winning,byVote)
+  assert.equal(rank,byScore)
+  assert(trace.includes(matches.map(m=>colors[m.winner]||'No vote').join(', ')))
+  assert(trace.includes(scores.map(v=>+v.toFixed(3)).join(', ')))
+ }
+ await r.locator('[data-local=roomReset]').click()
+}
 ;(async()=>{
  const b=await chromium.launch({channel:'chrome'})
  try{
@@ -109,10 +146,11 @@ async function checkGrid(page,width){
    await checkMargins(page,width)
    await checkSlack(page,width)
    await checkGrid(page,width)
+   await checkVotes(page,width)
    assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth),width)
    assert.deepEqual(errors,[])
    await page.close()
-   console.log('PASS 861 margins, pivot, limiting points, three presets, 40 slack comparisons, 1,600 grid predictions and reset at',width)
+   console.log('PASS 861 margins, pivot, limiting points, three presets, 40 slack comparisons, 1,600 grid predictions, 441 vote traces and reset at',width)
   }
  }finally{await b.close()}
 })()

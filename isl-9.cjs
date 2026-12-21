@@ -146,8 +146,8 @@ module.exports={
  {
   concept:'Multiclass SVMs',topic:'Combine binary decisions',
   title:'How do two-way decisions pick a third color?',
-  summary:'Add three green triangles to the original seven points. One approach runs three head-to-head contests. Another gives each color a score against all the others. They can pick different winners.',
-  prompt:'Tap anywhere in the square to move the probe. Each pair picks one winner on the left. On the right, compare vote totals with the scores against the rest. Highest score wins, even below zero.',
+  summary:'Add three green triangles to the original seven points. One approach runs three head-to-head contests. Another trains three separate models, one for each color against the rest. They can pick different winners.',
+  prompt:'Read the three contests on the left. Red wins twice. Now use three new models, each facing both other colors at once. Which score is closest to zero from below? Move the cross to compare.',
   controls:[['Probe x',0,5,.25,1.5],['Probe y',0,5,.25,2]],
   run:function run(x,y){
    const points=[[3,4],[2,2],[4,4],[1,4],[2,1],[4,3],[4,1],[.5,.5],[.5,2],[1,1]]
@@ -171,7 +171,7 @@ module.exports={
     return tied.length===1?tied[0]:'Tie ('+tied.join(', ')+')'
    }
    const byVote=best(votes),byScore=best(scores)
-   return {points,colors,pairwise,matches,scores,votes,byVote,byScore,
+   return {points,colors,pairwise,rest,matches,scores,votes,byVote,byScore,
     bars:colors.map((name,i)=>[name+' votes',votes[i]]),
     result:'By votes → '+byVote+'. By one-vs-rest scores → '+byScore+'. '+(Math.max(...scores)<0?'Even the highest score is negative. Each color lost its own contest against the rest.':'Each method trains on different groups of points.')}
   },

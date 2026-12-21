@@ -56,19 +56,22 @@ window.lessonCharts=({blue,red,green,ink,fmt,label,line,svg,headline,key})=>{
    evidence:['Check all seven distances',table('Positive means on the intended side.',['Point','Score','Label','Distance'],rows.map(p=>[p.id,f(p.score),p.label,f(p.distance)]))]
   }
  }
- margin.mount=({root,view})=>{
-  view.addEventListener('click',e=>{
-   const btn=e.target.closest('button[data-line-case]')
-   if(!btn)return
-   const index=Number(btn.dataset.lineCase)
-   const sliders=root.querySelectorAll('.knob input')
-   sliders.forEach((slider,i)=>{
-    slider.value=trials[index][i]
-    slider.dispatchEvent(new Event('input'))
+ function mountCases(cases,attribute){
+  return ({root,view})=>{
+   view.addEventListener('click',e=>{
+    const btn=e.target.closest('button['+attribute+']')
+    if(!btn)return
+    const index=Number(btn.getAttribute(attribute))
+    const sliders=root.querySelectorAll('.knob input')
+    sliders.forEach((slider,i)=>{
+     slider.value=cases[index][i]
+     slider.dispatchEvent(new Event('input'))
+    })
+    view.querySelector('['+attribute+'="'+index+'"]').focus({preventScroll:true})
    })
-   view.querySelector('[data-line-case="'+index+'"]').focus({preventScroll:true})
-  })
+  }
  }
+ margin.mount=mountCases(trials,'data-line-case')
  function soft({rows,point:p,initialTotal,total,size,price,width,u,v,b,C},[id],step){
   const limit=step===0?0:1
   const shortfall=rows.filter(r=>r.slack>0&&(step!==1||r.id===id)).map(r=>{
@@ -146,32 +149,40 @@ window.lessonCharts=({blue,red,green,ink,fmt,label,line,svg,headline,key})=>{
    }))+key('Rows 1–9 are red. Add the intercept '+f(b)+' to the last column’s sum. Small entries round to zero.')]
   }
  }
- function three({points,colors,pairwise,matches,scores,votes,byVote,byScore},[x,y],step){
+ const voteCases=[[1.5,2,'Disagree'],[2,2,'Tie'],[2.5,2,'Agree']]
+ function three({points,colors,pairwise,rest,matches,scores,votes,byVote,byScore},[x,y],step){
   const summary='Votes → '+byVote+' · Scores → '+byScore
   const matchName=m=>m.winner<0?'No vote':colors[m.winner]
   const dots=points.map(([a,b],i)=>glyph(X(a),Y(b),i<4?0:i<7?1:2)).join('')
-  const lines=pairwise.map(([a,b,c],i)=>{
+  const lines=(step===2?rest:pairwise).map(([a,b,c],i)=>{
    if(step===0&&i!==0)return ''
-   if(step===2||step===-1||step===3)return ''
-   return b?line(80,Y(-c/b),280,Y((-5*a-c)/b),ink,i?dash:sweep):line(X(-c/a),20,X(-c/a),220,ink,dash)
+   if(step===-1||step===3)return ''
+   const paint=step===2?palette[i]:ink
+   return b?line(80,Y(-c/b),280,Y((-5*a-c)/b),paint,i?dash:sweep):line(X(-c/a),20,X(-c/a),220,paint,dash)
   }).join('')
   const tally=matches.map((m,i)=>`<g class="unfold" style="--i:${i*2}">${label(30,58+i*60,colors[m.i])}${label(30,72+i*60,'vs '+colors[m.j])}${label(30,88+i*60,m.winner<0?'No vote':'→ '+matchName(m),palette[m.winner]||ink,13)}</g>`).join('')
   const board=colors.map((c,i)=>label(321,58+i*60,c,palette[i],13)+label(321,74+i*60,(c===byVote?'✓ ':'')+votes[i]+' vote'+(votes[i]===1?'':'s'))+label(321,91+i*60,(c===byScore?'✓ ':'')+f(scores[i]),ink,13)).join('')
   // Labels flank the axes. Fit the y ticks next to the pair results.
   const base=grid.replaceAll('x="66"','x="69"')
   const plot=svg(summary,base+`<clipPath id="pair-box"><rect x="80" y="20" width="200" height="200"/></clipPath><g clip-path="url(#pair-box)">${lines}</g>`+
-   dots+probe(X(x),Y(y))+label(30,29,'Pairs')+tally+label(321,29,'Totals')+board,240).replace('<svg ','<svg data-pair-map="" ')
+   dots+probe(X(x),Y(y))+(step===2?'':label(30,29,'Pairs')+tally)+label(321,29,'Results')+board,240).replace('<svg ','<svg data-pair-map="" ')
   const m=matches[0]
+  const top=f(Math.max(...scores))
+  const switches=voteCases.map(([a,b,name],i)=>`<button data-vote-case="${i}" aria-pressed="${x===a&&y===b}">${name}</button>`).join('')
+  const tallyText=matches.map(matchName).join(', ')
+  const comparison=`<div class="transport lambdaPicks" role="group" aria-label="Compare decisions">${switches}</div>`+
+    `<div class="probeText voteTrace">Pair winners · ${tallyText}<br>Separate scores · ${scores.map(f).join(', ')}<br>Highest score · <b>${top}</b></div>`
   return {
    caption:'Three colors · six separate fits',summary,
-   body:plot+key(step===0?'The line separates red from blue. Green sits out this vote.':step===1?'Each line runs one contest. A probe on a line gets no vote from that pair.':'✓ marks a winner. Most votes wins the first comparison. Highest score wins the second.')+
-    `<div class="scorePair"><span>Votes → <b>${byVote}</b></span><span>Scores → <b>${byScore}</b></span></div>`,
+   body:plot+key(step===0?'The line separates red from blue. Green sits out this vote.':step===1?'Each line runs one contest. A probe on a line gets no vote from that pair.':step===2?'Each colored line compares one class with the other two together. The highest score wins.':'✓ marks the most votes or the highest separate score. Scores follow red, blue, green order.')+
+    `<div class="scorePair"><span>Votes → <b>${byVote}</b></span><span>Scores → <b>${byScore}</b></span></div>`+(step<0?comparison:''),
    math:[`Red vs blue → −0.615 × ${x} + 1.077 × ${y} − 0.846 ≈ ${f(m.value)} using full precision. ${matchName(m)}.`,
     `Red, blue, green → ${votes.join(', ')} votes. ${matches.filter(m=>m.winner===-1).length} abstentions. Result → ${byVote}.`,
     `Against the rest → ${scores.map(f).join(', ')}. Top score ${f(Math.max(...scores))} → ${byScore}.`],
    evidence:['Trace the three contests',table('Positive favors the first color. Negative favors the second.',['Pair','Score','Vote'],matches.map(m=>[colors[m.i]+' / '+colors[m.j],f(m.value),matchName(m)]))]
   }
  }
+ three.mount=mountCases(voteCases,'data-vote-case')
  function losses({hinge,logistic,red:rs,blue:bs,hits,alarms},[z,t],step){
   const summary='Hinge '+f(hinge)+' · Logistic '+f(logistic)+' · '+hits+' hits, '+alarms+' false alarms'
   const x=s=>37+(s+3)*49,y=l=>121-l*25,cut=s=>37+(s+2)*73.5
