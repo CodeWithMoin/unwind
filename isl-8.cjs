@@ -211,8 +211,8 @@ module.exports={
   concept:'Boosting',topic:'Follow one correction',
   title:'What does the next tree learn?',
   summary:'A forest makes separate guesses and averages them. Boosting builds one prediction in stages. Each new tree learns how far the current guesses missed.',
-  prompt:'Follow player 1. A one-question tree suggests a correction. The learning rate controls how much we accept. Try a full step, then compare training and validation error.',
-  controls:[['Rounds',1,30,1,5],['Learning rate',0,3,1,2,'',['0.1','0.25','0.5','1']]],
+  prompt:'Follow player 1’s $75k salary. The tree suggests a correction for a whole group. How much does the model accept? Try rate 1 for 30 rounds and find where validation stops improving.',
+  controls:[['Rounds to train',1,30,1,5],['Learning rate',0,3,1,2,'',['0.1','0.25','0.5','1']]],
   run:function run(rounds,rate){
    // Same first 24 players as the forest. Eight more are held out.
    const data=players(),learn=[.1,.25,.5,1][rate]
@@ -243,7 +243,8 @@ module.exports={
     const before=guesses[0],previous=mse()
     const corrections=data.map(r=>r[j]<cut?a:b)
     guesses=guesses.map((v,i)=>v+learn*corrections[i])
-    history.push({j,cut,a,b,before,previous,residual:target[0],correction:corrections[0],
+    const group=ids.filter(i=>(data[i][j]<cut)===(data[0][j]<cut))
+    history.push({j,cut,a,b,before,previous,residual:target[0],correction:corrections[0],groupSize:group.length,
      after:guesses[0],train:mse(),validation:valid()})
    }
    const final=history.at(-1)

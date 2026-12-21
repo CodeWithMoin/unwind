@@ -195,13 +195,25 @@ window.lessonCharts=({blue,red,green,ink,fmt,label,line,svg,headline,key})=>{
   const adjustment=learn*h.correction
   const calculation=step===0?fmt(actual,3)+' − '+fmt(h.before,3)+' ≈ '+fmt(h.residual,3):
     step===1?'Leaf suggests '+fmt(h.correction,3):fmt(h.before,3)+' + '+learn+' × ('+fmt(h.correction,3)+') ≈ '+fmt(h.after,3)
+  const best=points.reduce((j,v,k)=>v.validation<points[j].validation?k:j,0)
+  const bestText=`Round ${best+1} · ${points[best].validation.toFixed(4)}`
+  const converted=`${cash(Math.exp(h.before))} → ${cash(Math.exp(h.after))}`
+  const direction=adjustment<0?'down':'up'
+  const group=`The tree’s ${h.groupSize}-player group suggests a move ${direction}. Apply ${pct(learn)} of its average miss in log pay.`
+  const taps=step<0&&rounds>1?history.map((_,j)=>{
+   const w=x(1)-x(0)
+   return `<rect data-probe="${j+1}" x="${x(j+1)-w/2}" y="65" width="${j===rounds-1?w/2+6:w}" height="113" fill="transparent"/>`
+  }).join(''):''
+  const marker=`<circle cx="${x(best+1)}" cy="${y(points[best].validation)}" r="6.2" stroke="${red}" stroke-width="1.6" fill="none"/>`
   return {summary,caption:'Boosting · player 1',
+   probe:step<0&&rounds>1?{name:'Review a boosting round',min:1,max:rounds,value:i+1,description:summary+'. '+converted}:undefined,
    body:headline('Round '+(i+1)+' of '+rounds,cash(Math.exp(h.after)))+
     svg(summary+'. '+split+'. '+calculation,label(180,14,split)+show(label(180,39,calculation,blue,18))+
      label(180,58,step===0?'Actual pay $75k · log pay '+fmt(actual,3):'Tree suggests '+fmt(h.correction,3)+' · apply '+pct(learn)+' → '+fmt(adjustment,3),green,13)+grid+
-     path('train',start,blue,false)+path('validation',initialValidation,red,true),198)+
-    key('Player 1 · actual pay $75k · predictions use log pay')+
-    row(paint('━ Train · 24 players',blue),fmt(h.train,3))+row(paint('┄ Validate · 8 players',red),fmt(h.validation,3)),
+     path('train',start,blue,false)+path('validation',initialValidation,red,true)+marker+taps,198)+
+    `<div class="probeText boostGuess"><b>${converted}</b> · actual $75k</div>`+key(group)+
+    row(paint('━ Train · 24 players',blue),fmt(h.train,3))+row(paint('┄ Validate · 8 players',red),fmt(h.validation,3))+
+    row('Lowest validation MSE so far',bestText)+key('The ring marks the lowest validation error so far. Lower is better.'+(step<0&&rounds>1?' Tap the graph or move the slider to review a round.':'')),
    detail:i+1<rounds?question+' The leaf suggests '+fmt(h.correction,3)+'. At rate '+learn+' the adjustment is '+fmt(adjustment,3)+' in log pay.':undefined,
    math:[
     'Starting mean ≈ '+fmt(base,3)+'. At round '+(i+1)+', player 1 has residual '+fmt(actual,3)+' − '+fmt(h.before,3)+' ≈ '+fmt(h.residual,3)+'.',
@@ -212,6 +224,7 @@ window.lessonCharts=({blue,red,green,ink,fmt,label,line,svg,headline,key})=>{
     '<p>Change shows the adjustment to player 1 in log pay. The last two columns are mean squared errors across players. Lower is better.</p>']
   }
  }
+ boost.seek=(out,n)=>Math.min(n,out.history.length)-1
  boost.playback={label:'boosting round',last:o=>o.history.length-1,delay:1650}
  return {
   'splitting-a-tree':[split,'Move the cutoff to five. Will the five-year player get a higher or lower prediction?',['Higher','Lower'],1,[5,1],'They cross from the experienced group to the other leaf. Both means change. The estimate falls from $574.8k to $206.6k.'],

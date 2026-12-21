@@ -178,6 +178,10 @@ for step,trace in zip([.1,.25,.5,1.],out[4]):
         residual=target-guess
         _,col,cut,a,b=stump(train,residual,[0,1])
         assert stage['j']==col and stage['cut']==cut
+        members=a if features[0,col]<cut else b
+        assert stage['groupSize']==len(members)
+        np.testing.assert_allclose(stage['correction'],residual[members].mean())
+        np.testing.assert_allclose(stage['before'],guess[0])
         guess+=step*np.where(features[:,col]<cut,residual[a].mean(),residual[b].mean())
         squared_loss=(target-guess)**2
         np.testing.assert_allclose([stage['after'],stage['train'],stage['validation']],

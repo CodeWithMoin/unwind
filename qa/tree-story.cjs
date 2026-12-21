@@ -21,7 +21,7 @@ const url=process.env.CHAPTER_URL||pathToFileURL(path.resolve('dist/isl-tree-bas
    await first.locator('[data-range="5"]').first().click()
    assert.match(await first.locator('.readout').innerText(),/206.6k/)
    const section=page.locator('#boosting')
-   const slider=section.locator('input[type=range]')
+   const slider=section.getByRole('slider',{name:'Rounds to train'})
    const play=section.locator('.playMap')
    await play.scrollIntoViewIfNeeded()
    assert.equal(await play.innerText(),'Replay')
