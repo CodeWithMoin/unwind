@@ -176,14 +176,26 @@
    write()
   })
   const dia=q('#experimentDialog'),link=q('#taskLink'),frame=q('#experimentDialog iframe')
+  const toggle=q('#taskToggle'),prompt=q('#taskPrompt')
+  function showTask(open){
+   prompt.hidden=!open
+   toggle.setAttribute('aria-expanded',open)
+   if(open)prompt.scrollTop=0
+  }
+  toggle.onclick=()=>showTask(prompt.hidden)
   link.onclick=e=>{
    if(e.ctrlKey||e.shiftKey||e.metaKey||!dia.showModal)return
    e.preventDefault()
+   prompt.querySelector('p').textContent=q('.tryLab p').textContent
+   showTask(false)
    q('#openFull').href=link.href;frame.src=link.href
    dia.showModal()
   }
   q('#leaveLab').onclick=()=>dia.close()
   frame.addEventListener('load',()=>{
+   // WebKit can isolate adjacent file URLs. In that case the persistent
+   // return button and the browser’s native dialog handling stay available.
+   if(!dia.open||location.protocol==='file:')return
    const doc=frame.contentDocument
    doc?.addEventListener('keydown',e=>{
     if(e.key==='Escape'&&!e.defaultPrevented&&!doc.querySelector('dialog[open], details[open].jump'))dia.close()

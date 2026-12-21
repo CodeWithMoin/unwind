@@ -62,11 +62,18 @@ module.exports=({read,put,has,ic,page,lesson,search,esc,names})=>{
  ${l.quiz.slice(1,4).map((a,i)=>`<button type="button" aria-pressed="false" data-hint="${esc(l.hints[i])}"><b>${'ABC'[i]}</b>${esc(a)}</button>`).join('')}</fieldset>
  <div role="status" class="response" tabindex="-1"></div>
  <details class="explanation"><summary>See the reasoning</summary><p>${esc(l.quiz[5])}</p></details></section>`
- const guided=`<dialog id="experimentDialog"><div><button class="action tiny" id="leaveLab">← Return to lesson</button><a id="openFull">Full lab ↗</a></div><iframe title="Linked interactive experiment"></iframe></dialog>`
+ const guided=l=>`<dialog id="experimentDialog" aria-label="Experiment · ${esc(l.title)}">
+  <div class="labBar">
+   <button id="leaveLab" aria-label="Return to lesson">← <span>Return to </span>lesson</button>
+   <button id="taskToggle" aria-expanded="false" aria-controls="taskPrompt"><span><span class="labPrefix">Your task · </span>${esc(l.aim)}</span>${ic('down')}</button>
+   <a id="openFull" aria-label="Full lab">Full<span> lab</span> ↗</a>
+  </div>
+  <div id="taskPrompt" hidden><p></p></div>
+  <iframe title="Experiment · ${esc(l.aim)}"></iframe></dialog>`
  const links=lessons.map(l=>l.id)
  if(new Set(links).size!==links.length)throw Error('Repeated lesson slug')
  for(const [n,l] of lessons.entries()){
-  if(!/^[a-z0-9-]+$/.test(l.id)||l.quiz.length!==6||![0,1,2].includes(l.quiz[4])||!Array.isArray(l.interview)||l.interview.length!==2)throw Error('Invalid lesson '+l.id)
+  if(!l.aim?.trim()||!l.task?.trim()||!/^[a-z0-9-]+$/.test(l.id)||l.quiz.length!==6||![0,1,2].includes(l.quiz[4])||!Array.isArray(l.interview)||l.interview.length!==2)throw Error('Invalid lesson '+l.id)
   if(l.hints?.length!==3||l.hints.some((hint,i)=>typeof hint!=='string'||(i===l.quiz[4])!==!hint.trim()))throw Error('Check answer hints for '+l.id)
   const g=groups[l.m],before=lessons[n-1],after=lessons[n+1],checkpoint=after?.m!==l.m
   const lab=names[l.lab.split('.')[0]]||'Worked example'
@@ -102,7 +109,7 @@ module.exports=({read,put,has,ic,page,lesson,search,esc,names})=>{
   <a href="#check" class="quizReminder">Check your reasoning ↑</a>
   <nav class="chapterNav" aria-label="Lesson navigation">${before?'<a href="'+path(before)+'">← Previous</a>':'<a href="course.html">← Course</a>'}${link(checkpoint?'course.html#milestone-'+(l.m+1):path(after),checkpoint?'Checkpoint':'Next lesson','primary')}</nav>
   <p class="upNext">Up next · ${esc(checkpoint?tasksByChapter[l.m][0]:after.title)}</p>
-  </article>${guided}`)
+  </article>${guided(l)}`)
   search(proof[0],l.title+' · Step-by-step reasoning',path(l)+'#derive','theory derive derivation whiteboard assumptions '+l.title+' '+proof[1].slice(0,100),'Theory')
   search(l.interview[0],l.title+' · Practice your answer, then compare your reasoning.','interview.html#'+l.id,'interview question practice '+g.title+' '+chapterNames[l.m]+' '+l.id,'Interview question')
   search(l.title,l.intro,path(l),g.title+' '+l.interview[0]+' '+l.math.slice(0,110),'Lesson '+fmt(n+1))
