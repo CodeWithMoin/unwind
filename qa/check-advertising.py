@@ -46,6 +46,7 @@ fits = json.loads(subprocess.check_output([
     'node', '-e', """const run=require('./isl-2.cjs').lessons[1].run
 console.log(JSON.stringify(Array.from({length:10},(_,k)=>[0,1,2].map(i=>run(2*k+1,i)))))"""
 ], cwd=Path(__file__).resolve().parent.parent))
+sweep=[]
 for k, sets in zip(range(1,20,2),fits):
     scores = []
     for offset, fit in enumerate(sets):
@@ -57,6 +58,13 @@ for k, sets in zip(range(1,20,2),fits):
         scores.append(sum((pred[i]-values[i])**2 for i in hidden)/10)
         assert fit['neighborsByPerson'] == [neighbors[i] for i in hidden]
         assert pred == fit['fitted']
+    sweep.append(scores)
     for fit in sets:
         assert max(abs(a-b) for a,b in zip(scores,fit['folds']))<1e-9
+for sets in fits:
+    for fit in sets:
+        for a,b in zip(fit['sweep'],sweep,strict=True):
+            assert max(abs(x-y) for x,y in zip(a,b,strict=True))<1e-9
+assert [1+2*min(range(10),key=lambda j:sweep[j][i]) for i in range(3)]==[3,5,7]
+assert 1+2*min(range(10),key=lambda j:sum(sweep[j]))==5
 print('PASS 900 predictions, 300 held-out neighborhoods and all three fold scores at 10 K settings')

@@ -46,7 +46,7 @@ module.exports={
   title:'Can a perfect score be a warning?',
   summary:'Can you guess someone’s income from their years of education? Learn from 20 people in the book’s simulation. Hide the other 10 incomes until you check the guesses. Those 10 people form the validation set.',
   prompt:'Average the incomes of the K nearest people by education. Try K = 1, 5 and 19. Watch the red gaps on the hidden people. Smaller gaps mean closer guesses.',
-  controls:[['Neighbors K',1,19,2,1,''],['Hide every third person',0,2,1,1,'',['From row 1','From row 2','From row 3']]],
+  controls:[['Neighbors K',1,19,2,1,''],['Hide every third person',0,2,1,1,'',['1, 4, 7…','2, 5, 8…','3, 6, 9…']]],
   run:function run(k,offset){
     // Income1, rounded to whole income units. We space education evenly from 10 to 22 years.
     const income = [27,27,22,21,15,26,17,26,37,40,34,41,45,47,48,
@@ -55,26 +55,29 @@ module.exports={
     const train = ids.filter(i => i%3 !== offset)
     const validation = ids.filter(i => i%3 === offset)
     // Distance in row index is proportional to distance in education.
-    function neighbors(i,rows=train){
+    function neighbors(i,rows=train,count=k){
       return [...rows].sort((a,b) =>
-        Math.abs(a-i)-Math.abs(b-i) || a-b).slice(0,k)
+        Math.abs(a-i)-Math.abs(b-i) || a-b).slice(0,count)
     }
-    const predict = (i,rows) =>
-      neighbors(i,rows).reduce((s,j) => s+income[j],0)/k
+    const predict = (i,rows,count=k) =>
+      neighbors(i,rows,count).reduce((s,j) => s+income[j],0)/count
     const fitted = ids.map(i => predict(i,train))
     const mse = rows =>
       rows.reduce((s,i) => s+(income[i]-fitted[i])**2,0)/rows.length
     const trainError = mse(train)
     const validError = mse(validation)
     // Refit with each of the three sets of ten people hidden in turn.
-    const folds = [0,1,2].map(start => {
+    const scores = count => [0,1,2].map(start => {
       const rows = ids.filter(i => i%3 !== start)
       const hidden = ids.filter(i => i%3 === start)
-      return hidden.reduce((s,i) => s+(income[i]-predict(i,rows))**2,0)/10
+      return hidden.reduce((s,i) => s+(income[i]-predict(i,rows,count))**2,0)/10
     })
+    // Compare ten choices on exactly the same three splits.
+    const sweep = Array.from({length:10},(_,i)=>scores(2*i+1))
+    const folds = sweep[(k-1)/2] || scores(k)
     return {
       train,validation,fitted,income,near:neighbors(validation[4]),
-      neighborsByPerson:validation.map(i => neighbors(i)),folds,
+      neighborsByPerson:validation.map(i => neighbors(i)),folds,sweep,
       bars:[['Training MSE',trainError],['Validation MSE',validError]],
       result:'Mean squared error (MSE) averages the squared gaps. '+
         (k===1?'Each training person can copy their own income. A hidden person cannot. ':

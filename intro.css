@@ -382,3 +382,14 @@
 .answerChange b{font-weight:600;color:var(--fg);margin-bottom:3px}
 .compareKeys button[aria-pressed=true]{background:var(--ice);color:white;font-weight:500}
 @media(max-width:400px){.compareKeys button{font-size:13px;padding-inline:4px}.compareKeys button:last-child{padding-inline:0}}
+.foldCompare{margin:12px 0;padding-top:12px;border-top:1px solid var(--hair)}
+.foldCompare>div{display:flex;justify-content:space-between;gap:5px;align-items:center;font-size:14px}
+.foldCompare p{font:14px/1.42 var(--sans);margin:7px 0}
+.foldCompare>div>span{color:var(--dim);font-size:13px}
+.incomeFolds button{flex:1;min-width:0;border:1px solid var(--hair);border-radius:6px;padding:6px 0;color:var(--ice)}
+.incomeFolds button[aria-pressed=true]{border-color:var(--ice);background:#e5effb}
+.incomeFolds b,.incomeFolds span,.incomeFolds small{display:block;font-size:14px;line-height:1.5}
+.incomeFolds span,.incomeFolds small{color:var(--fg);font-size:13px}
+.incomeGrid .activeK{background:#e5effb}
+.incomeGrid td,.incomeGrid th{font-size:14px;padding:5px 2px}
+@media(max-width:390px){.incomeFolds small,.incomeGrid td,.incomeGrid th{font-size:12px}.incomeFolds b{font-size:13px}.foldCompare>div{font-size:13px}}

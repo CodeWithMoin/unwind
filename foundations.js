@@ -54,7 +54,7 @@ function sales({rows,n,total,met,average,rate,guess},[band,binary],step){
    `${met} ÷ ${n} ≈ ${fmt(rate)}%. At a 50% cutoff → ${guess}.`]
  }
 }
-function income({income,train,validation,fitted,neighborsByPerson,folds,bars},[k,offset],step,frame,person=5){
+function income({income,train,validation,fitted,neighborsByPerson,folds,bars,sweep},[k,offset],step,frame,person=5){
  const [learn,test]=bars.map(a=>a[1])
  const y=v=>174-v*1.84,x=i=>37+i*10.6
  const at=person-1,q=validation[at],near=neighborsByPerson[at],guess=fitted[q],observed=income[q]
@@ -69,6 +69,18 @@ function income({income,train,validation,fitted,neighborsByPerson,folds,bars},[k
  const pickNeighbors=step===0,showOne=step===1
  const hints=['Blue marks the incomes used for the ringed person.','The thick red gap is one miss. Square its length.','Average the ten squared gaps for validation MSE.']
  const total=test*10
+ const rows=sweep.map(scores=>[...scores,scores.reduce((a,b)=>a+b,0)/3])
+ const best=[0,1,2,3].map(col=>rows.reduce((a,b,i)=>b[col]<rows[a][col]?i:a,0))
+ const selected=(k-1)/2
+ const labels=['1, 4, 7…','2, 5, 8…','3, 6, 9…','Mean']
+ const overview=`<div class="foldCompare">
+  <div><strong>Which K predicts best?</strong><span>Lower error wins</span></div>
+  <p>Hide 10 people at a time. For each split we try K = 1, 3, …, 19. Select a winner to see its predictions.</p>
+  <div class="incomeFolds">${best.map((j,i)=>`<button type="button" data-income-fold="${i}" data-size="${2*j+1}" aria-pressed="${j===selected&&(i===3||i===offset)}">
+    <small>${labels[i]}</small><b>K = ${2*j+1}</b><span>${fmt(rows[j][i],2)}</span></button>`).join('')}</div>
+  <p>${best[offset]===best[3]?'This split and the average agree. Try hiding a different set of people.':
+    `This split favours K = ${2*best[offset]+1}. Across all three, K = ${2*best[3]+1} has the smallest mean error.`} The average uses each person once for validation.</p>
+ </div>`
  const describe=`${k} nearest · ${near.map(i=>income[i]).join(' + ')}`
  return {
   caption:'Income · 30 simulated people',
@@ -89,6 +101,7 @@ function income({income,train,validation,fitted,neighborsByPerson,folds,bars},[k
    key('Years of education · income on vertical axis<br><span class="blueText">● Training</span>　<span class="redText">○ Hidden</span>　'+(pickNeighbors?'┄ Neighbors':'━ KNN guess'))+
    (hints[step]?key(hints[step]):'')+
    `<div class="probeText"><b>Inspect hidden person ${person} of 10</b><br><span>${detail}</span></div>`,
+  afterProbe:overview,
   evidence:['Trace the error and compare all three splits',
    `<p>${describe}. Divide their sum by ${k} to predict ${fmt(guess,2)}. For a tie, use the person with less education first.</p>
     <p>For person ${q+1}, the squared miss is about ${fmt(square,2)}. Across ten hidden people, the sum is ${fmt(total,2)}. Divide by 10 to get ${fmt(test,2)}.</p>
@@ -96,10 +109,21 @@ function income({income,train,validation,fitted,neighborsByPerson,folds,bars},[k
      <thead><tr><th>First hidden row</th><th>Validation MSE</th></tr></thead><tbody>
      ${folds.map((error,i)=>`<tr class="${i===offset?'selected':''}"><th scope="row">${i+1}</th><td>${fmt(error,2)}</td></tr>`).join('')}
      </tbody></table>
-    <p>Each person sits out once. The average of the three scores is <b>${fmt(cv,2)}</b>. This is three-fold cross-validation. If you use it to choose K, evaluate that choice on fresh data.</p>`],
+    <p>Each person sits out once. The average of the three scores is <b>${fmt(cv,2)}</b>. This is three-fold cross-validation. If you use it to choose K, evaluate that choice on fresh data.</p>
+    <table class="wages incomeGrid"><caption>Validation MSE · lowest in each column marked ✓</caption>
+    <thead><tr><th>K</th><th>1, 4…</th><th>2, 5…</th><th>3, 6…</th><th>Mean</th></tr></thead>
+    <tbody>${rows.map((scores,j)=>`<tr class="${j===selected?'activeK':''}"><th>${2*j+1}</th>${scores.map((s,i)=>`<td>${best[i]===j?'✓ ':''}${fmt(s,2)}</td>`).join('')}</tr>`).join('')}</tbody></table>`],
   math:[`The ring marks person ${q+1}. ${describe}.`,
     `Person ${q+1} at K = ${k}. Average ≈ ${fmt(guess,2)}. Squared error = (${observed} − ${fmt(guess,2)})² ≈ ${fmt(square,2)}.`,
     `Ten squared misses total ${fmt(total,2)}. Divide by 10 → ${fmt(test,2)} validation MSE.`]
+ }
+}
+income.question=({sweep},[k,split])=>{
+ const target=k===5?1:5,from=sweep[(k-1)/2][split],to=sweep[(target-1)/2][split]
+ return {
+  prompt:`Keep these ten people hidden. Will moving from K = ${k} to ${target} raise or lower validation error?`,
+  values:[target,split],correct:to>from?0:1,
+  why:`It ${to>from?'rises':'falls'} from ${fmt(from,2)} to ${fmt(to,2)}. ${target===1?'Each guess now rests on a single neighbor.':k===1?'Averaging several neighbors helps here, even though training error rises.':'Changing how many people we average changes the red gaps. Compare all three splits below.'}`
  }
 }
 function repeat({distribution,center,bars},[n,percent],step,frame,index){

@@ -352,7 +352,7 @@ window.introLesson=(root,{q,apply})=>{
   chart.focus({preventScroll:true})
   chart.scrollIntoView({block:'start',behavior:motion.matches?'instant':'smooth'})
  }
- let marketQuestion,weightQuestion,daysQuestion
+ let marketQuestion,weightQuestion,daysQuestion,currentTrial
  function askDays(){
   const [rule,n]=params
   const other=rule===1?2:1,name=other===1?'Reversal':'QDA'
@@ -487,8 +487,8 @@ window.introLesson=(root,{q,apply})=>{
   if(draw===matrix){answerWeight(i);return finishCompare()}
   if(draw===testDays){answerDays(i);return finishCompare()}
   if(isMap)holdMap=true
-  const trial=draw.trial?.(data,params)
-  const reply=(i===correct?'Right. ':'Look again. ')+(trial?.why??why)
+  const trial=currentTrial||draw.trial?.(data,params)
+  const reply=(i===(trial?.correct??correct)?'Right. ':'Look again. ')+(trial?.why??why)
   view.classList.remove('adjusting')
   apply(trial?.values??values)
   feedback.textContent=reply
@@ -500,7 +500,18 @@ window.introLesson=(root,{q,apply})=>{
  mobile.setAttribute('aria-hidden','true')
  q('#roomControls').before(mobile)
  const play=q('.playMap')
- let probe,probeValue,holdMap=false
+ let probe,probeValue,holdMap=false,probePanel
+ function inspectFold(e){
+  const btn=e.target.closest('[data-income-fold]')
+  if(!btn)return
+  const pos=+btn.dataset.incomeFold
+  const k=btn.dataset.size
+  if(pos!==3)q('.modeChoices').children[pos].click()
+  const slider=q('.knob input')
+  slider.value=k
+  slider.dispatchEvent(new Event('input'))
+  q('[data-income-fold="'+pos+'"]').focus({preventScroll:true})
+ }
  q('#roomReset').addEventListener('click',()=>{probeValue=undefined;holdMap=false})
  let day=1
  function inspectDay(number){
@@ -685,6 +696,14 @@ window.introLesson=(root,{q,apply})=>{
    probe.setAttribute('aria-valuetext',description)
   }
   if(probe)probe.hidden=!screen.probe
+  if(screen.afterProbe){
+   if(!probePanel){
+    probePanel=document.createElement('div')
+    probePanel.onclick=inspectFold
+    probe.after(probePanel)
+   }
+   probePanel.innerHTML=screen.afterProbe
+  }
   mobile.textContent=screen.summary
   evidence.hidden=!screen.evidence
   if(screen.evidence){
@@ -748,11 +767,15 @@ window.introLesson=(root,{q,apply})=>{
    if(widening)finishWage()
    pause();view.classList.remove('adjusting');view.hidden=name==='code';stage=name
   },
-  touched(){clearCompare();replay?.stop();stopWidening();marketQuestion=null;wageQuestion=null;weightQuestion=null;daysQuestion=null;view.classList.add('adjusting');feedback.textContent='';choices.forEach(b=>b.setAttribute('aria-pressed','false'))},
+  touched(){clearCompare();replay?.stop();stopWidening();marketQuestion=null;wageQuestion=null;weightQuestion=null;daysQuestion=null;currentTrial=null;view.classList.add('adjusting');feedback.textContent='';choices.forEach(b=>b.setAttribute('aria-pressed','false'))},
   paint(out,inputs,tab,part){
    pause()
    data=out;params=inputs;step=tab==='derive'?part:-1
    replay?.update()
+   if(draw.question&&!currentTrial){
+    currentTrial=draw.question(data,params)
+    challenge.querySelector('span').textContent=currentTrial.prompt
+   }
    if(draw===market&&!marketQuestion)askMarket()
    if(draw===matrix&&!weightQuestion)askWeight()
    if(draw===testDays&&!daysQuestion)askDays()
