@@ -92,4 +92,53 @@
   }
   return {source,draw,render}
  }
- const ensembleFigures={'random-forests':forestProof,'decision-trees':giniProof,}
+
+ function boostProof([n,mean,one],stage){
+  const source=[
+   'Hitters · Sum of half squared errors in this leaf, compared with no update. Negative means less loss. The dashed line marks zero change in loss.',
+   'Hitters · Blue adds the penalty λ × (change in log pay)² / 2. The dot minimizes the total cost. The learning rate comes afterwards.',
+   'Illustrative Carseats example · One Newton update, penalty 1, learning rate 1. Each store starts at score 0, which means 50%.'
+  ][stage]
+  const G=-n*mean
+  const step=v=>stage===0?(v===-.825?mean:v===-1.543?one:v):-G/(n+v)
+  const cost=(d,k)=>d*G+(n+k)*d*d/2
+  function draw(v){
+   if(stage===2){
+    return figureSvg(132,Array.from({length:4},(_,i)=>{
+     const x=45+90*i,a=i<v
+     return labelAt(x,16,'Store '+(i+1))+spot(x,46,colors[a?0:1],19)+
+      `<text x="${x}" y="52" text-anchor="middle" fill="white">${a?'Yes':'No'}</text>`+
+      labelAt(x,89,a?'+0.5':'−0.5')
+    }).join('')+labelAt(180,121,'Total pull = '+(v-2)))
+   }
+   const k=stage?v:0,d=step(v)
+   const x=z=>26+308*(1+z/1.6),y=c=>stage?57-c*10:39-c*23
+   const path=a=>Array.from({length:161},(_,i)=>i/100-1.6)
+    .filter(z=>!stage||cost(z,a)<5).map(z=>[x(z),y(cost(z,a))])
+   const yy=y(cost(d,k))
+   if(stage)return `<div class="proofKey"><span>With penalty</span><span>Loss alone</span></div>`+
+    figureSvg(132,trace(path(0),colors[1],true)+trace(path(k),colors[0])+
+     spot(x(d),yy,colors[0],6)+labelAt(26,124,'−1.6')+labelAt(180,124,'Change in log pay')+labelAt(334,124,'0'))
+   return figureSvg(170,trace([[26,y(0)],[334,y(0)]],colors[1],true)+trace(path(0),colors[0])+
+    spot(x(d),yy,colors[0],6)+labelAt(26,19,'Loss change','start')+labelAt(334,19,'0','end')+
+    labelAt(26,158,'−1.6')+labelAt(180,158,'Change in log pay')+labelAt(334,158,'0'))
+  }
+  function render(v){
+   if(!stage){
+    const d=step(v)
+    return {display:number(d,3),values:[['Player 1 gap',number(one-d,3)],['Mean gap',number(mean-d,3)],['Loss change',number(cost(d,0),3)]],
+     hint:d===one?'Player 1 is right on target. The average player still needs a positive adjustment. Try Fit the group.':
+      d===mean?'The signed gaps cancel. We still predict too much pay for player 1.':(d<mean?'Move right.':'Move left.')+' The leaf wants an average gap of zero.'}
+   }
+   if(stage===1){
+    const d=step(v)
+    return {display:v,values:[['No penalty',number(mean,3)],['Best change',number(d,3)],['At rate ½',number(d/2,3)]],
+     hint:`The 11 gaps add to −${number(G,3)}.\n−${number(G,3)} ÷ (11 + ${v}) ≈ ${number(d,3)}. ${v===11?'Matching the penalty to the group size halves the step.':'Only the denominator grows with the penalty.'}`}
+   }
+   const delta=(v-2)/2,p=1/(1+Math.exp(-delta))
+   return {display:v+' of 4',values:[['Observed',percent(v/4)],['Score step',number(delta,2)],['New chance',percent(p,2)]],
+    hint:`Score = 0 + (${v-2}) ÷ (1 + 1) = ${number(delta,2)}.\nSigmoid(${number(delta,2)}) ≈ ${percent(p,2)}.\nEach Yes adds 0.5 and each No subtracts 0.5. Divide by 2 because the curve contributes 4 × 0.25 and the penalty adds 1.`}
+  }
+  return {source,draw,render,duration:stage===2?2900:null}
+ }
+ const ensembleFigures={'gradient-boosting':boostProof,'random-forests':forestProof,'decision-trees':giniProof,}

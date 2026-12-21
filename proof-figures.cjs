@@ -7,6 +7,17 @@ const hitters=require('./isl-6.cjs').lessons[2].run(0,1)
 const groups=require('./mini-groups.cjs').data
 const foundation=require('./mini-foundations.cjs').data
 module.exports={
+ 'gradient-boosting':{
+  data:(({groupSize,correction,residual})=>[groupSize,correction,residual])(require('./mini-models.cjs').data.boost(1,2).history[0]),
+  steps:[
+   ["Start with the correction that fits player 1 exactly. The new leaf has to give all 11 players the same change in predicted log pay. Slide toward zero. Where does their total loss fall the most?",
+    "Connect residuals to the slope of loss","Change in log pay",-1.6,0,0.001,-1.543,-0.825,"Fit the group"],
+   ["Large corrections can fit noise. Add a penalty for moving far from zero. Watch how the best correction moves, even though the same 11 players are in the leaf.",
+    "Find the minimum by setting the slope to zero","Penalty λ",0,33,1,0,11,"Try λ = 11"],
+   ["For classification, the leaf still makes one correction. Now it changes a score that the sigmoid turns into a probability. Start four stores at 50%. How many sold well?",
+    "Compute a Newton step for binary log loss","Stores with high sales",0,4,1,0,3,"Try 3 of 4"]
+  ]
+ },
  'random-forests':{
   data:null,
   steps:[
