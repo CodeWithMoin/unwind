@@ -274,3 +274,23 @@ body.isStory:has(#chart) #toolbar :is(#reset,a.action){display:none}
  body.isStory #scene:has(#chart) #overlayStory{font-size:14px;bottom:10px}
 }
 
+
+/* Keep the outcome visible while changing controls on a narrow phone. */
+#quickRead{display:none}
+#results{scroll-margin-top:50px}
+@media(max-width:767px){
+ body:not(.walkOpen,.isStory) #experiment:has(#chart){overflow:clip}
+ #inspector #quickRead{
+  position:sticky;top:var(--toolbar-space,64px);z-index:4;display:flex;align-items:center;justify-content:space-between;
+  flex-wrap:wrap;gap:0 8px;min-height:42px;margin:-20px -20px 0;padding:3px 18px;
+  font-size:13px;background:#eff4fa;color:#204975;border-bottom:1px solid #cbd8e6
+ }
+ #quickRead button{font-size:inherit;display:inline-flex;align-items:center;min-height:35px;color:var(--ice);text-decoration:underline}
+ #quickValue{font-weight:600;font-variant-numeric:tabular-nums}
+ #inspector :is(input,button){scroll-margin-top:56px}
+}
+
+@media(max-width:375px){
+ #inspector #quickRead{padding-inline:10px;font-size:12px;column-gap:4px}
+ #inspector #shuffle{font-size:13px}
+}

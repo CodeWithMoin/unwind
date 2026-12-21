@@ -74,6 +74,17 @@ function rebuild(){
  setTool('probe')
  compute()
 }
+function startHint(){
+ const hint={
+  regression:'One dot is an input x and its answer y. Pick a spot to read the model’s prediction. Guide me uses real cars.',
+  classification:'Each dot has two measurements. Its symbol gives the true class. Inspect a shaded region to check the prediction.',
+  trees:'Each dot has two measurements. Inspect a region, then follow its questions in the tree below.',
+  clustering:'The axes give each dot’s position. Try Moons and see which neighbors the model puts together.',
+  pca:'Each dot has two measurements. Rotate the line and watch how much of their spread survives.',
+  descent:'The line guesses y from x. Move Steps by one and watch the squared error change.'
+ }
+ return hint[lab]
+}
 function compute(reason=''){
  points=ML.data(lab,current.shape,current.noise,current.seed)
  points.train.push(...extra)
@@ -85,7 +96,9 @@ function compute(reason=''){
  $('sampleCount').textContent=points.train.length+(supervised?' train · '+points.test.length+' test':' points')+' · seed '+current.seed
  $('undo').disabled=!extra.length
  const indicator=rows[supervised?1:0]
- $('message').textContent=reason?reason+'. '+indicator[0]+' '+(oldNumbers?oldNumbers+' → ':'')+indicator[1]+'.':lesson.intro
+ const delta=reason&&oldNumbers&&oldNumbers!==indicator[1]?oldNumbers+' → ':''
+ $('quickValue').textContent=indicator[0]+' '+delta+indicator[1]
+ $('message').textContent=reason?reason+'. '+indicator[0]+' '+delta+indicator[1]+'.':startHint()
  window.refreshFolds?.()
  oldNumbers=indicator[1]
  draw()
@@ -136,7 +149,11 @@ $('edit').onchange=()=>{
 }
 $('showTest').onchange=e=>{current.showTest=e.target.checked;draw()}
 $('undo').onclick=()=>{extra.pop();compute('Removed a point')}
-$('shuffle').onclick=()=>{closeCase();current.seed+=1;extra=[];probe=null;compute('New sample')}
+$('shuffle').onclick=()=>{
+ const hadAdded=extra.length>0
+ closeCase();current.seed=(current.seed+1)>>>0;extra=[];probe=null
+ compute(hadAdded?'Regenerated the dataset and cleared added points':'Regenerated the dataset')
+}
 $('clearCase').onclick=()=>{closeCase();$('message').textContent='Keep experimenting with these settings, or reset the lab.'}
 $('reset').onclick=()=>{window.exitStory();history.replaceState(null,'',location.pathname+location.search);load()}
 function hashAction(){
@@ -154,6 +171,11 @@ document.querySelectorAll('a[href^="#try-"],a[href^="#fix-"]').forEach(a=>a.oncl
 window.addEventListener('hashchange',hashAction)
 load();hashAction()
 new ResizeObserver(draw).observe(plots)
+new ResizeObserver(()=>{$('inspector').style.setProperty('--toolbar-space',$('toolbar').offsetHeight+'px')}).observe($('toolbar'))
+$('showResults').onclick=()=>{
+ $('results').focus({preventScroll:true})
+ $('results').scrollIntoView({block:'center'})
+}
 
 function snapshots(){
  document.querySelectorAll('#shapes button').forEach((b,i)=>{
