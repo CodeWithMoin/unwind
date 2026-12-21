@@ -49,6 +49,20 @@ async function test(b,width){
  assert.equal(await result.innerText(),'')
  assert.equal(await p.locator('#pairedDays').isVisible(),false)
  assert.equal(await rules.first().getAttribute('aria-pressed'),'true')
+ const presets=p.locator('[data-risk]')
+ const math=p.locator('#riskDemo summary')
+ await shot('gap',p.locator('#riskDemo'))
+ await math.press('Enter')
+ for(const [i,x,y,g] of [[1,100,4,'25.40'],[2,400,4,'12.70'],[0,100,2,'20.36']]){
+  await presets.nth(i).press('Space')
+  assert.equal(await presets.nth(i).getAttribute('aria-pressed'),'true')
+  assert.equal(await p.locator('#nRisk').inputValue(),String(x))
+  assert.equal(await p.locator('#mRisk').inputValue(),String(y))
+  assert((await p.locator('#riskArithmetic').innerText()).includes(g))
+  assert((await p.locator('#riskResult').innerText()).includes(g))
+  assert(await p.evaluate(()=>innerWidth>=document.documentElement.scrollWidth))
+ }
+ await shot('work',p.locator('#riskArithmetic'))
  const total=await p.evaluate(()=>{
   const n=document.querySelector('#nRisk'),m=document.querySelector('#mRisk')
   let count=0
@@ -58,12 +72,24 @@ async function test(b,width){
    const a=parseFloat(document.querySelector('.riskBar i').style.width)/100
    const rhs=2*(10**j)*Math.exp(-2*i*a*a)
    if(a===1?rhs<.04999:Math.abs(rhs-.05)>.00001)throw Error([i,j,a,rhs])
+   const b=document.querySelector('.riskBand i'),lo=parseFloat(b.style.left),w=parseFloat(b.style.width)
+   if(Math.abs(lo-Math.max(0,30-100*a))>.0002||Math.abs(lo+w-Math.min(100,30+100*a))>.0002)throw Error([i,j,lo,w,a])
+   const endpoints=document.querySelector('#riskLimits').textContent
+   const f=x=>Number(x.toFixed(2))+'%'
+   const gap=100*Math.sqrt((Math.log(40)+j*Math.LN10)/(2*i))
+   if(!endpoints.includes(f(Math.max(0,30-gap))+' to '+f(Math.min(100,30+gap))))throw Error(endpoints)
+   const mark=document.querySelector('#riskReading').textContent.replaceAll(',','')
+   if(!mark.includes((3*i/10)+' of '+i+' guesses'))throw Error(mark)
    count++
   }
   return count
  })
  assert.equal(total,1400)
+ assert((await p.locator('#riskDemo #riskArithmetic').innerText()).includes('1,000,000 rules'))
  await p.locator('#resetRisk').click()
+ assert.equal(await presets.first().getAttribute('aria-pressed'),'true')
+ await p.locator('#riskDemo a').click()
+ assert.equal(new URL(p.url()).hash,'#bound')
  await p.locator('#risk .theoryRef a').click()
  await p.waitForURL(/introduction(\.html)?#market-classification$/)
  assert.deepEqual(errors,[])

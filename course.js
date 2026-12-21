@@ -184,15 +184,35 @@
  }
  if(q('#riskDemo')){
   const n=q('#nRisk'),m=q('#mRisk')
+  const presets=all('[data-risk]')
+  const integer=v=>v.toLocaleString('en-US')
+  const pct=v=>Number(v.toFixed(2))+'%'
   function update(){
    const rules=10**m.valueAsNumber,count=n.valueAsNumber
-   const gap=100*Math.min(1,Math.sqrt(Math.log(2*rules/.05)/(2*count)))
-   q('#nVal').textContent=count.toLocaleString('en-US')
-   m.setAttribute('aria-valuetext',rules.toLocaleString('en-US')+' rules')
-   q('#mVal').textContent=rules.toLocaleString('en-US')
-   q('#riskResult').textContent=gap===100?'No useful guarantee at this sample size.':'At most '+gap.toFixed(2)+' percentage points.'
+   const log=Math.log(2*rules/.05),raw=100*Math.sqrt(log/(2*count))
+   const gap=Math.min(100,raw),low=Math.max(0,30-gap),high=Math.min(100,30+gap)
+   const range=pct(low)+' to '+pct(high)
+   q('#nVal').textContent=integer(count)
+   m.setAttribute('aria-valuetext',integer(rules)+(rules===1?' rule':' rules'))
+   q('#mVal').textContent=integer(rules)
+   for(const b of presets)b.setAttribute('aria-pressed',String(b.dataset.risk===n.value+','+m.value))
+   const result='Gap bound ≈ '+gap.toFixed(2)+' percentage points'
+   q('#riskResult').textContent=result
    q('.riskBar i').style.width=gap+'%'
+   q('#riskReading').textContent=`Training error · 30% (${integer(3*count/10)} of ${integer(count)} guesses miss)`
+   const band=q('.riskBand i')
+   band.style.left=low+'%'
+   band.style.width=(high-low)+'%'
+   q('#riskLimits').textContent=high-low===100?'The black mark is the training error. The blue band covers 0% to 100%, so this bound tells us nothing about the population error.':
+    'The black mark is the training error. The blue band gives the range for the unknown population error, about '+range+'.'
+   q('#riskArithmetic').innerHTML=`<ol>
+    <li>Allow a 5% chance of failure. Count both directions of error for ${integer(rules)} ${rules===1?'rule':'rules'}.<br>2 × ${integer(rules)} ÷ 0.05 = ${integer(40*rules)}.</li>
+    <li>Take the natural logarithm. This makes the bound grow slowly as we add rules.<br>ln(${integer(40*rules)}) ≈ ${log.toFixed(4)}.</li>
+    <li>Divide by twice the sample size, then take the square root.<br>√(${log.toFixed(4)} ÷ ${integer(2*count)}) ≈ ${(raw/100).toFixed(5)}.</li>
+    <li>That’s about ${raw.toFixed(2)} percentage points. ${raw>100?'Cap the gap at 100 points. ':''}Start at the observed training error of 30%. Go down and up by ${Number(gap.toFixed(2))} percentage points, stopping at 0% and 100%. This gives about ${range}.</li>
+   </ol>`
   }
+  presets.forEach(b=>b.onclick=()=>{[n.value,m.value]=b.dataset.risk.split(',');update()})
   n.oninput=m.oninput=update
   q('#resetRisk').onclick=()=>{n.value=n.defaultValue;m.value=m.defaultValue;update()}
   update()

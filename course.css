@@ -651,3 +651,15 @@ body:has(#experimentDialog[open]){overflow:hidden}
 .pairedDays{display:grid;grid-template-columns:71fr 70fr;font-size:14px;margin:14px 0;text-align:center}
 .pairedDays b{padding:10px 0;background:#244c77;color:white;font-weight:500}
 .pairedDays b+b{background:#8b3d27}
+.riskChoices{display:flex;gap:6px;flex-wrap:wrap;margin:14px 0}
+.riskChoices button{background:var(--surface);border:1px solid var(--hair);border-radius:4px;min-height:40px;padding:6px 10px;font-size:14px}
+.riskChoices button[aria-pressed=true]{color:white;background:#244c77;border-color:#244c77}
+.riskBand{font-size:15px;line-height:1.45;margin-top:12px}
+.riskBand>div{position:relative;height:16px;background:#ebe9de;margin:14px 0}
+.riskBand i{background:#87acce;position:absolute;height:100%}
+.riskBand b{position:absolute;top:-4px;bottom:-4px;left:30%;width:3px;background:var(--fg)}
+#riskArithmetic ol{font-size:16px;line-height:1.5;padding-left:21px}
+#riskArithmetic li{margin-bottom:12px}
+#riskArithmetic~a{font-size:15px}
+@media(prefers-reduced-motion:no-preference){.riskBand i{transition:left .2s,width .2s}}
+@media(max-width:370px){.riskChoices button{font-size:13px;padding-inline:6px}}
