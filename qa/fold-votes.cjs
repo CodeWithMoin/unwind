@@ -46,6 +46,11 @@ const yes=v=>v?'Yes':'No'
       for(let n=1;n<=12;n++){
        inspect.value=n
        inspect.dispatchEvent(new Event('input'))
+       const before=get('.voterTrace b').textContent
+       get('.prediction button').click()
+       if(inspect.valueAsNumber!==n||k.valueAsNumber!==(voters===3?1:3))throw Error('Prediction moved to a different car or K')
+       get('.compareKeys button').click()
+       if(inspect.valueAsNumber!==n||k.valueAsNumber!==voters||get('.voterTrace b').textContent!==before)throw Error('Lost car on return '+[folds,voters,n,before,inspect.value,k.value,get('.voterTrace b').textContent])
        const rings=Array.from(el.querySelectorAll('.foldCar:has(circle[stroke="#126857"])'),c=>+c.dataset.probe)
        rows.push({folds,voters,n,rings,round:get('.round b').textContent,answer:get('.voterTrace b').textContent,
         table:Array.from(get('.chartMath table').querySelectorAll('tbody tr'),tr=>Array.from(tr.cells,x=>x.textContent))})
@@ -77,7 +82,7 @@ const yes=v=>v?'Yes':'No'
    assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth),width)
    assert.deepEqual(errors,[])
    await p.close()
-   console.log('PASS 180 voters and weight gaps, pointer seek, playback interruption, keyboard and reset at',width)
+   console.log('PASS 180 voter sets, answer restores and weight gaps, pointer seek, playback interruption, keyboard and reset at',width)
   }
  }finally{await browser.close()}
 })()

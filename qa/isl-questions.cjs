@@ -24,6 +24,13 @@ const checks={
   ([x,y],a,f)=>{const next=x===2?-2:2;return [[next,y],+(f(next,y).weights[0]>f(next,y).weights[1])]},
   ([x,y],a,f)=>{const next=x===2?-2:2,{lda,qda}=f(next,y);return [[next,y],+((lda.gap>=0)!==(qda.gap>=0))]},
   ([t,c])=>[[t===20?50:20,c],+(t<=20)]
+ ],
+ 5:[
+  ([i,d])=>[[(i+1)%3,d],+((i+1)%3!==1)],
+  ([i,d],a,f)=>{const b=f(i,3-d);return [[i,3-d],+(Math.abs(b.actual-b.refit.prediction)>=Math.abs(a.actual-a.refit.prediction))]},
+  ([i,k],a,f)=>{const n=k===3?1:3,count=m=>m.rounds.reduce((s,r)=>s+r.misses,0);return [[i,n],+(count(f(i,n))>=count(a))]},
+  ([n,i],a,f)=>{const k=(i+1)%3;return [[n,k],+(new Set(f(n,k).ids).size<n)]},
+  ([i,s],a,f)=>{const n=i===3?1:3,spread=m=>Math.sqrt(m.estimates.reduce((v,x)=>v+(x-m.mean)**2,0)/(m.estimates.length-1));return [[n,s],+(spread(f(n,s))>=spread(a))]}
  ]
 }
 function permutations(controls){

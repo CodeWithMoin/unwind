@@ -37,7 +37,7 @@ const url=process.env.CHAPTER_URL||pathToFileURL(path.resolve('dist/isl-resampli
    for(let i=0;i<5;i++){
     await root.locator('.modeChoices button').nth(i).click()
     for(let k=1;k<=5;k+=2){
-     const slider=root.locator('input[type=range]')
+     const slider=root.getByRole('slider',{name:'Voters per car (k)'})
      await slider.press(k===1?'Home':'ArrowRight')
      assert.equal(await play.innerText(),'Replay')
      const actual=await root.locator('[data-local=readingResult]').innerText()
@@ -51,7 +51,7 @@ const url=process.env.CHAPTER_URL||pathToFileURL(path.resolve('dist/isl-resampli
     for(const seed of [0,1,2]){
      await boot.locator('.modeChoices').last().locator('button').nth(seed).click()
      assert.equal(await boot.locator('[data-local=readingResult]').innerText(),lab[4].run(size,seed).result)
-     const hist=boot.locator('.picture svg rect')
+     const hist=boot.locator('.picture svg .estimatesBar')
      assert.equal(await hist.count(),18)
      assert(await hist.evaluateAll(bars=>bars.every(b=>Number.isFinite(+b.getAttribute('height')))))
     }

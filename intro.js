@@ -475,11 +475,13 @@ window.introLesson=(root,{q,apply})=>{
   })
  }
  choices.forEach((btn,i)=>btn.onclick=()=>{
-  if(!snapshot)snapshot=capture()
+  // Inspecting another car, day or playback frame need not move a model
+  // slider. A new attempt from My settings must start from that inspection.
+  if(!snapshot||mine.getAttribute('aria-pressed')==='true')snapshot=capture()
   compare.hidden=true
   feedback.hidden=false
   replay?.stop()
-  if(draw.seek)probeValue=undefined
+  if(draw.seek)probeValue=draw.keepSelection&&probe&&!probe.hidden?probe.valueAsNumber:undefined
   stopWidening()
   choices.forEach(b=>b.setAttribute('aria-pressed',String(btn===b)))
   if(draw===market){answerMarket(i);return finishCompare()}

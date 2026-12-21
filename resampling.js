@@ -289,11 +289,65 @@ function uncertainty(out,[size,seed],step,frame,selection){
    `<p>Each bin spans five percentage points. An unconstrained estimate can exceed 100%. The standard error measures typical variation around the resampled mean. The span of one standard error on each side describes spread without specifying a confidence level.</p>`]
  }
 }
+split.question=({},[i,degree],run)=>{
+ const index=(i+1)%3
+ const {fits,held}=run(index,degree)
+ const easier=held<fits
+ return {
+  prompt:`Keep the ${degree===1?'line':'curve'} and use split ${'ABC'[index]}. Will validation error be lower than training error?`,
+  values:[index,degree],correct:easier?0:1,
+  why:`Validation RMSE is ${fmt(Math.sqrt(held),2)} mpg versus ${fmt(Math.sqrt(fits),2)} mpg in training. ${easier?'These unseen cars happened to be easier to predict.':'The held-out cars have larger errors on average.'} Different splits give different estimates.`
+ }
+}
+leave.question=({hp,omitted},[i,degree],run)=>{
+ const next=3-degree
+ const after=run(i,next)
+ const smaller=Math.abs(after.omitted)<Math.abs(omitted)
+ return {
+  prompt:`Hide the same ${hp} hp car. Does switching to the ${next===1?'line':'curve'} reduce its absolute miss?`,
+  values:[i,next],correct:smaller?0:1,
+  why:`The absolute miss goes from ${fmt(Math.abs(omitted),3)} to ${fmt(Math.abs(after.omitted),3)} mpg. Both fits leave out this car. Compare all 392 omissions before picking a model.`
+ }
+}
+folds.keepSelection=true
+folds.question=({rounds,wrong},[choice,k],run)=>{
+ const next=k===3?1:3
+ const after=run(choice,next)
+ const changes=rounds.flatMap((r,j)=>r.votes.map((v,i)=>Number(v.wrong)-Number(after.rounds[j].votes[i].wrong)))
+ const fixes=changes.filter(c=>c>0).length,losses=changes.filter(c=>c<0).length
+ return {
+  prompt:`Keep the same ${rounds.length} folds. Will going from ${k} to ${next} ${next===1?'voter':'voters'} reduce mistakes overall? A tie counts as no.`,
+  values:[choice,next],correct:after.wrong<wrong?0:1,
+  why:`Across all rounds, ${wrong} − ${fixes} corrected + ${losses} new = ${after.wrong} wrong out of 12. These cars helped compare settings. Use fresh cars for a final test.`
+ }
+}
+sampling.question=({},[n,i],run)=>{
+ const draw=(i+1)%3
+ const {distinct,counts}=run(n,draw)
+ const missing=counts.flatMap((count,i)=>count?[]:[i+1])
+ return {
+  prompt:`With ${n} picks in sample ${'ABC'[draw]}, will every row appear at least once?`,
+  values:[n,draw],correct:distinct===n?0:1,
+  why:`After all ${n} picks we have ${distinct} distinct ${distinct===1?'row':'rows'}. `+(missing.length?
+   `Missing IDs are ${missing.join(', ')}. Each repeat uses a pick that could have gone to a missing row.`:
+   'Every ID came up once by chance. Sampling with replacement allows repeats without requiring them.')
+ }
+}
+uncertainty.question=({se,estimates},[i,seed],run)=>{
+ const size=i===3?1:3
+ const after=run(size,seed)
+ const count=n=>n.toLocaleString('en-US')
+ return {
+  prompt:`Keep seed ${'ABC'[seed]}. In this run, does the estimated standard error fall when we go from ${count(estimates.length)} to ${count(after.estimates.length)} resamples?`,
+  values:[size,seed],correct:after.se<se?0:1,
+  why:`The spread moves from ${fmt(se*100,4)} to ${fmt(after.se*100,4)} percentage points. More resamples make our estimate of the spread steadier. They add no new observations to the 100 original pairs.`
+ }
+}
 return {
- 'validation-split':[split,'On split B, can validation error be lower than training error?',['Yes','No'],0,[1,1],'On split B the line misses by 4.65 mpg on validation versus 5.13 mpg in training, measured by RMSE. This particular held-out group was easier.'],
- 'leave-one-out':[leave,'At 230 hp, does hiding the car increase the line’s absolute miss?',['Yes','No'],0,[0,1],'Its miss grows from 12.37 to 12.75 mpg. The full fit was slightly closer because the car helped fit it.'],
- 'cross-validation':[folds,'With three folds, does going from one neighbor to three reduce mistakes?',['Yes','No'],0,[1,3],'Mistakes drop from 6 to 3 on the same folds. These 12 cars helped choose a setting, so save fresh cars for a final test.'],
- 'bootstrap-sampling':[sampling,'On draw A with six rows, will all six IDs appear?',['Yes','No'],1,[6,0],'Rows 1 and 3 each appear twice. IDs 5 and 6 are missing. Six picks produced four distinct rows.'],
- 'bootstrap-uncertainty':[uncertainty,'With 5,000 repeats, will the estimated spread shrink to zero?',['Yes','No'],1,[3,0],'The spread stays near nine percentage points. Each estimate still comes from 100 resampled pairs.']
+ 'validation-split':[split,'',['Yes','No']],
+ 'leave-one-out':[leave,'',['Yes','No']],
+ 'cross-validation':[folds,'',['Yes','No']],
+ 'bootstrap-sampling':[sampling,'',['Yes','No']],
+ 'bootstrap-uncertainty':[uncertainty,'',['Yes','No']]
 }
 }
