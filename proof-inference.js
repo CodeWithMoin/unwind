@@ -229,4 +229,52 @@
   }
   return {source,draw,render}
  }
- const inferenceFigures={'paired-and-clustered-data':pairProof,'confounding-and-standardization':balanceMix,'multiple-tests-and-stopping':holmProof,'power-and-sample-size':designProof,'testing-a-claim':contestProof,}
+
+ function survivalProof(rows,stage){
+  const source=[
+   'One subscriber · Blue time falls inside the week. The tick marks day 7. Any later active time is outside this comparison.',
+   'Blue area = estimated average active days so far. The red tick at day 3 is a loss to follow-up. The next cancellation is on day 4.',
+   'Solid = supported by follow-up. The dashed box shows the most extra area possible if retention stays flat. No later events are used.'
+  ][stage]
+  function pieces(v){
+   let s=1,n=rows.length,t=0,area=0
+   const intervals=[]
+   for(const [day,event] of rows){
+    const end=Math.min(day,v)
+    intervals.push([t,end,s])
+    area+=(end-t)*s
+    if(day>v)break
+    if(event)s*=(n-1)/n
+    t=day;n--
+   }
+   return {intervals,area,s}
+  }
+  function draw(v){
+   if(!stage){
+    const x=t=>22+26*t
+    return figureSvg(101,trace([[22,48],[334,48]],'#b9b5aa')+
+     `<rect x="22" y="37" width="${26*Math.min(v,7)}" height="22" fill="${colors[0]}"/>`+
+     (v>7?trace([[x(7),48],[x(v),48]],colors[1]):'')+trace([[x(7),11],[x(7),72]],'var(--fg)',true)+spot(x(v),48,colors[1],6)+
+     [0,2,4,7,10,12].map(i=>labelAt(x(i),91,i)).join(''))
+   }
+   const {intervals,s}=pieces(v),X=t=>54+41*t,Y=q=>126-102*q
+   return figureSvg(161,intervals.map(([a,b,q])=>`<rect x="${X(a)}" y="${Y(q)}" width="${X(b)-X(a)}" height="${102*q}" fill="${colors[0]}" fill-opacity=".18"/>`).join('')+
+    trace([...intervals.flatMap(([a,b,q])=>[[X(a),Y(q)],[X(b),Y(q)]]),[X(v),Y(s)]],colors[0])+
+    (v>=3?trace([[X(3),Y(.8)-7],[X(3),Y(.8)+7]],colors[1]):'')+
+    (stage===2&&v<7?trace([[X(v),126],[X(v),Y(s)],[X(7),Y(s)],[X(7),126],[X(v),126]],colors[1],true):'')+
+    trace([[X(0),14],[X(0),126],[X(7),126]],'#8d8b7f')+spot(X(v),Y(s),colors[0])+
+    [0,.5,1].map(q=>labelAt(48,Y(q)+4,percent(q,0),'end')).join('')+
+    Array.from({length:8},(_,i)=>labelAt(X(i),149,i)).join(''))
+  }
+  function render(v){
+   if(!stage)return {display:v,values:[['Days counted',Math.min(v,7)],['Outside week',Math.max(0,v-7)]],
+    hint:v>=7?'Seven days is the maximum. Later cancellations leave the first week unchanged.':'Every extra day before day seven counts in full for this subscriber.'}
+   const {area,s}=pieces(v)
+   if(stage===1)return {display:number(v,1),values:[['Retention',percent(s,1)],['Area · days',number(area,2)]],
+    hint:v===7?'The full shaded area estimates 4.93 active days per subscriber in week one.':`Another tenth of a day adds ${number(.1*s,3)} days on average at this height.`}
+   return {display:v,values:[['So far',number(area,2)],['Extra ≤',number((7-v)*s,2)],['Total ≤',number(area+(7-v)*s,2)]],
+    hint:v===7?'Follow-up covers the week. There is still sampling uncertainty.':`${number(area+(7-v)*s,2)} days assumes no further drop. The dashed area is unknown. These bounds hold the estimated curve fixed and ignore sampling error.`}
+  }
+  return {source,draw,render}
+ }
+ const inferenceFigures={'censoring-and-survival':survivalProof,'paired-and-clustered-data':pairProof,'confounding-and-standardization':balanceMix,'multiple-tests-and-stopping':holmProof,'power-and-sample-size':designProof,'testing-a-claim':contestProof,}

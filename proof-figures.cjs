@@ -7,6 +7,17 @@ const hitters=require('./isl-6.cjs').lessons[2].run(0,1)
 const groups=require('./mini-groups.cjs').data
 const foundation=require('./mini-foundations.cjs').data
 module.exports={
+ 'censoring-and-survival':{
+  data:require('./mini-stat.cjs').data.followup,
+  steps:[
+   ["Start with one subscription whose ending we know. Count only the time active in the first week. What happens to that total if the person cancels on day ten?",
+    "Cap each duration at the chosen horizon","Cancellation day",1,12,1,2,10,"Cancel on day 10"],
+   ["Return to the five subscriptions. Sweep from day zero to seven. A full day at 80% retention contributes 0.8 days to the estimated average. Can you see where each piece comes from?",
+    "Add the area under the survival curve","Count through day",0,7,0.1,0,7,"Count the week"],
+   ["Imagine tracking stopped for everyone on day five. We still want a seven-day average. Which part of the answer would we have to guess?",
+    "Recognize unsupported extrapolation","Follow-up ends on day",1,7,1,7,5,"Stop on day 5"]
+  ]
+ },
  'paired-and-clustered-data':{
   data:null,
   steps:[
