@@ -7,6 +7,17 @@ const hitters=require('./isl-6.cjs').lessons[2].run(0,1)
 const groups=require('./mini-groups.cjs').data
 const foundation=require('./mini-foundations.cjs').data
 module.exports={
+ 'cross-validation-and-tuning':{
+  data:null,
+  steps:[
+   ["Why save a final test set? Try two classifiers that both score 90% in the long run. Each gets either 88% or 92% on validation, independently and equally often. Keep the better score in each row.",
+    "Average the four possible winners","Results included",1,4,1,1,4,"All four"],
+   ["Keep both models equally good. Widen the range of possible scores around 90%. Every time the scores differ, keeping the higher one adds half the gap to their midpoint.",
+    "Separate the winner’s score from the bonus","Swing either way",0,10,0.5,0,4,"Try ±4 points"],
+   ["On the same folds, both models may stumble on the same hard examples. Let their scores match more often. Does that remove all the optimism from choosing the winner?",
+    "What a fresh test measures","Matching scores",50,100,1,50,90,"Try 90%"]
+  ]
+ },
  'model-interpretation':{
   data:require('./proof-shuffles.cjs'),
   steps:[

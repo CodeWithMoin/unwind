@@ -171,7 +171,9 @@ module.exports=({read,put,has,ic,page,lesson,search,esc,names})=>{
  }
  if(has('design-cases.cjs'))require('./design.cjs')({pageFor,esc,search,link,fmt})
  put('course.css',read('course.css'))
- put('course.js',read('course.js').replace('COURSEIDS',()=>encode(links))+'\n'+read('proof-figures.js').replace('//FOUNDATION_FIGURES',()=>read('proof-foundations.js')).replace('//MODEL_FIGURES',()=>read('proof-models.js')).replace('//ENSEMBLE_FIGURES',()=>read('proof-ensembles.js')))
+ const boards=['foundations','models','ensembles','evaluation'].map(name=>read('proof-'+name+'.js')).join('\n')
+ const interactiveProofs=read('proof-figures.js').replace('//THEORY_BOARDS',()=>boards)
+ put('course.js',read('course.js').replace('COURSEIDS',()=>encode(links))+'\n'+interactiveProofs)
  const worked=['foundations','math','regression','classification','groups','structure','models','evaluation','audit','stat','applied','decisions'].map(name=>{
   const mini=require('./mini-'+name+'.cjs')
   return 'Object.assign(examples,('+mini.examples.toString()+')({fmt,pc},('+mini.calculate.toString()+')('+(mini.browserData||encode(mini.data))+')))'

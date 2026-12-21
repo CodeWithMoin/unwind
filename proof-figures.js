@@ -77,10 +77,9 @@
   return {render,companion,source,axis,tangent:stage===1?v=>[snap(v),gradient(v)]:null,label:stage?'Log loss':'Loss · default',legend:stage?'':'Loss · repaid',
    lines:stage?[loss]:[loss,repay],bounds:[0,[4.1,3.6,.73][stage]]}
  }
- //FOUNDATION_FIGURES
- //MODEL_FIGURES
- //ENSEMBLE_FIGURES
- const factories={'linear-regression':sales,'logistic-regression':defaultRisk,...foundationFigures,...modelFigures,...ensembleFigures}
+ //THEORY_BOARDS
+ const factories={'linear-regression':sales,'logistic-regression':defaultRisk,...foundationFigures,...modelFigures,
+  ...ensembleFigures,...evaluationFigures}
  function curve(el,{axis,bounds,label,legend,lines,tangent}){
   const [lo,mid,hi]=axis,[floor,ceil]=bounds
   const X=v=>32+296*(v-lo)/(hi-lo)
