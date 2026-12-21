@@ -33,7 +33,7 @@ module.exports = {
     'What uncertainty remains after repairing the logs?',
     'Suppose the missing records reveal nine more clicks. The new page now has 99 clicks in 1,100 visitors and the old page has 88 in 1,100. The measured gain is one percentage point. How precise is it?',
     'A click indicator equals its square, so at click probability p its variance is p − p². Averaging n independent visitors divides that variance by n. For two independent groups, the variances add when we subtract the rates. Substituting the observed rates gives a standard error of √[(0.09 × 0.91 + 0.08 × 0.92) / 1,100] ≈ 0.0119. A normal approximation gives a 95% interval of 1 ± 1.96 × 1.19 percentage points, roughly −1.33 to +3.33.',
-    'The interval includes a small loss. If randomization was by household and members behave alike, treating visitors as independent can make the interval too narrow. Account for household clustering in the uncertainty estimate.'
+    'The interval includes a small loss. If randomization was by household and members behave alike, treating visitors as independent can make the interval too narrow. For a five-person household, the click total has five variance terms and 5 × 4 ordered covariance terms. With common variance σ² and within-household correlation ρ this is 5σ²(1 + 4ρ). The standard error therefore grows by √(1 + 4ρ). For real tests, estimate uncertainty at the randomization unit and allow for unequal household sizes.'
   ],
   'hierarchical-clustering': [
     'Why weight a merge by group size?',

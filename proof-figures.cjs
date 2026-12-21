@@ -7,6 +7,17 @@ const hitters=require('./isl-6.cjs').lessons[2].run(0,1)
 const groups=require('./mini-groups.cjs').data
 const foundation=require('./mini-foundations.cjs').data
 module.exports={
+ 'randomized-experiments':{
+  data:null,
+  steps:[
+   ["Only 900 of the 1,100 new-page visitors appear in the report. Follow the missing 200 back into the total. How many clicks among them would make the original 10% claim accurate?",
+    "Reconstruct the corrected rates","Clicks among the missing 200",0,200,1,0,9,"Recover 9 clicks"],
+   ["Use the nine recovered clicks. The new page leads by one percentage point. Does that rule out a loss? Keep the rates fixed and imagine a larger experiment with independent visitors.",
+    "Add the two sources of sampling variation","Visitors per page",1100,22000,1100,1100,11000,"Try 11,000 each"],
+   ["Keep 11,000 visitors on each page. Now randomize entire five-person households. When members click alike, how much evidence do we actually have?",
+    "Why clustering widens the interval","Within-household correlation",0,1,0.01,0,0.5,"Try 0.50"]
+  ]
+ },
  'probability-calibration':{
   data:null,
   steps:[

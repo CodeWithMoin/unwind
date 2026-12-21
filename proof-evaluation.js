@@ -223,4 +223,40 @@
   }
   return {source,draw,render,duration:stage===2?3200:null}
  }
- const evaluationFigures={'probability-calibration':calibrateProof,'thresholds-roc-and-precision-recall':alarmProof,'regression-metrics':metricProof,'bias-variance-and-learning-curves':riskProof,'cross-validation-and-tuning':selectionProof,}
+
+ function repairProof(_,stage){
+  const source=[
+   'Illustrative A/B test · Each rate divides clicks by the number of visitors counted in that row. The complete rows include everyone assigned.',
+   'Illustration · Approximate 95% intervals for the true change, using independent groups. The dashed line is no difference. Units are percentage points.',
+   'Illustration · 2,200 independent households per page. Assume equal click probabilities and correlation within each home. Dashed marker · no change. Approximate 95% intervals in percentage points.'
+  ][stage]
+  const se=(n,rho)=>100*Math.sqrt((.09*.91+.08*.92)*(1+4*rho)/n)
+  const error=v=>stage===1?se(v,0):se(11000,v)
+  function draw(v){
+   if(!stage)return `<table class="proofLedger"><thead><tr><th>Page</th><th>Clicks</th><th>People</th><th>Rate</th></tr></thead><tbody>${[['Old',88,1100],['New log',90,900],['New full',90+v,1100]].map(([name,c,n],i)=>
+    `<tr><th>${name}</th><td>${c}</td><td>${number(n)}</td><td class="${i===2?'emphasis':''}">${percent(c/n,2)}</td></tr>`).join('')}</tbody></table>`
+   const x=t=>180+53*(t-1)
+   return figureSvg(158,
+    [se(stage===1?1100:11000,0),error(v)].map((s,i)=>{
+     const y=47+i*61,k=1.96*s,c=colors[i]
+     return trace([[x(0),y-11],[x(0),y+16]],'var(--fg)',true)+labelAt(180,y-20,stage===1?number(i?v:1100)+' per page':i?'Account for households':'Assume independence')+
+      trace([[x(1-k),y],[x(1+k),y]],c)+spot(x(1),y,c,6)+
+      [1-k,1+k].map(u=>trace([[x(u),y-7],[x(u),y+7]],c)).join('')
+    }).join('')+
+    [-2,-1,0,1,2,3,4].map(i=>labelAt(x(i),147,i>0?'+'+i:i)).join(''))
+  }
+  function render(v){
+   if(!stage){
+    const gain=100*(90+v-88)/1100
+    return {display:v,values:[['Reported gain','2 pts'],['Corrected',number(gain,2)+' pts']],
+     hint:`The repaired count is ${90+v} versus 88. ${v===20?'20 clicks among the 200 mean exactly 10% in both parts of the log.':v<20?'The incomplete report overstated the gain. Try 20 clicks.':'The incomplete report understated the gain.'}`}
+   }
+   const s=error(v),lo=1-1.96*s,hi=1+1.96*s
+   const hint=(stage===1?'1 ± 1.96 × '+number(s,3)+' percentage points. ':
+    `Variance grows by a factor of 1 + 4 × ${number(v,2)} = ${number(1+4*v,2)}. ${v===1?'Each household now contributes one independent response. ':''}`)+
+    (lo<=0?'The interval includes zero. A loss remains plausible.':'The interval is above zero under these assumptions.')
+   return {display:stage===1?number(v):number(v,2),values:[['Std. error',number(s,3)],['Lower',number(lo,3)],['Upper',number(hi,3)]],hint}
+  }
+  return {source,draw,render}
+ }
+ const evaluationFigures={'randomized-experiments':repairProof,'probability-calibration':calibrateProof,'thresholds-roc-and-precision-recall':alarmProof,'regression-metrics':metricProof,'bias-variance-and-learning-curves':riskProof,'cross-validation-and-tuning':selectionProof,}
