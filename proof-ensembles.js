@@ -47,4 +47,49 @@
   }
   return {source,draw,render}
  }
- const ensembleFigures={'decision-trees':giniProof,}
+
+ function forestProof(_,stage){
+  const variance=(t,rho)=>rho+(1-rho)/t
+  const source=[
+   'Illustration · Blue shows each tree’s error variance (how much it varies) of 1. Red shows covariance (how much two errors move together) of 0.20.',
+   'Illustration · At one fixed input, variance measures how much predictions vary if we retrain. The dashed line marks the 20% that averaging cannot remove here.',
+   'Illustration · The dashed forest has variance 1 per tree and correlation 0.20. Lower forest variance wins here. Both forests average 10 trees and have equal bias.'
+  ][stage]
+  function draw(v){
+   if(!stage){
+    const cells=Array.from({length:v*v},(_,i)=>{
+     const x=i%v,y=Math.floor(i/v),d=144/v,diag=x===y
+     return `<rect x="${2+x*d}" y="${6+y*d}" width="${d-1.5}" height="${d-1.5}" fill="${colors[diag?0:1]}" fill-opacity="${diag?1:.48}"/>`
+    }).join('')
+    return figureSvg(155,cells+labelAt(175,29,v+(v===1?' self-pair':' self-pairs'),'start')+labelAt(175,55,v+' × 1 = '+v,'start')+
+     labelAt(175,99,(v*v-v)+' cross-pairs','start')+labelAt(175,125,(v*v-v)+' × 0.20 = '+number((v*v-v)*.2,1),'start'))
+   }
+   const x=t=>25+305*(t-1)/99,y=a=>132-109*a
+   if(stage===1){
+    return figureSvg(164,labelAt(23,15,'100%','start')+labelAt(332,100,'20% limit','end')+
+     trace([[25,y(.2)],[330,y(.2)]],colors[1],true)+
+     trace(Array.from({length:100},(_,i)=>[x(i+1),y(variance(i+1,.2))]),colors[0])+spot(x(v),y(variance(v,.2)),colors[0],6)+
+     labelAt(25,153,'1')+labelAt(180,153,'Trees')+labelAt(330,153,'100'))
+   }
+   const cx=r=>25+305*r,cy=n=>140-80*n
+   return `<div class="proofKey"><span>Blue forest</span><span>Fixed forest</span></div>`+figureSvg(174,
+    labelAt(26,18,'Error variance','start')+labelAt(330,14,'1.50')+
+    trace([[25,cy(.28)],[330,cy(.28)]],colors[1],true)+labelAt(330,cy(.28)-8,'0.28','end')+
+    trace([[25,cy(.15)],[330,cy(1.5)]],colors[0])+spot(cx(v),cy(1.5*variance(10,v)),colors[0],6)+
+    labelAt(25,162,'0')+labelAt(180,162,'Blue correlation')+labelAt(330,162,'1'))
+  }
+  function render(v){
+   if(!stage){
+    const sum=v+.2*v*(v-1)
+    return {display:v,values:[['Squares',v*v],['Sum',number(sum,1)],['Variance',number(sum/(v*v),3)]],
+     hint:`${number(sum,1)} ÷ ${v*v} = ${number(sum/(v*v),3)} after rounding. ${v===1?'Add another tree to see the first pair.':v+' choices for the first tree × '+(v-1)+' other trees. Count A with B and B with A separately.'}`}
+   }
+   if(stage===1)return {display:v,values:[['Shared',percent(.2)],['Shrinking',percent(.8/v)],['Total',percent(variance(v,.2))]],
+    hint:`20% + (80% ÷ ${v}) ≈ ${percent(variance(v,.2))}. ${v<10?'Grow to 10 trees.':v===100?'Even a million trees would leave about 20%.':'Try 100. Notice how little the last few trees change.'}`}
+   const blue=1.5*variance(10,v)
+   return {display:number(v,2),values:[['Blue variance',number(blue,3)],['Fixed variance','0.280']],
+    hint:`1.5 × (${number(v,2)} + ${number(1-v,2)} ÷ 10) = ${number(blue,4)}. ${blue<.28?'Blue wins despite noisier trees. Try 0.10.':'The fixed forest wins. Try 0.09 to flip the result.'}`}
+  }
+  return {source,draw,render}
+ }
+ const ensembleFigures={'random-forests':forestProof,'decision-trees':giniProof,}

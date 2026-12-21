@@ -41,7 +41,7 @@ module.exports={
  'Use p = apₗ + (1 − a)pᵣ. Subtract the weighted child impurities from the parent. The linear terms cancel and the gain simplifies to 2a(1 − a)(pₗ − pᵣ)².',
  'At $95 use a = 71/400, pₗ = 52/71 and pᵣ = 112/329. Gain is about 0.0449. A perfectly pure but tiny child may contribute little because the weight a(1 − a) is small.'],
  'random-forests':['Separate the benefit of more trees from diversity',
- 'Suppose T tree prediction errors share variance σ² and each pair has correlation ρ. Add the T variances and the T(T − 1) ordered covariances, then divide by T².',
+ 'Suppose T tree prediction errors share variance σ² and each pair has correlation ρ. Averaging gives each error a weight of 1/T. Squaring the weighted sum pairs each error with every error, so every product gets a weight of 1/T². After centering the errors, those products average to T variances and T(T − 1) ordered covariances.',
  'The mean prediction’s error variance is σ²[ρ + (1 − ρ)/T]. With ρ = 0.2, moving from one to ten trees leaves 28% of the initial variance. One hundred trees leave 20.8%.',
  'This calculation concerns the average score under a simplified dependence model. It does not give the classification error. More feature randomness can reduce correlation at the cost of weakening individual trees.'],
  'gradient-boosting':['Derive a Newton leaf update',

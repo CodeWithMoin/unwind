@@ -7,6 +7,17 @@ const hitters=require('./isl-6.cjs').lessons[2].run(0,1)
 const groups=require('./mini-groups.cjs').data
 const foundation=require('./mini-foundations.cjs').data
 module.exports={
+ 'random-forests':{
+  data:null,
+  steps:[
+   ["If every tree makes the same mistakes, averaging will keep them. Look at every pair of trees, including each tree paired with itself. How many pairs can share mistakes?",
+    "Why divide the sum by the number of squares?","Trees",1,10,1,1,4,"Try 4 trees"],
+   ["Give every pair of different trees a correlation of 0.20. That means some of their errors move together. How much of one tree’s error variance survives averaging?",
+    "Derive the limit as trees keep growing","Trees",1,100,1,1,10,"Try 10 trees"],
+   ["Which forest wins with 10 trees? The blue trees each have 50% more error variance, but their errors move together less. Turn up their correlation until the advantage disappears.",
+    "Why less correlation can come at a cost","Blue correlation",0,1,0.01,0,0.1,"Try 0.10"]
+  ]
+ },
  'decision-trees':{
   data:Array.from({length:20},(_,i)=>{
    const {left}=require('./mini-models.cjs').data.split(65+5*i,0)
