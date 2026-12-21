@@ -226,11 +226,63 @@ window.lessonCharts=({blue,red,green,ink,fmt,label,line,svg,headline,key})=>{
  }
  boost.seek=(out,n)=>Math.min(n,out.history.length)-1
  boost.playback={label:'boosting round',last:o=>o.history.length-1,delay:1650}
+ split.question=({player,prediction,goLeft},[season,id],run)=>{
+  const target=goLeft?player-1:player
+  const other=run(target,id)
+  return {
+   prompt:`Split after season ${target}. Does the same ${player}-year player get a higher or lower salary prediction?`,
+   values:[target,id],correct:other.prediction.pay>prediction.pay?0:1,
+   why:`The player crosses from ${goLeft?'left to right':'right to left'}. The estimate changes from ${cash(prediction.pay)} to ${cash(other.prediction.pay)}. Each leaf uses the geometric mean salary of its own players.`
+  }
+ }
+ prune.question=({leaf,years,hits,best},[alpha,id],run)=>{
+  const next=alpha<10?10:0
+  const after=run(next,id)
+  const changed=after.leaf.n!==leaf.n
+  return {
+   prompt:`Set the cost per leaf to ${next}. Will the prediction change for the player with ${years} years and ${hits} hits?`,
+   values:[next,id],correct:changed?0:1,
+   why:`The tree goes from ${best.leaves.length} to ${after.best.leaves.length} leaves. `+(changed?
+    `This player’s leaf changes from ${leaf.n} to ${after.leaf.n} training players. Pay moves from ${cash(leaf.pay)} to ${cash(after.leaf.pay)}.`:
+    `The change happens on the other branch. This player still lands with the same ${leaf.n} training players at ${cash(leaf.pay)}.`)
+  }
+ }
+ purity.question=({},[price,metric],run)=>{
+  const next=price===130?95:130
+  const {left,right,misses,parent,name,gain}=run(next,metric)
+  return {
+   prompt:`At a $${next} cutoff, how many fewer labels are wrong compared with one unsplit group?`,
+   values:[next,metric],correct:misses===parent.misses?0:1,
+   why:`The two leaves predict ${left.guess} and ${right.guess}. They miss ${left.misses} + ${right.misses} = ${misses} stores, saving ${parent.misses-misses} mistakes. ${name} gain is ${fmt(gain,4)}. `+(misses===parent.misses?'Different proportions can give the same majority label.':'The lower-price leaf changed its majority label.')
+  }
+ }
+ forest.question=({},[trees,features],run)=>{
+  const next=trees===5?10:5
+  const {covered,voteCounts}=run(next,features)
+  const missed=voteCounts.flatMap((n,i)=>n?[]:[i+1])
+  return {
+   prompt:`With ${next} trees and ${features===1?'one random input':'both inputs'} per split, will every player get an out-of-bag vote?`,
+   values:[next,features],correct:missed.length?1:0,
+   why:`${covered} of 24 have an eligible tree. `+(missed.length?
+    `Players ${missed.join(' and ')} appeared in every training draw. Both scores omit them.`:
+    'Each player was left out of at least one draw. With a different seed the coverage could change.')
+  }
+ }
+ boost.question=({learn,history},[rounds,rate],run)=>{
+  const next=rounds===30?5:30
+  const after=run(next,rate)
+  const before=history.at(-1).validation,final=after.history.at(-1).validation
+  return {
+   prompt:`Keep the rate at ${learn}. Will validation error be lower at round ${next} than at round ${rounds}?`,
+   values:[next,rate],correct:final<before?0:1,
+   why:`Validation error moves from ${fmt(before,6)} to ${fmt(final,6)}. Through round ${next}, the smallest error is ${fmt(after.lowest.value,6)} at round ${after.lowest.round}. Fitting training residuals can eventually hurt validation.`
+  }
+ }
  return {
-  'splitting-a-tree':[split,'Move the cutoff to five. Will the five-year player get a higher or lower prediction?',['Higher','Lower'],1,[5,1],'They cross from the experienced group to the other leaf. Both means change. The estimate falls from $574.8k to $206.6k.'],
-  'pruning':[prune,'Raise the cost from 0 to 10. How many leaves will survive?',['Two','Three'],1,[10,0],'Removing the two-player branch costs 9.34 in fit but saves 10 in leaf charges. The other split saves 23.73, so it stays.'],
-  'impurity':[purity,'At $130, how many fewer labels are wrong after splitting?',['Zero','More than zero'],0,[130,2],'Both leaves choose No. The 139 and 25 high-sales stores still count as 164 misses. Their probabilities do differ.'],
-  'random-forests-and-out-of-bag-error':[forest,'With five trees, does every player get an unseen vote?',['Yes','No'],1,[5,2],'Only 22 of 24 players have at least one eligible tree. The other two are left out of both error calculations.'],
-  'boosting':[boost,'At rate 1, will all 30 rounds give the lowest validation error?',['Yes','No'],1,[30,3],'The validation minimum occurs at round 9. Training error continues to fall. Use fresh players for a final evaluation.']
+  'splitting-a-tree':[split,'',['Higher','Lower']],
+  'pruning':[prune,'',['Yes','No']],
+  'impurity':[purity,'',['Zero','More than zero']],
+  'random-forests-and-out-of-bag-error':[forest,'',['Yes','No']],
+  'boosting':[boost,'',['Yes','No']]
  }
 }

@@ -45,6 +45,13 @@ const checks={
   ([x,i],a,f)=>{const k=i===4?3:4;return [[x,k],+(!a.count||Math.abs(a.observed-f(x,k).prediction)>=Math.abs(a.observed-a.prediction))]},
   ([x,r],a,f)=>{const k=r===15?4:15;return [[x,k],+(f(x,k).count<=300)]},
   ([x,m],a,f)=>{const [hi,college]=f(x,1-m).pair;return [[x,1-m],+(college-hi<a.gap)]}
+ ],
+ 8:[
+  ([s,i],a,f)=>{const n=s>=a.player?a.player-1:a.player;return [[n,i],+(f(n,i).prediction.mean<a.prediction.mean)]},
+  ([alpha,i],a,f)=>{const n=alpha<10?10:0;return [[n,i],+(f(n,i).leaf.pay===a.leaf.pay)]},
+  ([price,m])=>[[price===130?95:130,m],+(price===130)],
+  ([n,i])=>[[n===5?10:5,i],+(n!==5)],
+  ([n,r],a,f)=>{const k=n===30?5:30;return [[k,r],+(f(k,r).history[k-1].validation>=a.history[n-1].validation)]}
  ]
 }
 function permutations(controls){
