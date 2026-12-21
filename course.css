@@ -304,6 +304,11 @@ body:has(#experimentDialog[open]){overflow:hidden}
  .votePatterns{font-size:13px}
  .votePatterns b{width:clamp(14px,6.8cqi,18px);line-height:clamp(14px,6.8cqi,18px);font-size:12px}
 }
+.kernelPart{display:grid;grid-template-columns:3.2em 1fr 4.5em;align-items:center;height:38px;gap:6px;font-size:14px}
+.kernelPart strong{text-align:right;font:14px var(--mono)}
+.kernelPart div{background:#eae7dc;height:15px;position:relative}
+.kernelPart div::after{content:"";border-left:1px solid var(--fg);position:absolute;left:50%;top:-8px;bottom:-8px}
+.kernelPart i{display:block;position:absolute;top:0;bottom:0}
 .scenePlot{display:block;width:100%;max-width:490px;margin:0 auto;overflow:visible;font:15px var(--sans);font-variant-numeric:tabular-nums}
 @container(max-width:400px){.scenePlot{font-size:17px}}
 .proofPair{display:grid;grid-template-columns:1fr 1fr;gap:12px}

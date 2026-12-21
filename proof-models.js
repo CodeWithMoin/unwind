@@ -323,4 +323,66 @@
   }
   return {source,draw,render}
  }
- const modelFigures={'gaussian-naive-bayes':bellProof,'ridge-and-lasso':shrinkProof,'polynomial-regression':autoDegree,'k-means':centroidProof,'nearest-neighbors':neighborProof,'gradient-descent':gradientProof,}
+ function marginProof([seven,fit,rings,models],stage){
+  const eight=[...seven,[3,1.5,1]]
+  const source=['ISL exercise 9.3 · The same seven dots. The margin is the shortest perpendicular distance to the divider.',
+   'Added point 8 is illustrative. C = 0.25. Multiply the model score by +1 for red or −1 for blue. The bracket shows the shortfall from 1.',
+   'Illustrative rings · Four fitted models at C = 2. Buttons choose γ. Each row uses the same probe at (0.7, 2). Contributions and offset are rounded.'][stage]
+  function geometry(s){
+   const b=3*s-2.5
+   const scores=seven.map(([x,y,c])=>c*(y-s*x+b))
+   const gap=Math.min(...scores)
+   return {b,gap,margin:gap/Math.hypot(1,s),scores}
+  }
+  const [u,w,b]=fit
+  const signed=eight.map(([x,y,c])=>c*(x*u+y*w+b))
+  const kernels=models.map(({weights,b,gamma})=>{
+   const contribution=([x,y],i)=>weights[i]*Math.exp(-gamma*((x-.7)**2+(y-2)**2))
+   const scores=rings.map(contribution),red=total(scores.slice(0,9)),blue=total(scores.slice(9))
+   return {gamma,red,blue,b,score:b+red+blue}
+  })
+  function draw(v){
+   if(!stage){
+    const {b,gap,scores}=geometry(v)
+    const X=x=>40+56*x,Y=y=>239-56*y
+    const line=(x,d)=>[X(x),Y(v*x-b+d)]
+    return figureSvg(212,`<defs><clipPath id="sevenPanel"><rect x="66" y="1" width="228" height="205"/></clipPath></defs>
+     <g clip-path="url(#sevenPanel)"><polygon fill="#e4e2d8" points="${[line(0,gap),line(5,gap),line(5,-gap),line(0,-gap)].map(p=>p.join(',')).join(' ')}"/>
+     ${[-gap,0,gap].map(d=>trace([line(0,d),line(5,d)],d?'#787665':'var(--fg)',!!d)).join('')}</g>`+
+     seven.map(([x,y,c],i)=>`<g>${spot(X(x),Y(y),colors[Number(c===1)],10)}
+       <text x="${X(x)}" y="${Y(y)+4.5}" fill="white" text-anchor="middle" font-size="13">${i+1}</text>
+       ${Math.abs(scores[i]-gap)<1e-8?`<circle cx="${X(x)}" cy="${Y(y)}" r="12" stroke="currentColor" stroke-width="1.7" fill="none"/>`:''}</g>`).join(''))
+   }
+   if(stage===1){
+    const X=t=>76+145*t
+    const s=signed[v-1]
+    return figureSvg(113,`<rect x="76" y="33" width="145" height="26" fill="#f4e2d7"/>
+     <path d="M14 46H339M76 26V66M221 26V66" fill="none" stroke="#8f8c81"/>`+
+     labelAt(38,18,'Wrong')+labelAt(148,18,'Too close')+labelAt(279,18,'Safe')+
+     (s<1?trace([[X(s),61],[X(s),75],[221,75],[221,61]],colors[1]):'')+
+     spot(X(s),46,colors[Number(eight[v-1][2]===1)],7)+labelAt(76,99,'0')+labelAt(221,99,'1'))
+   }
+   const {red,blue,b}=kernels[v],scale=Math.max(red,-blue,-b)
+   return [['Red',red],['Blue',blue],['Offset',b]].map(([name,c])=>`<div class="kernelPart"><span>${name}</span>
+    <div><i style="background:${name==='Offset'?'#585850':colors[Number(c>0)]};width:${50*Math.abs(c)/scale}%;left:${c>0?50:50+50*c/scale}%"></i></div>
+    <strong>${c>0?'+':''}${number(c,3)}</strong></div>`).join('')
+  }
+  function render(v){
+   if(stage===0){
+    const {margin,scores,gap}=geometry(v)
+    const at=scores.flatMap((s,i)=>Math.abs(s-gap)<1e-8?[i+1]:[])
+    return {display:number(v,2),values:[['Correct','7 of 7'],['Margin',number(margin,3)],['Full width',number(2*margin,3)]],
+     hint:v===1?'The widest strip touches 2, 3, 5 and 6. Tilt either way and it shrinks.':`Closest · ${at.join(', ')}. All seven are still correct. Try to reach a margin of 0.354.`}
+   }
+   if(stage===1){
+    const s=signed[v-1],h=Math.max(0,1-s),[x,y]=eight[v-1]
+    return {display:v+' of 8',values:[['Signed score',number(s,4)],['Hinge loss',number(h,4)]],
+     hint:`Point ${v} (${x}, ${y}) is ${s<0?'on the wrong side. Loss exceeds 1.':s<1?'correct but inside the margin.':'far enough from the divider.'} ${h?'1 − ('+number(s,4)+') = '+number(h,4)+'.':'The penalty stops at zero.'}`}
+   }
+   const {score,gamma,red,blue,b}=kernels[v]
+   return {display:String(gamma),values:[['Total score',number(score,4)],['Prediction',score>0?'Red':'Blue']],
+    hint:`Red adds ${number(red,3)}. Blue and the offset subtract ${number(-blue-b,3)}. ${v===0?'This wide reach predicts blue for every training point.':'At γ = 0.2 and γ = 1, both fits get 21 of 21 right but disagree here. Each uses its own fitted weights.'}`}
+  }
+  return {source,draw,render,choices:stage===2?['0.03','0.2','1','5']:null}
+ }
+ const modelFigures={'kernel-svm':marginProof,'gaussian-naive-bayes':bellProof,'ridge-and-lasso':shrinkProof,'polynomial-regression':autoDegree,'k-means':centroidProof,'nearest-neighbors':neighborProof,'gradient-descent':gradientProof,}

@@ -1,10 +1,23 @@
 // Each proof keeps its technical argument in the static page. The extra steps
 // connect that argument to measurements from the same lesson.
 const {ads}=require('./mini-regression.cjs').data
+const classifier=require('./mini-classification.cjs').data
+const marginFit=require('./isl-9.cjs').lessons[1].run(2,1)
 const hitters=require('./isl-6.cjs').lessons[2].run(0,1)
 const groups=require('./mini-groups.cjs').data
 const foundation=require('./mini-foundations.cjs').data
 module.exports={
+ 'kernel-svm':{
+  data:[classifier.dots,[marginFit.u,marginFit.v,marginFit.b],classifier.rings,classifier.models],
+  steps:[
+   ["First, reuse the seven KNN points. Turn the black line through the gap. The dashed edges touch the closest points on either side at the widest setting. Can all seven stay correct while the safe strip narrows?",
+    "Why the strip is twice the margin","Line slope",0.65,1.35,0.01,0.72,1,"Try slope 1"],
+   ["Add a red point where the groups overlap. This fit allows mistakes. Check each point’s signed score. Above zero is correct, but a point needs at least 1 to avoid a penalty.",
+    "From a hard margin to a soft margin","Inspect point",1,8,1,6,2,"Inspect point 2"],
+   ["Return to the rings. At ×, each red support vector adds to the score and each blue one subtracts. Add the offset too. Does changing how far each point reaches flip the sign?",
+    "From hinge loss to kernels","Kernel gamma",0,3,1,1,2,"Try 1"]
+  ]
+ },
  'gaussian-naive-bayes':{
   data:require('./mini-classification.cjs').data.groups,
   steps:[
