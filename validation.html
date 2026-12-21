@@ -27,6 +27,18 @@
 #checks .eyebrow{font:500 11px/1.5 ui-monospace,Menlo,monospace;letter-spacing:.1em;text-transform:uppercase;color:#616158}
 #checks .tag{color:#616158;font:12px/1.45 ui-monospace,Menlo,monospace;font-variant-numeric:tabular-nums}
 #checks .board h2{font:400 25px/1.2 Georgia,serif;letter-spacing:-.022em}
+#checks .countBy{display:grid;grid-template-columns:repeat(3,1fr);gap:4px}
+#checks .countBy button{font-size:13px;line-height:1.35;border:1px solid var(--hair);border-radius:5px;padding:9px 2px;background:var(--card);min-height:42px}
+#checks .countBy button[aria-pressed=true]{background:var(--icy);border-color:var(--icy);color:white}
+#checks #vEquation{margin-top:9px;font-size:14px;font-weight:500;line-height:1.4;font-variant-numeric:tabular-nums}
+#checks .cells button.outside::before,#checks .cells button.outside::after{opacity:.15}
+#checks .cells button.outside:is(:hover,:focus-visible)::before{opacity:.6}
+#checks .cells button.outside[aria-pressed=true]{outline-style:dashed;background:transparent}
+#checks .cells button.counted{background:#e9eff6;box-shadow:inset 0 0 0 1px var(--card)}
+#checks .cells button.counted.miss{background:#fae4da}
+#checks .cells button::after{transition:opacity .22s ease-out}
+#checks.walkMode .countScope{display:none}
+@media(max-width:440px){#checks .countBy button{font-size:12px}#checks #vEquation{font-size:13px}}
 #checks .key{display:flex;align-items:center;gap:18px;color:#4d4e45;font-size:12px;flex-wrap:wrap}
 #checks .key span{display:flex;gap:8px;align-items:center}
 #checks .key i{display:inline-block;color:var(--icy);width:8px;height:8px;border-radius:50%;background:currentColor}
@@ -34,7 +46,7 @@
 #checks .key .ring{color:#23241f;width:11px;height:11px;border:1px solid #23241f;background:none}
 #checks .cells{display:grid;grid-template-columns:repeat(20,1fr);place-items:stretch;line-height:1;width:100%;max-height:365px;aspect-ratio:2.05;align-self:center}
 #checks .cells button{position:relative;isolation:isolate;display:grid;place-items:center;min-width:0;border-radius:4px;outline-offset:-1px;scroll-margin-block:110px}
-#checks .cells button::before{content:"";display:block;position:absolute;width:34%;max-width:12px;aspect-ratio:1;border-radius:50%;background:var(--icy);transition:transform .2s}
+#checks .cells button::before{content:"";display:block;position:absolute;width:34%;max-width:12px;aspect-ratio:1;border-radius:50%;background:var(--icy);transition:transform .2s,opacity .22s ease-out}
 #checks .cells button.miss::before{width:39%;background:var(--warm)}
 #checks .cells button.flaw::after{content:"";display:block;position:absolute;width:60%;aspect-ratio:1;border-radius:50%;border:1px solid #23241f}
 #checks .cells button:is(:hover,[aria-pressed=true]){background:#efede4;outline:1px solid #23241f}
@@ -255,6 +267,11 @@
 <div class="sandbox">
 <div class="board">
 <div class="line"><h2 id="vTitle">Validation gems</h2><span class="tag" id="vCount"></span></div>
+<div class="countScope">
+<div class="countBy" role="group" aria-label="Which gems count toward the score?">
+<button id="vTotal"></button><button id="vCracks"></button><button id="vAlarms"></button>
+</div>
+<p id="vEquation" role="status" aria-atomic="true"></p></div>
 <div class="key" id="vKey"><span><i></i>Right guess</span><span><i class="wrong"></i>Wrong guess</span><span><i class="ring"></i>Real crack</span></div>
 <div class="cells" id="vDots" role="group" aria-label="One dot per gem. Use the arrow keys to move between gems." aria-describedby="vKey"></div>
 <div class="readout">
@@ -266,7 +283,7 @@
 <div><div class="change" role="group" aria-label="Compare rules"><button id="vBefore">Before</button><button id="vAfter">After</button></div>
 <div aria-live="polite"><h2 id="vProblem"></h2><p id="vCause"></p></div></div>
 <div>
-<div class="grid"><div class="metric">Accuracy<b id="vAcc"></b><small>Right guesses</small></div><div class="metric">Recall<b id="vRecall"></b><small>Cracks found</small></div><div class="metric">Precision<b id="vPrecision"></b><small id="vPrecHint">True alarms</small></div></div>
+<div class="grid"><div class="metric">Accuracy<b id="vAcc"></b><small id="vAccHint">Right guesses</small></div><div class="metric">Recall<b id="vRecall"></b><small id="vRecHint">Cracks found</small></div><div class="metric">Precision<b id="vPrecision"></b><small id="vPrecHint">True alarms</small></div></div>
 </div>
 <div class="control" id="vControl"><div class="line"><label for="vSetting" id="vLabel"></label><output id="vValue" for="vSetting"></output></div>
 <input id="vSetting" type="range">
@@ -403,6 +420,7 @@
   const comparison=row.k===1?(row.votes?'The closest match had a crack.':'The closest match had no crack.'):row.votes+' of '+row.k+' similar gems had cracks.'
   $('Why').textContent=!row.k?'The machine calls every gem good.':key==='leakage'&&!session.fixed?'The report says “'+(row.gem.crack?'cracked':'good')+'”.':comparison
   $('Measures').textContent='Roughness '+row.gem.x.toFixed(2)+' · Cloudiness '+(row.gem.y*(key==='scaling'?10**session.value:1)).toFixed(2)
+  if(buttons[i].classList.contains('outside'))$('Item').textContent+=' · Outside this count'
   if(walk&&manual){walk.picked=i;refreshWalk()}
   if(walk&&walk.step===0&&walk.picked<0){
    buttons[i].setAttribute('aria-pressed','false')
@@ -413,6 +431,38 @@
   }
  }
  function percent(n,d){return d?(100*n/d).toFixed(1).replace(/\.0$/,'')+'%':'—'}
+ // Recall starts from observed cracks. Precision starts from predicted alarms.
+ // Changing the denominator never refits the rule or replaces the selected batch.
+ const counters=['Total','Cracks','Alarms'].map($)
+ function countScope(selectFirst=false){
+  const view=session.scope||0
+  let found=0,cracks=0,alarms=0,right=0,first=-1
+  rows.forEach(({gem,pred},i)=>{
+   const include=view===0||(view===1?gem.crack:pred)
+   if(include&&first===-1)first=i
+   buttons[i].classList.toggle('outside',!include)
+   buttons[i].classList.toggle('counted',view!==0&&include)
+   found+=Number(gem.crack&&pred)
+   right+=Number(gem.crack===pred)
+   cracks+=Number(gem.crack)
+   alarms+=Number(pred)
+  })
+  counters.forEach((b,i)=>{
+   b.textContent=['All '+rows.length,cracks+' cracks',alarms+(alarms===1?' alarm':' alarms')][i]
+   b.setAttribute('aria-pressed',view===i)
+  })
+  const n=[right,found,found][view],d=[rows.length,cracks,alarms][view]
+  const equation=['Accuracy · '+right+' right ÷ '+rows.length+' gems','Recall · '+found+' caught ÷ '+cracks+' cracks',
+   'Precision · '+found+' correct ÷ '+alarms+(alarms===1?' alarm':' alarms')][view]
+  $('Equation').textContent=d?equation+' = '+percent(n,d):
+   view===2?'Precision is undefined. No gems triggered an alarm.':'Recall is undefined. There are no cracked gems.'
+  if(selectFirst&&first>=0&&buttons[session.ix].classList.contains('outside'))session.ix=first
+ }
+ counters.forEach((b,i)=>b.onclick=()=>{
+  session.scope=i
+  countScope(true)
+  inspect(session.ix,false)
+ })
  function run(){
   const {locked,fixed,value}=session
   const set=locked?session.test:session.val
@@ -437,6 +487,7 @@
   })
   const wrong=fp+fn,n=rows.length
   if(session.ix<0)session.ix=Math.max(0,rows.findIndex(row=>row.gem.crack!==row.pred))
+  countScope()
   inspect(session.ix,false)
   $('TP').textContent=tp;$('FP').textContent=fp;$('FN').textContent=fn;$('TN').textContent=n-wrong-tp
   $('Formula').textContent='Accuracy = '+(n-wrong)+' / '+n+'. Recall = '+tp+' / '+(tp+fn)+'. Precision '+(tp+fp?'= '+tp+' / '+(tp+fp)+'.':'is undefined because the machine flagged no gems.')
@@ -445,7 +496,9 @@
   $('Acc').textContent=percent(n-wrong,n)
   $('Recall').textContent=percent(tp,tp+fn)
   $('Precision').textContent=percent(tp,tp+fp)
-  $('PrecHint').textContent=tp+fp?'True alarms':'No alarms'
+  $('AccHint').textContent=(n-wrong)+' of '+n+' right'
+  $('RecHint').textContent=tp+' of '+(tp+fn)+' cracks'
+  $('PrecHint').textContent=tp+fp?tp+' of '+(tp+fp)+(tp+fp===1?' alarm':' alarms'):'No alarms'
   $('Before').textContent=spec.names[0];$('After').textContent=spec.names[1]
   $('Before').setAttribute('aria-pressed',String(!fixed));$('After').setAttribute('aria-pressed',String(fixed))
   $('Before').disabled=$('After').disabled=locked
