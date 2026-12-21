@@ -7,6 +7,17 @@ const hitters=require('./isl-6.cjs').lessons[2].run(0,1)
 const groups=require('./mini-groups.cjs').data
 const foundation=require('./mini-foundations.cjs').data
 module.exports={
+ 'thresholds-roc-and-precision-recall':{
+  data:require('./mini-audit.cjs').data.bins,
+  steps:[
+   ["Imagine 100 cards with the same known risk. A false alarm costs 1 unit. Missing a default costs 4. If you must review either all of them or none, where do those choices cost the same?",
+    "Compare the two expected costs","Default risk",0,100,1,0,20,"Find the tie"],
+   ["Change the price of a missed default. The theoretical cutoff assumes perfect risk estimates. Does it match the cheapest cutoff we actually tried on the 2,000 Default cards?",
+    "Solve for the break-even risk","Cost per miss",1,20,1,1,5,"Try 5 units"],
+   ["Now each miss costs 5 units and the team has room for 40 reviews. Look for the lowest cost that fits. How many reviews would it take to reach the cheapest rule overall?",
+    "What changes when review time varies?","Review capacity",0,165,1,0,40,"Allow 40"]
+  ]
+ },
  'regression-metrics':{
   data:require('./mini-evaluation.cjs').data.mpg,
   steps:[

@@ -132,4 +132,54 @@
   }
   return {source,draw,render}
  }
- const evaluationFigures={'regression-metrics':metricProof,'bias-variance-and-learning-curves':riskProof,'cross-validation-and-tuning':selectionProof,}
+
+ function alarmProof([positive,negative],stage){
+  const source=[
+   'Illustration · Correct decisions cost zero. A risk of 20% means 20 expected defaults in 100, with actual counts free to vary.',
+   'Default · Grid of 21 cutoffs in steps of 5 points. Costs use observed outcomes. Ties go to the larger cutoff. False alarms still cost 1.',
+   'Default · Each dot is a rule. Blue fits the limit, gray exceeds it. The dashed line is capacity. The plot zooms to 0–165 reviews.'
+  ][stage]
+  const options=Array.from({length:21},(_,i)=>{
+   const caught=total(positive.slice(i)),falseCount=total(negative.slice(i))
+   return {threshold:i*5,n:caught+falseCount,fp:falseCount,fn:79-caught}
+  })
+  function best(c,cap=2000){
+   return options.filter(r=>r.n<=cap).map(r=>({...r,cost:r.fp+c*r.fn})).reduce((a,b)=>a.cost<b.cost?a:b)
+  }
+  function draw(v){
+   if(!stage){
+    const x=t=>26+3.08*t,y=a=>138-a*.29
+    return `<div class="proofKey"><span>Review all</span><span>Review none</span></div>`+
+     figureSvg(172,labelAt(26,21,'Cost','start')+labelAt(330,15,'400','end')+
+      trace([[26,y(100)],[334,y(0)]],colors[0])+trace([[26,y(0)],[334,y(400)]],colors[1],true)+
+      trace([[x(v),y(Math.max(100-v,v*4))],[x(v),141]],'var(--fg)',true)+
+      spot(x(v),y(100-v),colors[0],7)+spot(x(v),y(v*4),colors[1],4)+
+      labelAt(26,164,'0%')+labelAt(180,164,'Default risk')+labelAt(334,164,'100%'))
+   }
+   if(stage===1){
+    const {threshold}=best(v)
+    const rows=options.filter(r=>[threshold,20,50].includes(r.threshold))
+    return `<table class="proofLedger"><thead><tr><th>Cutoff</th><th>False alarms</th><th>Misses</th><th>Cost</th></tr></thead><tbody>${rows.map(r=>
+     `<tr><th>${r.threshold}%</th><td>${r.fp}</td><td>${r.fn}</td><td class="${r.threshold===threshold?'emphasis':''}">${r.fp+v*r.fn}</td></tr>`).join('')}</tbody></table>`
+   }
+   const x=n=>34+1.81*n,y=c=>137-.51*(c-200)
+   const win=best(5,v)
+   return figureSvg(173,labelAt(5,17,'Cost','start')+labelAt(29,41,400,'end')+labelAt(29,140,200,'end')+
+    trace([[x(v),20],[x(v),139]],colors[1],true)+
+    options.filter(r=>r.n<=165).map(r=>spot(x(r.n),y(r.fp+5*r.fn),r.n>v?'#a5a297':colors[0],r.threshold===win.threshold?8:4)).join('')+
+    labelAt(x(0),160,0)+labelAt(x(82),160,'Reviews')+labelAt(x(165),160,165))
+  }
+  function render(v){
+   if(!stage)return {display:v+'%',values:[['Review all',100-v],['Review none',4*v]],
+    hint:`Reviewing costs 1 × ${100-v} false alarms. Skipping costs 4 × ${v} misses. ${v===20?'Both cost 80. Try 21%.':v>20?'Reviewing costs less.':'Skipping costs less.'}`}
+   const {threshold,n,fp,fn,cost}=stage===1?best(v):best(5,v)
+   if(stage===1)return {display:v+' units',values:[['Theory',percent(1/(v+1),2)],['Best on grid',threshold+'%'],['Cost',cost]],
+    hint:`Theory · 1 ÷ (1 + ${v}). On these cards, ${fp} false alarms + ${fn} misses × ${v} = ${cost}. Only selected rows shown. Sampling noise, score calibration and grid spacing can all affect the winner.`}
+   const next=options.filter(r=>r.n>n).at(-1)
+   const band=`Scores ${next.threshold}% to below ${next.threshold+5}% add ${fn-next.fn} defaults and ${next.fp-fp} false alarms. ${next.n} reviews ${next.n>v?'exceed capacity.':'would raise total cost.'}`
+   return {display:v+' slots',values:[['Cutoff',threshold+'%'],['Reviews',n],['Cost',cost]],
+    hint:`${fp} false alarms + ${fn} misses × 5 = ${cost}.\n${band}\n${v<133?'The cheapest rule needs 133 reviews.':'The 15% rule fits. Check it on fresh cards.'}`}
+  }
+  return {source,draw,render}
+ }
+ const evaluationFigures={'thresholds-roc-and-precision-recall':alarmProof,'regression-metrics':metricProof,'bias-variance-and-learning-curves':riskProof,'cross-validation-and-tuning':selectionProof,}
