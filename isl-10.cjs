@@ -52,7 +52,7 @@ module.exports={
   concept:'PCA reconstruction',topic:'Rebuild a state',
   title:'What did the line leave out?',
   summary:'A score tells us how far to move along one direction. Four measurements now need up to four directions. Each extra score restores some missing detail.',
-  prompt:'California has one score saved. Add a second. Does the urban population gap shrink? Try zero, then all four.',
+  prompt:'Start with California. Add a second score and check the urban percentage. Then watch Assault as you add the third. Does every estimate get closer when the total gap shrinks?',
   controls:[['State',0,3,1,0,'',['CA','AL','ME','FL']],['Scores kept',0,4,1,1]],
   run:function run(row,k){
     // Four standardized columns. Directions learned on all 50 states.
@@ -66,16 +66,23 @@ module.exports={
         (s,axis,i)=>s+axis[j]*scores[row][i],0))
     }
     const original=rebuild(4), rebuilt=rebuild(k)
-    const error=original.reduce((s,v,j)=>s+(v-rebuilt[j])**2,0)
+    const previous=rebuild(Math.max(0,k-1))
+    // Undo standardization to recover rates per 100,000 or the urban percentage.
+    const means=/*centers*/[7.788,170.76,65.54,21.232]
+    const spreads=/*spreads*/[4.3555097642,83.33766084,14.4747634008,9.3663845311]
+    const units=values=>values.map((x,j)=>means[j]+x*spreads[j])
+    const observed=units(original),estimated=units(rebuilt),prior=units(previous)
+    const squaredGaps=values=>original.reduce((s,v,j)=>s+(v-values[j])**2,0)
+    const error=squaredGaps(rebuilt),previousError=squaredGaps(previous)
     const kept=variance.slice(0,k).reduce((s,n)=>s+n,0)*25
     return {
-      axes,variance,scores:scores[row],name:names[row],original,rebuilt,error,kept,
+      axes,variance,scores:scores[row],name:names[row],original,rebuilt,observed,estimated,prior,error,previousError,kept,
       bars:[['Kept %',kept],['Lost %',100-kept]],
       result:'Across all 50 states, keeping '+k+' of 4 scores preserves '+kept.toFixed(1)+'% of variation. '+
         'For '+names[row]+', the sum of squared gaps is '+error.toFixed(3)+'.'
     }
   },
-  idea:'The columns are three arrest rates per 100,000 people plus the percent living in urban areas. Each is centered and scaled. With zero scores the best constant guess for each column is its average. Every retained score adds a correction in a different direction.',
+  idea:'The columns are three arrest rates per 100,000 people plus the percent living in urban areas. Each is centered and scaled. With zero scores the best constant guess for each column is its average. Every retained score adds a correction in a different direction. The total squared gap can only shrink or stay unchanged. Individual columns can get worse, since each correction moves several estimates together.',
   terms:[['PC1','The first principal component. Here the three arrest rates have large weights of the same sign.'],['PC2','The second direction is perpendicular to the first. It keeps as much of the leftover variation as possible. Urban population has a large weight here.'],['Variance explained','The fraction of the whole table’s variation kept by the selected components. A single state may be reconstructed much better or worse.']],
   derive:['Calculate the four directions once from all 50 standardized rows. Each row has four scores, one per direction. Start your reconstruction with four zeros.',
    'For one column, multiply each saved score by its weight for that column. Add the contributions. To undo standardization, multiply by that column’s original standard deviation and add its mean.',

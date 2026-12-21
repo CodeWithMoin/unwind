@@ -69,30 +69,38 @@ function slideMarks(from,to,selector,attribute){
  })
 }
 axis.animate=(from,to)=>slideMarks(from,to,'.pcTick','data-pos')
-function rebuild(out,[row,k],step){
+function rebuild(out,[row,k],step,frame,column=2){
  const {name,axes,variance,scores,original,rebuilt,error,kept}=out
  const cols=['Murder','Assault','Urban %','Rape']
  const x=t=>219+45*t
  const gaps=original.map((v,i)=>Math.abs(v-rebuilt[i]))
  const marks=cols.map((s,i)=>{
   const a=x(original[i]),b=x(rebuilt[i]),y=50+i*38
-  const band=(step===1&&i===2)||(step===2&&i===gaps.indexOf(Math.max(...gaps)))
+  const band=(step<0&&i===column)||(step===1&&i===2)||(step===2&&i===gaps.indexOf(Math.max(...gaps)))
   return `<g class="unfold" style="--i:${i}">`+
    (band?`<rect x="5" y="${y-17}" width="350" height="34" rx="4" fill="#e7eff7"/>`:'')+
    label(40,y+4,s,ink,13)+line(99,y,339,y)+line(a,y,b,y,red,'stroke-width="2.6"')+
-   dot(a,y,blue,5.2)+dot(b,y,'none',7.5,red)+'</g>'
+   dot(a,y,blue,5.2)+`<g class="pcGuess" data-pos="${b}">${dot(b,y,'none',7.5,red)}</g></g>`
  }).join('')
  const grid=[-2,-1,0,1,2].map(t=>label(x(t),23,t)).join('')+line(x(0),32,x(0),186,ink,dashed)
  const summary=`${name} · ${k} ${k===1?'score':'scores'} · ${fmt(kept)}% kept overall`
+ const {observed,estimated,prior,previousError}=out
+ const show=n=>fmt(n,1)+(column===2?'%':'')
+ const before=Math.abs(prior[column]-observed[column]),now=Math.abs(estimated[column]-observed[column])
+ const picked=cols.map((s,i)=>`<button data-probe="${i}" aria-pressed="${column===i}">${s}</button>`).join('')
+ const delta=k===0?'Using the column average':now<1e-8?'Exact match':now>before?'Further away':'Closer'
+ const unit=column===2?'Urban population':cols[column]+' arrests per 100,000'
+ const traceValue=`<div class="transport lambdaPicks" role="group" aria-label="Compare one column">${picked}</div>`+
+  `<div class="probeText pcUnits">${name} · ${unit}<br>Observed <b>${show(observed[column])}</b> · Estimate ${k?show(prior[column])+' → ':''}<b>${show(estimated[column])}</b><br>${delta}${k?' with '+k+' of 4 scores':''}</div>`
  const formula=scores.slice(0,k).map((v,i)=>'('+fmt(v,2)+' × '+fmt(axes[i][2],2)+')').join(' + ')||'0'
  return {
   caption:'USArrests · 50 states',summary,
-  body:headline(name,fmt(kept)+'% kept')+
+  body:'<div class="pcRebuild">'+headline('Variation kept · 50 states',fmt(kept)+'%')+
    key('<span class="blueText">● Original</span>　<span class="redText">○ Rebuilt</span>')+
    svg(summary+'. '+cols.map((v,i)=>v+' '+fmt(original[i],2)+' reconstructed as '+fmt(rebuilt[i],2)).join('. '),
     grid+marks+label(218,204,'Standard deviations from average')+
     (step===0?trace(dot(x(0),32,green,4)+line(x(0),36,x(0),186,green,thick)):''),211)+
-   stageLine('Squared gaps for '+name,fmt(error,3)),
+   stageLine(name+' · sum of squared gaps',(k?fmt(previousError,3)+' → ':'')+fmt(error,3))+(step<0?traceValue:'')+'</div>',
   math:[
    `${name} has scores ${scores.map(v=>fmt(v,2)).join(', ')}. Keep the first ${k}. Zero is the column mean.`,
    `Urban population ≈ ${formula} ≈ ${fmt(rebuilt[2],3)} standard deviations from average.`,
@@ -103,6 +111,7 @@ function rebuild(out,[row,k],step){
  }
 }
 
+rebuild.animate=(from,to)=>slideMarks(from,to,'.pcGuess','data-pos')
 // Equal scales for the two axes. IDs match the map in Chapter 1.
 const px=x=>27+(x-18)*8.18,py=y=>23+(11-y)*8.18
 const mapGrid=()=>[20,30,40,50].map(v=>line(px(v),14,px(v),204)+label(px(v),220,v)).join('')+

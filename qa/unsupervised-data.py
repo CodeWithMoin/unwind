@@ -76,6 +76,7 @@ for a,b in [(1,2),(1,8),(1,4)]:
 
 facts = {
     'rateDots': z.loc[dots].to_numpy()[:,:2],
+    'centers': states.mean().to_numpy(), 'spreads': states.std().to_numpy(),
     'r': z.corr().iloc[0,1],
     'directions': axes, 'eigen': variances, 'scores': scores,
     'map': p,
@@ -119,6 +120,10 @@ for state, items in enumerate(actual['recon']):
     row = z.loc[show[state]].to_numpy()
     for k, item in enumerate(items):
         rec = (row @ axes[:k].T) @ axes[:k]
+        np.testing.assert_allclose(item['observed'],states.loc[show[state]],atol=1e-7)
+        np.testing.assert_allclose(item['estimated'],rec*states.std()+states.mean(),atol=1e-7)
+        np.testing.assert_allclose(item['prior'],items[max(k-1,0)]['estimated'],atol=1e-7)
+        np.testing.assert_allclose(item['previousError'],items[max(k-1,0)]['error'],atol=1e-7)
         np.testing.assert_allclose(item['rebuilt'], rec, atol=1e-8)
         np.testing.assert_allclose(item['error'], np.sum((rec-row)**2), atol=1e-8)
 print('PASS 6,100 scores, 122 variance shares and all 20 state reconstructions')

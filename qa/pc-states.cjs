@@ -37,6 +37,49 @@ async function project(page,width){
  await r.locator('[data-local=roomReset]').click()
  assert.equal(await r.locator('.readout strong').innerText(),'50%')
 }
+async function reconstruct(page,width){
+ const r=page.locator('#pca-reconstruction')
+ const rows=await r.evaluate(root=>{
+  const rows=[]
+  const slider=root.querySelector('.knob input')
+  root.querySelectorAll('.modeChoices button').forEach((b,j)=>{
+   b.click()
+   for(let k=0;k<5;k++){
+    slider.value=k
+    slider.dispatchEvent(new Event('input'))
+    for(let i=0;i<4;i++){
+     root.querySelector('[data-probe="'+i+'"]').click()
+     rows.push([j,k,i,root.querySelector('.pcUnits').innerText,root.querySelector('.readout').innerText,root.querySelector('.classPair b').innerText])
+    }
+   }
+  })
+  return rows
+ })
+ assert.equal(rows.length,80)
+ for(const [j,k,i,info,summary,change] of rows){
+  const o=lessons[1].run(j,k)
+  const unit=v=>Number(v.toFixed(1))+(i===2?'%':'')
+  assert(info.includes('Observed '+unit(o.observed[i])))
+  assert(info.includes('Estimate '+(k?unit(o.prior[i])+' → ':'')+unit(o.estimated[i])))
+  assert(summary.includes('50 states'))
+  assert(summary.includes(+o.kept.toFixed(1)+'%'))
+  assert.equal(change,(k?+o.previousError.toFixed(3)+' → ':'')+Number(o.error.toFixed(3)))
+ }
+ await r.locator('[data-local=roomReset]').click()
+ const slider=r.locator('.knob input')
+ await slider.press('ArrowRight')
+ assert.match(await r.locator('.pcUnits').innerText(),/75.6% → 94.9%/)
+ const assault=r.locator('button[data-probe="1"]')
+ if(width<500)await assault.tap()
+ else await assault.press('Enter')
+ await slider.press('ArrowRight')
+ assert.match(await r.locator('.pcUnits').innerText(),/Observed 276.*268.3 → 255.*Further away/s)
+ assert.equal(await r.locator('.classPair b').innerText(),'0.466 → 0.115')
+ await slider.press('End')
+ assert.match(await r.locator('.pcUnits').innerText(),/Exact match/)
+ await r.locator('[data-local=roomReset]').click()
+ assert.equal(await r.locator('[data-probe="2"]').getAttribute('aria-pressed'),'true')
+}
 ;(async()=>{
  const b=await chromium.launch({channel:'chrome'})
  try{
@@ -58,10 +101,11 @@ async function project(page,width){
    await r.locator('button[data-range="0"]').click()
    assert.equal(await run(),1)
    await page.emulateMedia({reducedMotion:'reduce'})
+   await reconstruct(page,width)
    assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth),width)
    assert.deepEqual(errors,[])
    await page.close()
-   console.log('PASS 6,100 score positions at 122 settings, presets and reset at',width)
+   console.log('PASS 6,100 score positions at 122 settings, presets, 80 comparisons in original units and reset at',width)
   }
  }finally{await b.close()}
 })()
