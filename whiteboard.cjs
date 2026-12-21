@@ -51,7 +51,7 @@ module.exports={
  'bias-variance-and-learning-curves':['Derive the decomposition at one input',
  'Assume Y = f(x) + ε with zero conditional mean noise and conditional variance σ². The new noise is independent of the training set. Let m be the average prediction across independently trained fits.',
  'Write the error as (f(x) − m) + (m − f̂(x)) + ε. Square the sum and take expectations. Each cross term vanishes because the random deviations have zero mean and the new noise is independent.',
- 'Expected squared prediction error becomes squared bias + variance of fitted predictions + σ². One train/test gap cannot separately identify these three terms. The identity does not directly decompose zero-one error.'],
+ 'Expected squared prediction error becomes squared bias + variance of fitted predictions + σ². For our cars, blend weight w on the sample mean with 1 − w on 19. Expected loss above the noise is (4/9)(1 − w)² + 26w²/(9n) for n independent draws. Its derivative vanishes at w = 4n/(4n + 26). In practice these population quantities are unknown. One train/test gap cannot separately identify these three terms. The identity does not directly decompose zero-one error.'],
  'thresholds-roc-and-precision-recall':['Price a false decision',
  'Assume correct decisions have zero incremental cost. Let p be a calibrated probability, C₊ the cost of a false alarm and C₋ the cost of a miss. Acting costs (1 − p)C₊ in expectation. Doing nothing costs pC₋.',
  'Choose the cheaper action. Rearranging (1 − p)C₊ < pC₋ gives p > C₊/(C₊ + C₋). If a miss costs four times a false alarm, the cutoff is 0.2.',

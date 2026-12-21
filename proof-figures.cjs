@@ -7,6 +7,17 @@ const hitters=require('./isl-6.cjs').lessons[2].run(0,1)
 const groups=require('./mini-groups.cjs').data
 const foundation=require('./mini-foundations.cjs').data
 module.exports={
+ 'bias-variance-and-learning-curves':{
+  data:require('./mini-evaluation.cjs').data.mpg,
+  steps:[
+   ["All three cars have 112 horsepower. Imagine that you know their exact average mileage. Which of the three will come next? Even a perfect average leaves some error on an individual car.",
+    "Define noise at one input","Next car",1,3,1,1,3,"Pick 22 mpg"],
+   ["Draw one training car, then draw a fresh car independently. How much should you trust that single training value? Mix it with a fixed guess of 19 mpg and inspect all nine possible squared errors.",
+    "Why the cross terms cancel","Weight on training car",0,100,1,0,50,"Try half"],
+   ["Draw more training cars. Can we trust their average more? Compare using 19 every time, using the training average, and picking the best blend for this population.",
+    "Derive the best weight and the limits of the result","Training draws",1,100,1,1,10,"Try 10 draws"]
+  ]
+ },
  'cross-validation-and-tuning':{
   data:null,
   steps:[
