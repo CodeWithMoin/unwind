@@ -239,13 +239,17 @@ module.exports={
  {
   concept:'Additive models',topic:'Watch the gap',
   title:'Must two groups follow the same curve?',
-  summary:'Predict pay from age, year and education. If each input adds its own effect, the two education curves can bend but their vertical gap stays fixed.',
-  prompt:'Move from 30 to 60. Watch the pay gap. Then allow an interaction so that education can change the slope with age. Try the same ages again.',
+  summary:'Compare predicted pay for two education groups at the same age and year. If both share the same age curve, their gap stays fixed. A gap alone cannot tell us what college caused.',
+  prompt:'Switch to Interaction. Does the gap widen from 30 to 60? Then check 2009. Does the more flexible rule make better predictions for both groups?',
   controls:[['Age',25,65,1,30,' years'],['Model',0,1,1,0,'',['Additive','Interaction']]],
   run:function run(age,interaction){
    // Both fits use all five education levels. Compare two at the same year.
    const models=
     /*gam*/[[90.58996352975,7.01436197123,-5.06186804082,0.52975161718,1.16327535968,10.81270929674,23.28400077987,37.88225270357,62.44018480257],[91.29485505144,4.20964911402,-5.27856434878,0.6473929098,1.2031881345,10.70705874891,22.5634845395,37.54332941651,60.71596388978,0.98589993632,5.46196711478,1.98553937727,4.9373060541]]
+   // Each row is [workers, additive RMSE, interaction RMSE] from separate
+   // fits on 2003–08. Rows are training, all 2009, then five education groups.
+   const evaluation=
+    /*evaluation*/[[2611,34.85822032063,34.80792480668],[389,37.00773278016,36.82761084472],[37,23.63050234981,23.0822677399],[125,36.33007761785,36.1415734361],[73,31.62835782649,30.92114871089],[90,35.52952477251,35.57286668191],[64,50.07517251504,50.14277440015]]
    const b=models[interaction],year=2006
    function predict(a){
     const t=(a-40)/10
@@ -255,7 +259,7 @@ module.exports={
    const pair=predict(age),gap=pair[1]-pair[0]
    const curve=Array.from({length:41},(_,i)=>[i+25,...predict(i+25)])
    const slope=interaction?b[11]-b[9]:0
-   return {pair,gap,slope,year,curve,baseGap:b[7]-b[5],t:(age-40)/10,
+   return {pair,gap,slope,year,curve,evaluation,baseGap:b[7]-b[5],t:(age-40)/10,
     bars:[['High school',pair[0]],['College',pair[1]],['Gap',gap]],
     result:'At age '+age+', the predicted gap is $'+gap.toFixed(1)+'k. '+(interaction?'Each additional decade changes the gap by about $'+Math.round(slope*1000).toLocaleString('en-US')+'.':'Every age gets the same gap by design.')}
   },

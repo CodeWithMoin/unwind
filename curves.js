@@ -198,7 +198,7 @@ window.lessonCharts=({blue,red,green,ink,fmt,label,line,svg,headline,key})=>{
    evidence:['Check each age’s contribution',`<p>Each bar shows a separate refit. Taller bars mean a larger change within the current window. The bars rescale when the window changes. The main curve stays on the original data. Try a radius of 4 at age 18 and raise pay at age 21. Which way does the line tilt? A radius of ${radius} uses observed ages strictly between ${a-radius} and ${a+radius}.</p><table class="wages"><thead><tr><th>Age</th><th>People</th><th>Each</th><th>Total weight</th></tr></thead><tbody>${included.map(([u,n])=>`<tr><th>${u}</th><td>${n}</td><td>${fmt(weight(u),4)}</td><td>${fmt(n*weight(u),3)}</td></tr>`).join('')}</tbody></table>`]
   }
  }
- function additive(out,[a,interaction],step){
+ function additive(out,[a,interaction],step,frame,group=1){
   const {curve,pair,baseGap,gap,t,slope,year}=out
   const {x,y,grid,guide,taps}=axes(25,65,60,160)
   const summary=`Age ${a} · ${interaction?'Changing':'Fixed'} gap · ${cash(gap)}`
@@ -209,20 +209,32 @@ window.lessonCharts=({blue,red,green,ink,fmt,label,line,svg,headline,key})=>{
   }
   const gapAt=u=>cash(curve[u-25][2]-curve[u-25][1])
   const addition=(interaction?'Interaction':'Additive')+' gap · 30 yrs '+gapAt(30)+' · 60 yrs '+gapAt(60)
-  return {summary,caption:'Wage · year held at '+year,
+  const groups=['Train','All','Below HS','High school','Some college','College','Advanced']
+  const dollars=v=>'$'+Math.round(v*1000).toLocaleString('en-US')
+  const [n,base,extra]=out.evaluation[group]
+  const direction=extra>base?'higher':'lower'
+  const change=`Interaction RMSE is ${dollars(Math.abs(extra-base))} ${direction} for these ${n} workers.`
+  const tabs=[1,3,5].map(i=>`<button data-probe="${i}" aria-pressed="${group===i}">${groups[i]}</button>`).join('')
+  const held=`<div class="probeText statInfo">Check 2009 · models refitted on 2003–08</div>
+   <div class="transport lambdaPicks groupPicks" role="group" aria-label="2009 group to evaluate">${tabs}</div>
+   <div class="heldScores"><div class="smoothScores">${row('Additive RMSE',dollars(base))}${row('Interaction RMSE',dollars(extra))}</div>
+   ${key(change+' One year gives limited evidence.')}</div>`
+  const allScores=`<table class="wages"><thead><tr><th>Group</th><th>Rows</th><th>Additive</th><th>Interaction</th></tr></thead>
+    <tbody>${out.evaluation.map(([size,b,e],i)=>`<tr class="${group===i?'markedFit':''}"><th>${groups[i]}</th><td>${size}</td><td>${dollars(b)}</td><td>${dollars(e)}</td></tr>`).join('')}</tbody></table>`
+  return {summary,caption:'Full fit · year held at '+year,
    body:headline('Pay gap at '+a,cash(gap))+
     svg(summary+'. High school '+cash(pair[0])+', college '+cash(pair[1]),grid+guide(a)+
      series(curve.map(([u,v])=>[x(u),y(v)]),blue)+
      (step===0?'':series(curve.map(([u,,w])=>[x(u),y(w)]),green,true)+fade(compare(a)))+
      (step===2||step===-1?fade(compare(a<45?60:30,true),3):'')+taps,201)+
     key(step===0?'Start with the high school group.':addition)+
-    row(color('━ High school graduate',blue),cash(pair[0]))+row(color('┄ College graduate',green),cash(pair[1])),
+    row(color('━ High school graduate',blue),cash(pair[0]))+row(color('┄ College graduate',green),cash(pair[1]))+(step<0?held:''),
    math:[
     'At age '+a+', t = '+fmt(t)+' decades from 40. At year '+year+' the year adjustment is zero.',
     'At age 40 the education offsets differ by '+cash(baseGap)+'. The shared cubic cancels at every age.',
     'Gap ≈ '+fmt(baseGap,3)+' + ('+fmt(slope,3)+' × '+fmt(t)+') ≈ '+fmt(gap,3)+' thousand dollars.'
    ],
-   evidence:['Compare the same two groups across ages',`<table class="wages"><thead><tr><th>Age</th><th>High school</th><th>College</th><th>Gap</th></tr></thead><tbody>${[30,40,50,60].map(u=>{const [,l,h]=curve[u-25];return `<tr><th>${u}</th><td>${cash(l)}</td><td>${cash(h)}</td><td>${cash(h-l)}</td></tr>`}).join('')}</tbody></table><p>The gap uses unrounded predictions. The fitted groups describe associations in this sample.</p>`]
+   evidence:['Compare the same two groups across ages',`<table class="wages"><thead><tr><th>Age</th><th>High school</th><th>College</th><th>Gap</th></tr></thead><tbody>${[30,40,50,60].map(u=>{const [,l,h]=curve[u-25];return `<tr><th>${u}</th><td>${cash(l)}</td><td>${cash(h)}</td><td>${cash(h-l)}</td></tr>`}).join('')}</tbody></table><p>The curves use all 3,000 records. A gap describes association. The two groups could also differ in occupation or experience.</p><p>For a separate prediction check we fit each model on 2,611 earlier workers and evaluated it on all 389 workers in 2009, including ages outside the plot. RMSE in dollars gives more weight to larger errors. Lower is better.</p>${allScores}<p>All pools the five education groups in 2009. The overall score is the square root of the count-weighted average of squared group scores. Small changes can fluctuate across years.</p>`]
   }
  }
  return {

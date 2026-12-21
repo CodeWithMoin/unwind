@@ -401,7 +401,12 @@ const checks = {
     close(sum(shifts.map(o=>(o.a-age)*o.dollars)),0,1e-5)
     close(sum(shifts.map(o=>o.n)),count)
   },
-  'isl-generalized-additive-models'([low,high,gap],age,interaction){
+  'isl-generalized-additive-models'([low,high,gap],age,interaction,{evaluation}){
+    const [train,all,...groups]=evaluation
+    close(train[0]+all[0],3000)
+    close(sum(groups.map(g=>g[0])),all[0])
+    for(const col of [1,2])close(Math.sqrt(sum(groups.map(g=>g[0]*g[col]**2))/all[0]),all[col])
+    assert(all[2]<all[1]&&groups[3][2]>groups[3][1])
     close(gap,high-low)
     close(gap,interaction?26.836+(age-40)*.09994:27.06954,.001)
   },

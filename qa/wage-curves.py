@@ -93,7 +93,21 @@ edu=w.education.cat.codes.to_numpy()
 assert list(w.education.cat.categories)[1:4:2]==['2. HS Grad','4. College Grad']
 D=np.eye(5)[edu,1:]
 A=np.column_stack((basis[:,:4],w.year.to_numpy()-2006,D))
-gam=[fit(A).tolist(),fit(np.column_stack((A,D*basis[:,1:2]))).tolist()]
+designs=[A,np.column_stack((A,D*basis[:,1:2]))]
+gam=[fit(F).tolist() for F in designs]
+# Time split. The chart uses full-data fits, while evaluation refits on earlier years.
+heldout=w.year.to_numpy()==2009
+groups_2009=[~heldout,heldout,*[heldout&(edu==k) for k in range(5)]]
+evaluation=[[int(g.sum())] for g in groups_2009]
+for F in designs:
+    early=F[~heldout]
+    b=np.linalg.lstsq(early,wage[~heldout],rcond=None)[0]
+    q,r=np.linalg.qr(early,mode='reduced')
+    np.testing.assert_allclose(F@b,F@np.linalg.solve(r,q.T@wage[~heldout]),atol=1e-8)
+    residual=F@b-wage
+    for dst,mask in zip(evaluation,groups_2009):
+        dst.append(float(np.sqrt(np.mean(residual[mask]**2))))
+print('PASS time split ·',evaluation[0][0],'train and',evaluation[1][0],'held out across 5 groups')
 src=Path(__file__).resolve().parents[1]/'isl-7.cjs'
 text=src.read_text()
 groups=[[int(a),int(b),round(c,9)] for a,b,c in zip(x,n,m)]
@@ -105,7 +119,7 @@ def clean(obj):
     return round(float(obj),11)
 
 
-for name,data in dict(ages=groups,polys=polys+[steps],joins=joins,edf=dfs,gam=gam,validation=scores).items():
+for name,data in dict(ages=groups,polys=polys+[steps],joins=joins,edf=dfs,gam=gam,evaluation=evaluation,validation=scores).items():
     marker='/*'+name+'*/'
     text,count=re.subn(re.escape(marker)+r'[^\n]+',marker+json.dumps(clean(data),separators=(',',':')),text)
     assert count==(3 if name=='ages' else 1),name
