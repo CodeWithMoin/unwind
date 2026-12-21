@@ -310,3 +310,9 @@
 .smoothScores .classPair{display:block;text-align:center;font-size:14px}
 .smoothScores b{display:block;margin-top:2px;color:var(--ice);font-size:16px}
 .markedFit{background:#edf3fa;color:#174875}
+.treeVote{text-align:center;font-size:14px;margin-top:9px}
+.treeVote>b{color:var(--ice)}
+.treeBag{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:3px;margin-top:7px}
+.treeBag span{font:500 13px/24px var(--mono);background:#eeede5;border-radius:3px}
+.treeBag .inBag{background:#204f8a;color:white}
+.treeVote .classPair{color:var(--fg);text-align:left}

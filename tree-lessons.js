@@ -136,25 +136,42 @@ window.lessonCharts=({blue,red,green,ink,fmt,label,line,svg,headline,key})=>{
    if(old&&old!==value&&bar.animate)bar.animate([{width:old+'px'},{width:value+'px'}],{duration:420,easing:'ease-out'})
   })
  }
- function forest(out,[trees,features],step){
+ function forest(out,[trees,features],step,frame,inspect=1){
   const {first,covered,all,oob}=out
   const {votes,eligible,actual}=first
   const summary=eligible+' of '+trees+' trees can grade player 1 · '+covered+' of 24 players covered'
-  const size=trees>50?17:trees>10?30:32,cols=trees>50?20:10
+  const id=Math.min(inspect,trees)
+  const vote=votes[id-1],bag=out.bags[id-1]
+  const reason=vote.copies?'Trained on player 1 · excluded':'Never saw player 1 · eligible'
+  const picked='Tree '+id+' · '+vote.copies+(vote.copies===1?' copy':' copies')+' of player 1'
+  const description=picked+'. '+reason+'. Estimate '+cash(Math.exp(vote.value))
+  const coverage=covered===24?'All 24 players have a vote.':'No votes for players '+out.voteCounts.flatMap((v,j)=>v?[]:[j+1]).join(' and ')+'. Both scores omit them.'
+  const size=trees>50?17:trees>10?30:32,cols=trees>50?20:Math.min(trees,10)
   const tiles=votes.map((v,i)=>{
    const x=180-cols*size/2+(i%cols)*size,y=51+size*Math.floor(i/cols)
-   return show(box(x,y,size-3,size-3,v.copies?'#ece9df':green,3)+
-    label(x+(size-3)/2,y+size*.59,step===0?v.copies:v.copies?'×':'✓',v.copies?ink:'white',Math.min(size*.64,15)),i%cols/2)
+   const tile=box(x,y,size-3,size-3,v.copies?'#ece9df':green,3)+
+    label(x+(size-3)/2,y+size*.59,step===0?v.copies:v.copies?'×':'✓',v.copies?ink:'white',Math.min(size*.64,15))
+   if(step>=0)return show(tile,i%cols/2)
+   return `<g data-probe="${i+1}">${tile}<rect x="${x-1}" y="${y-1}" width="${size-1}" height="${size-1}" rx="4" fill="transparent" stroke="${id===i+1?ink:'none'}" stroke-width="2"/></g>`
   }).join('')
   const y=51+size*Math.ceil(trees/cols)
   const clue=step===0?'How many times did the tree draw player 1?':step===1?'Keep predictions from the green trees':step===2?'Repeat with a new eligible set for each row':'Which trees left player 1 out?'
+  const draws=`<div class="treeBag" role="img" aria-label="Training player numbers in draw order: ${bag.map(v=>v+1).join(', ')}">${bag.map(v=>`<span class="${v===0?'inBag':''}">${v+1}</span>`).join('')}</div>`
+  const inspectTree=`<div class="treeVote"><b>${picked}</b>${draws}${key('Each number is a player drawn for tree '+id+'.') }${row(reason,cash(Math.exp(vote.value)))}</div>`+
+    row('Eligible trees together',cash(Math.exp(first.oob)))+key('The check means eligible, even if the estimate misses the actual $75k.')
+  const overview=out.voteCounts.map((v,i)=>{
+   const x=6+i%6*59,y=35+Math.floor(i/6)*36
+   return box(x,y,53,30,v?'#e5efe9':'#f8e5dd')+label(x+26,y+12,'P'+(i+1),ink,10)+label(x+26,y+26,v,v?green:red,13)
+  }).join('')
   return {summary,caption:features===2?'Bagging · 24 Hitters players':'Forest · one input per split',
-   body:headline('Eligible for player 1',eligible+' / '+trees)+
-    svg(summary,label(180,16,clue,ink,13)+label(180,37,'Tree 1 drew them 3 times · tree 2 drew them 0 times')+tiles+
-      (step===2?label(180,y+18,covered+' players have at least one vote'):''),step===2?y+26:y+3)+
-     key(step===0?'Zero copies means an unseen player.':'✓ Can vote　× Trained on this player')+
+   probe:step<0?{name:'Inspect a tree',min:1,max:trees,value:id,description}:undefined,
+   body:headline(step===2?'Players scored':'Eligible for player 1',step===2?covered+' / 24':eligible+' / '+trees)+
+    (step===2?svg(coverage+' Eligible trees by player: '+out.voteCounts.join(', '),label(180,18,'Eligible trees for each player')+overview,180):
+     svg(summary,label(180,16,clue,ink,13)+label(180,37,step<0?'Tap a tile or move the slider below the scores':'Tree 1 drew them 3 times · tree 2 drew them 0 times')+tiles,y+3))+
+     key(step===0?'Zero copies means an unseen player.':step===2?coverage:'✓ Can vote　× Trained on this player')+
+     (step<0?inspectTree:'')+
      row('All trees · MSE',fmt(all,3))+row('Out of bag · MSE',fmt(oob,3))+
-     key('Mean squared log error (MSE) · '+covered+' of 24 players scored'),
+     key('Mean squared log error (MSE) · '+covered+' of 24 players scored. '+(step<0?coverage+' The all-tree score includes trees that saw the answer.':'')),
    math:[
     'P(omitted) = (23 / 24)²⁴ ≈ '+pct((23/24)**24)+'. Expect about '+fmt(trees*(23/24)**24)+' eligible trees. This draw gives '+eligible+'.',
     'Mean of '+eligible+' votes ≈ '+fmt(first.oob,4)+'. Player 1 contributes ('+fmt(first.oob,4)+' − '+fmt(actual,4)+')² ≈ '+fmt((first.oob-actual)**2,4)+'.',

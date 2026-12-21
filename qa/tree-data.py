@@ -142,9 +142,10 @@ def grow(rows,depth,r,mode):
 
 for mode,settings in enumerate(out[3],1):
     generator=rng(1)
-    preds,omitted=[],[]
+    preds,omitted,draws=[],[],[]
     for i in range(100):
         bag=np.array([int(next(generator)*24) for _ in train])
+        draws.append(bag.tolist())
         preds.append(grow(bag,3,rng((i+1)*7919),mode))
         omitted.append(~np.isin(train,bag))
         if i<20:
@@ -165,6 +166,9 @@ for mode,settings in enumerate(out[3],1):
             mean=np.mean(preds,axis=0)
             oob=np.ma.array(preds,mask=~np.array(omitted)).mean(axis=0)
             assert result['covered']==valid.sum()
+            assert result['bags']==draws
+            np.testing.assert_array_equal(result['voteCounts'],np.sum(omitted,axis=0))
+            np.testing.assert_allclose([v['value'] for v in result['first']['votes']],np.array(preds)[:,0],atol=1e-8)
             for name,pred in [('all',mean),('oob',oob)]:
                 np.testing.assert_allclose(result[name],np.mean((pred[valid]-target[:24][valid])**2),atol=1e-8)
                 np.testing.assert_allclose(result['first'][name],pred[0])

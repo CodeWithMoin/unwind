@@ -138,8 +138,8 @@ module.exports={
  {
   concept:'Random forests',topic:'Follow one player through the forest',
   title:'Which trees get to grade a prediction?',
-  summary:'Each tree practices on a different sample of players. For a fairer check on player 1, only count trees that never saw that player. Those trees are out of bag.',
-  prompt:'Each tile is one tree. Switch from both inputs to one random input per split. The trees can change their guesses. Can they still vote for the same players?',
+  summary:'Each tree draws 24 players, allowing repeats. To check a prediction for player 1, use only trees that left that player out of training. Player 1 is “out of bag” for those trees.',
+  prompt:'Inspect trees 1 and 2. Which one guessed the $75k salary exactly? Which one gets a vote? Then try five trees and see who has no votes.',
   controls:[['Trees',5,100,5,10],['Inputs per split',1,2,1,2,'',['One random','Both']]],
   run:function run(trees,features){
    // 24 players. Years of experience, hits, then 1987 salary in $1,000.
@@ -187,7 +187,7 @@ module.exports={
    const scored=records.filter(r=>r.eligible>0)
    const mse=key=>mean(scored.map(r=>(r.actual-r[key])**2))
    const all=mse('all'),oob=mse('oob'),first=records[0]
-   return {first,all,oob,covered:scored.length,
+   return {first,all,oob,bags,voteCounts:records.map(r=>r.eligible),covered:scored.length,
     bars:[['All trees MSE',all],['Out of bag MSE',oob]],
     result:first.eligible+' trees can grade player 1. Across the '+scored.length+' players with a vote, mean squared log error is '+oob.toFixed(3)+' out of bag versus '+all.toFixed(3)+' using every tree.'}
    function players(){return (
