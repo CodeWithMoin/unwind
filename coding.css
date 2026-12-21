@@ -1,0 +1,69 @@
+.codeRun{border:1px solid var(--hair);background:#fffef8;border-radius:12px;margin:16px 0 24px;padding:12px clamp(14px,3vw,26px) 16px;font:16px/1.45 var(--sans);font-variant-numeric:tabular-nums}
+.runHead,.runNav,.runMenu,.runSteps,.runStats{display:flex;align-items:center;gap:6px}
+.runHead,.runTask{color:var(--heat);letter-spacing:.06em;font:13px/1.2 var(--mono);text-transform:uppercase}
+.runHead,.runNav{justify-content:space-between}
+.runTask{margin-bottom:8px}
+.runBack{display:inline-block;margin-top:18px}
+.codeRun p{margin:0;font:inherit;color:inherit}
+.codeRun .runAsk{font:clamp(22px,2vw,28px)/1.19 var(--serif);text-wrap:pretty}
+.codeRun .runContext{color:#525448;margin:7px 0 16px}
+.codeRun button{font:500 15px/1.3 var(--sans);border:1px solid var(--hair);border-radius:6px;color:var(--ice);padding:7px 10px;min-height:38px;background:transparent;cursor:pointer}
+.codeRun button:hover:not(:disabled){border-color:var(--ice)}
+.codeRun button:disabled{color:#79786e;cursor:default}
+.codeRun .runReset{border-color:transparent;margin-right:-7px}
+.runNav{font-weight:600}
+.runNav button{font-size:19px}
+.runMenu,.runSteps{margin:9px 0;flex-wrap:wrap;align-items:stretch}
+.runSteps button,.runMenu button{flex:1;padding-inline:4px}
+.runMenu button{font-size:14px}
+.codeRun [aria-pressed=true]{border-color:var(--ice);background:#eaf0fa;font-weight:600}
+.codeRun .runSteps [aria-pressed=true],.codeRun .runNext{color:white;background:var(--ice);border-color:var(--ice)}
+.codeRun .runRule,.codeRun .runNote{margin:12px 0}
+.codeRun .runNote{padding-left:12px;border-left:3px solid var(--heat)}
+.codeRun table{border-collapse:collapse;width:100%;font-size:15px;line-height:1.3}
+.codeRun th,.codeRun td{text-align:right;padding:6px 3px;border-bottom:1px solid var(--hair)}
+.codeRun th:first-child{text-align:left}
+.codeRun th[scope=row]{font-weight:normal}
+.codeRun thead{background:var(--wash)}
+.codeRun td:last-child{color:var(--ice)}
+.runStats{margin:12px 0;align-items:stretch}
+.runStats div{flex:1;background:#edf2f7;color:#343f51;border-radius:6px;padding:7px 4px;text-align:center;font-size:14px}
+.runStats strong{display:block;color:var(--ice);font-size:21px;font-weight:500}
+.runUser ul{padding-left:18px;font-size:14px;margin-top:6px}
+.runFoot{font-size:13px;color:#626355;margin-top:12px}
+@media(max-width:540px){
+ .codeRun{font-size:15px;margin-inline:-6px}
+ .codeRun table,.runStats div{font-size:13px}
+ .runMenu button{flex:1 0 42%}
+ .codeRun button{padding:6px 4px;font-size:14px;min-height:40px}
+ .runNav button{min-width:40px}
+ .codeRun th,.codeRun td{padding:6px 2px}
+ .codeRun td:last-child{hyphens:auto}
+ .codeRun table button{font-size:13px}
+ .runSteps,.runMenu{gap:4px}
+}
+@media(max-width:359px){
+ .codeRun{padding-inline:9px}
+ .codeRun table{font-size:12px}
+ .runSteps button{font-size:13px}
+}
+@media(prefers-reduced-motion:no-preference){
+ .runOutput table tbody tr{animation:showRecord .24s ease-out}
+ @keyframes showRecord{from{opacity:.45;transform:translateY(3px)}}
+}
+.rowDecision{color:#6a5649}
+.rowDecision.yes{color:#135a4b;font-weight:600}
+.runClock,.weekLabels{display:flex;justify-content:space-between;font-size:13px}
+.runClock{gap:4px;margin:10px 0;line-height:1.3}
+.runClock span{flex:1;padding:7px 3px;background:#e9f2ed;text-align:center;color:#175443;border-radius:5px}
+.runClock span.later{background:var(--wash);color:#66584e}
+.runClock span.scoring{background:#eaf0fa;color:var(--ice)}
+.runClock b{display:block;margin-top:3px}
+.weekTrack{position:relative;height:10px;background:#eeede6;margin:10px 0 4px}
+.weekTrack span,.weekTrack i{position:absolute;inset-block:0;background:var(--ice)}
+.weekTrack i{background:var(--heat);width:3px;inset-block:-4px}
+.weekLabels{margin-bottom:6px}
+.weekLabels span:nth-child(2){color:var(--heat);margin-left:auto;margin-right:9%}
+@media(max-width:540px){#sql-history .runMenu button{flex-basis:28%}
+#sql-history .runMenu button:nth-child(-n+2){flex-basis:45%}
+.runClock{font-size:12px}}

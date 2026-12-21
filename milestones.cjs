@@ -1,6 +1,6 @@
 // Each checkpoint asks for evidence of a skill the lesson quiz cannot measure.
 module.exports=[
- ['Build a trustworthy dataset','coding.html#sql-history','Point-in-time SQL','Reconstruct one row as it would have appeared at prediction time. Explain why a late event must stay out even if its timestamp is earlier.','I can state the row, label, cutoff, missing values and unit of splitting.'],
+ ['Build a trustworthy dataset','coding.html#sql-history','Point-in-time SQL','A $5 purchase gets corrected to $6 at hour 3. Which amount could you use to make a prediction at hour 3? Trace the records, then compare hour 4.','I can state the row, label, cutoff, missing values and unit of splitting.'],
  ['Check a numerical calculation','coding.html#cosine-top-k','Sparse vector retrieval','Rank three vectors by hand, then compare with the Python solution. Explain why a zero vector needs a policy.','I can derive cosine similarity and handle ties and empty vectors.'],
  ['Diagnose an overfit','overfitting.html','Worked diagnosis','Explain how you would distinguish a misleading split from excessive model complexity. Choose a simpler baseline and say what happens to validation error.','I can distinguish training loss, validation error and a final test.'],
  ['Implement a classifier','coding.html#logistic-gradient','Logistic loss in Python','Start from the log likelihood. Derive the gradient, implement it and test logits near ±1000. Explain why the intercept is treated separately.','I can check a derivative numerically and explain the penalty.'],

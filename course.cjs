@@ -15,7 +15,7 @@ module.exports=({read,put,has,ic,page,lesson,search,esc,names})=>{
  const fmt=n=>String(n).padStart(2,'0'),path=l=>'learn-'+l.id+'.html'
  const pageFor=(id,title,desc,html)=>{
   pages.push(id)
-  page(id,title,desc,`<div class="wrap course" id="study">${html}</div><script src="course.js"></script>`,'<link rel="stylesheet" href="course.css">')
+  page(id,title,desc,`<div class="wrap course" id="study">${html}</div><script src="course.js"></script>`,'<link rel="stylesheet" href="course.css">'+(id==='coding'?'<link rel="stylesheet" href="coding.css">':''))
  }
  const link=(url,label,style='')=>`<a href="${url}" class="action ${style}">${esc(label)} ${ic('arrow')}</a>`
  const row=l=>`<a class="unitLink" href="${path(l)}" data-lesson="${l.id}"><span>${fmt(lessons.findIndex(x=>x.id===l.id)+1)}</span>${esc(l.title)}${ic('arrow')}</a>`
@@ -174,6 +174,9 @@ module.exports=({read,put,has,ic,page,lesson,search,esc,names})=>{
  if(has('practice/catalog.json')){
   const tasks=JSON.parse(read('practice/catalog.json'))
   const pythonCount=tasks.length
+  const runs=require('./coding-runs.cjs')
+  put('coding.css',read('coding.css'))
+  put('coding-runs.js',runs.script)
   if(has('practice/sql.json'))tasks.push(...JSON.parse(read('practice/sql.json')))
   pageFor('coding','ML coding practice in Python and SQL','Practice applied ML coding in Python and SQL with a local workbook and reference tests.',`<article class="lecture coding"><a class="backCourse" href="course.html">← Classical ML</a><h1>Coding practice<span>.</span></h1>
    <p class="leadText">Implement each function before reading the solution. Explain its running time and name a case that breaks the obvious approach.</p>
@@ -181,7 +184,7 @@ module.exports=({read,put,has,ic,page,lesson,search,esc,names})=>{
    <nav aria-label="Choose a coding problem" class="problemLinks">${tasks.map((x,i)=>'<a href="#'+x.id+'">'+fmt(i+1)+' · '+esc(x.title)+'</a>').join('')}</nav>
    ${tasks.map((x,i)=>{
     search(x.title,x.prompt.slice(0,110),'coding.html#'+x.id,'implement '+(i<pythonCount?'python':'SQL')+' coding from scratch','Coding')
-    return `<section id="${x.id}"><div class="folio">${i<pythonCount?'Python':'SQL'} · Problem ${fmt(i+1)}</div><h2>${esc(x.title)}</h2><p>${esc(x.prompt)}</p>${[['Hint',x.hint],['Tests',x.tests],['Solution',x.solution]].map(([name,value])=>`<details><summary>${name}</summary>${name==='Hint'?'<p>'+esc(value)+'</p>':'<pre tabindex="0"><code>'+esc(value)+'</code></pre>'}</details>`).join('')}</section>`}).join('')}</article>`)
+    return `<section id="${x.id}"><div class="folio">${i<pythonCount?'Python':'SQL'} · Problem ${fmt(i+1)}</div><h2>${esc(x.title)}</h2>${runs.markup(x)}<p>${esc(x.prompt)}</p>${[['Hint',x.hint],['Tests',x.tests],['Solution',x.solution]].map(([name,value])=>`<details><summary>${name}</summary>${name==='Hint'?'<p>'+esc(value)+'</p>':'<pre tabindex="0"><code>'+esc(value)+'</code></pre>'}</details>`).join('')}${runs.back(x,tasksByChapter)}</section>`}).join('')}</article><script src="coding-runs.js"></script>`)
   put('practice.zip',require('fs').readFileSync('practice.zip'))
  }
  if(has('design-cases.cjs'))require('./design.cjs')({pageFor,esc,search,link,fmt})
