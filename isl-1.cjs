@@ -142,8 +142,8 @@ module.exports={
   slug:'rows-and-features',concept:'Features and weights',topic:'Read one row',
   title:'How does a table become a prediction?',
   summary:'Return to the wage survey. Each row is one worker. The model reads two clues, age and survey year, to predict one number.',
-  prompt:'Start at $110.27k for age 40 in 2006. With the original weights, subtract $700 per year younger and $1,200 per year earlier. Tap a row to see the calculation.',
-  controls:[['Worker',1,3,1,2,'',['Row 1','Row 2','Row 3']],['Age effect per year ($k)',0,2,.1,.7,'']],
+  prompt:'Choose a worker. Start at $110,270 for age 40 in 2006. Change what each year of age adds. Does a better guess for one person help everyone?',
+  controls:[['Worker',1,3,1,2,'',['Row 1','Row 2','Row 3']],['Age weight per year ($k)',0,2,.1,.7,'']],
   run:function run(row,ageEffect){
     // First three workers. Wage is rounded to the nearest $10.
     const X = [[18,2006],[24,2004],[45,2003]]
@@ -153,8 +153,13 @@ module.exports={
     const guess = guesses[row-1]
     const actual = y[row-1]
     const miss = actual-guess
+    const three = Math.sqrt(guesses.reduce((s,p,i)=>s+(y[i]-p)**2,0)/3)
+    // For all 3,000 workers, x = age − 40 and b = pay − 110.27 − 1.2 × (year − 2006).
+    // Sum (b − ageEffect × x)² from the raw, unrounded Wage records.
+    const sumBB=5208439.662620251, sumBX=291558.64997159713, sumXX=417040
+    const full=Math.sqrt((sumBB-2*ageEffect*sumBX+ageEffect**2*sumXX)/3000)
     return {
-      X,y,guesses,miss,
+      X,y,guesses,miss,three,full,
       bars:[['Prediction ($k)',guess],['Observed pay ($k)',actual]],
       result:'The model '+(miss>0?'underestimates':'overestimates')+' this worker’s pay by $'+Math.abs(miss).toFixed(2)+'k.'
     }
@@ -165,7 +170,7 @@ module.exports={
     'Why subtract 40 and 2006? We chose them as a convenient starting point. The differences count how many years to move from there. Multiply each difference by its weight. Adding these two products is a dot product. Add the starting value, called the intercept, to get predicted pay.',
     'Apply the same rule to all three rows. We write the resulting list as ŷ, pronounced “y hat”. Subtract a prediction from the corresponding actual wage to get a residual.'],
   deeper:['Read the symbols','xᵢⱼ means the value in row i and column j. In the raw table x₂₁ = 24. Let Z be the centered table, so z₂₁ = 24 − 40. With weights w, the product Zw has shape (3 × 2)(2 × 1) = 3 × 1. Add the intercept to each row. Least squares chooses weights and an intercept to minimize the sum of squared residuals.'],
-  pitfall:'The first chart could bend. A single age weight forces the same increase from 25 to 26 as from 65 to 66. The displayed workers were used to fit the model, so these misses are training errors.',
+  pitfall:'The first chart could bend. A single age weight forces the same increase from 25 to 26 as from 65 to 66. The three displayed workers also appear in the full survey. Both scores measure training error. To check how well the model predicts new people, set aside other workers before fitting.',
   edit:'Replace 1.20 with 0 and run the code. Worker 1 was surveyed in 2006. Why does that prediction stay the same?',
   quiz:['You add education as one numeric input column for all 3,000 people. What shape is X now?','3,000 × 4','3,000 × 3','3 × 3,000',1,'One row per worker and three inputs per row. Wages stay in the separate target vector.'],
   hints:['Keep the answer outside the input table.','','The first dimension counts people.'],

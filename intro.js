@@ -111,16 +111,30 @@ function market({up,days,percent,prediction,groups},[rose,cutoff],step){
  }
 }
 
-function matrix({X,y,miss,bars,guesses},[row,w]){
+function matrix({X,y,miss,bars,guesses,three,full},[row,w],step){
  const [age,year]=X[row-1],a=(age-40)*w,b=(year-2006)*1.2
  const signed=x=>(x<0?'− ':'+ ')+Math.abs(x).toFixed(2)
+ const score=(name,value,start)=>`<div class="weightScore"><span>${name}</span><span><i style="width:${value*2}%"></i><em style="left:${start*2}%"></em></span><b>$${value.toFixed(2)}k</b></div>`
+ const base=[22.451437221998347,40.84363333764524]
+ const diffs=[three-base[0],full-base[1]]
+ const change=x=>'$'+Math.abs(x).toFixed(2)+'k '+(x<0?'lower':'higher')
+ const comment=w===.7?'The marks show the original errors at $700 per year. Try $2,000.':
+  `Compared with $700 per year, error is ${change(diffs[0])} here and ${change(diffs[1])} across the survey.`
+ const split=guesses.map((pred,i)=>`<tr class="${row===i+1?'selected':''}"><th>${i+1}</th><td>${y[i].toFixed(2)}</td><td>${pred.toFixed(2)}</td><td>${(y[i]-pred).toFixed(2)}</td></tr>`).join('')
  return {
   caption:'Wage · first three rows',
   summary:`Row ${row} → $${fmt(bars[0][1],2)}k predicted, $${bars[1][1]}k actual`,
   body:`<table class="wages"><thead><tr><th>Row</th><th>Age</th><th>Year</th><th>Pay ($k)</th></tr></thead>
    <tbody>${X.map(([x,t],i)=>`<tr data-pick="${i+1}" class="${i===row-1?'selected':''}"><th>${i+1}</th><td>${x}</td><td>${t}</td><td>${y[i]}</td></tr>`).join('')}</tbody></table>
-   <div class="dotProduct">${['Start','Age','Year'].map((t,i)=>`<div style="--i:${i}">${t}<small>${['in $k',`${age} − 40 = ${age-40}`,`${year} − 2006 = ${year-2006}`][i]}</small><b>${['110.27',signed(a),signed(b)][i]}</b></div>`).join('')}</div>`+
-   headline('Predicted pay','$'+bars[0][1].toFixed(2)+'k'),
+   <div class="dotProduct">${['Start','Age','Year'].map((t,i)=>`<div style="--i:${i}">${t}<small>${['in $k',`(${age} − 40) × ${fmt(w)}`,`(${year} − 2006) × 1.2`][i]}</small><b>${['110.27',signed(a),signed(b)][i]}</b></div>`).join('')}</div>`+
+   headline('Predicted pay','$'+bars[0][1].toFixed(2)+'k')+
+   `<div class="weightResults"><b>Prediction error · lower is better</b>
+    ${score('These 3',three,base[0])}${score('All 3,000',full,base[1])}
+    <p>${comment}</p><div>${[.7,2].map(v=>`<button data-weight="${v}" aria-pressed="${w===v}">${v===.7?'Original · $700':'Try $2,000'}</button>`).join('')}</div></div>`,
+  evidence:['How are these errors measured?',`<table class="wages"><caption>Pay in $k · miss = actual − guess</caption><thead><tr><th>Row</th><th>Actual</th><th>Guess</th><th>Miss</th></tr></thead><tbody>${split}</tbody></table>
+  <p>Square each miss to keep high and low guesses from cancelling. Average those squares, then take the square root to get back to pay units. This is root mean squared error (RMSE).</p>
+  <p>√((${guesses.map((v,i)=>'('+(y[i]-v).toFixed(2)+')²').join(' + ')}) / 3) ≈ $${three.toFixed(2)}k.</p>
+  <p>We repeat this over all 3,000 original wages, including these three, before rounding. Both are training scores. The smaller set uses wages rounded to $10. A fresh test set would tell us more about new workers.</p>`],
   math:[`Row ${row} of X is [${age}, ${year}]. Its matching y is ${bars[1][1]}.`,
     `110.27 + ${w} × (${age} − 40) + 1.20 × (${year} − 2006) = ${fmt(bars[0][1],2)}.`,
     `ŷ = [${guesses.map(v=>fmt(v,2)).join(', ')}]. Here the residual is ${bars[1][1]} − ${fmt(bars[0][1],2)} = ${fmt(miss,2)}.`]
@@ -247,7 +261,22 @@ window.introLesson=(root,{q,apply})=>{
  challenge.innerHTML=`<b>Predict first · optional</b> <span>${prompt}</span><div>${answers.map(t=>`<button aria-pressed="false">${t}</button>`).join('')}</div><p role="status"></p>`
  q('#roomControls').after(challenge)
  const choices=challenge.querySelectorAll('button'),feedback=challenge.querySelector('p')
- let marketQuestion
+ let marketQuestion,weightQuestion
+ function askWeight(){
+  const [row,w]=params
+  const age=data.X[row-1][0]
+  const target=w===0 ? .7 : 0
+  const delta=(age-40)*(target-w)
+  weightQuestion={row,age,target,delta,w}
+  challenge.querySelector('span').textContent=`Keep row ${row}. If we change the age weight from $${Math.round(w*1000)} to $${Math.round(target*1000)}, will its predicted pay rise or fall?`
+ }
+ function answerWeight(i){
+  const {row,age,target,delta,w}=weightQuestion
+  const rise=delta>0
+  apply([row,target])
+  feedback.textContent=(rise===(i===0)?'Right. ':'Look again. ')+
+   `At ${age}, we are ${Math.abs(age-40)} years ${age<40?'below':'above'} 40. The age adjustment goes from ${fmt((age-40)*w,2)} to ${fmt((age-40)*target,2)} thousand dollars. The prediction ${rise?'rises':'falls'} by $${fmt(Math.abs(delta),2)}k.`
+ }
  function askMarket(){
   const [rose,cutoff]=params
   const target=data.percent>=cutoff?55:45
@@ -344,6 +373,7 @@ window.introLesson=(root,{q,apply})=>{
   choices.forEach(b=>b.setAttribute('aria-pressed',String(btn===b)))
   if(draw===market)return answerMarket(i)
   if(draw===wage)return answerWage(i)
+  if(draw===matrix)return answerWeight(i)
   if(isMap)holdMap=true
   const trial=draw.trial?.(data,params)
   const reply=(i===correct?'Right. ':'Look again. ')+(trial?.why??why)
@@ -407,6 +437,14 @@ window.introLesson=(root,{q,apply})=>{
     probe.value=dots[ds.indexOf(min)].dataset.probe
     probe.dispatchEvent(new Event('input'))
    }
+   return
+  }
+  const preset=e.target.closest('button[data-weight]')
+  if(preset){
+   const slider=q('.knob input[type=range]')
+   slider.value=preset.dataset.weight
+   slider.dispatchEvent(new Event('input'))
+   q('button[data-weight="'+preset.dataset.weight+'"]').focus({preventScroll:true})
    return
   }
   const point=e.target.closest('[data-probe]')
@@ -575,12 +613,13 @@ window.introLesson=(root,{q,apply})=>{
    if(widening)finishWage()
    pause();view.classList.remove('adjusting');view.hidden=name==='code';stage=name
   },
-  touched(){replay?.stop();stopWidening();marketQuestion=null;wageQuestion=null;view.classList.add('adjusting');feedback.textContent='';choices.forEach(b=>b.setAttribute('aria-pressed','false'))},
+  touched(){replay?.stop();stopWidening();marketQuestion=null;wageQuestion=null;weightQuestion=null;view.classList.add('adjusting');feedback.textContent='';choices.forEach(b=>b.setAttribute('aria-pressed','false'))},
   paint(out,inputs,tab,part){
    pause()
    data=out;params=inputs;step=tab==='derive'?part:-1
    replay?.update()
    if(draw===market&&!marketQuestion)askMarket()
+   if(draw===matrix&&!weightQuestion)askWeight()
    if(draw===wage&&!wageQuestion)askWage()
    if(playback){
     last=playback.last?playback.last(out):out.rounds.length*2-(isMap?2:1)

@@ -343,3 +343,15 @@
 @media(max-width:480px){.groupCounts button{font-size:13px;min-height:38px}}
 @media(max-width:355px){#gene-expression-clustering .groupCounts{gap:2px}.groupCounts button{font-size:12px}}
 .sampleRange{display:flex;justify-content:space-between;align-items:center;color:var(--dim);font-size:13px;line-height:1.35;margin-top:6px}
+.weightResults{border-top:1px solid var(--hair);margin-top:10px;padding-top:12px;font-size:14px;line-height:1.4}
+.weightResults p{font:14px/1.4 var(--sans);margin:7px 0}
+.weightScore{display:grid;grid-template-columns:68px 1fr 65px;align-items:center;gap:6px;font-variant-numeric:tabular-nums;margin-top:7px}
+.weightScore span+span{background:var(--wash);height:9px;position:relative;border-radius:3px}
+.weightScore i{display:block;background:var(--ice);height:100%;border-radius:3px}
+.weightScore em{position:absolute;inset-block:-3px;width:2px;background:var(--fg)}
+.weightScore b{text-align:right;font-weight:500}
+.weightResults button{font:14px var(--sans);min-height:36px;padding:6px 10px;color:var(--ice);border:1px solid var(--hair);border-radius:5px}
+.weightResults button+button{margin-left:5px}
+.weightResults button[aria-pressed=true]{border-color:var(--ice);background:#eaf1fa}
+@media(max-width:380px){.weightResults button{font-size:13px;padding:6px}}
+@media(prefers-reduced-motion:no-preference){.watching:not(.adjusting) .weightScore i{animation:weightGrow .46s ease-out;transform-origin:left}@keyframes weightGrow{from{transform:scaleX(0)}}}
