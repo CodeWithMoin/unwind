@@ -242,9 +242,10 @@ module.exports={
     const {j,cut,a,b}=best
     const before=guesses[0],previous=mse()
     const corrections=data.map(r=>r[j]<cut?a:b)
-    guesses=guesses.map((v,i)=>v+learn*corrections[i])
     const group=ids.filter(i=>(data[i][j]<cut)===(data[0][j]<cut))
-    history.push({j,cut,a,b,before,previous,residual:target[0],correction:corrections[0],groupSize:group.length,
+    const members=group.map(i=>({id:i+1,feature:data[i][j],actual:y[i],old:guesses[i],miss:target[i]}))
+    guesses=guesses.map((v,i)=>v+learn*corrections[i])
+    history.push({j,cut,a,b,before,members,previous,residual:target[0],correction:corrections[0],groupSize:group.length,
      after:guesses[0],train:mse(),validation:valid()})
    }
    const final=history.at(-1)

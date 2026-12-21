@@ -167,8 +167,8 @@ window.lessonCharts=({blue,red,green,ink,fmt,label,line,svg,headline,key})=>{
    probe:step<0?{name:'Inspect a tree',min:1,max:trees,value:id,description}:undefined,
    body:headline(step===2?'Players scored':'Eligible for player 1',step===2?covered+' / 24':eligible+' / '+trees)+
     (step===2?svg(coverage+' Eligible trees by player: '+out.voteCounts.join(', '),label(180,18,'Eligible trees for each player')+overview,180):
-     svg(summary,label(180,16,clue,ink,13)+label(180,37,step<0?'Tap a tile or move the slider below the scores':'Tree 1 drew them 3 times · tree 2 drew them 0 times')+tiles,y+3))+
-     key(step===0?'Zero copies means an unseen player.':step===2?coverage:'✓ Can vote　× Trained on this player')+
+     svg(summary,label(180,16,clue,ink,13)+label(180,37,step===0?'Tree 1 drew them 3 times · tree 2 drew them 0 times':'✓ Left out → can vote     × Trained on → skip')+tiles,y+3))+
+     key(step===0?'Zero copies means an unseen player.':step===2?coverage:'Tree 1 saw player 1 three times. Tree 2 never saw them.'+(step<0?' Tap a tile to see its training draw.':''))+
      (step<0?inspectTree:'')+
      row('All trees · MSE',fmt(all,3))+row('Out of bag · MSE',fmt(oob,3))+
      key('Mean squared log error (MSE) · '+covered+' of 24 players scored. '+(step<0?coverage+' The all-tree score includes trees that saw the answer.':'')),
@@ -199,7 +199,14 @@ window.lessonCharts=({blue,red,green,ink,fmt,label,line,svg,headline,key})=>{
   const bestText=`Round ${best+1} · ${points[best].validation.toFixed(4)}`
   const converted=`${cash(Math.exp(h.before))} → ${cash(Math.exp(h.after))}`
   const direction=adjustment<0?'down':'up'
-  const group=`The tree’s ${h.groupSize}-player group suggests a move ${direction}. Apply ${pct(learn)} of its average miss in log pay.`
+  const feature=h.j?'Hits':'Years'
+  const rule=feature+(h.members[0].feature<h.cut?' < ':' ≥ ')+h.cut
+  const sum=h.members.reduce((s,r)=>s+r.miss,0)
+  const group=`${rule} puts player 1 in a ${h.groupSize}-player group. Their average miss says move ${direction} by ${fmt(Math.abs(h.correction),3)}. Apply ${pct(learn)} of that change in log pay.`
+  const targets=table(['Player',feature,'Actual','Guess','Miss'],h.members.map(r=>[r.id,r.feature,fmt(r.actual,3),fmt(r.old,3),fmt(r.miss,3)]))
+  const trace=`<p><b>${rule}</b> sends these players to the same leaf. Each miss is actual log pay minus the old guess. Those misses are the new tree’s targets.</p>${targets}
+   <p>Sum of misses ÷ players ≈ ${fmt(sum,4)} ÷ ${h.groupSize} ≈ <b>${fmt(h.correction,4)}</b>. One leaf gives everyone the same correction because the mean minimizes squared error.</p>
+   <p>For player 1, add ${pct(learn)} of that correction. Log pay goes from ${fmt(h.before,4)} to ${fmt(h.after,4)} (${converted}). The table rounds after calculation.</p>`
   const taps=step<0&&rounds>1?history.map((_,j)=>{
    const w=x(1)-x(0)
    return `<rect data-probe="${j+1}" x="${x(j+1)-w/2}" y="65" width="${j===rounds-1?w/2+6:w}" height="113" fill="transparent"/>`
@@ -220,7 +227,7 @@ window.lessonCharts=({blue,red,green,ink,fmt,label,line,svg,headline,key})=>{
     question+' Left average residual ≈ '+fmt(h.a,3)+', right ≈ '+fmt(h.b,3)+'. Player 1 has two years and 81 hits.',
     'New log estimate ≈ '+fmt(h.before,4)+' + ('+fmt(adjustment,4)+') ≈ '+fmt(h.after,4)+'. Back in dollars that gives '+cash(Math.exp(h.after))+'.'
    ],
-   evidence:['Trace the first '+(i+1)+(i?' rounds':' round'),table(['Round','Change','Train','Valid'],[[0,'—',fmt(start,3),fmt(initialValidation,3)],...points.map((r,j)=>[j+1,fmt(learn*r.correction,4),fmt(r.train,4),fmt(r.validation,4)])])+
+   evidence:['Why this correction? See the '+h.groupSize+' misses',trace+'<p><b>Errors through round '+(i+1)+'</b></p>'+table(['Round','Change','Train','Valid'],[[0,'—',fmt(start,3),fmt(initialValidation,3)],...points.map((r,j)=>[j+1,fmt(learn*r.correction,4),fmt(r.train,4),fmt(r.validation,4)])])+
     '<p>Change shows the adjustment to player 1 in log pay. The last two columns are mean squared errors across players. Lower is better.</p>']
   }
  }

@@ -1,10 +1,10 @@
 const assert=require('node:assert/strict')
-const {chromium}=require('playwright')
-const url=process.env.CHAPTER_URL||require('node:url').pathToFileURL(require('node:path').resolve('dist/isl-tree-based-methods.html')).href
+const launch=require('./launch.cjs')
+const url=process.env.SITE_URL?process.env.SITE_URL+'isl/tree-based-methods':process.env.CHAPTER_URL||require('node:url').pathToFileURL(require('node:path').resolve('dist/isl-tree-based-methods.html')).href
 const run=require('../isl-8.cjs').lessons[3].run
 const cash=v=>'$'+Math.exp(v).toFixed(1)+'k'
 ;(async()=>{
- const b=await chromium.launch({channel:'chrome'})
+ const b=await launch()
  try{
   for(const width of [1366,390,320]){
    const p=await b.newPage({viewport:{width,height:820},reducedMotion:'reduce',hasTouch:width<500})

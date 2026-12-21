@@ -180,6 +180,9 @@ for step,trace in zip([.1,.25,.5,1.],out[4]):
         assert stage['j']==col and stage['cut']==cut
         members=a if features[0,col]<cut else b
         assert stage['groupSize']==len(members)
+        rows=stage['members']
+        expected=np.column_stack([np.asarray(members)+1,features[members,col],target[members],guess[members],residual[members]])
+        np.testing.assert_allclose([[r[k] for k in ['id','feature','actual','old','miss']] for r in rows],expected,atol=1e-9)
         np.testing.assert_allclose(stage['correction'],residual[members].mean())
         np.testing.assert_allclose(stage['before'],guess[0])
         guess+=step*np.where(features[:,col]<cut,residual[a].mean(),residual[b].mean())
