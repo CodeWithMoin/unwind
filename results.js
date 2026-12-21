@@ -1,0 +1,101 @@
+// Read the current fit on demand. The dialog never trains or changes a model.
+;(()=>{
+ const sheet=$('scoreSheet')
+ const fixed=(v,n=3)=>Math.abs(v)>1e5?v.toExponential(2):v.toFixed(n)
+ const pct=v=>(100*v).toFixed(1)+'%'
+ const title=s=>`<h2 id="scoreTitle">${s}</h2>`
+ const calc=s=>`<div class="calculation">${s}</div>`
+ const section=(label,s)=>`<h3>${label}</h3><p>${s}</p>`
+ const more=(label,s)=>`<details><summary>${label}</summary>${s}</details>`
+ function regression(){
+  const {test}=points,n=test.length
+  const residuals=test.map(p=>p.y-model.predict(p.x))
+  const total=residuals.reduce((s,r)=>s+r*r,0)
+  const mse=total/n
+  const j=residuals.reduce((best,v,i)=>Math.abs(v)>Math.abs(residuals[best])?i:best,0)
+  const dot=test[j],pred=model.predict(dot.x)
+  const gap=`<p>At x = ${fixed(dot.x)}, the observed height is ${fixed(dot.y)}. The model predicts ${fixed(pred)}. The vertical gap is ${fixed(Math.abs(residuals[j]))}.</p>`
+  if(lab==='descent'){
+   const {trace,params,optimum}=model
+   return title('How much error is left?')+
+    `<p>Mean squared error (MSE) averages the squared vertical gaps. The optimizer tries to bring the training value down. Lower is better.</p>`+
+    calc(`Training MSE · ${fixed(trace[0].loss,4)} → ${fixed(trace.at(-1).loss,4)}<br>Test MSE · ${fixed(total,4)} ÷ ${n} ≈ ${fixed(mse,4)}`)+
+    section('How low could it go?',`After ${params.steps} updates, compare the training error with ${fixed(optimum.loss,4)}, the lowest MSE any straight line can reach on these training dots. Test error can still rise after a training improvement.`)+
+    more('Largest test miss',gap)
+  }
+  const [rmse,r2]=ML.metrics(model,test)
+  const avg=test.reduce((s,p)=>s+p.y,0)/n
+  const baseline=test.reduce((s,p)=>s+(p.y-avg)**2,0)
+  return title('How far off is a prediction?')+
+   `<p>The line misses by <b>${rmse[1]} vertical units</b> on the test dots, measured by root mean squared error (RMSE). Square the gaps, average them, then take the square root. Big misses count more.</p>`+
+   calc(`√(${fixed(total,4)} ÷ ${n}) ≈ ${rmse[1]}`)+
+   section('What does R² compare?',`A constant line at the test set’s own mean has squared errors totaling ${fixed(baseline,4)}. Your model’s total is ${fixed(total,4)}. ${baseline?(total<=baseline?'The model removed '+pct(1-total/baseline)+' of that error.':'The negative R² means the mean did better. The model added '+pct(total/baseline-1)+' more squared error.'):''}`)+
+   calc(baseline?`1 − ${fixed(total,4)} ÷ ${fixed(baseline,4)} ≈ ${r2[1]}`:'R² is undefined when all test heights are equal.')+
+   more('Inspect the largest test miss',gap+`<p>This one point accounts for ${pct(total?residuals[j]**2/total:0)} of the total squared test error. Compare the largest miss with RMSE.</p>`)
+ }
+ function classification(){
+  const {test}=points
+  const counts=[[0,0],[0,0]]
+  test.forEach(({x,y,c})=>counts[c][Number(model.predict(x,y)>=.5)]++)
+  const [[tn,fp],[fn,tp]]=counts,denom=2*tp+fp+fn
+  const [accuracy,f1]=ML.metrics(model,test)
+  return title('Which guesses went wrong?')+
+   `<p>The model got <b>${tn+tp} of ${test.length}</b> test dots right. That gives ${accuracy[1]} accuracy. Read across each row to see where it sent the dots.</p>
+    <table aria-label="Test confusion matrix"><thead><tr><th>Truth</th><th>Guessed A</th><th>Guessed B</th></tr></thead><tbody>
+    <tr><th>Actual A</th><td class="hit">${tn}</td><td class="missed">${fp}</td></tr>
+    <tr><th>Actual B</th><td class="missed">${fn}</td><td class="hit">${tp}</td></tr></tbody></table>`+
+   section('How well did it find B?',`It found ${tp} B dots, missed ${fn} and raised ${fp} false alarms. F1 balances finding B with being right when it says B. Accuracy counts all ${tn} correct A guesses too. F1 leaves them out.`)+
+   calc(denom?`F1 = 2 × ${tp} ÷ (2 × ${tp} + ${fp} + ${fn}) ≈ ${f1[1]}`:'F1 is undefined here. There are no actual or predicted B dots.')+
+   more('Precision, recall and the cutoff',`<p>Precision asks how many B predictions were right. ${tp+fp?pct(tp/(tp+fp)):'Undefined with no B predictions'}.</p><p>Recall asks how many real B dots were found. ${tp+fn?pct(tp/(tp+fn)):'Undefined with no real B dots'}.</p><p>The lab calls a score of 0.5 or above B. A score can rank examples without being a reliable probability. If a miss costs more than a false alarm, compare cutoffs on validation data.</p>`)
+ }
+ function clustering(){
+  const {labels,method,centers,params}=model
+  const bins=centers.map(()=>0)
+  let noise=0
+  for(const g of labels)g<0?noise++:bins[g]++
+  const count=bins.filter(Boolean).length
+  const sizes=bins.flatMap((n,i)=>n?['Group '+(i+1)+' · '+n]:[]).join('<br>')
+  const heading=title('Where did the dots go?')+
+   `<p>${labels.length-noise} of ${labels.length} dots belong to ${count} ${count===1?'group':'groups'}. ${noise} are marked as noise. The colors show groups the algorithm found.</p>`+
+   calc((sizes?sizes+'<br>':'')+'Noise · '+noise)
+  if(method==='kmeans'){
+   const {cost,separation}=ML.clusterScores(model)
+   return heading+section('Are the groups compact?',`You asked for ${params.k} ${params.k===1?'group':'groups'}. Each iteration assigns dots to their closest centers and moves each center to its group’s mean. After ${params.steps} updates we assign dots once more. Square each dot’s distance to its center and add them up. The total is ${fixed(cost)}. Lower means a tighter fit on these dots. More centers can lower that total just by splitting groups.`)+
+    more('Check separation',`<p>${separation===null?'Silhouette needs at least two nonempty groups, with fewer groups than dots.':'Average silhouette is '+fixed(separation)+'. It compares each dot’s average distance within its group with the smallest average distance to another group. Near 1 means well separated. Negative values suggest a dot is closer on average to another group. A singleton scores zero here.'}</p>`)
+  }
+  if(method==='dbscan'){
+   const core=model.core.filter(Boolean).length
+   return heading+section('Why can a dot be left out?',`${core} core dots have at least ${params.minPts} dots within ${params.eps} units, including themselves. Another ${labels.length-core-noise} border dots are close enough to a core dot to join. Noise dots meet neither condition.`)
+  }
+  return heading+section('Where did the number of groups come from?',`We began with ${labels.length} separate dots. Each merge picked the two groups with the lowest average distance between their members. After ${labels.length-count} merges, the algorithm reached the number you requested. That count is a choice you made.`)
+ }
+ function projection(){
+  const {center,predict,explained,optimal}=model
+  let along=0,total=0
+  for(const {x,y} of points.train){
+   along+=predict(x,y)**2
+   total+=(x-center.x)**2+(y-center.y)**2
+  }
+  return title('What survives the projection?')+
+   `<p>Each dot casts a shadow on the line. The positions of those shadows keep <b>${pct(explained)}</b> of the original spread. The calculation uses every dot, with no class labels.</p>`+
+   calc(`Spread along line ÷ total spread<br>${fixed(along)} ÷ ${fixed(total,4)} ≈ ${pct(explained)}`)+
+   section('What is PC1?',`The first principal component points in the direction with the widest spread of shadows. Its maximum here is ${pct(optimal)}. ${model.params.angle?'Set rotation to 0° to see that direction again.':'Rotate toward 90° and compare the spread of the shadows.'} The original dots stay put.`)+
+   more('Where do these numbers come from?',`<p>Sum squared distances from the center, first for the shadows and then for the original dots. Converting both sums to sample variances divides them by the same number, so the ratio stays the same.</p>`)
+ }
+ const explanations={classification,trees:classification,regression,descent:regression,clustering,pca:projection}
+ function dataNote(){
+  const split=supervised?`The model learned from ${points.train.length} training dots. The ${points.test.length} test dots were generated separately. If you repeatedly choose settings by test performance, this becomes a validation set. Use fresh data for a final check.`:'All dots take part. There is no held-out answer to grade here.'
+  return section('Which dots count?',split)+
+   more('How the sample is made',`<p>This is synthetic practice. The data seed ${current.seed} lets you reproduce the generated dots with the same shape and noise setting. Noise controls the random scatter. Zero still leaves some variation.</p><p>${extra.length} added by hand. Regenerate dots replaces the sample and removes your additions. Copy link saves the current setup, including added points.</p>`)
+ }
+ $('explainScores').onclick=()=>{
+  $('scoreBody').innerHTML=explanations[lab]()+dataNote()
+  sheet.showModal()
+  sheet.scrollTop=0
+ }
+ sheet.addEventListener('click',e=>{
+  if(e.target!==sheet)return
+  const b=sheet.getBoundingClientRect()
+  if(e.clientX<b.left||e.clientX>b.right||e.clientY<b.top||e.clientY>b.bottom)sheet.close()
+ })
+})()

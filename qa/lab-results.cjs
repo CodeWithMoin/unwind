@@ -1,0 +1,114 @@
+const {chromium}=require('playwright')
+const assert=require('node:assert/strict'),path=require('node:path')
+const base=process.env.SITE_URL||require('node:url').pathToFileURL(path.resolve('dist')+'/').href
+const labs=['regression','classification','trees','clustering','pca','descent']
+const sum=xs=>xs.reduce((a,b)=>a+b,0)
+const square=x=>x*x
+function verify({lab,train,test,labels,centers,axis,params,method},body,table){
+ const check=v=>assert(body.includes(v),v+' missing in '+body)
+ if(['regression','descent'].includes(lab)){
+  const errors=test.map(p=>p.y-p.pred)
+  const mse=sum(errors.map(square))/test.length
+  check(Math.max(...errors.map(Math.abs)).toFixed(3))
+  if(lab==='descent'){
+   check(mse.toFixed(4))
+   check((sum(train.map(p=>square(p.y-p.pred)))/train.length).toFixed(4))
+  }else{
+   const mu=sum(test.map(p=>p.y))/test.length
+   check(Math.sqrt(mse).toFixed(3))
+   check((1-sum(errors.map(square))/sum(test.map(p=>square(p.y-mu)))).toFixed(3))
+  }
+ }else if(['classification','trees'].includes(lab)){
+  const matrix=Array.from({length:4},(_,i)=>test.filter(p=>2*p.c+Number(p.pred>=.5)===i).length)
+  assert.deepEqual(table.map(Number),matrix)
+  const [tn,fp,fn,tp]=matrix
+  check(((tn+tp)*100/test.length).toFixed(1)+'%')
+  check((2*tp/(2*tp+fp+fn)).toFixed(3))
+ }else if(lab==='clustering'){
+  const groups=new Set(labels.filter(i=>i>=0))
+  const noise=labels.filter(i=>i<0).length
+  check('Noise · '+noise)
+  for(const g of groups)check('Group '+(g+1)+' · '+labels.filter(i=>i===g).length)
+  if(method==='dbscan'){
+   const cores=train.filter(p=>train.filter(q=>Math.hypot(p.x-q.x,p.y-q.y)<=params.eps).length>=params.minPts)
+   check(cores.length+' core dots')
+  }else if(method==='hierarchical')check((train.length-groups.size)+' merges')
+  else{
+   const cost=sum(train.map(p=>Math.min(...centers.map(c=>square(p.x-c.x)+square(p.y-c.y)))))
+   check(cost.toFixed(3))
+   if(groups.size===1)check('at least two nonempty groups')
+   else{
+    const scores=train.map((p,i)=>{
+     const mean=g=>{
+      const others=train.filter((_,j)=>i!==j&&labels[j]===g)
+      return sum(others.map(q=>Math.hypot(p.x-q.x,p.y-q.y)))/others.length
+     }
+     const a=mean(labels[i]),b=Math.min(...[...groups].filter(g=>g!==labels[i]).map(mean))
+     return isNaN(a)?0:(b-a)/Math.max(a,b)
+    })
+    check((sum(scores)/train.length).toFixed(3))
+   }
+  }
+ }else{
+  const variance=xs=>sum(xs.map(x=>square(x-sum(xs)/xs.length)))
+  const kept=variance(train.map(p=>p.x*axis.x+p.y*axis.y))
+  check((100*kept/(variance(train.map(p=>p.x))+variance(train.map(p=>p.y)))).toFixed(1)+'%')
+ }
+}
+;(async()=>{
+ const browser=await chromium.launch({channel:'chrome'})
+ try{
+  for(const width of [1366,390,320,768]){
+   const page=await browser.newPage({viewport:{width,height:width===320?610:768},reducedMotion:'reduce',hasTouch:width<768})
+   const errors=[]
+   page.on('pageerror',e=>errors.push(e.message))
+   page.setDefaultTimeout(5000)
+   page.setDefaultNavigationTimeout(45000)
+   let cases=0
+   for(const id of labs){
+    await page.goto(new URL(id+(process.env.SITE_URL?'':'.html'),base).href)
+    await page.evaluate(()=>document.fonts.ready)
+    const inputs=page.locator('#method input')
+    const sheet=page.locator('#scoreSheet'),trigger=page.locator('#explainScores')
+    if(process.env.AXE)await page.addScriptTag({path:require.resolve('axe-core/axe.min.js')})
+    const count=await inputs.count()
+    for(let i=0;i<Math.max(1,count)+(id==='clustering'?1:0);i++){
+     if(i<count)await inputs.nth(i).check()
+     else if(id==='clustering'){
+      await inputs.first().check()
+      await page.locator('#param-k').press('Home')
+     }
+     if(i===1)await page.locator('#param-noise').press('End')
+     if(id==='pca')await page.locator('#param-angle').press('End')
+     const before=await page.locator('#metricsGrid').innerText()
+     await trigger.click()
+     assert(await sheet.isVisible(),id)
+     assert.equal(await page.locator('.scoreHead button').evaluate(el=>document.activeElement===el),true)
+     if(!i&&process.env.SHOTS)await page.screenshot({path:path.join(process.env.SHOTS,'step-scores-'+width+'-'+id+'.jpg'),quality:91})
+     for(const item of await sheet.locator('summary').all())await item.press('Enter')
+     const data=await page.evaluate(()=>{
+      const add=p=>({...p,pred:model.predict(p.x,p.y)})
+      const {method,axis,labels,centers,params}=model
+      return {lab,method,axis,labels,centers,params,train:points.train.map(add),test:points.test.map(add)}
+     })
+     verify(data,await sheet.innerText(),await sheet.locator('td').allTextContents())
+     assert.equal(await sheet.evaluate(el=>el.scrollWidth-el.clientWidth),0)
+     assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth-innerWidth),0)
+     if(process.env.AXE&&!i){
+      const issues=await page.evaluate(async()=>(await axe.run('#scoreSheet')).violations.map(v=>[v.id,v.nodes[0].target]))
+      assert.deepEqual(issues,[])
+     }
+     if(i%2)await page.locator('.scoreHead button').click()
+     else await page.keyboard.press('Escape')
+     assert(!await sheet.isVisible())
+     assert(await trigger.evaluate(el=>el===document.activeElement))
+     assert.equal(await page.locator('#metricsGrid').innerText(),before)
+     cases++
+    }
+   }
+   assert.deepEqual(errors,[])
+   console.log('PASS',cases,'live result calculations, disclosure, overflow, focus and close at',width)
+   await page.close()
+  }
+ }finally{await browser.close()}
+})()

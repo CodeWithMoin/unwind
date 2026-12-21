@@ -294,3 +294,27 @@ body.isStory:has(#chart) #toolbar :is(#reset,a.action){display:none}
  #inspector #quickRead{padding-inline:10px;font-size:12px;column-gap:4px}
  #inspector #shuffle{font-size:13px}
 }
+
+/* The result sheet is shared by all six synthetic experiments. */
+#scoreSheet{width:min(560px,94vw);max-height:88dvh;border:1px solid var(--hair);border-radius:10px;background:var(--surface);color:var(--fg);padding:0;overscroll-behavior:contain;scroll-padding-top:70px}
+#scoreSheet::backdrop{background:#17181266}
+.scoreHead{position:sticky;top:0;z-index:1;background:var(--surface);display:flex;align-items:center;justify-content:space-between;gap:8px;border-bottom:1px solid var(--hair);padding:10px 5%}
+.scoreHead .eyebrow{font-size:12px}
+#scoreBody{padding:20px 5% 24px;font-size:16px;line-height:1.5}
+#scoreTitle{font-size:clamp(27px,4vw,34px);margin-bottom:10px}
+#scoreBody h3{font:600 16px var(--sans);letter-spacing:0;margin:18px 0 7px}
+#scoreBody p+p{margin-top:9px}
+#scoreBody .calculation{padding:10px 13px;border-left:3px solid var(--ice);background:#eff4fa;color:#204975;font:15px/1.6 var(--mono);overflow-wrap:anywhere;margin:14px 0}
+#scoreBody summary{color:var(--ice);cursor:pointer;font-weight:500;padding-block:10px}
+#scoreBody details{font-size:15px;margin-top:13px;border-top:1px solid var(--hair)}
+#scoreBody table{border-collapse:collapse;width:100%;font-size:14px;text-align:right;margin:12px 0;font-variant-numeric:tabular-nums}
+#scoreBody :is(th,td){padding:6px;border-bottom:1px solid var(--hair)}
+#scoreBody th:first-child{text-align:left}
+#scoreBody td.missed{background:#f9e8df;color:#902f16}
+#scoreBody td.hit{background:#e2f1e8;color:#145738}
+@media(max-width:375px){
+ #scoreBody,#scoreBody .calculation{font-size:14px}
+ #scoreBody table{font-size:13px}
+ #scoreBody :is(th,td){padding-inline:3px}
+ #inspector #results .across{flex-wrap:wrap}
+}
