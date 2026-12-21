@@ -155,5 +155,5 @@ module.exports=({read,put,has,ic,page,lesson,search,esc,names})=>{
   return 'Object.assign(examples,('+mini.examples.toString()+')({fmt,pc},('+mini.calculate.toString()+')('+(mini.browserData||encode(mini.data))+')))'
  }).join('\n')
  put('mini.js',read('mini.js').replace('//EXAMPLES',()=>worked))
- return pages
+ return {pages,studyPlan:groups.map(g=>g.lessons.map(l=>l.id))}
 }

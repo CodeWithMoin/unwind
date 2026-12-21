@@ -113,11 +113,11 @@ for(const [id,L] of Object.entries(lessons)){
 }
 const routes=require('./routes.cjs')({read,put,out,page,esc,ic})
 const {lesson}=routes
-const coursePages=require('./course.cjs')({lesson,read,put,has,ic,page,search,esc,names})
+const {pages:coursePages,studyPlan}=require('./course.cjs')({lesson,read,put,has,ic,page,search,esc,names})
 page('notebook','Notebook','Search your notes, save topics for review and back up your Unwind progress.',read('notebook.html'))
 coursePages.push('notebook',...require('./path.cjs')({lesson,page,put,read,search,esc,ic,has}))
 search('Notebook','Find your notes and saved topics or export your learning progress.','notebook.html','notebook bookmarks save review backup import notes','Study tools')
-if(has('extras.cjs'))require('./extras.cjs')({out,lessons,read,put,has,ids,names,subs,index,terms,issues,search,ic,mark,page,article,global,header,footer,controller,caption,audio,cta,next,esc,b64})
+if(has('extras.cjs'))require('./extras.cjs')({out,studyPlan,lessons,read,put,has,ids,names,subs,index,terms,issues,search,ic,mark,page,article,global,header,footer,controller,caption,audio,cta,next,esc,b64})
 
 
 // Inline the shared guide clock so offline guides never wait for another request.

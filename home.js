@@ -35,10 +35,31 @@
  addEventListener('pageshow',e=>{if(e.persisted)refresh()})
  addEventListener('unwind-saved',e=>{saved=new Set(e.detail);sync()})
  sync()
- try{
-  const progress=JSON.parse(localStorage.getItem('unwind.course.v1')||'{}')
-  if(progress.last&&q('.copy .primary'))q('.copy .primary').firstChild.textContent='Continue learning '
- }catch{}
+ const plan=STUDY_PLAN
+ const study=q('.copy .primary')
+ function resume(){
+  let state
+  try{state=JSON.parse(localStorage.getItem('unwind.course.v1'))}catch{}
+  const passed=new Set(Array.isArray(state?.done)?state.done:[])
+  const checkpoints=new Set(Array.isArray(state?.applied)?state.applied:[])
+  function show(href,label){
+   study.href=window.unwindLink(href)
+   study.firstChild.textContent=label+' '
+  }
+  let n=0
+  for(const [index,chapter] of plan.entries()){
+   for(const id of chapter){
+    n++
+    if(!passed.has(id))return show('learn-'+id+'.html',n===1?'Start lesson 1':'Continue · Lesson '+n)
+   }
+   const number=index+1
+   if(!checkpoints.has(String(number)))return show('course.html#milestone-'+number,'Checkpoint '+number)
+  }
+  show('design.html','Try an interview')
+ }
+ resume()
+ addEventListener('pageshow',resume)
+ addEventListener('storage',e=>{if(!e.key||e.key==='unwind.course.v1')resume()})
  if(typeof constellation==='undefined'||typeof atlasWords==='undefined')return
  const cloud=constellation(q('#stars'),atlasPoints,atlasWords,{cover:true,select:i=>location.href=window.unwindLink('embeddings.html')+'#words/'+atlasWords[i]})
  cloud.focus([atlasWords.indexOf('moon')],true,false,true)

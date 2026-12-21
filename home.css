@@ -57,6 +57,11 @@ h3 .iconSvg{width:22px;height:22px;transition:transform .2s;color:var(--dim)}
 .practiceJump a{display:flex;align-items:center;gap:5px;color:var(--ice);font-size:16px}
 .practiceJump a:hover{text-decoration:underline}
 .practiceJump svg{transform:rotate(-38deg);width:16px}
+@media(min-width:741px) and (max-width:970px){.practiceJump{font-size:14px;justify-content:space-between;gap:9px}.practiceJump a{font-size:inherit}}
 @media(max-width:740px){.practiceJump{padding:12px 0 23px;gap:10px 20px}.practiceJump a{font-size:14px}}
-@media(max-width:520px){.practiceJump{display:grid;gap:0}.practiceJump a{border-bottom:1px solid var(--hair);justify-content:space-between;padding:10px 0}}
+@media(max-width:520px){.practiceJump{display:grid;grid-template-columns:1fr;gap:0}.practiceJump a{min-height:44px;border-bottom:1px solid var(--hair);justify-content:space-between;padding:10px 0}}
 
+#planLink{display:inline-flex;align-items:center;gap:6px;color:var(--ice);font-size:15px;pointer-events:auto;margin-top:10px;min-height:36px}
+#planLink svg{width:15px}
+#planLink:hover{text-decoration:underline;text-underline-offset:3px}
+@media(max-width:740px){#planLink{margin-top:6px;font-size:14px}}

@@ -1,4 +1,4 @@
-module.exports=({ids,subs,names,ic,page,read,put,cta,article,search})=>{
+module.exports=({studyPlan,ids,subs,names,ic,page,read,put,cta,article,search})=>{
  const fs=require('fs')
  const art=fs.readdirSync('posters')
  art.forEach(f=>put(f,fs.readFileSync('posters/'+f)))
@@ -12,12 +12,13 @@ module.exports=({ids,subs,names,ic,page,read,put,cta,article,search})=>{
  page('index','Interactive machine learning labs and visual guides','Learn classical machine learning, neural networks, attention and word embeddings. Experiment with models and troubleshoot errors directly in your browser.',`
  <section class="hero"><div class="wrap splash"><div class="copy">
  <h1>How machines<br>learn<span>.</span></h1>
- <p>Learn classical ML from the ground up. Experiment with models, work through the math and practice explaining your decisions.</p>
- <div class="trail">${cta('course.html','My learning plan','primary')}<a class="action" href="#library">Browse all labs ${ic('down')}</a></div>
+ <p>Learn classical machine learning from the ground up. Try a prediction, see how it works, then explain it in an interview.</p>
+ <div class="trail">${cta('learn-'+studyPlan[0][0]+'.html','Start lesson 1','primary')}<a class="action" href="#library">Browse all labs ${ic('down')}</a></div>
+ <a id="planLink" href="course.html">View learning plan · ${studyPlan.flat().length} lessons ${ic('arrow')}</a>
  </div>
  <div id="cosmos"><canvas id="stars" tabindex="0" aria-label="Rotating map of 6,000 words. Drag or use arrow keys to rotate. Press Enter to open the word explorer."></canvas>
  <div class="cosbar"><a href="embeddings.html"><span>Fig. 01</span> 6,000 words in 3D ${ic('arrow')}</a><button id="motion" aria-label="Pause rotation"></button></div></div></div></section>
- <div class="wrap practiceJump"><a href="isl.html">Interactive ISL course ${ic('arrow')}</a><a href="interview.html">Mock interview ${ic('arrow')}</a><a href="design.html">System design ${ic('arrow')}</a><a href="coding.html">Coding practice ${ic('arrow')}</a><a href="case-study.html">Launch case study ${ic('arrow')}</a></div>
+ <div class="wrap practiceJump"><a href="isl.html">ISL companion ${ic('arrow')}</a><a href="interview.html">Mock interview ${ic('arrow')}</a><a href="design.html">System design ${ic('arrow')}</a><a href="coding.html">Coding practice ${ic('arrow')}</a><a href="case-study.html">Launch case study ${ic('arrow')}</a></div>
  <section id="library" class="wrap"><div class="sectiontitle"><h2>The experiments</h2>
  <div id="filters" role="group" aria-label="Filter labs"><button aria-pressed="true" data-show="all">All labs</button><button data-show="classic" aria-pressed="false">Classical ML</button><button data-show="neural" aria-pressed="false">Neural &amp; language</button><button aria-pressed="false" data-show="saved">Saved</button></div></div>
  <div class="lablist">${cards}</div>
@@ -29,7 +30,7 @@ module.exports=({ids,subs,names,ic,page,read,put,cta,article,search})=>{
  <a href="glossary.html"><h3>Look up a term ${ic('arrow')}</h3><p>Find a short definition, then jump into the lab where the idea comes to life.</p></a>
  </div></div>
  <script src="cloud.js"></script><script src="sky.js"></script><script src="home.js"></script>`,'<link rel="stylesheet" href="home.css">')
- put('home.css',read('home.css'));put('home.js',read('home.js'))
+ put('home.css',read('home.css'));put('home.js',read('home.js').replace('STUDY_PLAN',()=>JSON.stringify(studyPlan)))
  put('sky.js','const atlasWords='+read('words.json')+',atlasPoints='+read('xyz.json')+';')
  article('about','About Unwind and its data sources','How the labs run locally, how to read each visualization, and credits for the models.',`<h1>About Unwind</h1>
  <p>Learn a model by changing it. Start with a prediction, run the experiment and compare what happened. Each lab includes a deeper guide below the experiment.</p>
