@@ -316,3 +316,8 @@
 .treeBag span{font:500 13px/24px var(--mono);background:#eeede5;border-radius:3px}
 .treeBag .inBag{background:#204f8a;color:white}
 .treeVote .classPair{color:var(--fg);text-align:left}
+.wageMeaning{font-size:14px;line-height:1.35;text-align:right;margin:4px 0 7px;color:var(--dim)}
+.blend{padding:11px 13px;background:#f0f4f9;border-left:3px solid var(--ice);margin:10px 0;font-variant-numeric:tabular-nums}
+.blend .mixAges{height:9px;border-radius:2px;background:#cad8e8;overflow:hidden;margin:8px 0}
+.blend .mixAges i{display:block;height:100%;background:var(--ice)}
+@media(max-width:500px){.wageMeaning{text-align:left;font-size:13px}}

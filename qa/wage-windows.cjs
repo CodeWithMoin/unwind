@@ -27,6 +27,7 @@ const url=process.env.INTRO_URL||pathToFileURL(path.resolve('dist/isl-introducti
    }
    await p.evaluate(()=>document.fonts.ready)
    if(width===1366)assert((await el('[data-local=stepNext]').boundingBox()).y+40<=height)
+   assert.match(await el('.wageMeaning').innerText(),/Observed average.*new worker aged 40/)
    const chart=el('svg.introPlot')
    await chart.scrollIntoViewIfNeeded()
    const edge=await chart.evaluate(s=>{
@@ -64,6 +65,8 @@ const url=process.env.INTRO_URL||pathToFileURL(path.resolve('dist/isl-introducti
    assert.equal(await el('.chartMath tbody tr').count(),11)
    assert.match(await el('.chartMath').innerText(),/6 workers/)
    assert.match(await read(),/65–75 · 64 workers\$102.5k/)
+   assert.match(await el('.blend').innerText(),/6 of 64.*9\.4%.*58 average/)
+   assert.match(await el('.blend').innerText(),/6 × \$90\.85k.*58 ×.*64/)
    await show('pooled')
    await el('[data-local=roomReset]').click()
    assert.match(await read(),/Age 40 · 113 workers/)
@@ -116,13 +119,13 @@ const url=process.env.INTRO_URL||pathToFileURL(path.resolve('dist/isl-introducti
       span.dispatchEvent(new Event('input'))
       const question=trial.querySelector('span').textContent
       trial.querySelector('button').click()
-      out.push([a,w,question,+span.value,+age.value,trial.querySelector('p').textContent,root.querySelector('.readout').textContent])
+      out.push([a,w,question,+span.value,+age.value,trial.querySelector('p').textContent,root.querySelector('.readout').textContent,root.querySelector('.mixAges i')?.style.width])
      }
     }
     return out
    })
    assert.equal(pairs.length,693)
-   for(const [a,w,text,v,next,reply,out] of pairs){
+   for(const [a,w,text,v,next,reply,out,mix] of pairs){
     const from=lesson.run(a,w),to=lesson.run(a,v)
     const money=x=>'$'+Number(x.toFixed(1))+'k'
     assert.equal(a,next)
@@ -131,6 +134,9 @@ const url=process.env.INTRO_URL||pathToFileURL(path.resolve('dist/isl-introducti
     assert.notEqual(money(from.guess),money(to.guess))
     assert.equal(reply.startsWith('Right.'),to.guess>from.guess)
     assert(reply.includes(money(to.guess))&&out.includes(money(to.guess)),reply)
+    const own=lesson.run(a,0).count
+    if(own&&to.count>own)assert(Math.abs(parseFloat(mix)-100*own/to.count)<.001)
+    else assert.equal(mix,undefined)
     if(from.count)assert(text.includes(money((to.total-from.total)/(to.count-from.count))),text)
     else assert(text.includes('fallback'))
    }

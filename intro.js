@@ -46,14 +46,22 @@ function wage({rows,count,total,guess,bars},[age,radius],step){
  const size=baseline?'3,000 workers':!count?'no matches':count===1?'1 worker':count+' workers'
  const summary=window+' · '+size+' → $'+fmt(amount)+'k'+(baseline||count?'':' fallback')
  const single=exact?'Age '+age+' alone gives $'+fmt(exact[2]/exact[1])+'k from '+exact[1]+(exact[1]===1?' worker.':' workers.'):'No worker was '+age+'.'
+ const own=exact?.[1]||0,neighbors=count-own
+ const blend=own&&neighbors?`<div class="blend">
+   <b>Who sets the prediction?</b>
+   <div class="mixAges" aria-hidden="true"><i style="width:${100*own/count}%"></i></div>
+   <p>${own} of ${count} are exactly ${age}. Their pay gets ${fmt(100*own/count)}% of the weight. The other ${neighbors} average $${fmt((total-exact[2])/neighbors,2)}k.</p>
+   <p>(${own} × $${fmt(exact[2]/own,2)}k + ${neighbors} × $${fmt((total-exact[2])/neighbors,2)}k) ÷ ${count} ≈ <strong>$${fmt(guess,2)}k</strong></p>
+  </div>`:''
  const evidence=!baseline&&count?['How did we get $'+fmt(guess)+'k?',
-  `<p>${radius?single+' ':''}Add everyone’s pay in the band and divide by the number of workers.</p>
+  `<p>${radius?single+' ':''}Add everyone’s pay in the band and divide by the number of workers.</p>${blend}
   <table class="wages"><caption>Pay in thousands of dollars</caption><thead><tr><th>Age</th><th>Workers</th><th>Total pay</th><th>Mean</th></tr></thead><tbody>
    ${matching.map(([a,n,s])=>`<tr class="${a===age?'selected':''}"><th scope="row">${a}</th><td>${n}</td><td>${fmt(s,2)}</td><td>${fmt(s/n,2)}</td></tr>`).join('')}
   </tbody></table><p>$${fmt(total,2)}k ÷ ${count} ≈ $${fmt(guess,2)}k per worker. Totals use the original values before rounding.</p>`]:null
  return {
   caption:'Wage · 3,000 workers',summary,evidence,
   body:headline(`${window} · ${size}`,'$'+fmt(amount)+'k')+
+   `<div class="wageMeaning">${baseline?'One prediction for everyone':!count?'No matches · overall mean used':radius?'Average in this band → prediction for age '+age:'Observed average → prediction for a new worker aged '+age}</div>`+
    svg('Average yearly pay by age. '+summary,
     [0,50,100,150].map(w=>line(40,y(w),351,y(w))+label(18,y(w)+4,w?'$'+w+'k':'$0')).join('')+
     [20,30,40,50,60,70,80].map(a=>label(x(a),176,a)).join('')+
