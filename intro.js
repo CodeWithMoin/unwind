@@ -279,6 +279,79 @@ window.introLesson=(root,{q,apply})=>{
  challenge.innerHTML=`<b>Predict first · optional</b> <span>${prompt}</span><div>${answers.map(t=>`<button aria-pressed="false">${t}</button>`).join('')}</div><p role="status"></p>`
  q('#roomControls').after(challenge)
  const choices=challenge.querySelectorAll('button'),feedback=challenge.querySelector('p')
+ // Per-question snapshot. It lives only as long as the current experiment.
+ const compare=document.createElement('div')
+ compare.className='answerCompare'
+ compare.hidden=true
+ compare.innerHTML='<div class="answerChange" role="status"></div><div class="compareKeys"><button type="button">My settings</button><button type="button">Worked example</button><button type="button">Go to chart</button></div>'
+ challenge.after(compare)
+ const [mine,example,inspect]=compare.querySelectorAll('button')
+ let snapshot,solved
+ function capture(){
+  const fields=Array.from(root.querySelectorAll('.knob')).map(el=>({
+   label:el.querySelector('.pathFlex').firstElementChild.textContent,
+   value:el.querySelector('button[aria-pressed="true"]')?.textContent??el.querySelector('output').textContent
+  }))
+  return {params:params.slice(),fields,day,frame,probeValue}
+ }
+ function clearCompare(){
+  if(!snapshot)return
+  snapshot=solved=null
+  compare.hidden=true
+  feedback.hidden=false
+ }
+ function displayCompare(active){
+  if(!snapshot||!solved)return
+  const changes=solved.fields.flatMap((field,i)=>{
+   const prev=snapshot.fields[i]
+   return field.value===prev.value?[]:[field.label+' · '+(active?prev.value+' → '+field.value:prev.value)]
+  })
+  if(!changes.length){compare.hidden=true;return}
+  compare.hidden=false
+  mine.setAttribute('aria-pressed',!active)
+  example.setAttribute('aria-pressed',active)
+  feedback.hidden=!active
+  const message=compare.querySelector('.answerChange')
+  message.replaceChildren()
+  const title=document.createElement('b')
+  title.textContent=active?'Changed for this example':'Your settings restored'
+  message.append(title)
+  for(const text of changes){
+   const line=document.createElement('span')
+   line.textContent=text
+   message.append(line)
+  }
+ }
+ function finishCompare(){
+  if(!snapshot)return
+  solved=capture()
+  displayCompare(true)
+ }
+ function switchTo(active){
+  const choice=active?solved:snapshot
+  if(!choice)return
+  stopWidening()
+  replay?.stop()
+  pause()
+  probeValue=choice.probeValue
+  day=choice.day
+  view.classList.add('adjusting')
+  apply(choice.params)
+  if(playback){
+   pause()
+   frame=Math.min(last,choice.frame)
+   render()
+  }
+  displayCompare(active)
+ }
+ mine.onclick=()=>switchTo(false)
+ example.onclick=()=>switchTo(true)
+ inspect.onclick=()=>{
+  const chart=q('.experiment')
+  chart.tabIndex=-1
+  chart.focus({preventScroll:true})
+  chart.scrollIntoView({block:'start',behavior:motion.matches?'instant':'smooth'})
+ }
  let marketQuestion,weightQuestion,daysQuestion
  function askDays(){
   const [rule,n]=params
@@ -360,6 +433,7 @@ window.introLesson=(root,{q,apply})=>{
   stopWidening()
   apply([wageQuestion.age,wageQuestion.end])
   feedback.textContent=wageQuestion.reply
+  finishCompare()
  }
  function answerWage(i){
   const trial=wageQuestion
@@ -387,6 +461,7 @@ window.introLesson=(root,{q,apply})=>{
   const interrupt=()=>{
    if(!widening)return
    stopWidening()
+   clearCompare()
    feedback.textContent=''
    choices.forEach(b=>b.setAttribute('aria-pressed','false'))
    askWage()
@@ -400,20 +475,24 @@ window.introLesson=(root,{q,apply})=>{
   })
  }
  choices.forEach((btn,i)=>btn.onclick=()=>{
+  if(!snapshot)snapshot=capture()
+  compare.hidden=true
+  feedback.hidden=false
   replay?.stop()
   if(draw.seek)probeValue=undefined
   stopWidening()
   choices.forEach(b=>b.setAttribute('aria-pressed',String(btn===b)))
-  if(draw===market)return answerMarket(i)
+  if(draw===market){answerMarket(i);return finishCompare()}
   if(draw===wage)return answerWage(i)
-  if(draw===matrix)return answerWeight(i)
-  if(draw===testDays)return answerDays(i)
+  if(draw===matrix){answerWeight(i);return finishCompare()}
+  if(draw===testDays){answerDays(i);return finishCompare()}
   if(isMap)holdMap=true
   const trial=draw.trial?.(data,params)
   const reply=(i===correct?'Right. ':'Look again. ')+(trial?.why??why)
   view.classList.remove('adjusting')
   apply(trial?.values??values)
   feedback.textContent=reply
+  finishCompare()
  })
  const maths=[...root.querySelectorAll('.mathPart')].map(p=>p.appendChild(document.createElement('output')))
  const mobile=document.createElement('div')
@@ -449,7 +528,12 @@ window.introLesson=(root,{q,apply})=>{
  }
  if(draw===testDays)q('#roomReset').addEventListener('click',()=>{day=1})
  let data,params,stage,step,frame=0,last=0,timer,visible=false,auto=false
- const replay=draw.mount?.({root,view,apply,motion,inputs:()=>params,stage:()=>stage})
+ const replay=draw.mount?.({root,view,apply:inputs=>{
+  clearCompare()
+  feedback.textContent=''
+  choices.forEach(b=>b.setAttribute('aria-pressed','false'))
+  apply(inputs)
+ },motion,inputs:()=>params,stage:()=>stage})
  // The standard buttons and range controls remain the keyboard equivalents.
  if(isMap){
   // The chapter builds its segmented controls after this view mounts.
@@ -664,7 +748,7 @@ window.introLesson=(root,{q,apply})=>{
    if(widening)finishWage()
    pause();view.classList.remove('adjusting');view.hidden=name==='code';stage=name
   },
-  touched(){replay?.stop();stopWidening();marketQuestion=null;wageQuestion=null;weightQuestion=null;daysQuestion=null;view.classList.add('adjusting');feedback.textContent='';choices.forEach(b=>b.setAttribute('aria-pressed','false'))},
+  touched(){clearCompare();replay?.stop();stopWidening();marketQuestion=null;wageQuestion=null;weightQuestion=null;daysQuestion=null;view.classList.add('adjusting');feedback.textContent='';choices.forEach(b=>b.setAttribute('aria-pressed','false'))},
   paint(out,inputs,tab,part){
    pause()
    data=out;params=inputs;step=tab==='derive'?part:-1

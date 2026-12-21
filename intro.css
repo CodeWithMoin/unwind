@@ -365,3 +365,20 @@
 @media(max-width:380px){.leadCuts button{font-size:13px}}
 .leadCuts span{display:block;margin-top:3px;color:var(--fg);font-size:13px}
 .leadChart .leadTextDay{font-variant-numeric:tabular-nums}
+.answerCompare:not([hidden]){display:block;order:3;font:14px/1.38 var(--sans);padding:10px 0 0}
+.answerChange{font-size:14px;line-height:1.42;margin-bottom:7px;color:var(--dim)}
+.compareKeys{display:flex;flex-wrap:wrap;gap:6px}
+.compareKeys button{border:1px solid var(--hair);padding:7px 10px;min-height:38px;color:var(--ice);border-radius:5px;font-size:14px;background:var(--surface)}
+.compareKeys button[aria-pressed=true]{background:#e5effa;border-color:var(--ice);color:#184678;font-weight:600}
+.compareKeys button:last-child{display:none}
+@media(max-width:850px){
+ .compareKeys button:last-child{display:block;border-color:transparent;background:none}
+ .compareKeys button{min-height:42px;padding-inline:6px}
+ .answerCompare:not([hidden]){margin-bottom:8px}
+}
+@media(max-width:380px){.compareKeys button{font-size:13px;padding-inline:4px}.compareKeys{gap:4px}}
+.classroom:has(.answerCompare) .experiment{scroll-margin-top:var(--reading-inset)}
+.answerChange b,.answerChange span{display:block}
+.answerChange b{font-weight:600;color:var(--fg);margin-bottom:3px}
+.compareKeys button[aria-pressed=true]{background:var(--ice);color:white;font-weight:500}
+@media(max-width:400px){.compareKeys button{font-size:13px;padding-inline:4px}.compareKeys button:last-child{padding-inline:0}}
