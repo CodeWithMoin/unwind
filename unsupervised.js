@@ -171,7 +171,7 @@ function kmeans(out,[start,limit],step,frame){
 kmeans.playback={label:'K-means step',delay:1650}
 kmeans.seek=(out,t)=>Math.min(t,out.rounds.length*2)-1
 
-function hierarchy(out,[rule,cut],step){
+function hierarchy(out,[rule,cut],step,frame,inspect=2){
  const {joins,groups,counts,d}=out
  const palette=[blue,red,green,'#814995','#856011','#19737c','#604849','#474c8f']
  const tint=i=>palette[groups.findIndex(g=>g.includes(i))]
@@ -186,7 +186,7 @@ function hierarchy(out,[rule,cut],step){
   const c=height<=cut?tint(left[0]):'#77766b'
   const leg=(px,py,i)=>line(px,py,px,Math.max(y(cut),h),tint(i),thick)+
     (h<y(cut)?line(px,y(cut),px,h,c,thick):'')
-  const mark=step===j&&step<2?trace(dot((a+b)/2,h,ink,5)+label((a+b)/2+40,h-4,fmt(height,1))):''
+  const mark=step<0&&j===inspect-1?dot((a+b)/2,h,'white',7,ink)+dot((a+b)/2,h,c,3,c):step===j&&step<2?trace(dot((a+b)/2,h,ink,5)+label((a+b)/2+40,h-4,fmt(height,1))):''
   return `<g class="unfold" style="--i:${j}">${leg(a,u,left[0])}${leg(b,v,right[0])}${line(a,h,b,h,c,thick)}${mark}</g>`
  }).join('')
  const leaves=ids.map(i=>dot(x(i),214,tint(i),11)+label(x(i),218,i+1,'white',13)).join('')
@@ -194,21 +194,36 @@ function hierarchy(out,[rule,cut],step){
    (step===2?trace(dot(37,y(cut),ink,5)+dot(350,y(cut),ink,5)):'')
  const names=['Single','Average','Complete']
  const summary=`Cut at ${cut} → ${groups.length} ${groups.length===1?'group':'groups'}`
+ const {left,right,height,cross}=joins[inspect-1]
+ const sorted=[...cross].sort((a,b)=>a.value-b.value)
+ const extreme=rule===0?sorted[0]:sorted.at(-1)
+ const values=cross.map(p=>p.value)
+ const formula=values.length===1?'Only one pair':values.length===2?
+   ['Smaller of ','Average of ','Larger of '][rule]+values.map(v=>fmt(v,2)).join(' and '):
+   rule===1?'Sum '+fmt(values.reduce((s,n)=>s+n,0),2)+' ÷ '+cross.length+' pairs':
+   (rule===0?'Closest':'Farthest')+' of '+cross.length+' pairs · '+(extreme.i+1)+' and '+(extreme.j+1)
+ const outcome=height<=cut?'Joined at this cut':'Still separate'
+ const calc=`Join ${inspect} · {${samples(left)}} + {${samples(right)}}`
+ const shortcuts=[88,89,105].map(h=>`<button data-range="${h}" aria-pressed="${cut===h}">Cut ${h}</button>`).join('')
+ const selection=`<div class="transport lambdaPicks" role="group" aria-label="Compare cut heights">${shortcuts}</div>
+   <div class="probeText joinRead"><b>${calc}</b><br>${formula} → ${fmt(height,2)}<br>${outcome} · slide to inspect a join</div>`
  const memberships=`<div class="treeGroups" aria-label="Groups at the selected cut">${groups.map(g=>
   `<span style="color:${tint(g[0])}">${samples(g)}</span>`).join('')}</div>`
  return {
   caption:'NCI60 · all 6,830 genes',summary,
+  probe:step<0?{name:'Inspect a join',min:1,max:7,value:inspect,description:calc+'. '+formula+' gives '+fmt(height,2)+'. '+outcome}:undefined,
   body:headline('Cut height '+cut,groups.length+(groups.length===1?' group':' groups'))+memberships+
     svg(summary+'. Groups '+out.members,grid+tree+leaves+slice,233).replace('<svg ','<svg data-tree-cut="true" ')+
-    key('Tap to move the dashed cut. Height starts at 70.')+
-    `<div class="dotProduct">${names.map((name,i)=>`<div>${name}<b>${counts[i]} ${counts[i]===1?'group':'groups'}</b></div>`).join('')}</div>`,
+    key('Tap the tree to move the dashed cut. Height starts at 70.')+
+    `<div class="dotProduct">${names.map((name,i)=>`<div>${name}<b>${counts[i]} ${counts[i]===1?'group':'groups'}</b></div>`).join('')}</div>`+(step<0?selection:''),
   math:[
    `Samples 1 and 2 meet first at ${fmt(d[0][1],2)}. All three rules agree because both groups contain one sample.`,
    `From 3 to 1 is ${fmt(d[2][0],2)}. From 3 to 2 is ${fmt(d[2][1],2)}. ${names[rule]} linkage gives ${fmt(joins[1].height,2)}.`,
    `8 samples − ${8-groups.length} joins up to ${cut} = ${groups.length} ${groups.length===1?'group':'groups'}.`
   ],
   evidence:['Read all seven joins', table(['Groups joining','Height'],joins.map(j=>[samples(j.left)+' + '+samples(j.right),fmt(j.height,2)]))+
-   '<p>Commas separate members of the same group. Follow the plus signs from the bottom of the tree upward.</p>']
+   '<p>Each row combines two groups. Here are the distances used for join '+inspect+'.</p>'+
+     table(['Pair','Distance'],sorted.map(p=>[(p.i+1)+' and '+(p.j+1),fmt(p.value,3)]))]
  }
 }
 function distance(out,[id,mode],step){

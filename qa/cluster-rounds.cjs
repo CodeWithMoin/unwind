@@ -53,6 +53,41 @@ async function checkRounds(page,width){
  assert.match(await r.locator('.chartNote').innerText(),/1028.7 above best/)
  assert.match(await r.locator('.chartMath').textContent(),/217.82.*\{4, 5\}/)
 }
+async function checkJoins(page,width){
+ const r=page.locator('#hierarchical-clustering')
+ const select=r.locator('button[data-range="88"]')
+ if(width<500)await select.tap()
+ else await select.press('Enter')
+ assert.match(await r.locator('.joinRead').innerText(),/Larger of 87.31 and 88.9.*Still separate/s)
+ await r.locator('.modeChoices button').first().click()
+ assert.match(await r.locator('.joinRead').innerText(),/Smaller of.*Joined at this cut/s)
+ const states=await r.evaluate(root=>{
+  const q=s=>root.querySelector(s)
+  const rows=[]
+  const set=(el,v)=>{el.value=v;el.dispatchEvent(new Event('input'))}
+  root.querySelectorAll('.modeChoices button').forEach((b,i)=>{
+   b.click()
+   for(let t=70;t<=130;t++){
+    set(q('.knob input'),t)
+    for(let j=1;j<=7;j++){
+     set(q('.chartProbe'),j)
+     rows.push([i,t,j,q('.joinRead').textContent,root.querySelectorAll('.chartMath table:last-child tbody tr').length])
+    }
+   }
+  })
+  return rows
+ })
+ assert.equal(states.length,1281)
+ for(const [i,t,j,read,n] of states){
+  const {height,cross}=lessons[3].run(i,t).joins[j-1]
+  assert.equal(n,cross.length)
+  assert(read.includes('→ '+Number(height.toFixed(2))))
+  assert(read.includes(height<=t?'Joined at this cut':'Still separate'))
+ }
+ await r.locator('[data-local=roomReset]').click()
+ assert.equal(await r.locator('.chartProbe').inputValue(),'2')
+ assert.equal(await r.locator('.knob input').inputValue(),'105')
+}
 ;(async()=>{
  const b=await chromium.launch({channel:'chrome'})
  try{
@@ -64,10 +99,11 @@ async function checkRounds(page,width){
    page.setDefaultNavigationTimeout(40000)
    await page.goto(url+'#k-means')
    await checkRounds(page,width)
+   await checkJoins(page,width)
    assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth),width)
    assert.deepEqual(errors,[])
    await page.close()
-   console.log('PASS 36 K-means frames, error comparison, membership switches and scrubbing at',width)
+   console.log('PASS 36 K-means frames, error comparison, membership switches, 1,281 linkage cases and scrubbing at',width)
   }
  }finally{await b.close()}
 })()

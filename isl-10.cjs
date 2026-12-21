@@ -168,7 +168,7 @@ module.exports={
   concept:'Hierarchical clustering',topic:'Cut the tree',
   title:'When do two samples join?',
   summary:'Start with eight separate samples. Join the closest groups one pair at a time. The tree records each join. A horizontal cut turns the tree into groups.',
-  prompt:'Use all 6,830 measurements. Follow 1 and 2 up from the bottom. Slide below their join. Compare all three rules at 105.',
+  prompt:'Set the cut to 88. Samples 1 and 2 are already together. Can 3 join them? Try Single, Average and Complete. Watch the ring marking the second join.',
   controls:[['Distance between groups',0,2,1,2,'',['Single','Average','Complete']],['Cut height',70,130,1,105]],
   run:function run(rule,cut){
     // Pairwise Euclidean distances between the eight standardized profiles.
@@ -190,7 +190,8 @@ module.exports={
           if(h<height){height=h;a=i;b=j}
         }
         const left=active[a],right=active[b]
-        joins.push({left,right,height})
+        const cross=left.flatMap(i=>right.map(j=>({i,j,value:d[i][j]})))
+        joins.push({left,right,height,cross})
         active[a]=left.concat(right)
         active.splice(b,1)
         if(height<=cut)groups=active.slice()
