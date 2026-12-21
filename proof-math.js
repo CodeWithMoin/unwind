@@ -113,4 +113,43 @@
   }
   return {source,draw,render}
  }
- const mathFigures={'likelihood':likelihoodProof,'distributions':dayProof,'vectors':vectorProof,}
+
+ function chainProof([x,,actual],stage){
+  const source=[
+   'Advertising · One market. Five blocks of TV spending. Results in units sold. Loss squares the miss in thousands.',
+   'Blue curve = squared miss. The line between the dots shows the average slope. The dashed line shows the starting slope.',
+   'Weight runs left to right. A dot below the dashed line beats the starting loss of 1. The lowest loss is at 0.66.'
+  ][stage]
+  const change=v=>stage===2?v*10:v
+  const loss=h=>(x*h-1)**2
+  function draw(v){
+   const h=change(v)
+   if(!stage){
+    return `<table class="proofLedger"><thead><tr><th>Market 171</th><th>Start</th><th>Trial</th></tr></thead><tbody>${[
+     ['TV weight',.46,.46+h,3],['Estimate',7400,7400+x*h*1000,0],['Miss',-1000,x*h*1000-1000,0],['Loss',1,loss(h),4]
+    ].map(([label,a,b,d])=>`<tr><th>${label}</th><td>${number(a,d)}</td><td class="emphasis">${number(b,d)}</td></tr>`).join('')}</tbody></table>`
+   }
+   const X=t=>28+600*t,Y=z=>142-z*55,p=t=>[X(t),Y(loss(t))]
+   const line=stage===1?trace([p(0),[X(.1),Y(0)]],'var(--fg)',true):trace([p(0),[X(.5),Y(1)]],'var(--fg)',true)
+   return figureSvg(180,trace([[28,8],[28,142],[328,142]],'#b9b5aa')+line+
+    trace(Array.from({length:101},(_,i)=>p(i/200)),colors[0])+
+    (stage===1?trace([p(0),p(h)],colors[1]):trace([p(h),[X(h),142]],colors[1],true))+
+    spot(...p(0),colors[0],6)+spot(...p(h),colors[1])+
+    [0,.2,.4,.5].map(t=>labelAt(X(t),165,number(.46+t,2))).join('')+
+    [0,1,2].map(z=>labelAt(16,Y(z)+5,z,'end')).join(''))
+  }
+  function render(v){
+   const h=change(v),l=loss(h)
+   if(!stage){
+    const delta=x*h*1000
+    return {display:number(v,3),values:[['Actual',number(1000*actual)],['Estimate change',number(delta)]],
+     hint:`5 × ${number(h,3)} × 1,000 = ${number(delta)}. Only the estimate moves. ${v===.2?'The miss vanishes.':v>.2?'We now predict too many.':'Try +0.20 to close the gap.'}`}
+   }
+   if(stage===1)return {display:number(v,3),values:[['Loss change',number(l-1,5)],['Avg. slope',number((l-1)/h,3)],['At start','−10']],
+    hint:'A drop gives a negative change. Divide by '+number(h,3)+'. '+(h===.4?'The endpoints have equal loss. The curve still dips between them.':h<.02?'The two points almost overlap. The slope approaches −10 as the gap shrinks.':'Reduce the gap to measure the slope nearer the blue dot.')}
+   return {display:number(v,3),values:[['Step',number(h,2)],['Weight',number(.46+h,2)],['New loss',number(l,4)]],
+    hint:'Step = 10 × '+number(v,3)+'. '+(!v?'No movement.':v<.02?'Still moving toward the lowest point.':v===.02?'We hit the bottom in one step.':v<.04?'Past 0.66, still closer than the start. Try 0.045.':v===.04?'The same distance beyond the bottom. No gain.':'Further away than at the start. Try a rate below 0.04.')}
+  }
+  return {source,draw,render}
+ }
+ const mathFigures={'gradients':chainProof,'likelihood':likelihoodProof,'distributions':dayProof,'vectors':vectorProof,}

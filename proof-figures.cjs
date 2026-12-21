@@ -7,6 +7,17 @@ const hitters=require('./isl-6.cjs').lessons[2].run(0,1)
 const groups=require('./mini-groups.cjs').data
 const foundation=require('./mini-foundations.cjs').data
 module.exports={
+ 'gradients':{
+  data:require("./mini-math.cjs").data.ad,
+  steps:[
+   ["Market 171 sold 8,400 units. Follow one change through the model. If the TV weight rises by 0.01, how many more sales does the model predict?",
+    "Expand the squared miss","Change in weight",-0.1,0.3,0.001,0,0.01,"Add 0.01"],
+   ["Take two points on the loss curve. Divide the change in loss by the gap between their weights. Bring the points closer. Where does that slope settle?",
+    "Get the derivative from a shrinking gap","Gap between weights",0.001,0.4,0.001,0.4,0.01,"Try a 0.01 gap"],
+   ["Start at the same weight, 0.46. Subtract the slope (−10) times a learning rate. A rate of 0.02 adds 0.20 and hits the bottom. What if we go past it?",
+    "Find where improvement stops","Learning rate",0,0.05,0.001,0,0.03,"Cross the bottom"]
+  ]
+ },
  'likelihood':{
   data:foundation.days.slice(0,4),
   steps:[
