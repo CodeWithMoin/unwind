@@ -75,6 +75,27 @@ async function checkSlack(page,width){
  await r.locator('[data-local=roomReset]').click()
  assert.equal(await r.locator('.slackPoint b').textContent(),'1.375')
 }
+async function checkGrid(page,width){
+ const r=page.locator('#kernel-trick')
+ const grid=r.locator('button[data-probe="1"]')
+ if(width<500)await grid.tap()
+ else await grid.press('Enter')
+ for(const i of [1,2,3,0]){
+  await r.locator('.modeChoices button').nth(i).click()
+  const n=[140,28,52,60][i]
+  assert.equal(await grid.getAttribute('aria-pressed'),'true')
+  assert.equal(await r.locator('[data-miss]').count(),n)
+  assert.equal(await r.locator('[data-match]').count(),400-n)
+  assert.equal(await grid.textContent(),'Grid · '+n+'/400 wrong')
+  assert.match(await r.locator('.readout').textContent(),i===0?/12\/21/:/21\/21/)
+ }
+ await r.locator('.knob input').press('Home')
+ assert.equal(await r.locator('[data-miss]').count(),140)
+ await r.locator('[data-local=roomReset]').click()
+ assert.equal(await r.locator('[data-miss]').count(),0)
+ assert.equal(await grid.getAttribute('aria-pressed'),'false')
+ assert.match(await grid.textContent(),/28\/400/)
+}
 ;(async()=>{
  const b=await chromium.launch({channel:'chrome'})
  try{
@@ -87,10 +108,11 @@ async function checkSlack(page,width){
    await page.goto(url+'#maximum-margin')
    await checkMargins(page,width)
    await checkSlack(page,width)
+   await checkGrid(page,width)
    assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth),width)
    assert.deepEqual(errors,[])
    await page.close()
-   console.log('PASS 861 margins, pivot, limiting points, three presets, 40 slack comparisons and reset at',width)
+   console.log('PASS 861 margins, pivot, limiting points, three presets, 40 slack comparisons, 1,600 grid predictions and reset at',width)
   }
  }finally{await b.close()}
 })()

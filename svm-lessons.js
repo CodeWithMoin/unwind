@@ -114,22 +114,29 @@ window.lessonCharts=({blue,red,green,ink,fmt,label,line,svg,headline,key})=>{
   maps.set(gamma,result)
   return result
  }
- function radial(o,[x],step){
+ function radial(o,[x],step,frame,gridMode=0){
   const {points,weights,b,gamma,correct,similarity,score,red:positive,radius,distance}=o
   const scale=200/6,xx=v=>180+scale*(v+1),yy=v=>120-scale*(v-2)
-  const summary=(positive?'Red':'Blue')+' · score '+f(score)+' · '+correct+'/21 correct'
+  const checking=step<0&&gridMode===1
+  const summary=(positive?'Red':'Blue')+' · score '+f(score)+' · '+correct+'/21 training · '+o.misses+'/400 grid errors'
+  const cells=checking?o.grid.map(({a,b,miss})=>{
+   const cx=xx(a),cy=yy(b)
+   return miss?`<path data-miss="" d="M${cx-2.4} ${cy-2.4}l4.8 4.8m-4.8 0l4.8 -4.8" stroke="${ink}" stroke-width="1.6"/>`:
+    `<circle data-match="" cx="${cx}" cy="${cy}" r="1.2" fill="${ink}" opacity=".35"/>`
+  }).join(''):''
+  const tabs=`<div class="transport lambdaPicks" role="group" aria-label="Check model predictions"><button data-probe="0" aria-pressed="${!checking}">Training dots</button><button data-probe="1" aria-pressed="${checking}">Grid · ${o.misses}/400 wrong</button></div>`
   const circle=(r,color)=>`<circle cx="180" cy="120" r="${r*scale}" stroke="${color}" stroke-width="1.6" stroke-dasharray="4 3" fill="none"/>`
   const dots=points.map(([a,b],i)=>glyph(xx(a),yy(b),i<9?0:1,4.5)).join('')
   const axis=[-4,-3,-2,-1,0,1,2].map(t=>label(xx(t),237,t)+label(65,yy(t+3)+4,t+3)).join('')
   const plot=svg(summary+' at x = '+x+', y = 2.',(step===0||step===1?'':surface(o))+
    line(80,120,280,120,ink,'opacity=".4"')+axis+circle(2,ink)+
-   (step===1?circle(radius,green):'')+dots+(step===0||step===1?line(180,120,xx(x),120,green,sweep):'')+
+   (step===1?circle(radius,green):'')+(checking?cells:dots)+(step===0||step===1?line(180,120,xx(x),120,green,sweep):'')+
    probe(xx(x),120)+label(296,223,'x')+label(80,11,'y'),240).replace('<svg ','<svg data-kernel-map="" ')
   const sums=`<div class="contributions">${[['Start',b],['Red',o.redSum],['Blue',o.blueSum],['Score',score]].map(([name,n],i)=>`<span class="unfold" style="--i:${i*2}">${name}<b>${n>0?'+':''}${f(n)}</b></span>`).join('')}</div>`
-  const note=step===0?'Dashed circle = original rule. Cross = probe.':step===1?'Green ring = where center similarity falls to 0.37. It may extend off the plot.':'Shading = model predictions. Dashed circle = original rule. Tap to move the cross along y = 2.'
+  const note=step===0?'Dashed circle = original rule. Cross = probe.':step===1?'Green ring = where center similarity falls to 0.37. It may extend off the plot.':checking?'Each × is a mistake. Tiny dots agree with the circle. These 400 evenly spaced locations were never used for fitting.':'Shading shows predictions. The dashed circle gives the true boundary. Tap to move along the middle row.'
   return {
    caption:'ISL circle · 21 illustrative training points',summary,
-   body:headline('Score '+f(score)+' · '+correct+'/21 correct',positive?'Red':'Blue')+plot+key(note)+(step===0||step===1?'':sums),
+   body:headline('Score '+f(score)+' · '+correct+'/21 training',positive?'Red':'Blue')+plot+(step<0?tabs:'')+key(note)+(step===0||step===1||checking?'':sums),
    math:[`d² = (${x} + 1)² + (2 − 2)² ≈ ${f(distance**2)}. ${Math.abs(distance-2)<1e-9?'On the circle.':distance<2?'Inside the circle.':'Outside the circle.'}`,
     `Center similarity = exp(−${gamma} × ${f(distance**2)}) ≈ ${f(similarity)}. Reach ≈ ${f(radius)} units.`,
     `Intercept ${f(b)} + weighted similarities (${f(score-b)}) ≈ ${f(score)}. ${weights.filter(v=>v!==0).length} of 21 points contribute.`],

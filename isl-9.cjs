@@ -96,8 +96,8 @@ module.exports={
   concept:'The kernel trick',topic:'Bend the boundary',
   title:'Can a straight line surround the red dots?',
   summary:'Blue squares form a ring around red circles. A single line cannot separate them. A radial kernel lets each training point influence a patch around it. The patches add up to a curved boundary.',
-  prompt:'Move the probe along the middle row. The dashed circle is the rule we used to label the examples. The shading shows its predictions. Larger γ makes each point’s influence fade faster.',
-  controls:[['Probe x at y = 2',-4,2,.1,.7],['Reach of each point · γ',0,3,1,1,'',['0.03','0.2','1','5']]],
+  prompt:'Red belongs inside the dashed circle. Move the cross left or right to test a prediction. Switch to the grid and raise γ from 0.2 to 1. Both fits get 21/21. Do they miss the same places?',
+  controls:[['Move the cross · x on row y = 2',-4,2,.1,.7],['Faster fade → larger γ',0,3,1,1,'',['0.03','0.2','1','5']]],
   run:function run(x,setting){
    // Nine inside points, then twelve outside. The circle is centered at (−1, 2).
    const points=
@@ -117,10 +117,18 @@ module.exports={
    const redSum=terms.slice(0,9).reduce((a,b)=>a+b,0)
    const blueSum=terms.slice(9).reduce((a,b)=>a+b,0)
    const correct=points.filter(([x,y],i)=>(predict(x,y)>0)===(i<9)).length
+   // Check the same 400 new locations against the known circle rule.
+   // These are cell centers, independent of the 21 points used for fitting.
+   const grid=Array.from({length:400},(_,i)=>{
+    const a=-4+(i%20+.5)*.3,b=5-(Math.floor(i/20)+.5)*.3
+    const inside=(a+1)**2+(b-2)**2<4
+    return {a,b,inside,miss:(predict(a,b)>0)!==inside}
+   })
+   const misses=grid.filter(cell=>cell.miss).length
    const radius=1/Math.sqrt(gamma)
-   return {points,weights,b,gamma,score,red,correct,similarity,radius,distance,predict,redSum,blueSum,
+   return {points,weights,b,gamma,score,red,correct,grid,misses,similarity,radius,distance,predict,redSum,blueSum,
     bars:[['Training points correct',correct],['Training points missed',21-correct]],
-    result:'At ('+x+', 2) the model predicts '+(red?'red':'blue')+' with score '+score.toFixed(3)+'. '+correct+' of 21 training points are correct. '+(distance===2?'The probe sits on the original circle.':red===(distance<2)?'The prediction matches the circle rule here.':'The circle rule gives the other color here.')}
+    result:'At ('+x+', 2) the model predicts '+(red?'red':'blue')+' with score '+score.toFixed(3)+'. '+correct+' of 21 training points are correct. The model misses '+misses+' of 400 new grid locations. '+(distance===2?'The probe sits on the original circle.':red===(distance<2)?'The prediction matches the circle rule here.':'The circle rule gives the other color here.')}
   },
   idea:'Start with a simpler trick. For a circle of radius 2, compute a new feature, squared distance from the center. One cutoff at 4 now separates inside from outside. An SVM can also learn curved boundaries without being told the center or the radius.',
   terms:[['Kernel','A way to calculate a dot product in a new feature space directly from the original inputs.'],['Radial basis function (RBF)','A similarity of 1 for identical locations. It fades toward 0 with distance. Larger γ makes it fade faster.'],['Support vector','A training point with nonzero weight in the fitted expansion. The weight carries its sign. A nearby point with zero weight adds nothing.']],
@@ -128,7 +136,7 @@ module.exports={
    'The radial kernel K = exp(−γd²) turns a distance d into similarity. At d = 1/√γ the similarity is about 0.37. That distance describes reach. It is not a hard cutoff.',
    'Compute f(x) = b + Σᵢ βᵢ K(xᵢ,x). Positive scores predict red. The weights βᵢ were fitted separately for each γ. The background samples this function on a grid. The probe uses the exact input coordinates.'],
   deeper:['How does this avoid building the new features?', 'A linear separator in transformed features φ has weights expressible as a sum of training feature vectors scaled by signed coefficients. Substitute that sum into the score. Each remaining dot product φ(xᵢ) · φ(x) is exactly a kernel evaluation. RBF corresponds to an infinite-dimensional map, yet scoring only needs distances to the support vectors.'],
-  pitfall:'Very small γ can blur the whole ring. Large γ can leave isolated patches around individual examples. Even a perfect training score can hide gaps. Scale features inside each training fold and tune C and γ together on validation data.',
+  pitfall:'The grid counts each location equally. It measures agreement with our circle across this square. Real cases may concentrate in other places. Very small γ can blur the whole ring. Large γ can leave isolated patches around individual examples. Even a perfect training score can hide gaps. Scale features inside each training fold and tune C and γ together on validation data.',
   edit:'Change predict(x,2) to predict(x,3) for the probe score. Compare scores at x = 0. Update distance to Math.hypot(x+1,1) and the result label to match the new row.',
   quiz:['Two models both get 21 of 21 right. Which should you pick?', 'The one with the largest γ.','Compare on unseen examples from the intended task.','They must give identical scores.',1,'The fitted boundaries can disagree between observations. Compare on validation data and leave the test set untouched.'],
   hints:['Look at the patches between dots.','','Training labels constrain the sign at only 21 locations.'],

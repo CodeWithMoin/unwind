@@ -110,6 +110,7 @@ const xs=Array.from({length:61},(_,i)=>i/10-4)
 const coords=Array.from({length:441},(_,i)=>[i%21/4,Math.floor(i/21)/4])
 console.log(JSON.stringify({
  soft:[0,1,2,3,4].map(c=>soft.run(8,c).rows.map(r=>r.slack)),
+ cells:[0,1,2,3].map(k=>kernel.run(.7,k).grid.map(c=>[c.a,c.b,c.inside,c.miss])),
  kernel:[0,1,2,3].map(k=>xs.map(x=>kernel.run(x,k).score)),
  multi:coords.map(([x,y])=>{
   const o=multi.run(x,y)
@@ -119,6 +120,16 @@ console.log(JSON.stringify({
 """],cwd=path.parent))
 for result,model in zip(js['soft'],soft):
     np.testing.assert_allclose(result,np.maximum(0,1-soft_y*model.decision_function(soft_x)),atol=1e-7)
+cells=np.array([(x,y) for y in np.linspace(4.85,-.85,20) for x in np.linspace(-3.85,1.85,20)])
+truth=np.linalg.norm(cells-center,axis=1)<2
+assert np.min(np.linalg.norm(cells[:,None]-radial_x[None],axis=2))>1e-6
+for k,model in enumerate(models):
+    arr=np.asarray(js['cells'][k])
+    np.testing.assert_allclose(arr[:,:2],cells,atol=1e-8)
+    np.testing.assert_array_equal(arr[:,2],truth)
+    np.testing.assert_array_equal(arr[:,3],(model.predict(cells)>0)!=truth)
+    assert arr[:,3].sum()==[140,28,52,60][k]
+print('PASS 1,600 new grid predictions vs scikit-learn')
 probes=np.column_stack((np.linspace(-4,2,61),np.full(61,2)))
 for result,model in zip(js['kernel'],models):
     np.testing.assert_allclose(result,model.decision_function(probes),atol=1e-7)
