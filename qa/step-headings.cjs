@@ -14,6 +14,10 @@ async function run(browser,width,height){
   const result=await page.evaluate(()=>{
    const lessons=[...document.querySelectorAll('.paper')],clips=[]
    for(const lesson of lessons){
+    for(const group of lesson.querySelectorAll('.proofOptions')){
+     const label=document.getElementById(group.getAttribute('aria-labelledby'))
+     if(!label?.textContent.trim()||label!==group.previousElementSibling)clips.push([lesson.id,'missing control label'])
+    }
     const next=lesson.querySelector('[data-local=proofNext]')
     for(const step of [1,2,3,0]){
      next.scrollIntoView({block:'end',behavior:'instant'})

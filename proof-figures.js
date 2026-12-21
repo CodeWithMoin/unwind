@@ -121,7 +121,7 @@
   const key=id+'--scene'+stage
   box.innerHTML=`${config.draw?'<div class="proofWork"></div>':'<div class="proofPair"><div class="proofData"></div><div class="proofChart"></div></div>'}
    <div class="figureSource">${config.source}</div>
-   ${choices?`<div class="proofOptions" role="group" aria-label="${name}">${choices.map(c=>`<button type="button">${c}</button>`).join('')}</div>`:
+   ${choices?`<div id="${key}-label">${name}</div><div class="proofOptions" role="group" aria-labelledby="${key}-label">${choices.map(c=>`<button type="button">${c}</button>`).join('')}</div>`:
     `<label for="${key}">${name}<output aria-live="off" for="${key}"></output></label>`}
    <input type="range" id="${key}" ${choices?'hidden':''} min="${min}" max="${max}" step="${step}">
    <div class="proofValues"></div><div class="proofHint" ${choices?'role="status"':''}></div>
