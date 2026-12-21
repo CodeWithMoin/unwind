@@ -2,6 +2,7 @@
 module.exports=({read,put,has,ic,page,lesson,search,esc,names})=>{
  const modules=name=>require('./course-'+name+'.cjs')
  const [data,evaluation]=modules('data'),[unsup,applied]=modules('applied')
+ const figures=require('./proof-figures.cjs')
  const answers=require('./experiment-answers.cjs')
  const proofs=Object.assign({},...['whiteboard','theory-foundations','theory-models','theory-inference'].map(name=>require('./'+name+'.cjs')))
  if(has('course-decisions.cjs'))applied.lessons.push(...modules('decisions'))
@@ -78,7 +79,15 @@ module.exports=({read,put,has,ic,page,lesson,search,esc,names})=>{
   if(l.hints?.length!==3||l.hints.some((hint,i)=>typeof hint!=='string'||(i===l.quiz[4])!==!hint.trim()))throw Error('Check answer hints for '+l.id)
   const g=groups[l.m],before=lessons[n-1],after=lessons[n+1],checkpoint=after?.m!==l.m
   const lab=names[l.lab.split('.')[0]]||'Worked example'
-  const proof=proofs[l.id],answer=answers[l.id]
+  const proof=proofs[l.id],answer=answers[l.id],figureSet=figures[l.id]
+  function proofPart(t,i){
+   const caption=['Set up','Reason it through','What follows'][i]
+   const part=figureSet?.steps[i]
+   const explanation=part?`<p>${esc(part[0])}</p>
+    <div class="proofFigure" data-config="${esc(JSON.stringify(part.slice(2)))}" ${i?'':`data-stats="${esc(JSON.stringify(figureSet.data))}"`} hidden></div>
+    <details class="proofDeep"><summary>${esc(part[1])}</summary><p>${esc(t)}</p></details>`:`<p>${esc(t)}</p>`
+   return `<div class="proofPart"><div class="folio">${caption}</div>${explanation}</div>`
+  }
   if(answer?.length!==2||answer.some(a=>!a.trim()))throw Error('Missing experiment answer '+l.id)
   const figure='<figure id="mini" hidden></figure>'
   const drill={
@@ -95,7 +104,7 @@ module.exports=({read,put,has,ic,page,lesson,search,esc,names})=>{
    <div class="readingHead"><div class="folio">Theory</div><a class="textLink" href="theory.html#arguments">All derivations ↗</a></div>
    <h2 id="proofTitle">${esc(proof[0])}</h2>
    <div class="board">
-   ${proof.slice(1).map((t,i)=>`<div class="proofPart"><div class="folio">${['Set up','Reason it through','What follows'][i]}</div><p>${esc(t)}</p></div>`).join('')}
+   ${proof.slice(1).map(proofPart).join('')}
    <div class="boardNav" hidden><button class="textLink" id="proofPrev">← Back</button><span role="status" id="proofCount"></span><button class="action tiny" id="proofNext">Next step →</button></div>
    </div>
    <details class="lpMath"><summary>The math</summary><p>${esc(l.math)}</p></details>
@@ -162,7 +171,7 @@ module.exports=({read,put,has,ic,page,lesson,search,esc,names})=>{
  }
  if(has('design-cases.cjs'))require('./design.cjs')({pageFor,esc,search,link,fmt})
  put('course.css',read('course.css'))
- put('course.js',read('course.js').replace('COURSEIDS',()=>encode(links)))
+ put('course.js',read('course.js').replace('COURSEIDS',()=>encode(links))+'\n'+read('proof-figures.js'))
  const worked=['foundations','math','regression','classification','groups','structure','models','evaluation','audit','stat','applied','decisions'].map(name=>{
   const mini=require('./mini-'+name+'.cjs')
   return 'Object.assign(examples,('+mini.examples.toString()+')({fmt,pc},('+mini.calculate.toString()+')('+(mini.browserData||encode(mini.data))+')))'

@@ -246,6 +246,43 @@ body:has(#experimentDialog[open]){overflow:hidden}
 .proofPart p{margin:8px 0 0;font-variant-numeric:lining-nums}
 .proofPart+.proofPart{margin-top:22px}
 .proofPart[hidden]+.proofPart{margin:0}
+.proofFigure{margin:14px 0;padding:14px 18px;background:var(--paper);border-radius:6px;font-size:15px}
+.proofFigure[hidden]{display:none}
+.proofPair{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.figureSource{font-size:12px;color:var(--dim);margin:2px 0 10px}
+.proofPair svg{width:100%;height:auto;display:block;font-size:16px;font-variant-numeric:tabular-nums}
+.proofKey,.proofActions,.proofFigure label,.proofValues{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.proofKey{flex-wrap:wrap;font:13px var(--sans)}
+.proofKey span::before{content:'';display:inline-block;width:18px;border-top:2px solid var(--ice);margin-right:6px;vertical-align:middle}
+.proofKey span+span::before{border-top:2px dashed var(--heat)}
+.proofFigure output{font:15px var(--mono);color:var(--ice)}
+.proofFigure input{margin:0;width:100%;height:36px;display:block;accent-color:var(--heat)}
+.proofValues{align-items:start;gap:10px;font-size:14px;color:var(--dim)}
+.proofValues span{flex:1}
+.proofFigure{container-type:inline-size}
+@container(max-width:480px){
+ .proofFigure .proofPair{grid-template-columns:1fr;gap:6px}
+ .proofFigure .proofPair svg{font-size:17px;max-height:114px}
+ .proofFigure .proofValues{gap:6px;font-size:13px}
+ .proofFigure .proofValues span{display:flex;flex-direction:column;justify-content:space-between;align-self:stretch}
+ .proofFigure .proofValues b{font-size:16px}
+}
+.proofValues b{font:500 20px/1.35 var(--mono);color:var(--fg);display:block}
+.proofHint{margin:8px 0;line-height:1.4}
+.proofActions button{min-height:38px;color:var(--ice);font-weight:500}
+.proofActions button:first-child{border:1px solid #a7b8cc;padding:6px 12px;border-radius:5px;background:var(--surface)}
+.proofActions button:hover{color:var(--heat)}
+.lecture .proofDeep summary{font-size:16px;padding:12px 0 2px}
+.lecture .proofDeep p{font-size:16px;padding:4px 0}
+@media(max-width:600px){
+ .proofFigure{padding:10px 12px;font-size:14px}
+ .proofPair svg{font-size:22px}
+ .proofPair{gap:6px}
+ .proofKey{font-size:12px;gap:5px}
+ .proofKey span::before{width:11px;margin-right:3px}
+ .proofValues{gap:8%}
+ .proofValues b{font-size:18px}
+}
 .boardNav{border-top:1px solid var(--hair);padding-top:15px;margin-top:20px}
 .boardNav[hidden],.proofPart[hidden]{display:none}
 #proofCount{font:14px var(--mono);color:var(--dim)}
