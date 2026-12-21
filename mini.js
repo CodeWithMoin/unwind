@@ -23,10 +23,11 @@
   const mean=wages.reduce((a,b)=>a+b)/3
   const votes=wages.filter(w=>w>v).length
   const loss=wages.reduce((s,w)=>s+(w-v)**2,0)/3
-  const result=numberTarget?'Regression · The mean is '+money(mean)+'. Try to minimize the error.':
-   'Classification · '+votes+' of 3 above '+money(v)+'. The majority says '+(votes>=2?'yes.':'no.')
-  const note=numberTarget?'The line is your guess for all three. Square each miss, average them, then take the square root. This gives an error of '+money(Math.sqrt(loss))+'.':
-   'The line is the cutoff. Average pay stays at '+money(mean)+'. '+(mean>v&&votes<2?'The average clears it even though most workers do not.':'Move the line past a worker’s pay to change their answer.')
+  const closest=v===Math.round(mean)
+  const result=numberTarget?'Regression · Your guess is '+money(v)+'. '+(closest?'Lowest error in $1k steps. ':'')+'The mean is '+money(mean)+'.':
+   'Classification · '+votes+' of 3 above '+money(v)+'. Predict '+(votes>=2?'yes.':'no.')
+  const note=numberTarget?'The line is your guess for all three. Square the misses, average them, then take the square root. This gives an error of '+money(Math.sqrt(loss))+'.':
+   'Only the yes or no votes count. '+(mean>v&&votes<2?'The $189k wage pulls the average to '+money(mean)+', above the line. One yes still loses to two no votes.':'Each bar past the line gives one yes. Two yes votes win.')
   return [payRows(wages,v),result,note]
  }
  function typical(v){
@@ -62,16 +63,31 @@
   choice.setAttribute('aria-label','What should the model predict?')
   choice.innerHTML='<button type="button" aria-pressed="false">How much?<span>Predict a number</span></button><button type="button" aria-pressed="true">Above the cutoff?<span>Predict yes or no</span></button>'
   q('#picture').before(choice)
-  function choose(numeric,v){
+  // A pay guess and a yes/no cutoff have different meanings. Keep both.
+  const settings=[end,end]
+  const preset=document.createElement('button')
+  preset.type='button'
+  preset.className='twice payPreset'
+  preset.textContent='Try a $90k cutoff'
+  preset.onclick=()=>{
    stop()
+   show(numberTarget?Math.round(wages.reduce((a,b)=>a+b)/wages.length):90)
+  }
+  box.querySelector('.miniRow').after(preset,q('#verdict'),q('#miniNote'))
+  q('#verdict').setAttribute('role','status')
+  function choose(numeric,resetAll=false){
+   stop()
+   if(resetAll)settings.fill(end)
+   else settings[Number(numberTarget)]=range.valueAsNumber
    numberTarget=numeric
+   preset.textContent=numeric?'Try $123k, close to the mean':'Try a $90k cutoff'
    Array.from(choice.children).forEach((b,i)=>b.setAttribute('aria-pressed',String(i===Number(!numeric))))
    box.querySelector('label').firstChild.textContent=numeric?'Your guess':'Pay cutoff'
    previous=undefined
-   show(v)
+   show(settings[Number(numeric)])
   }
-  Array.from(choice.children).forEach((b,i)=>b.onclick=()=>choose(i===0,range.valueAsNumber))
-  reset.addEventListener('click',()=>choose(false,end))
+  Array.from(choice.children).forEach((b,i)=>b.onclick=()=>choose(i===0))
+  reset.addEventListener('click',()=>choose(false,true))
  }
  if(compute===typical){
   const twice=document.createElement('button')
@@ -89,7 +105,7 @@
   if(play&&timer==null)play.textContent=v===Number(range.max)?'Replay':'Play'
   const [picture,result,note]=compute(v,choice)
   q('#picture').innerHTML=picture
-  if(pay&&box.querySelector('.twice'))box.querySelector('.twice').setAttribute('aria-pressed',String(v===378))
+  if(compute===typical)box.querySelector('.twice').setAttribute('aria-pressed',String(v===378))
   q('#verdict').textContent=result
   q('#miniNote').textContent=note
   const display=pay?money(v):typeof unit==='function'?unit(v):v+unit

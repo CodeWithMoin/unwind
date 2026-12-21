@@ -31,6 +31,31 @@ const url=process.env.COURSE_URL||require('node:url').pathToFileURL(path.resolve
    })
    const pay=[88,93,189]
    const cash=n=>'$'+Number(n.toFixed(1))+'k'
+   const input=first.locator('[data-local=miniRange]'),shortcut=first.locator('.payPreset')
+   const verdict=first.locator('[data-local=verdict]')
+   const shot=async mode=>{
+    await first.locator('[data-local=mini]').evaluate(el=>el.scrollIntoView({block:'center'}))
+    if(process.env.SHOTS)await p.screenshot({path:path.join(process.env.SHOTS,'step-pay-'+mode+'-'+width+'.jpg'),quality:90})
+   }
+   assert.match(await verdict.innerText(),/1 of 3 above \$100k. Predict no/)
+   await shot('votes')
+   await shortcut.press('Enter')
+   assert.match(await verdict.innerText(),/2 of 3 above \$90k. Predict yes/)
+   await choice.first().click()
+   assert.equal(await input.inputValue(),'100')
+   await shortcut.click()
+   assert.equal(await input.inputValue(),'123')
+   assert.match(await verdict.innerText(),/Lowest error/)
+   await shot('number')
+   await choice.last().click()
+   assert.equal(await input.inputValue(),'90')
+   await choice.first().click()
+   assert.equal(await input.inputValue(),'123')
+   await first.locator('.miniRow button').click()
+   await choice.first().click()
+   assert.equal(await input.inputValue(),'100')
+   await choice.last().click()
+   assert.equal(await input.inputValue(),'100')
    const decisions=await sweep(first)
    assert.equal(decisions.length,131)
    for(const [v,result,,answers] of decisions){
@@ -67,7 +92,7 @@ const url=process.env.COURSE_URL||require('node:url').pathToFileURL(path.resolve
    await intro.locator('a').filter({hasText:'Compare a wage'}).click()
    await p.waitForURL(url+'#frame-the-problem')
    assert.deepEqual(issues,[])
-   console.log('PASS 570 Wage settings, keyboard, reset, double and companion round trip at',width)
+   console.log('PASS 570 Wage settings, both presets, retained guess vs cutoff, keyboard, reset, double and companion round trip at',width)
    await p.close()
   }
  }finally{await b.close()}

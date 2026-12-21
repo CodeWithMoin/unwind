@@ -7,7 +7,7 @@ module.exports = [
       {
         id: 'frame-the-problem',
         title: 'What should the model learn?',
-        intro: 'How much will a worker earn? Will they earn over $100k? Switch questions below and watch the answers change.',
+        intro: 'We know what three 72-year-olds earned. For a fourth, can we guess their pay? Can we tell if it exceeds $100k?',
         story: 'The Wage survey in ISL has just three workers aged 72. Their annual pay rounds to $88k, $93k and $189k. Imagine a fourth worker of the same age. To guess a number, we could average those wages. To answer yes or no, we could ask which answer was more common. Move the cutoff and see which prediction changes.',
         steps: [
           'Each worker is one row. Age is a feature, a clue available before we see their pay. The target is the answer we want.',
