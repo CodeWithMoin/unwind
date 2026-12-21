@@ -72,7 +72,7 @@ async function journey(browser,width){
   assert.equal(new URL(p.url()).hash,id+'--explain')
   await p.goBack()
   await p.waitForURL(target,{timeout:4500}).catch(e=>{throw Error('Back to '+p.url()+' expected '+target+' '+e.message)})
-  await card.waitFor()
+  await card.waitFor().catch(e=>{throw Error('Review hidden at '+p.url()+' '+e.message)})
   assert.equal(await call.textContent(),expected)
   await card.locator('a').click()
   await p.waitForURL(base+'#'+key+'-recall')

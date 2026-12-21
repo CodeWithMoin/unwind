@@ -166,6 +166,12 @@
   }
   navigate(a.hash,true)
  })
+ // History traversal restores the old scroll position between popstate and
+ // hashchange. Do not let that interim position rewrite the destination.
+ addEventListener('popstate',()=>{
+  arriving=true
+  settle()
+ })
  addEventListener('hashchange',()=>navigate(location.hash))
  select(papers.find(p=>p.id===location.hash.slice(1).split('--')[0])||papers[0])
  if(location.hash){
