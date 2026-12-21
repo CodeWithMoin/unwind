@@ -62,6 +62,15 @@ for n, result in enumerate(js['counts'], 1):
 market = rdata.read_rda(Path(sys.argv[2]) / 'Smarket.rda')['Smarket']
 test = market[market.Year == 2005]
 down = (test.Direction == 'Down').to_numpy()
+horizon = json.loads(subprocess.check_output(['node','-e',"""
+console.log(JSON.stringify(require('./proof-figures.cjs').forecasting.data))
+"""],cwd=Path(__file__).resolve().parent.parent))
+np.testing.assert_array_equal(horizon,~down)
+for h in range(1,11):
+    count=np.convolve(horizon,np.ones(h),mode='valid')[:243]
+    ref=np.array([(test.Direction.iloc[i:i+h]=='Up').sum() for i in range(243)])
+    np.testing.assert_array_equal(count,ref)
+print('Matched 2,430 Smarket horizons on common start dates.')
 correct = ((test.Lag1.to_numpy() <= 0) == down).sum()
 assert (len(test),correct)==(252,112)
 # Integrate p against the normalized posterior density independently.

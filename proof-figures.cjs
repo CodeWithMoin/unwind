@@ -7,6 +7,17 @@ const hitters=require('./isl-6.cjs').lessons[2].run(0,1)
 const groups=require('./mini-groups.cjs').data
 const foundation=require('./mini-foundations.cjs').data
 module.exports={
+ 'forecasting':{
+  data:require('./isl-1.cjs').lessons[4].run(0,252).actualUp.map(Number),
+  steps:[
+   ["Start at 37 rolls. Imagine that each Monday, demand independently rises or falls by four with equal chances. Follow the branches. What sales counts can four Mondays lead to?",
+    "Why the forecast stays put","Mondays ahead",1,6,1,1,4,"Look four ahead"],
+   ["Compare two stories. In one, each change carries over. In the other, every week starts fresh at 37 before it rises or falls by four. Does forecasting further ahead always get harder?",
+    "Add up the uncertainty of independent changes","Mondays ahead",1,9,1,1,4,"Compare at four"],
+   ["Test a similar idea on Smarket. How many Up days will we see in the next few trading days? Compare the errors predicted by a fair-coin model with what actually happened in 2005.",
+    "Check the rule on 243 overlapping windows","Trading days ahead",1,10,1,1,10,"Look ten ahead"]
+  ]
+ },
  'censoring-and-survival':{
   data:require('./mini-stat.cjs').data.followup,
   steps:[
