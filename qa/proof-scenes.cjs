@@ -38,7 +38,7 @@ async function check(browser,chapter,id,width,inspect){
     const overflow=Array.from(el.querySelectorAll('th,td,.proofValues,.proofWork,.proofActions,label')).find(e=>e.scrollWidth>e.clientWidth+1)
     if(overflow||el.scrollWidth>el.clientWidth+1)throw Error('Overflow at '+v+' in '+(overflow||el).outerHTML.slice(0,145))
     if(/NaN|Infinity|undefined/.test(el.textContent))throw Error(el.textContent)
-    results.push({v,values:read('.proofValues b'),cells:read('tbody td'),selected:read('.emphasis'),bars:Array.from(el.querySelectorAll('i[style]'),b=>parseFloat(b.style.width)),hint:read('.proofHint')[0]})
+    results.push({v,parts:read('.deadlineClock div,.waitingGrid div').map(x=>x.trim()),values:read('.proofValues b'),cells:read('tbody td'),selected:read('.emphasis'),bars:Array.from(el.querySelectorAll('i[style]'),b=>parseFloat(b.style.width)),hint:read('.proofHint')[0]})
    }
    return results
   })

@@ -250,6 +250,26 @@ body:has(#experimentDialog[open]){overflow:hidden}
 .proofFigure[hidden],.proofFigure input[hidden]{display:none}
 .proofLedger .emphasis.numerator{background:var(--ice);color:white}
 .proofOptions{display:flex;gap:4px;margin:6px 0 12px;border-radius:6px;padding:3px;background:#e8e6dd}
+.deadlineClock,.waitingGrid{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;font-size:14px;font-variant-numeric:tabular-nums}
+.waitingGrid{grid-template-columns:repeat(4,1fr)}
+:is(.deadlineClock,.waitingGrid)>div{text-align:center;padding:10px 1px;border-radius:4px;background:#ece9df}
+:is(.deadlineClock,.waitingGrid) strong{display:block;font-size:15px}
+.deadlineClock .deadlineGuess,.waitingGrid .arrived{background:#e2edf8;color:#184f8e}
+.deadlineClock .arrived,.waitingGrid .waiting{background:#f9e5d9;color:#92371d}
+.deadlineAxis{position:relative;height:28px;font:14px var(--mono)}
+.deadlineAxis span{position:absolute}
+.deadlineAxis span:nth-child(2){left:33.333%;transform:translateX(-50%)}
+.deadlineAxis span:nth-child(3){left:66.667%;transform:translateX(-50%);font-weight:600}
+.deadlineAxis span:last-child{right:0}
+.waitTrack{height:22px;position:relative;background:#e5e2d9;margin-bottom:15px}
+.waitTrack i{position:absolute;top:0;bottom:0;background:var(--ice)}
+.waitTrack .pending{left:66.667%;background:var(--heat)}
+.waitTrack:after{content:"";position:absolute;left:66.667%;background:var(--fg);width:2px;top:-6px;bottom:-6px}
+.waitTrack+.proofKey span+span::before{border-top-style:solid}
+@container(max-width:370px){
+ .deadlineClock,.waitingGrid{font-size:12px}
+ :is(.deadlineClock,.waitingGrid) strong{font-size:13px}
+}
 .distanceLine{display:flex;flex-wrap:wrap;justify-content:space-between;font-size:14px;gap:4px;margin-bottom:5px;font-variant-numeric:tabular-nums}
 .distanceLine span{color:var(--dim)}
 @container(max-width:400px){

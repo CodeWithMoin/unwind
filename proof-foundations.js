@@ -195,4 +195,39 @@
   }
   return {source,draw,render,choices:stage<2?['1 lb','10 lb','100 lb','1,000 lb']:null}
  }
- const foundationFigures={'prepare-features':distanceParts,'sampling-and-selection':surveyMix,'conditional-probability':cardGroups,'frame-the-problem':wageDecision,'center-and-spread':wageLoss}
+ function knownBy(days,stage){
+  const [prev,actual]=days[4]
+  const ret=x=>(x>0?'+':'−')+number(Math.abs(x),3)+'%'
+  const dir=x=>x>0?'Up':'Down'
+  const source=['ISL Smarket · Trading days 4 and 5 of 2005. The guess is fixed before day 5 opens.',
+   'Hypothetical delay. Each cell shows the day the row starts and the day its answer arrives.',
+   'Hypothetical 30-day wait. The line marks the end of day 120. Any part to its right still lies in the future.'][stage]
+  function draw(v){
+   if(stage===0)return `<div class="deadlineClock">
+    <div><span>Day 4 close</span><strong>${ret(prev)}</strong></div>
+    <div class="deadlineGuess"><span>Day 5 guess</span><strong>${dir(prev)}</strong></div>
+    <div class="${v?'arrived':'waiting'}"><span>Day 5 close</span><strong>${v?ret(actual):'Pending'}</strong></div></div>`
+   if(stage===1)return `<div class="waitingGrid">${days.map((_,i)=>`<div class="${i+v<8?'arrived':'waiting'}">
+    <span>${i+1} → ${i+1+v}</span><strong>${i+v<8?'Ready':'Wait'}</strong></div>`).join('')}</div>`
+   const finished=Math.min(30,120-v)
+   return `<div class="deadlineAxis"><span>60</span><span>90</span><span>120</span><span>150</span></div>
+    <div class="waitTrack" aria-hidden="true">
+     <i class="complete" style="left:${100*(v-60)/90}%;width:${100*finished/90}%"></i>
+     <i class="pending" style="width:${100*(30-finished)/90}%"></i>
+    </div>
+    <div class="proofKey"><span>${finished} days seen</span><span>${30-finished} still to go</span></div>
+    <div class="proofSum">Day ${v} + 30 → Day ${v+30}</div>`
+  }
+  function render(v){
+   if(stage===0)return {display:v?'After close':'Before open',values:[['Guess',dir(prev)],['Answer',v?dir(actual):'Unknown']],
+    hint:v?'We guessed Up. Day 5 ended Down. Using this final return as an input would let the model peek at its answer.':'Only day 4 has ended. The sign of its return gives us a guess. We cannot check it yet.'}
+   if(stage===1)return {display:String(v),values:[['Ready to train',(8-v)+' of 8'],['Still waiting',String(v)]],
+    hint:v===8?'Even day 1 needs the close of day 9. No row is ready yet.':`Day ${8-v} + ${v} = day 8. ${v?'The next row needs the close of day 9, which hasn’t happened yet.':'All eight days have ended. No extra wait is needed.'}`}
+   const ready=v<=90
+   return {display:'Day '+v,values:[['Answer arrives','Day '+(v+30)],['Use for training?',ready?'Yes':'No']],
+    hint:ready?(v===90?'Exactly on time. Day 120 just closed. Try day 91.':'This row is ready. Day 90 is the last one with a full 30 days of follow-up.'):
+     (v===91?'One day too soon. The answer arrives tonight, after training.':'Still pending. Do not turn an unfinished observation into a negative example.')}
+  }
+  return {source,draw,render,choices:stage===0?['Before open','After close']:null}
+ }
+ const foundationFigures={'split-without-leakage':knownBy,'prepare-features':distanceParts,'sampling-and-selection':surveyMix,'conditional-probability':cardGroups,'frame-the-problem':wageDecision,'center-and-spread':wageLoss}

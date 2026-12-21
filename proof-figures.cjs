@@ -3,6 +3,17 @@
 const {ads}=require('./mini-regression.cjs').data
 const foundation=require('./mini-foundations.cjs').data
 module.exports={
+ 'split-without-leakage':{
+  data:foundation.days,
+  steps:[
+   ["It’s the morning of trading day 5. Copy yesterday’s direction as your guess. Move the clock past the close. Which number could you have used when you made the guess?",
+    "Inputs and training answers have different deadlines","Day 5",0,1,1,0,1,"After close"],
+   ["Now it’s the start of day 9. We have eight days of inputs. Imagine each answer takes two extra trading days to arrive. Which rows have finished waiting?",
+    "Find the last usable row","Extra days to wait",0,8,1,0,2,"Wait 2 days"],
+   ["Try an interview case. You fit a model before day 121 opens. A row’s answer arrives at the close 30 trading days later. Check day 90, then move one day ahead. Can you include both rows?",
+    "What goes wrong if we keep pending rows?","Row to check",60,120,1,90,91,"Check day 91"]
+  ]
+ },
  'prepare-features':{
   data:[foundation.cars,foundation.scale],
   steps:[
