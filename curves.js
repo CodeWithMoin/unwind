@@ -8,7 +8,7 @@ window.lessonCharts=({blue,red,green,ink,fmt,label,line,svg,headline,key})=>{
  const dash='stroke-dasharray="4 4"'
  const series=(points,c,dashed=false)=>`<polyline points="${points.map(p=>p.join(',')).join(' ')}" stroke="${c}" stroke-width="2.25" pathLength="1" ${dashed?'stroke-dasharray=".025 .016"':'class="sweep"'} fill="none"/>`
  const area=(x,w)=>`<rect x="${x}" y="8" width="${w}" height="148" fill="#e1eee7"/>`
- function axes(lo=18,hi=80,bottom=40,top=150){
+ function axes(lo=18,hi=80,bottom=40,top=150,last=hi===80?77:hi){
   const x=a=>36+(a-lo)*304/(hi-lo),y=v=>156-(v-bottom)*148/(top-bottom)
   const ticks=lo===18?[20,30,40,50,60,70,80]:[25,35,45,55,65]
   const grid=[0,1,2,3].map(i=>{
@@ -16,7 +16,7 @@ window.lessonCharts=({blue,red,green,ink,fmt,label,line,svg,headline,key})=>{
    return line(36,y(v),340,y(v))+label(16,y(v)+4,v)
   }).join('')+ticks.map(a=>label(x(a),175,a)).join('')+label(188,195,'Age in years · pay in $1,000')
   const guide=a=>line(x(a),7,x(a),157,ink,dash)
-  const taps=Array.from({length:(hi===80?77:hi)-lo+1},(_,i)=>{
+  const taps=Array.from({length:last-lo+1},(_,i)=>{
    const width=x(lo+1)-x(lo)
    return `<rect fill="transparent" data-range="${i+lo}" x="${x(lo+i)-width/2}" y="5" width="${width+.01}" height="169"/>`
   }).join('')
@@ -24,28 +24,39 @@ window.lessonCharts=({blue,red,green,ink,fmt,label,line,svg,headline,key})=>{
   return {x,y,grid,guide,taps,dots}
  }
  function basis(out,[a,shape],step){
-  const {name,curve,rows,observed,count,prediction,next,line:straight,parts,x:t,band}=out
-  const {x,y,grid,guide,taps,dots}=axes()
+  const {name,curve,rows,observed,count,prediction,next,line:straight,parts,x:t,band,group,otherAge,delta}=out
+  const {x,y,grid,guide,taps,dots}=axes(18,80,40,150,80)
   const coords=[]
   for(const [age,w] of curve){
    if(shape===3&&coords.length&&y(w)!==coords.at(-1)[1])coords.push([x(age),coords.at(-1)[1]])
    coords.push([x(age),y(w)])
   }
-  const summary=`At ${a} · ${name} ${cash(prediction)} · Observed mean ${cash(observed)}`
+  const actual=count?cash(observed):'No data'
+  const summary=`At ${a} · ${name} prediction ${cash(prediction)} · Observed mean ${actual}`
   const reference=shape!==0&&step!==1?series(curve.map(([u,,l])=>[x(u),y(l)]),ink,true):''
-  const marker=step===0?dot(x(a),y(observed),blue,6):step===2?dot(x(a+1),y(next),green,5):''
+  const gap=count&&step!==0?line(x(a),y(observed),x(a),y(prediction),ink,'stroke-width="2.2"'):''
+  const marker=step===2?dot(x(otherAge),y(next),green,5):''
+  const meanDot=count?dot(x(a),y(observed),blue,5):label(x(a)-38,16,'No workers',blue)
+  const presets=[29,30,65,78].map(v=>`<button data-range="${v}" aria-pressed="${v===a}" aria-label="Age ${v}">${v}</button>`).join('')
+  const error=count?prediction-observed:null
+  const compare=!count?'No mean to compare':Math.abs(error)<.05?'Within $50':cash(Math.abs(error))+(error>0?' above':' below')
   const bands=['Under 30','30–44','45–59','60 and up']
   return {summary,caption:'Wage · 3,000 workers',
-   body:headline(step===0?'Observed average':name+' at '+a,cash(step===0?observed:prediction))+
-    svg(summary,grid+dots(rows)+reference+guide(a)+
+   body:headline(step===0?'Observed average':name+' prediction at '+a,step===0?actual:cash(prediction))+
+    svg(summary,grid+dots(rows)+reference+guide(a)+gap+meanDot+
      (step===0?'':series(coords,red)+dot(x(a),y(prediction),red,5))+fade(marker)+taps,201)+
      key(color('● Age mean',blue)+(step===0?'':color('　━ Fit',red))+(reference?'　┄ Straight line':''))+
-     row(count+' workers aged '+a,cash(observed)+' mean')+row('At '+(a+1)+' the fit gives',cash(next)),
+     (step<0?`<div class="transport lambdaPicks agePicks" role="group" aria-label="Try an age"><span>Age</span>${presets}</div>`:'')+
+     row('Observed mean · '+count+(count===1?' worker':' workers'),actual)+
+     (step!==0&&count?row('Prediction vs mean',compare):'')+
+     (reference?row('Straight line at '+a,cash(straight)):'')+
+     (shape===3?row('Band · '+bands[band],group+' workers'):'')+
+     (step===2?row('Prediction at '+otherAge,cash(next)):''),
    math:[
-    'x = ('+a+' − 40) / 10 = '+fmt(t)+'. There are '+count+' workers at this age.',
+    'x = ('+a+' − 40) / 10 = '+fmt(t)+'. '+(count===1?'Only one worker has this age.':'There are '+count+' workers at this age.'),
     shape===3?'Active band · '+bands[band]+'. Its mean is '+cash(prediction)+'.':
      parts.map((v,j)=>(v<0?'− ':j?'+ ':'')+fmt(Math.abs(v),2)).join(' ')+' ≈ '+fmt(prediction,2)+' in $1,000.',
-    'From '+a+' to '+(a+1)+' the change is '+fmt(next-prediction,3)+' thousand dollars. The straight line changes by 0.707.'
+    'From '+Math.min(a,otherAge)+' to '+Math.max(a,otherAge)+' the change is '+fmt(delta,3)+' thousand dollars. The straight line changes by 0.707.'
    ],
    evidence:['Compare with the straight line',`<p>The line gives ${cash(straight)} at ${a}. The selected rule gives ${cash(prediction)}. Larger dots represent more workers.</p><p>${shape===3?'The four age bands are '+bands.join(', ')+'. A vertical jump marks the switch between means.':'Each choice refits all the weights. The blue dots and workers stay fixed.'}</p>`]
   }

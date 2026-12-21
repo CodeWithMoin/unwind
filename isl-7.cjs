@@ -8,8 +8,8 @@ module.exports={
   concept:'Basis functions',topic:'Give the line a bend',
   title:'Does pay keep climbing with age?',
   summary:'A straight line adds the same amount for every extra year. Real averages rise fast, level off and get noisy. Let a model bend or take steps instead.',
-  prompt:'At 65, compare Line with Quadratic. Squaring age lets the curve turn. Then try Steps and move from 29 to 30. Why the sudden jump?',
-  controls:[['Age',18,77,1,65,' years'],['Shape',0,3,1,0,'',['Line','Quadratic','Degree 4','Steps']]],
+  prompt:'The blue dot at 65 averages eight workers. How far above it is the line? Try Quadratic. Then choose Steps and compare ages 29 and 30. What moved?',
+  controls:[['Age',18,80,1,65,' years'],['Shape',0,3,1,0,'',['Line','Quadratic','Degree 4','Steps']]],
   run:function run(age,shape){
    // Least squares coefficients fitted to 3,000 workers. Last row holds group means.
    const models=
@@ -20,20 +20,22 @@ module.exports={
    const contributions=a=>weights.map((b,j)=>b*term(a)**j)
    const predict=a=>shape===3?weights[band(a)]:contributions(a).reduce((s,v)=>s+v,0)
    const baseline=a=>models[0][0]+models[0][1]*term(a)
-   const prediction=predict(age),line=baseline(age),next=predict(age+1)
+   const otherAge=age===80?79:age+1
+   const prediction=predict(age),line=baseline(age),next=predict(otherAge)
    const curve=Array.from({length:125},(_,i)=>{
     const a=18+i/2
     return [a,predict(a),baseline(a)]
    })
    const parts=shape===3?[prediction]:contributions(age)
    const name=['Line','Quadratic','Degree 4','Steps'][shape]
-   const delta=next-prediction
+   const delta=age===80?prediction-next:next-prediction
    const change=Math.abs(delta)<1e-9?'stays flat':(delta>0?'rises':'falls')+' by $'+Math.round(1000*Math.abs(delta)).toLocaleString('en-US')
    const rows=observations()
-   const [_,count,observed]=rows.find(row=>row[0]===age)
-   return {rows,count,observed,curve,weights,parts,band:band(age),x:term(age),name,line,prediction,next,
-    bars:[['Line',line],['Chosen model',prediction],['One year older',next]],
-    result:'From age '+age+' to '+(age+1)+', the prediction '+change+'. '+(shape===3?'Everyone in the same age band gets one value.':shape===0?'The line makes this same change at every age.':'The change now depends on age.')}
+   const [,count,observed]=rows.find(row=>row[0]===age)||[age,0,null]
+   const group=rows.filter(([a])=>band(a)===band(age)).reduce((s,row)=>s+row[1],0)
+   return {rows,count,observed,curve,weights,parts,otherAge,group,delta,band:band(age),x:term(age),name,line,prediction,next,
+    bars:[['Line',line],['Chosen model',prediction],['At age '+otherAge,next]],
+    result:(count?'':'Nobody in this sample is '+age+'. The fitted rule can still predict between observed ages. ')+'From age '+Math.min(age,otherAge)+' to '+Math.max(age,otherAge)+', the prediction '+change+'. '+(shape===3?'The step pools '+group+' workers in the selected band. The jump comes from switching bands.':shape===0?'The line makes this same change at every age.':'The change now depends on age.')}
    function observations(){return (
     /*ages*/[[18,11,64.493062936],[19,14,53.990486416],[20,20,69.033341251],[21,15,75.906952313],[22,38,72.25166745],[23,45,74.730470905],[24,32,85.696151173],[25,56,85.460934596],[26,47,98.653447407],[27,53,93.722908535],[28,59,98.703740415],[29,58,100.096307324],[30,74,106.542350013],[31,63,104.384695036],[32,78,101.22044276],[33,87,108.14956059],[34,76,110.990058661],[35,75,111.425469146],[36,66,117.228780164],[37,77,110.237089952],[38,83,132.210792377],[39,89,116.12739296],[40,113,117.279514926],[41,92,115.190873176],[42,88,117.830289401],[43,98,125.181109153],[44,93,115.972417942],[45,95,122.519771353],[46,80,123.117385581],[47,98,119.200829838],[48,93,114.400859047],[49,83,120.119954247],[50,95,112.70631041],[51,82,119.965482882],[52,69,108.382467914],[53,62,122.800265656],[54,68,119.153464135],[55,65,117.435450786],[56,62,115.903689019],[57,42,123.218807444],[58,57,115.157765496],[59,39,125.39192081],[60,37,119.4037183],[61,33,124.074556288],[62,30,116.942409766],[63,27,127.635681862],[64,11,102.703030528],[65,8,95.759702982],[66,13,119.255953292],[67,7,112.678429065],[68,4,100.953951138],[69,5,92.451777454],[70,6,90.847078457],[71,8,99.498470425],[72,3,123.373680169],[73,5,83.562433464],[74,3,106.192880816],[75,2,69.389643635],[76,3,109.219665427],[77,1,99.689463698],[80,4,86.147071284]]
    )}
@@ -42,7 +44,7 @@ module.exports={
   terms:[['Basis function','A recipe for turning one input into a model column. Squaring and checking membership in an age band are both recipes.'],['Polynomial','Combine powers of age using fitted weights. Degree four includes the first four powers.'],['Step function','Split ages into bands. Each prediction is the average pay of the workers in that band.']],
   derive:['Measure age in decades from 40. This gives smaller numbers for the powers and makes the constant term of a polynomial the prediction at age 40.',
    'For each shape, fit the weights to all 3,000 individual observations by minimizing squared errors. Multiply each column value by its weight, then add. For steps, exactly one band is active.',
-   'Evaluate the same fit one year later. A line always changes by its slope. A polynomial can even reverse direction. A step is flat until a boundary.'],
+   'Compare neighboring ages using the same fit. A line always changes by its slope. A polynomial can even reverse direction. A step is flat until a boundary.'],
   deeper:['How can a curve be a linear model?', 'The coefficients enter as a weighted sum. For fixed inputs, each power is just another known column. Linear least squares works even though the shape in age is curved. Orthogonal polynomial columns can improve conditioning without changing the fitted values when they span the same space.'],
   pitfall:'These are different workers observed in 2003–2009. The curve does not trace one person through time or tell you what a birthday will do to their pay. Choose degree and cut points inside validation. High powers can behave wildly beyond observed ages.',
   edit:'For Steps, change a>=30 to a>=31. You moved a boundary but kept the original band means. What would you have to recompute to refit the model?',

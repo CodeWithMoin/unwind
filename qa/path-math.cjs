@@ -350,11 +350,19 @@ const checks = {
     close(expected,m/2**n)
     close(fresh,50)
   },
-  'isl-basis-functions'([baseline,fit,next],age,shape,{curve,parts}){
+  'isl-basis-functions'([baseline,fit,next],age,shape,{curve,parts,otherAge,delta,count,observed,group,rows}){
     close(baseline,109.99577259+.707275929*(age-40),1e-6)
     close(fit,sum(parts))
     close(fit,curve[(age-18)*2][1])
-    close(next,curve[(age-17)*2][1])
+    assert.equal(otherAge,age===80?79:age+1)
+    close(next,curve[(otherAge-18)*2][1])
+    close(delta,(next-fit)/(otherAge-age))
+    assert.equal(count===0,age===78||age===79)
+    assert.equal(observed===null,count===0)
+    const bin=u=>u<30?0:u<45?1:u<60?2:3
+    const subset=rows.filter(([a])=>bin(a)===bin(age))
+    close(group,sum(subset.map(r=>r[1])))
+    if(shape===3)close(fit,sum(subset.map(([,n,w])=>n*w))/group,1e-7)
     if(shape===3)close(fit,age<30?86.72817:age<45?114.50744:age<60?118.31853:113.93378,1e-5)
   },
   'isl-regression-splines'([a,b,c],index,shape,{limits,curve,knot}){

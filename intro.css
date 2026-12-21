@@ -305,3 +305,4 @@
 .coinStrip .wrong::after{transform:rotate(-45deg)}
 @media(prefers-reduced-motion:no-preference){.watching:not(.adjusting) .coinStrip:last-child{animation:coinReveal .35s .25s ease-out backwards}}
 @keyframes coinReveal{from{opacity:0;transform:translateY(-3px)}}
+.agePicks{align-items:center;font-size:14px;color:var(--dim)}
