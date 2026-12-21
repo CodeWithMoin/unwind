@@ -65,6 +65,22 @@ The tree exercises call the Chapter 8 fitting code directly. The tree reference 
 
 The grouping exercises reuse eight NCI60 samples from ISL Chapter 10. The DBSCAN border example expands to all 64 samples in the same two-dimensional projection. The rounded scores in `nci60-map.json` are regenerated and checked by `qa/unsupervised-data.py` using the ISLR data below. Run `python3 qa/course-groups.py` with NumPy, SciPy and scikit-learn to compare K-means updates, tree cuts and density assignments. Run `python3 qa/course-structure.py INPUT` with NumPy, pandas and rdata to check mixture responsibilities, projections and both anomaly rankings against the USArrests and Default inputs listed below. The browser needs none of those libraries.
 
+## Clustering walkthrough checks
+
+After building `dist`, run these browser checks using the Playwright and axe-core setup below.
+
+```sh
+node qa/cluster-rounds.cjs
+node qa/pc-states.cjs
+node qa/clustering-story.cjs
+node qa/cluster-access.cjs
+CHAPTERS=10 node qa/isl-questions.cjs
+```
+
+The first two check the displayed distances, cluster assignments, linkage cuts and PCA scores. The accessibility check opens the worked examples and checks keyboard navigation. Set `SITE_URL` to a clean-URL origin with a trailing slash to run these checks against a published copy.
+
+For an independent numerical check, obtain the ISLR data described below and install NumPy, pandas, rdata and SciPy in a Python environment. Run `python3 qa/unsupervised-data.py /path/to/isl-data` and `python3 qa/cluster-reference.py` from the source directory. The distance breakdown uses rounded map coordinates, so the displayed shares are approximate.
+
 ## ISL Chapter 1
 
 [Regression, classification and clustering](https://unwind.moinuddin.app/isl/introduction) use statistics derived from the first edition’s [ISLR 1.4 package](https://cran.r-project.org/package=ISLR) by James, Witten, Hastie and Tibshirani (GPL-2). Wage uses grouped wage totals and ranges plus a three-row example. Smarket uses past-day counts and saved test and training predictions, including a two-lag quadratic discriminant model. NCI60 is projected onto two principal components of standardized measurements before the interactive K-means calculation. These teaching models are independent implementations. The site includes no textbook pages.
