@@ -48,6 +48,11 @@ try{
   }
  }
  assert.equal(checked,9)
+ // This fragment opens a live comparison sheet after the lab initializes.
+ await visit('clustering','#compare-k')
+ await p.waitForSelector('#scoreSheet[open] #kCompare[open] #kTable table')
+ assert.equal(await p.locator('.kPick').count(),8)
+ ids['clustering.html'].push('compare-k')
  for(const [page,link] of links){
   const [file,hash]=link.split('#'),name=file||page
   if(!fs.existsSync(path.join(dir,name)))failures.push(['missing',page,name])
