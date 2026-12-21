@@ -9,9 +9,10 @@ module.exports = [
       ['1', 23, 'Draw a tiny data table and label its rows, columns and outcome. This makes the dimensions of later equations easier to check.']
     ],
     lesson: 'frame-the-problem',
-    question: 'A bike network logs 24 hourly rental counts per station per day. It has 90 complete days at 40 stations. How would you reuse those records to find similar days and to predict tomorrow’s total at each station?',
-    answer: 'For daily patterns, make one row per station and day. That gives 40 × 90 = 3,600 rows with 24 features each. To compare the timing of demand, divide each nonempty row by its total and cluster the resulting profiles. For forecasting, pair each raw row with the next day’s total at that station. There are 40 × 89 = 3,560 labeled pairs. Train on earlier dates and measure errors on later dates.',
-    limit: 'Two stations with 10 and 1,000 rentals can have identical normalized profiles. Keep the totals for forecasting and handle days with zero rentals separately.'
+    review: [2, [4,1], 'Switch between Groups and Reveal labels. Do the samples move, or do you simply learn more about each group?'],
+    question: 'The NCI60 table has 64 cell lines and 6,830 gene measurements per line. Can we find four groups without knowing any tissue labels? What would change if we tried to predict those labels?',
+    answer: 'Make one row per cell line and one column per measurement. Hide the labels. Our example standardizes each column, projects onto two directions and runs K-means on that map. The groups have 9, 24, 18 and 13 members. All four mix recorded labels. To predict a known label instead, we’d train a classifier on labeled rows and score it on unseen rows.',
+    limit: 'The map keeps about 18% of the variation. Even the best groups on that map need not match groups in the full table. If you choose the number of groups by checking the labels, the labels have influenced your choice.'
   },
   {
     chapter: 2,
@@ -24,9 +25,10 @@ module.exports = [
       ['2.2.3', 51, 'Use the most probable class to work out how often even an ideal classifier would be wrong.']
     ],
     lesson: 'bias-variance-and-learning-curves',
-    question: 'For a particular route the true average travel time is 20 minutes and the trip variance is 9 minutes². Across fresh training sets, model A predicts a mean of 22 with variance 1. Model B predicts a mean of 20 with variance 6. Which wins under squared error?',
-    answer: 'For an independent new trip, expected squared error equals squared bias plus prediction variance plus trip variance. A scores (22 − 20)² + 1 + 9 = 14 minutes². B scores (20 − 20)² + 6 + 9 = 15 minutes². A wins narrowly. B gets the average right, but its predictions move enough between training sets to lose that advantage.',
-    limit: 'This comparison applies to one route. Weight errors across routes by expected traffic before choosing a model for the whole network.'
+    review: [2, [4,50], 'Keep the weight at 50%. Compare one person with four. Which of the three sources of error changes?'],
+    question: 'In the income simulation, each person earns 46 or 54 with equal probability. Our guess is halfway between 46 and the sample mean. What happens to expected squared error when we train on four people instead of one?',
+    answer: 'The average guess stays at 48, two below the true mean. Squared bias stays at 4. Each person’s variance is 16. Four independent incomes give a sample mean with variance 16 ÷ 4 = 4. Halving its weight multiplies that variance by ½², leaving 1. Add 4 + 1 + 16 = 21, down from 24 with one person.',
+    limit: 'More examples reduce disagreement between fits. The pull toward 46 remains, and the next person’s income still varies. This teaching simulation lets us know the population exactly.'
   },
   {
     chapter: 3,
@@ -39,13 +41,14 @@ module.exports = [
       ['3.3.3', 106, 'Inspect residuals and leverage separately. An unusual input can move the line while leaving a small residual.']
     ],
     lesson: 'linear-regression',
-    question: 'A warehouse predicts packing minutes as 5 + 2x + 3r − 0.5xr. Here x counts items and r is 1 for a new rack and 0 for the old one. Does the fitted model favor the new rack for every order?',
-    answer: 'With the old rack the prediction is 5 + 2x. With the new rack it is 8 + 1.5x. The predicted extra time is 3 − 0.5x minutes. A four-item order takes one minute longer on the new rack, a six-item order ties, and a ten-item order saves two minutes. The interaction gives the new rack a smaller time cost per extra item.',
-    limit: 'Check that both racks handled similar order sizes around six items. If staff assigned easier orders to the new rack, the fitted difference may reflect that choice. Randomize comparable orders to estimate an effect.'
+    review: [3, [35,1], 'Keep radio at $35k. Switch between Additive and With interaction. Compare the extra units per $1k of TV.'],
+    question: 'In Advertising, would an extra $1,000 of TV ads predict the same sales increase when radio spending is $5,000 and $35,000? Compare the two fitted models.',
+    answer: 'The additive fit predicts 45.8 extra units in either case. With an interaction, the TV slope becomes b + dR, where R counts thousands of dollars of radio spending. In units sold that’s about 19.10 + 1.087R. The predictions rise by 24.5 units at R = 5 and 57.1 at R = 35.',
+    limit: 'These are differences between fitted predictions. We haven’t randomized advertising budgets. A positive interaction alone cannot establish that buying both ads caused the increase.'
   },
   {
     chapter: 4,
-    title: 'When the spread gives away the class',
+    title: 'How a change in spread flips a label',
     sections: [
       ['4.3.1', 145, 'Translate a straight line in log odds into a probability. Notice what happens at the two extremes.'],
       ['4.3.4', 149, 'Follow the student coefficient as account balance enters the model. Explain how the comparison group changes.'],
@@ -54,9 +57,10 @@ module.exports = [
       ['4.5', 165, 'Compare the assumptions behind logistic regression and LDA even when they draw similar boundaries.']
     ],
     lesson: 'gaussian-naive-bayes',
-    question: 'Two equally common machines stamp parts. The signed width error x is Gaussian with mean zero for both machines. The standard deviation is 1 mm for A and 2 mm for B. Under equal mistake costs, which widths point to B?',
-    answer: 'Near zero, A packs more observations into each millimeter. Far out in either tail, B is more likely. Measuring x in millimeters, the density ratio B to A is ½ exp(3x²/8). It exceeds 1 when |x| > √(8 ln 2 / 3) ≈ 1.36. QDA can use both cutoffs. With equal means, equal priors and a shared variance, population LDA gives a tie everywhere.',
-    limit: 'The cutoff depends on class frequencies and costs. If B makes only one part in ten, equal costs require a density ratio above 9. Check the frequency in production before using a training sample to set the prior.'
+    review: [3, [2,-2], 'Compare the two Up probabilities at +2% yesterday and −2% two days ago. Which sits above 50%?'],
+    question: 'Imagine Smarket returns of +2% yesterday and −2% the day before. LDA and QDA use the same training days. How could one predict Up and the other Down?',
+    answer: 'LDA uses a shared covariance matrix, so it models the two clouds with the same shape. Its estimated chance of Up is 50.25%. QDA estimates each shape separately and gives 49.33%. At a 50% cutoff the two estimates land on opposite sides.',
+    limit: 'The labels differ even though the probabilities are less than one percentage point apart. Compare on later days before choosing the more flexible model.'
   },
   {
     chapter: 5,
@@ -69,9 +73,10 @@ module.exports = [
       ['5.2', 201, 'Follow the portfolio example through repeated samples with replacement. The spread of the estimates measures sampling uncertainty.']
     ],
     lesson: 'cross-validation-and-tuning',
-    question: 'A least-squares fit leaves a two-minute residual on route A and a four-minute residual on route B. Their leverages are 0.8 and 0.2. Which route contributes more squared error when each is predicted by a fit that excludes it?',
-    answer: 'Leverage h measures how strongly a row influences its own fitted value. For ordinary least squares with a fixed design and full rank after deletion, divide the original residual by 1 − h. A gives 2 / 0.2 = 10 minutes and B gives 4 / 0.8 = 5 minutes. A contributes 100 minutes² against 25 for B. The smaller original miss hid greater dependence on having that row in the fit.',
-    limit: 'If you select features using the outcomes, repeat selection inside each training fold. The shortcut only evaluates a fixed set of columns. For repeated trips and a new-route target, hold out whole routes.'
+    review: [1, [0,1], 'Select the 230 hp car and Line. Compare its original miss with the error from fitting without it.'],
+    question: 'The selected 230 hp car in Auto gets 16 mpg. The line fitted with it predicts 3.632 mpg. Its leverage is about 0.02975. What error would we expect if we removed the car and fitted again?',
+    answer: 'The original residual is 16 − 3.632 = 12.368 mpg. Divide by 1 minus leverage. That gives 12.368 ÷ 0.97025 ≈ 12.75 mpg. The direct refit predicts about 3.252 mpg, leaving the same miss up to rounding.',
+    limit: 'This shortcut is for least squares with a fixed design and a well-defined refit. If leverage is one, division fails. To judge the full model, combine the held-out errors for all 392 cars.'
   },
   {
     chapter: 6,
@@ -84,9 +89,10 @@ module.exports = [
       ['6.3.2', 251, 'See how partial least squares (PLS) uses the outcome to choose directions. Compare its first direction with the one from PCR.']
     ],
     lesson: 'ridge-and-lasso',
-    question: 'Two centered, uncorrelated sensor directions have variances 99 and 1. Use them without rescaling. The outcome equals three times the second direction plus independent, mean-zero noise of variance 4. What does retaining 99% of the input variance cost a linear predictor?',
-    answer: 'On this scale, one-component PCR keeps only the first direction. Its population slope is zero because that direction has zero covariance with the outcome. The resulting mean squared error is 3² × 1 + 4 = 13. Keeping both directions allows a population fit with error 4. A one-component PLS fit can also recover the signal here because the predictor covariances with the outcome are 0 and 3.',
-    limit: 'These are population results. A small sample can give the noisy direction an apparent association. Fit scaling and component selection within each fold and compare held-out error against tuned ridge and lasso.'
+    review: [3, [0,2], 'Compare Two scores with One. Read the error across all validation players, then check player B separately.'],
+    question: 'In Hitters, the first principal component keeps 98.3% of the variation in hits and at-bats. Does that mean one score keeps 98.3% of the information about salary?',
+    answer: 'No. The first score mostly measures whether both standardized counts are high. A second score can distinguish players with more hits in fewer chances. With one score, principal component regression has a validation RMSE of about $407.9k. With both, it falls to $403.5k.',
+    limit: 'A lower average error need not help every player. Choose the number of scores on validation data. Fit the scaling and the components inside each training split.'
   },
   {
     chapter: 7,
@@ -99,9 +105,10 @@ module.exports = [
       ['7.7', 296, 'Draw a separate curve for each predictor in an additive model. Identify which interactions that sum would miss.']
     ],
     lesson: 'polynomial-regression',
-    question: 'A model for electricity demand uses separate cubic curves below and above 18°C. The curves must meet with matching slope and second derivative. How many free coefficients remain, and how would you implement the join?',
-    answer: 'Two cubics have eight coefficients. Matching value, slope and second derivative imposes three independent conditions, leaving five free coefficients including the intercept. Let t be temperature minus 18. Regress demand on 1, t, t², t³ and max(0, t)³. The last term vanishes below the join. Its value and first two derivatives are zero at the join, so the upper curve can bend differently without a jump or a corner.',
-    limit: 'The count assumes a fixed join and enough distinct temperatures on both sides. If you search for the join, include that search in validation. Check predictions at the extremes where a cubic can turn sharply.'
+    review: [1, [2,2], 'Keep the knot at 50. Compare Slope and Bend. Which row starts to match when you add the last rule?'],
+    question: 'Join two cubic Wage curves at age 50. If their heights and slopes match, could the fitted wage still bend differently on either side? How many coefficients remain free?',
+    answer: 'Yes. At the join the slope is about −0.405 on both sides, in thousands of dollars per year. The second derivatives are about −0.062 and +0.129. Two cubics start with eight coefficients. Matching height and slope leaves six free. Matching the second derivative too leaves five.',
+    limit: 'These counts assume one fixed knot with independent constraints. A smooth fit describes the data. It cannot prove a worker’s earnings will follow that path over time.'
   },
   {
     chapter: 8,
@@ -114,9 +121,10 @@ module.exports = [
       ['8.2.3', 335, 'Follow a residual from one regression tree to the next. Watch how shrinkage changes each correction.']
     ],
     lesson: 'decision-trees',
-    question: 'A dispatch team compares two subtrees from one regression tree. The five-leaf tree has residual sum of squares 64 and the two-leaf tree has 82. What penalty per leaf makes them tie? How would you choose the penalty for launch?',
-    answer: 'Add α for each leaf. The scores tie when 64 + 5α = 82 + 2α, so α = 6 and both scores equal 94. Above 6 the smaller tree wins this comparison. To select α, grow a fresh tree within each training fold, prune it at candidate penalties and compare unpenalized prediction errors on the held-out rows. Refit with the chosen penalty before the final test.',
-    limit: 'A third subtree may beat both at α = 6. Compare the full pruning path. If software uses mean squared error instead of the sum, divide the equivalent penalty by the training sample size.'
+    review: [1, [10,0], 'Compare penalties of 9 and 10. Watch the number of leaves and the prediction for 3 years and 12 hits.'],
+    question: 'A Hitters tree gives two less experienced players their own leaf. That split saves 9.34 in total squared log error. If every extra leaf costs 10, should the split survive?',
+    answer: 'No. The split saves about 9.34 but costs 10, so it raises the penalized score by about 0.66. The winning subtree has three leaves. For the example with 3 years and 12 hits, the prediction now uses 90 players instead of two.',
+    limit: 'Check the whole subtree when a branch has descendants. A split with a small immediate gain might allow valuable splits below it. Choose the penalty using validation data.'
   },
   {
     chapter: 9,
@@ -129,9 +137,10 @@ module.exports = [
       ['9.5', 370, 'Sketch hinge and logistic losses against the signed margin. Find where a confidently correct prediction stops affecting hinge loss.']
     ],
     lesson: 'kernel-svm',
-    question: 'Four observations have normalized signed margins y f(x)/M of 1.4, 1, 0.6 and −0.2, where M > 0 is the margin width. How many are misclassified, how much slack do they need, and would increasing C make the fit more tolerant?',
-    answer: 'Only the negative margin is misclassified. The minimum slack at each point is max(0, 1 − y f(x)/M), giving 0, 0, 0.4 and 1.2. The total is 1.6. In the chapter’s constrained formulation a budget C of 1 excludes this fit and 2 admits it. For the same normalized scores in the lab’s penalty convention, C multiplies the sum of hinge losses. Raising it from 1 to 2 doubles this fit’s loss penalty from 1.6 to 3.2.',
-    limit: 'Read the objective before transferring a setting. A larger budget permits more violations, while a larger penalty makes them more expensive. Tune the penalty and kernel width together on features scaled within each fold.'
+    review: [4, [0.5,0], 'Raise the training score from +0.5 to +1. Which loss disappears? Check whether the validation counts change.'],
+    question: 'A red training point has score +0.5 and the decision cutoff is zero. Is the prediction right? Does either hinge loss or logistic loss vanish?',
+    answer: 'The score is positive, so the point is classified correctly. The margin target is +1. Hinge loss is max(0, 1 − 0.5) = 0.5 and logistic loss is ln(1 + exp(−0.5)) ≈ 0.474. At +1, hinge reaches zero but logistic loss is still about 0.313.',
+    limit: 'Moving the validation cutoff can change the chosen labels without changing any training scores. A correct classification does not guarantee a large margin.'
   },
   {
     chapter: 10,
@@ -144,8 +153,9 @@ module.exports = [
       ['10.6.2', 424, 'Compare the cell-line trees under different linkage rules. Identify groups that stay together before checking the known labels.']
     ],
     lesson: 'hierarchical-clustering',
-    question: 'Four stations lie at 0, 2, 5 and 9 km along a track. Using absolute distance, stop hierarchical clustering at two groups. Do single and complete linkage give the same stations to each group?',
-    answer: 'Both methods merge 0 and 2 first at distance 2. Single linkage measures the nearest pair. The new group is 3 km from 5, closer than the 4 km gap between 5 and 9. It yields {0, 2, 5} and {9}. Complete linkage measures the farthest pair. The group is 5 km from 5, so 5 and 9 merge first among the remaining choices. It yields {0, 2} and {5, 9}.',
-    limit: 'Single linkage can connect a long chain of nearby stops. Complete linkage favors smaller diameters. If each group must fit a four-kilometer service span, check the maximum within-group distance. Only the second grouping passes here.'
+    review: [3, [2,105], 'Keep the cut at 105. Switch from Complete to Single. Count joins below the cut, then count groups.'],
+    question: 'For eight NCI60 samples, cut the tree at height 105. Why do single and complete linkage give different numbers of groups even with the same starting distances?',
+    answer: 'Single linkage uses the nearest pair across groups. Five joins have happened by 105, leaving 8 − 5 = 3 groups. Complete linkage uses the farthest pair. Only two joins have happened, leaving six groups. Average linkage gives five.',
+    limit: 'Single linkage can connect distant ends through a chain of close neighbors. Complete linkage can split that chain. Both depend on how the gene measurements were scaled.'
   }
 ]

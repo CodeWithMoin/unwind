@@ -181,3 +181,12 @@
 .pathSwitch [aria-current]{color:var(--fg);font-weight:600}
 .pathSwitch a:hover{text-decoration:underline}
 @media(max-width:640px){.pathSwitch{font-size:14px;gap:8px 15px}.pathSwitch a:first-child{width:100%;margin-bottom:6px}}
+
+.reviewCard{padding:12px 0;font-size:15px;line-height:1.45;border-bottom:1px solid var(--hair)}
+.reviewCard>div{display:flex;align-items:center;gap:4px 18px;flex-wrap:wrap}
+.reviewCard strong{margin-right:auto}
+.reviewCard summary{cursor:pointer;color:var(--ice);padding:6px 0}
+.reviewCard :is(a,button){font-size:14px;min-height:34px;display:inline-flex;align-items:center}
+.classroom .reviewCue{display:none}
+.reviewCard:not([hidden])~.roomBody .reviewCue{display:block}
+.reviewCard:not([hidden])~.roomBody :is(.experimentCue,.prediction){display:none}

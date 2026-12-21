@@ -3,6 +3,7 @@ module.exports=({page,lesson,put,read,search,esc,ic,has})=>{
  const pages=[],fmt=n=>('0'+n).slice(-2)
  const scriptSafe=obj=>JSON.stringify(obj).replaceAll('<','\\u003c')
  const {books,chapterRows}=require('./curriculum.cjs')
+ const reviews=require('./read-isl.cjs')
  for(const [prefix,book] of Object.entries(books)){
  const chapters=book.paths.map((_,i)=>require('./'+prefix+'-'+(i+1)+'.cjs'))
  const slugs=chapters.map((c,i)=>{
@@ -40,6 +41,13 @@ module.exports=({page,lesson,put,read,search,esc,ic,has})=>{
   for(const [j,l] of c.lessons.entries()){
    const slug=slugs[i][j],n=ids.indexOf(slug),next=ids[n+1],prev=ids[n-1]
    if(!l.summary||!l.idea||!l.prompt||l.derive.length!==3||l.quiz.length!==6||![0,1,2].includes(l.quiz[4]))throw Error('Check '+slug)
+   const task=prefix==='isl'?reviews[i]:null
+   const review=task?.review[0]===j?task.review[1]:undefined
+   if(review&&(review.length!==l.controls.length||review.some((v,k)=>{
+    const [,min,max,step]=l.controls[k]
+    const tick=(v-min)/step
+    return !Number.isFinite(v)||v<min||v>max||Math.abs(tick-Math.round(tick))>1e-8
+   })))throw Error('Invalid review settings for '+slug)
    const title=esc(l.title)
    const body=l.run.toString().replace(/^run\s*\(/,'function run(')
    const code=body.split('\n')
@@ -56,9 +64,13 @@ module.exports=({page,lesson,put,read,search,esc,ic,has})=>{
     <header class="roomIntro"><h1>${title}</h1>
     <p class="oneLiner">${esc(l.summary)}</p></header>
     <nav class="stepTabs" aria-label="Lesson steps">${stages.map(tab).join('')}</nav>
+    ${review?`<div class="reviewCard" id="review" hidden>
+     <div><strong>Chapter ${i+1} review</strong><a class="pathBack" href="reading.html#isl-${i+1}-recall">Return to question →</a></div>
+     <details><summary>Recall the question</summary>${esc(task.question)}</details>
+    </div>`:''}
     <div class="roomBody">
     <div class="stepCopy">
-     <section id="explore" class="stepPanel"><h2>${esc(l.topic||'Try it')}</h2><p>${esc(l.prompt)}</p><div id="roomControls"></div></section>
+     <section id="explore" class="stepPanel"><h2><span class="experimentCue">${esc(l.topic||'Try it')}</span>${review?`<span class="reviewCue">${esc(task.title)}</span>`:''}</h2><p class="experimentCue">${esc(l.prompt)}</p>${review?`<p class="reviewCue">${esc(task.review[2])}</p>`:''}<div id="roomControls"></div></section>
      <section id="explain" class="stepPanel"><h2>The idea</h2><p>${esc(l.idea)}</p>${explain}
       <h3>Watch out for this</h3><p>${esc(l.pitfall)}</p>
       ${l.transfer?`<h3>Take it further</h3><p>${esc(l.transfer)}</p>`:''}
@@ -90,7 +102,7 @@ module.exports=({page,lesson,put,read,search,esc,ic,has})=>{
     </div>
     <div class="roomFoot">${prev?`<a href="${prev}.html">← Previous lesson</a>`:`<a href="${prefix}.html">View syllabus</a>`}
     <span class="savedCheck" role="status"></span><a href="notebook.html">Notebook ↗</a></div>
-    <script type="application/json" id="stepData">${scriptSafe({controls:l.controls,displayValues:l.displayValues,correct:l.quiz[4],hints:l.hints,next})}</script>
+    <script type="application/json" id="stepData">${scriptSafe({controls:l.controls,displayValues:l.displayValues,correct:l.quiz[4],hints:l.hints,next,review})}</script>
     <script>document.currentScript.parentElement.lessonExample=${source.replaceAll('</script','<\\/script')}</script>
    </article>`,l)
    search(l.title,l.summary,slug+'.html',prefix+' chapter '+(i+1)+' '+c.title+' '+(l.concept||'')+' '+l.idea.slice(0,150),'Interactive lesson')

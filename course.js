@@ -111,7 +111,8 @@
   function reveal(id){
    const target=document.getElementById(id)
    if(!target)return
-   if(target.matches('.chapterRead'))target.open=true
+   const chapter=target.closest('.chapterRead')
+   if(chapter)chapter.open=true
    requestAnimationFrame(()=>target.scrollIntoView({block:'start'}))
   }
   const show=()=>reveal(location.hash.slice(1))

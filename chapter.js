@@ -94,7 +94,7 @@
    const visible=scrollY+innerHeight>=document.documentElement.scrollHeight-2?papers.at(-1):papers.filter(el=>el.getBoundingClientRect().top<=line).at(-1)||papers[0]
    if(visible!==current){
     select(visible)
-    const stage=visible.querySelector('.classroom')?.dataset.stage
+    const stage=visible.querySelector('.reviewCard:not([hidden])')?'review':visible.querySelector('.classroom')?.dataset.stage
     history.replaceState(history.state,'','#'+visible.id+(stage&&stage!=='explore'?'--'+stage:''))
    }
   }
@@ -134,7 +134,12 @@
    return
   }
   const panel=paper.querySelector('.classroom')
-  if(part&&panel&&panel.dataset.stage!==part)paper.changeView(part)
+  if(part==='review'&&paper.openReview)paper.openReview()
+  else if(panel){
+   const card=paper.querySelector('.reviewCard')
+   if(card)card.hidden=true
+   if(part&&panel.dataset.stage!==part)paper.changeView(part)
+  }
   const target=panel&&part?paper.querySelector('.stepTabs'):document.getElementById(hash.slice(1))||paper
   if(push&&!(panel&&part)){
    target.tabIndex=-1
@@ -152,6 +157,13 @@
   if(!papers.some(p=>p.id===a.hash.slice(1).split('--')[0]))return
   e.preventDefault()
   if(a.closest('#sitedialog'))a.closest('dialog').close()
+  // A student's tap on the next tab can come while the heading is still
+  // near the bottom of the screen. Back should return to that tab's lesson.
+  const from=a.closest('.stepTabs')?.closest('.paper')
+  if(from&&from.id!==location.hash.slice(1).split('--')[0]){
+   const stage=from.querySelector('.reviewCard:not([hidden])')?'review':from.querySelector('.classroom').dataset.stage
+   history.replaceState(history.state,'','#'+from.id+(stage==='explore'?'':'--'+stage))
+  }
   navigate(a.hash,true)
  })
  addEventListener('hashchange',()=>navigate(location.hash))

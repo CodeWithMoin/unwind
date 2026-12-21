@@ -84,7 +84,7 @@
   btn.onclick=()=>{const value=!chapters.every(el=>el.open);chapters.forEach(d=>d.open=value)}
   return
  }
- const {controls,displayValues,correct,hints}=JSON.parse(q('#stepData').textContent)
+ const {controls,displayValues,correct,hints,review}=JSON.parse(q('#stepData').textContent)
  const values=controls.map(c=>c[4])
  const start=q('.classroom').lessonExample
  const lessonView=window.introLesson?.(root,{q,apply})
@@ -262,6 +262,7 @@
  }
  q('#roomReset').onclick=()=>{
   lessonView?.touched()
+  if(review&&!q('#review').hidden){apply(review);return}
   stamp++
   controls.forEach((c,i)=>{values[i]=c[4];controlsUI[i]()})
   if(changed&&stage===3)run()
@@ -340,6 +341,7 @@
  q('#fullMath').onclick=()=>mathStep(part===3?0:3,true)
  function show(view,active=false){
   stamp++
+  if(review)q('#review').hidden=true
   stage=Math.max(0,views.indexOf(view))
   const tab=views[stage]
   const panel=q('#'+tab)
@@ -373,6 +375,17 @@
   if(active)root.remember()
  }
  root.remember=()=>write({cursors:{...saved().cursors,[track]:{id:current,view:views[stage]}}})
+ if(review){
+  const restore=()=>{
+   lessonView?.touched()
+   apply(review)
+  }
+  root.openReview=()=>{
+   if(stage!==0)show('explore')
+   q('#review').hidden=false
+   restore()
+  }
+ }
  root.changeView=view=>{if(views.includes(view))show(view,true)}
  back.onclick=()=>{
   if(stage===2&&part>0){mathStep(part-1,true);return}

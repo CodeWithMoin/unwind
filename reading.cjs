@@ -15,7 +15,7 @@ module.exports=({pageFor,esc,link,fmt,search,put,read,lessons})=>{
   if(rows.length!==[10,14,7][index])throw Error('Missing chapters for '+slug)
   return `<section id="${slug}" class="shelf"><div class="folio">Book ${index+1} · ${rows.length} chapters</div>
   <h2>${esc(title)}</h2><p class="edition">${esc(edition)}</p>
-  ${rows.map(({chapter,title,sections,lesson,question,answer,limit},idx)=>{
+  ${rows.map(({chapter,title,sections,lesson,question,answer,limit,review},idx)=>{
     const id=slug+'-'+chapter
     const course=Object.keys(tracks).find(k=>(tracks[k].referenceId||k)===slug)
     if(chapter!==idx+1||!byId.has(lesson)||sections.length<3||![title,question,answer,limit].every(x=>typeof x==='string'&&x.length))throw Error('Check reading entry '+id+' '+lesson)
@@ -27,7 +27,8 @@ module.exports=({pageFor,esc,link,fmt,search,put,read,lessons})=>{
      if(offset?!Number.isInteger(page)||page<=offset||page>(index?758:440):!page.startsWith('https://dafriedman97.github.io/mlbook/'))throw Error('Check reading reference '+page)
      return `<li>${offset?`<small>${String(ref).startsWith('Fig.')?'':'Section '}${esc(String(ref))}　·　p. ${page-offset}　·　PDF ${page}</small>`:`<a href="${esc(page)}" class="textLink">${esc(ref)} ↗</a>`}<p>${esc(idea)}</p></li>`
     }).join('')}</ol>
-    <div class="folio">Try from memory</div><p class="challenge">${esc(question)}</p>
+    <div class="folio" id="${id}-recall">Try from memory</div><p class="challenge">${esc(question)}</p>
+    ${review?`<a class="textLink reviewLink" href="${chapterRows(course,chapter-1)[review[0]]}.html#review">Test your answer in the experiment →</a>`:''}
     <details class="solution"><summary>Check your reasoning</summary><p>${esc(answer)}</p><h3>Where it breaks</h3><p>${esc(limit)}</p></details>
     <div class="bookRoute"><a class="textLink" href="${related(lesson)}">Related lesson · ${esc(byId.get(lesson))} →</a>${pair?`<a class="textLink" href="book-lab.html#${pair}">Compare the models →</a>`:''}</div>
     <label class="rubric"><input type="checkbox" data-read="${id}">I worked through this chapter’s question</label><button class="textLink chapterNote" data-chapter-note="${id}">Take a chapter note</button></div></details>`
