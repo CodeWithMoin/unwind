@@ -215,11 +215,58 @@ window.lessonCharts=({blue,red,green,ink,fmt,label,line,svg,headline,key})=>{
    evidence:['Which predictions changed?',table('Scores at or above '+t+' predict red.',['Actual','Raw score','Prediction'],[rs,bs].flatMap((row,i)=>row.map(s=>[i?'Blue':'Red',s,s>=t?'Red':'Blue'])))]
   }
  }
+ margin.question=({gap},[slope,shift],run)=>{
+  const next=slope===1?.75:1
+  const m=run(next,shift)
+  const better=m.gap>gap+1e-9
+  return {
+   prompt:`Keep the shift at ${shift}. If the slope becomes ${next}, will the smallest signed distance increase?`,
+   values:[next,shift],correct:better?0:1,
+   why:`The minimum goes from ${f(gap)} to ${f(m.gap)}. ${m.safe} of 7 points are strictly on the right side. `+(m.optimal?'The four rings mark the points holding the strip open at its widest.':m.gap>0?'The closest point limits how far the strip can widen.':'You need a positive minimum to separate the classes.')
+  }
+ }
+ soft.question=({point,C,total},[id,setting],run)=>{
+  const k=setting===4?1:4
+  const after=run(id,k)
+  const s=after.point.slack
+  return {
+   prompt:`Change C from ${C} to ${after.C}. Will point ${id} need strictly less slack?`,
+   values:[id,k],correct:s<point.slack-1e-7?0:1,
+   why:`Point ${id} goes from ${f(point.slack)} to ${f(s)}. All eight together go from ${f(total)} to ${f(after.total)}. `+(Math.abs(s-point.slack)<1e-7?'This point still meets its target. ':'')+'The fit trades margin width against the total shortfall across all eight points.'
+  }
+ }
+ radial.question=({score,gamma,red,misses},[x,setting],run)=>{
+  const k=setting===2?1:2
+  const after=run(x,k)
+  return {
+   prompt:`At (${x}, 2), change γ from ${gamma} to ${after.gamma}. Will the cross keep its ${red?'red':'blue'} prediction?`,
+   values:[x,k],correct:after.red===red?0:1,
+   why:`The score moves from ${f(score)} to ${f(after.score)}. A positive score means red. ${after.correct}/21 training dots are now correct. Across 400 fresh locations, errors go from ${misses} to ${after.misses}.`
+  }
+ }
+ three.question=({},[x,y],run)=>{
+  const a=x===2?1.5:2
+  const {byScore,byVote,scores,colors}=run(a,y)
+  return {
+   prompt:`Move the probe to (${a}, ${y}). Will the one-vs-rest scores pick a single winner?`,
+   values:[a,y],correct:colors.includes(byScore)?0:1,
+   why:`${colors.map((c,i)=>c+' '+f(scores[i])).join(', ')}. The highest score gives ${byScore}. Counting the pairwise votes separately gives ${byVote}.`
+  }
+ }
+ losses.question=({hits,alarms,hinge,logistic},[score,cutoff],run)=>{
+  const t=cutoff===.8?0:.8
+  const next=run(score,t)
+  return {
+   prompt:`Hold the training score at ${score}. Will either training loss change if the validation cutoff moves from ${cutoff} to ${t}?`,
+   values:[score,t],correct:1,
+   why:`Hinge stays at ${f(hinge)} and logistic at ${f(logistic)}. The cutoff only changes how we read the validation scores. Reds caught go from ${hits} to ${next.hits} and false alarms from ${alarms} to ${next.alarms}.`
+  }
+ }
  return {
-  'maximum-margin':[margin,'From slope 0.75, rotate to slope 1 with zero shift. Does the smallest gap grow?',['Yes','No'],0,[1,0],'The closest distance grows from 0.200 to 0.354. Four points now touch the edges.'],
-  'soft-margin':[soft,'Raise C from 0.25 to 8. Will point 8 use less slack?',['Yes','No'],1,[8,4],'Its slack grows from 1.375 to 3. The other seven need zero. Total slack drops from 4.188 to 3.'],
-  'kernel-trick':[radial,'At x = 0.7, raise γ from 0.2 to 1. Will the probe stay red?',['Yes','No'],1,[.7,2],'Both fits classify all 21 training points correctly. The probe between them changes from +0.056 to −0.106. A narrower reach moves the boundary.'],
-  'multiclass-svm':[three,'At (2, 2) will the three one-vs-rest models pick a unique winner?',['Yes','No'],1,[2,2],'All three score −1 here. The pairwise contests still give red two votes.'],
-  'hinge-and-logistic-loss':[losses,'Move only the cutoff from 0 to 0.8. Will the training losses change?',['Yes','No'],1,[.5,.8],'The training score stays at 0.5. One false alarm disappears, but we miss one additional red.']
+  'maximum-margin':[margin,'',['Yes','No']],
+  'soft-margin':[soft,'',['Yes','No']],
+  'kernel-trick':[radial,'',['Yes','No']],
+  'multiclass-svm':[three,'',['Yes','No']],
+  'hinge-and-logistic-loss':[losses,'',['Yes','No']]
  }
 }

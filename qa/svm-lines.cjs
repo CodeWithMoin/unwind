@@ -1,6 +1,6 @@
 const assert=require('node:assert/strict')
-const {chromium}=require('playwright')
-const url=process.env.CHAPTER_URL||require('node:url').pathToFileURL(require('node:path').resolve('dist/isl-support-vector-machines.html')).href
+const launch=require('./launch.cjs')
+const url=process.env.SITE_URL?process.env.SITE_URL+'isl/support-vector-machines':process.env.CHAPTER_URL||require('node:url').pathToFileURL(require('node:path').resolve('dist/isl-support-vector-machines.html')).href
 async function checkMargins(page,width){
  const r=page.locator('#maximum-margin')
  const values=()=>r.locator('.knob input').evaluateAll(a=>a.map(el=>el.valueAsNumber))
@@ -170,7 +170,7 @@ async function checkCosts(page,width){
  assert.match(await r.locator('.costBill').innerText(),/2 cost units/)
 }
 ;(async()=>{
- const b=await chromium.launch({channel:'chrome'})
+ const b=await launch()
  try{
   for(const width of [1366,390,320]){
    const page=await b.newPage({viewport:{width,height:820},reducedMotion:'reduce',hasTouch:width<500})

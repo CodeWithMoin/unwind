@@ -1,12 +1,12 @@
 // Sweep every interactive setting in the built lesson, including diagram labels.
-const {chromium}=require('playwright')
+const launch=require('./launch.cjs')
 const {pathToFileURL}=require('node:url')
 const assert=require('node:assert/strict')
 const path=require('node:path')
 const {lessons}=require('../isl-9.cjs')
-const url=process.env.CHAPTER_URL||pathToFileURL(path.resolve('dist/isl-support-vector-machines.html')).href
+const url=process.env.SITE_URL?process.env.SITE_URL+'isl/support-vector-machines':process.env.CHAPTER_URL||pathToFileURL(path.resolve('dist/isl-support-vector-machines.html')).href
 ;(async()=>{
- const b=await chromium.launch({channel:'chrome'})
+ const b=await launch()
  try{
   for(const width of [1366,390]){
    const page=await b.newPage({viewport:{width,height:820},reducedMotion:'reduce'})
