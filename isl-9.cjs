@@ -52,7 +52,7 @@ module.exports={
   concept:'Soft margins',topic:'Inspect one violation',
   title:'What if a red point lands among the blues?',
   summary:'Add red point 8 inside the blue triangle. No straight line can separate all eight. Each point pays for falling short of its target. We call the shortfall slack. The model balances total slack against the width of the strip.',
-  prompt:'Raise C, the price per unit of slack, to 8. Compare point 8 with the total. Tap any number to inspect that point.',
+  prompt:'Tap 2. It is above the black line, but below its red target. Now tap 8 and raise the price C to 8. Can one point fall further behind while the group improves?',
   controls:[['Inspect point',1,8,1,8],['Penalty C',0,4,1,1,'',['0.125','0.25','0.5','1','8']]],
   run:function run(id,setting){
    const points=[[3,4,1],[2,2,1],[4,4,1],[1,4,1],[2,1,-1],[4,3,-1],[4,1,-1],[3,1.5,1]]
@@ -65,7 +65,7 @@ module.exports={
    const rows=points.map(([x,y,label],i)=>{
     const score=clean(u*x+v*y+b),signed=label*score
     const slack=clean(Math.max(0,1-signed))
-    const state=slack===0?'Meets the target':signed===0?'On the divider':signed>0?'Inside the margin':'Wrong side'
+    const state=slack===0?'Meets the target':signed===0?'On the divider':signed>0?'Correct but too close':'Wrong side'
     const [a,d,e]=fits[1]
     const initial=Math.max(0,1-label*(a*x+d*y+e))
     return {id:i+1,x,y,label,score,signed,slack,state,initial}
@@ -73,8 +73,9 @@ module.exports={
    const point=rows[id-1]
    const total=rows.reduce((sum,r)=>sum+r.slack,0)
    const size=(u*u+v*v)/2,price=C*total
+   const initialTotal=rows.reduce((sum,r)=>sum+r.initial,0)
    const width=1/Math.hypot(u,v)
-   return {C,rows,point,total,size,price,width,u,v,b,
+   return {C,rows,point,initialTotal,total,size,price,width,u,v,b,
     bars:[['Weight cost',size],['Violation cost',price],['Total objective',size+price]],
     result:'Point '+id+' · '+point.state+'. It uses '+point.slack.toFixed(3)+' slack units. The eight points together use '+total.toFixed(3)+'.'}
   },

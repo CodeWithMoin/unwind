@@ -69,20 +69,25 @@ window.lessonCharts=({blue,red,green,ink,fmt,label,line,svg,headline,key})=>{
    view.querySelector('[data-line-case="'+index+'"]').focus({preventScroll:true})
   })
  }
- function soft({rows,point:p,total,size,price,width,u,v,b,C},[id],step){
+ function soft({rows,point:p,initialTotal,total,size,price,width,u,v,b,C},[id],step){
   const limit=step===0?0:1
   const shortfall=rows.filter(r=>r.slack>0&&(step!==1||r.id===id)).map(r=>{
    const t=r.slack*r.label*width**2
    return line(X(r.x),Y(r.y),X(r.x+t*u),Y(r.y+t*v),green,r.id===id?'stroke-width="3"':'opacity=".7" stroke-width="2"')
   }).join('')
   const summary='Point '+id+' · '+p.state+' · '+f(p.slack)+' slack'
+  const start=C===.25
+  const compare=(a,b)=>start?f(b):f(a)+' → '+f(b)
+  const comparison=`<div class="classPair slackPoint"><span>Point ${id} · ${p.label===1?'red':'blue'} slack</span><b>${compare(p.initial,p.slack)}</b></div>
+   <div class="classPair slackTotal"><span>Total slack · 8 points</span><b>${compare(initialTotal,total)}</b></div>`
   return {
    summary,caption:'Seven original points + one red outlier',
    body:headline('Point '+id+' · '+p.state,f(p.slack)+' slack')+
     square('soft-strip',summary,band(u,v,b,limit)+(step===0?'':shortfall),numbered(rows,[id],true)+(step===2?
      label(40,98,'Weights')+label(40,118,f(size),blue,15)+label(320,98,'Slack × C')+label(320,118,f(price),red,15):''))+
-    key(step===0?'Black is score zero. The ring marks your point.':'Dashed lines mark the red and blue targets. Green runs to the target for '+(step===1?'your point when it falls short.':'each shortfall.'))+
-    `<div class="scorePair"><span>All 8 points · ${f(total)} slack</span><span>× ${C} = ${f(price)} penalty</span></div>`,
+    key(step===0?'Black is score zero. The ring marks your point.':step===1?'Green covers the distance to the dashed target when the point falls short.':'Black decides the class. Green shows how far each point falls short of its dashed target.')+
+    (step<0?`<div class="probeText slackScore">Score ${f(p.score)} · needs ${p.label>0?'at least +1':'−1 or less'}</div>`+comparison:'')+
+    `<div class="scorePair"><span>${start?'Starting fit · C = 0.25':'C = 0.25 → '+C}</span><span>${f(total)} × ${C} ≈ ${f(price)} penalty</span></div>`,
    math:[`Point ${id} → (${f(u)}) × ${p.x} + ${f(v)} × ${p.y} + (${f(b)}) ≈ ${f(p.score)}. Signed score = ${p.label} × (${f(p.score)}) ≈ ${f(p.signed)}.`,
     `Point ${id} needs max(0, 1 − (${f(p.signed)})) ≈ ${f(p.slack)}. Sum across all points ≈ ${f(total)}.`,
     `Weight cost ${f(size)} + penalty ${C} × ${f(total)} ≈ ${f(size+price)}. Half-width ≈ ${f(width)} plot units.`],

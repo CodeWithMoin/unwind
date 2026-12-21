@@ -42,6 +42,39 @@ async function checkMargins(page,width){
  await r.locator('[data-local=roomReset]').click()
  assert.deepEqual(await values(),[.75,0])
 }
+async function checkSlack(page,width){
+ const r=page.locator('#soft-margin')
+ const point=r.locator('[data-range="2"]')
+ if(width<500)await point.tap()
+ else await point.click()
+ assert.match(await r.locator('.readout').innerText(),/Correct but too close/)
+ const rows=await r.evaluate(root=>{
+  const text=s=>root.querySelector(s).textContent
+  const result=[]
+  root.querySelectorAll('.modeChoices button').forEach((b,c)=>{
+   b.click()
+   for(let id=1;id<=8;id++){
+    root.querySelector('[data-range="'+id+'"]').dispatchEvent(new MouseEvent('click',{bubbles:true}))
+    result.push([id,c,text('.slackScore'),text('.slackPoint b'),text('.slackTotal b'),text('.scorePair')])
+   }
+  })
+  return result
+ })
+ assert.equal(rows.length,40)
+ const f=x=>Number(x.toFixed(3))+''
+ for(const [id,c,target,one,all,bill] of rows){
+  const {point:p,C,total,price}=require('../isl-9.cjs').lessons[1].run(id,c)
+  const compare=(a,b)=>c===1?f(b):f(a)+' → '+f(b)
+  assert.equal(one,compare(p.initial,p.slack))
+  assert.equal(all,compare(4.1875,total))
+  assert(target.includes(p.label===1?'at least +1':'−1 or less'))
+  assert(bill.includes(C+' ≈ '+f(price)+' penalty'))
+ }
+ assert.equal(rows.at(-1)[3],'1.375 → 3')
+ assert.equal(rows.at(-1)[4],'4.188 → 3')
+ await r.locator('[data-local=roomReset]').click()
+ assert.equal(await r.locator('.slackPoint b').textContent(),'1.375')
+}
 ;(async()=>{
  const b=await chromium.launch({channel:'chrome'})
  try{
@@ -53,10 +86,11 @@ async function checkMargins(page,width){
    page.on('pageerror',e=>errors.push(e.message))
    await page.goto(url+'#maximum-margin')
    await checkMargins(page,width)
+   await checkSlack(page,width)
    assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth),width)
    assert.deepEqual(errors,[])
    await page.close()
-   console.log('PASS 861 margins, pivot, limiting points, three presets and reset at',width)
+   console.log('PASS 861 margins, pivot, limiting points, three presets, 40 slack comparisons and reset at',width)
   }
  }finally{await b.close()}
 })()
