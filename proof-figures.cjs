@@ -1,7 +1,19 @@
 // Each proof keeps its technical argument in the static page. The extra steps
 // connect that argument to measurements from the same lesson.
 const {ads}=require('./mini-regression.cjs').data
+const foundation=require('./mini-foundations.cjs').data
 module.exports={
+ 'conditional-probability':{
+  data:foundation.bins,
+  steps:[
+   ['At a 20% risk cutoff, 49 cards both defaulted and triggered an alert. Start with everyone who defaulted, then switch to everyone who triggered an alert. Which cells count now?',
+    'Two routes to the same 49 cards','Count among',0,1,1,0,1,'Look at alerts'],
+   ['Build precision in two steps. Count the true alerts among all 2,000 cards, then divide that share by the share that triggered any alert. What happens if you stop sending alerts altogether?',
+    'How Bayes’ rule cancels the sample size','Risk cutoff',0,100,5,50,20,'Use 20%'],
+   ['Keep the 20% cutoff. Imagine 10,000 new cards. Suppose we still catch 49 of every 79 defaults and flag 55 of every 1,921 repayers. What if only 1% of cards default?',
+    'Derive precision for a new population','Default rate',0,10,.05,3.95,1,'Try 1%']
+  ]
+ },
  'center-and-spread':{
   data:[88,93,189],
   steps:[

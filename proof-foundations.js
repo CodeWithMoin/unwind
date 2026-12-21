@@ -76,4 +76,47 @@
   }
   return {source,draw,render}
  }
- const foundationFigures={'frame-the-problem':wageDecision,'center-and-spread':wageLoss}
+ const percent=(rate,d=1)=>number(100*rate,d)+'%'
+ function cardGroups(bins,stage){
+  const [defaults,paid]=bins.map(total),n=defaults+paid
+  const [caught,falseHits]=bins.map(row=>total(row.slice(4)))
+  const recall=caught/defaults,fpr=falseHits/paid
+  const source=['ISL Default · Held-out cards. Start at 49. Follow the highlight to the total at the end of the row or column.',
+   'Same 2,000 cards at every cutoff. Each row counts a share of the full set.',
+   'Hypothetical population · Expected counts rounded for display. Precision uses the unrounded counts.'][stage]
+  function counts(v){
+   if(stage===2)return [100*v*recall,(10000-100*v)*fpr]
+   return bins.map(row=>total(row.slice(stage===0?4:v/5)))
+  }
+  function draw(v){
+   const [hit,alarm]=counts(v),alerts=hit+alarm
+   if(stage===0){
+    const mark=on=>on?' class="emphasis"':''
+    return `<table class="proofLedger"><thead><tr><th scope="col">Outcome</th><th scope="col">Alert</th><th scope="col">No alert</th><th scope="col">All</th></tr></thead>
+     <tbody><tr><th scope="row">Default</th><td class="emphasis numerator"><strong>${hit}</strong></td><td${mark(!v)}>${defaults-hit}</td><td${mark(!v)}>${defaults}</td></tr>
+     <tr><th scope="row">Repaid</th><td${mark(v)}>${alarm}</td><td>${number(paid-alarm)}</td><td>${number(paid)}</td></tr>
+     <tr><th scope="row">All</th><td${mark(v)}>${alerts}</td><td>${number(n-alerts)}</td><td>${number(n)}</td></tr></tbody></table>`
+   }
+   if(stage===1)return `<table class="proofLedger"><thead><tr><th scope="col">Alerts</th><th scope="col">Cards</th><th scope="col">Share</th></tr></thead><tbody>
+    <tr><th scope="row">True</th><td>${hit} / 2,000</td><td class="emphasis">${percent(hit/n,2)}</td></tr>
+    <tr><th scope="row">All</th><td>${number(alerts)} / 2,000</td><td class="emphasis">${percent(alerts/n,2)}</td></tr>
+    </tbody></table>`
+   return `<table class="proofLedger"><thead><tr><th scope="col">Group</th><th scope="col">Cards</th><th scope="col">Alert rate</th><th scope="col">Alerts</th></tr></thead><tbody>
+    <tr><th scope="row">Default</th><td>${number(100*v)}</td><td>${percent(recall)}</td><td class="emphasis">${number(hit)}</td></tr>
+    <tr><th scope="row">Repaid</th><td>${number(10000-100*v)}</td><td>${percent(fpr)}</td><td>${number(alarm)}</td></tr></tbody></table>
+    <div class="penaltyBar" aria-hidden="true"><i style="width:${100*hit/alerts}%"></i><i style="width:${100*alarm/alerts}%"></i></div>
+    <div class="proofKey"><span>True alerts</span><span>False alarms</span></div>`
+  }
+  function render(v){
+   const [hit,alarm]=counts(v),alerts=hit+alarm
+   if(stage===0)return {display:v?'Alerts':'Defaults',values:[['Correct alerts',hit+' / '+(v?alerts:defaults)],[v?'Precision':'Recall',percent(hit/(v?alerts:defaults))]],
+    hint:v?'Of 104 alerts, 55 are false alarms. Fewer than half are correct.':'Of 79 defaults, 30 go unnoticed. We caught more than half.'}
+   if(stage===1)return {display:v+'%',values:[['True ÷ all alerts',hit+' / '+number(alerts)],['Precision',alerts?percent(hit/alerts):'Undefined']],
+    hint:alerts?`${percent(hit/n,2)} ÷ ${percent(alerts/n,2)} = ${percent(hit/alerts)} after rounding. Both shares use the same 2,000 cards.`:'Nobody was flagged. Zero out of zero tells us nothing about how reliable an alert is.'}
+   const precision=hit/alerts
+   return {display:number(v,2)+'%',values:[['Original precision',percent(caught/(caught+falseHits))],['New precision',percent(precision)]],
+    hint:v===3.95?'Same mix, same precision. Try making defaults rarer.':v<3.95?'Fewer defaults mean fewer true alerts. Most cards repay, so even a small false alarm rate matters.':'Defaults are more common. True alerts make up a larger share, even with the same detection rates.'}
+  }
+  return {source,draw,render,choices:stage===0?['Defaults','Alerts']:null}
+ }
+ const foundationFigures={'conditional-probability':cardGroups,'frame-the-problem':wageDecision,'center-and-spread':wageLoss}

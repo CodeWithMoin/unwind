@@ -116,23 +116,27 @@
   const stage=[...root.querySelectorAll('.proofFigure')].indexOf(box)
   const [name,min,max,step,start,end,example]=JSON.parse(box.dataset.config)
   const config=factories[id](JSON.parse(root.querySelector('.proofFigure').dataset.stats),stage)
+  const choices=config.choices
   const key=id+'--scene'+stage
   box.innerHTML=`${config.draw?'<div class="proofWork"></div>':'<div class="proofPair"><div class="proofData"></div><div class="proofChart"></div></div>'}
    <div class="figureSource">${config.source}</div>
-   <label for="${key}">${name}<output aria-live="off" for="${key}"></output></label>
-   <input type="range" id="${key}" min="${min}" max="${max}" step="${step}">
-   <div class="proofValues"></div><div class="proofHint"></div>
-   <div class="proofActions"><button>${example}</button><button>Reset</button></div>`
+   ${choices?`<div class="proofOptions" role="group" aria-label="${name}">${choices.map(c=>`<button type="button">${c}</button>`).join('')}</div>`:
+    `<label for="${key}">${name}<output aria-live="off" for="${key}"></output></label>`}
+   <input type="range" id="${key}" ${choices?'hidden':''} min="${min}" max="${max}" step="${step}">
+   <div class="proofValues"></div><div class="proofHint" ${choices?'role="status"':''}></div>
+   ${choices?'':'<div class="proofActions"><button>'+example+'</button><button>Reset</button></div>'}`
   const el=s=>box.querySelector(s),range=el('input')
   const plot=config.draw?null:curve(el('.proofChart'),config)
   const companion=config.draw?null:config.companion(el('.proofData'))
-  const [preset,reset]=box.querySelectorAll('button')
+  const [preset,reset]=box.querySelectorAll('.proofActions button')
+  const buttons=[...box.querySelectorAll('.proofOptions button')]
   function show(v){
    range.value=v
    const x=range.valueAsNumber,{values,hint,display}=config.render(x)
    if(config.draw)el('.proofWork').innerHTML=config.draw(x)
    else{plot(x);companion(x)}
-   el('output').textContent=display
+   if(choices)buttons.forEach((button,i)=>button.setAttribute('aria-pressed',x===min+i*step?'true':'false'))
+   else el('output').textContent=display
    el('.proofValues').innerHTML=values.map(([label,n])=>`<span>${label}<b>${n}</b></span>`).join('')
    el('.proofHint').textContent=hint
    range.setAttribute('aria-valuetext',display+'. '+values.map(a=>a.join(' ')).join('. ')+'. '+hint)
@@ -156,8 +160,14 @@
   }
   range.onpointerdown=range.onkeydown=range.onfocus=stop
   range.oninput=()=>{stop();show(range.valueAsNumber)}
-  preset.onclick=()=>{stop();show(end)}
-  reset.onclick=()=>{stop();show(start)}
+  if(choices)buttons.forEach((button,i)=>{
+   button.onfocus=stop
+   button.onclick=()=>{stop();show(min+i*step)}
+  })
+  else{
+   preset.onclick=()=>{stop();show(end)}
+   reset.onclick=()=>{stop();show(start)}
+  }
   box.hidden=false
   show(reduce.matches?end:start)
   if(!reduce.matches&&'IntersectionObserver' in window){
