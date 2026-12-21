@@ -19,6 +19,10 @@ async function run(browser,width,height){
      next.scrollIntoView({block:'end',behavior:'instant'})
      next.click()
      const current=lesson.querySelector('.proofPart:not([hidden])')
+     for(const summary of lesson.querySelectorAll('.proofPart:not([hidden]) .proofDeep summary')){
+      const {columnGap}=getComputedStyle(summary)
+      if(!(parseFloat(columnGap)>=10)||summary.scrollWidth>summary.clientWidth+1)clips.push([lesson.id,step,'disclosure',summary.textContent,columnGap])
+     }
      const y=current.getBoundingClientRect().top,header=Math.max(...['#mast','.railToggle'].map(s=>document.querySelector(s).getBoundingClientRect().bottom))
      if(y<header-1||y>=innerHeight-20||document.activeElement!==current)clips.push([lesson.id,step,y,header])
     }

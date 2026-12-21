@@ -356,7 +356,7 @@ body:has(#experimentDialog[open]){overflow:hidden}
  .riskBar i{transition:width .15s ease-out}
 }
 @keyframes proofEnter{from{opacity:.2;transform:translateY(4px)}}
-.lecture .lpMath summary,.lecture .proofGroup summary{display:flex;gap:14px;justify-content:space-between}
+.lecture .lpMath summary,.lecture .proofGroup summary,.lecture .proofDeep summary{display:flex;gap:14px;justify-content:space-between}
 .theoryNav a,.proofGroup a{display:block;color:var(--ice);border-top:1px solid var(--hair);font-size:15px;padding:15px 0;line-height:1.45}
 .theoryNav{margin-top:26px}
 .proofGroup a{padding-left:15px;font-size:18px}
