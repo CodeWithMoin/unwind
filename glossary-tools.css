@@ -1,0 +1,28 @@
+.refterm .refCalc{margin:3px 0 8px}
+.refterm .refCalc summary{font-family:inherit;font-weight:550;font-size:14px;line-height:1.35;letter-spacing:0;padding:9px 0;color:var(--ice);justify-content:flex-start;gap:8px}
+.refterm .refCalc summary::before{content:"+";font:19px/1 ui-monospace,monospace}
+.refterm .refCalc[open] summary::before{content:"−"}
+.refSheet{border:1px solid var(--hair);padding:clamp(12px,2vw,21px);border-radius:6px;background:#fffef9;font-size:14px;line-height:1.45;color:#373831}
+.refSheet p{font-size:14px;line-height:1.5;margin:0 0 12px}
+.refKnobs{margin:13px 0}
+.refValue{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+.refValue span{color:var(--ice);font-variant-numeric:tabular-nums}
+.refChoices{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;margin:6px 0}
+.refChoices button{min-height:38px;border:1px solid var(--hair);border-radius:4px;color:#35372e}
+.refChoices button:is(:hover,:focus-visible){border-color:#255c9f}
+.refChoices [aria-pressed=true]{background:#245899;border-color:#245899;color:white;font-weight:600}
+.refKnobs input{width:100%;height:26px;display:block;margin:0;accent-color:#b6381c}
+.refOutput table{border-collapse:collapse;width:100%;font-size:13px;font-variant-numeric:tabular-nums;margin:0 0 9px}
+.refOutput :is(th,td){text-align:right;line-height:1.35;padding:7px 4px;border-bottom:1px solid #e2dfd3}
+.refOutput th:first-child{text-align:left}
+.refOutput th{font-weight:550}
+.refOutput .picked{background:#eaf2fa;color:#174d88;font-weight:600}
+.refOutput .picked th{font-weight:650}
+.refOutput p{font-size:13px;color:#5d5c52;margin-bottom:14px}
+.refFinding{padding:3px 0 8px;line-height:1.5;color:#262820}
+@media(max-width:370px){
+ .refOutput :is(th,td){padding:7px 2px;font-size:12px}
+ .refSheet{padding:10px}
+}
+.refOutput td span{display:block;font-size:12px;line-height:1.3;font-weight:400;color:#585950}
+.refOutput .picked span{color:inherit}

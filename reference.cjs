@@ -1,4 +1,5 @@
 module.exports=function reference({read,ids,names,terms,issues,search,ic,page,cta,esc}){
+ const examples=require('./glossary-tools.cjs')
  const common=`<style>
  .ref{max-width:1100px;margin-block:clamp(32px,6vw,84px) 90px}
  .ref .eyebrow{font:500 11px/1.5 ui-monospace,Menlo,monospace;letter-spacing:.1em;color:#b63920}
@@ -152,9 +153,9 @@ module.exports=function reference({read,ids,names,terms,issues,search,ic,page,ct
  <div class="reftools"><span id="refcount" data-one="${one}" data-many="${one}s" role="status">${items.length} ${one}s</span><button id="refreset" hidden>Clear filters</button></div>
  <div class="refempty" id="refempty" hidden>Nothing matches these filters. Try a single word like “accuracy” or choose All topics.</div>
  ${items.map(item=>item.html).join('\n')}
- </div></div></div>${finder}`
+ </div></div></div>${finder}${debug?'':examples.script}`
  const tag=debug?'Troubleshoot machine learning models':'Machine learning glossary'
- page(id,tag,subtitle,content,common)
+ page(id,tag,subtitle,content,common+(debug?'':'<style>'+read('glossary-tools.css')+'</style>'))
  search(tag,subtitle,id+'.html',debug?'debug debugging errors diagnose symptoms fix problems model':'dictionary definitions words meanings terminology terms','Reference')
  }
  const problems=[
@@ -245,6 +246,9 @@ module.exports=function reference({read,ids,names,terms,issues,search,ic,page,ct
  referencePage('debug','What went wrong?','Find the problem you see. Open a diagnosis, test a change in the lab and check whether it helped.',problemRows)
 
  const moreTerms=[
+ ['Residual sum of squares','Square each observed value’s gap from its prediction and add the squares. Least squares chooses the line with the smallest total. Divide RSS by the number of rows to get MSE.','regression','guide-4'],
+ ['Specificity','Among the actual negatives, the fraction correctly left alone. Its complement is the false positive rate.','validation','imbalance'],
+ ['False positive rate','Among all actual negatives, the fraction flagged by mistake. Precision uses a different denominator, the number flagged.','validation','imbalance'],
  ['Baseline','A simple rule that a new model should beat. For example, always predict the average demand seen during training.','primer','data'],
  ['Bias','A systematic error that persists across different training samples. In a neural unit, “bias” also means an adjustable offset added to a weighted sum.','primer','bias'],
  ['Bias and variance','Bias measures how far the average prediction misses the true pattern. Variance measures how much the predictions change when the training examples change.','primer','bias'],
@@ -308,7 +312,7 @@ module.exports=function reference({read,ids,names,terms,issues,search,ic,page,ct
  seen.add(key)
  const topic=names[id]||'Foundations',link=id+'.html'+(anchor?'#'+anchor:'')
  search(term,def,'glossary.html#'+key,topic+' '+key,'Glossary')
- return [{id,html:`<section class="refrow refterm" id="${key}" data-group="${id}" data-keys="${esc([topic,...(aliases['glossary.html#'+key]||[])].join(' '))}"><h2>${esc(term)}</h2><div><p>${esc(def)}</p><a href="${link}">${esc(topic)} ${ic('arrow')}</a></div></section>`}]
+ return [{id,html:`<section class="refrow refterm" id="${key}" data-group="${id}" data-keys="${esc([topic,...(aliases['glossary.html#'+key]||[])].join(' '))}"><h2>${esc(term)}</h2><div><p>${esc(def)}</p>${examples.preview(key)}<a href="${link}">${esc(topic)} ${ic('arrow')}</a></div></section>`}]
  })
  referencePage('glossary','Machine learning terms','Look up a word, then see how it works in an experiment or a worked example.',rows)
 }

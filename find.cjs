@@ -3,6 +3,10 @@
 const topics={
  'interview.html':['interview','interview practice','interview questions','practice questions','mock interview'],
  'glossary.html#knn':['knn vs kmeans'],
+ 'glossary.html#residual-sum-of-squares':['rss','sse','sum of squared errors'],
+ 'glossary.html#specificity':['true negative rate','tnr'],
+ 'glossary.html#false-positive-rate':['fpr','false alarm rate'],
+ 'glossary.html#recall':['sensitivity','true positive rate','tpr'],
  'glossary.html#mean-squared-error':['mse','mean square error','compute mse','mse formula'],
  'glossary.html#rmse':['root mean squared error','root mean square error','compute rmse','rmse formula'],
  'glossary.html#mae':['mean absolute error','compute mae','mae formula'],
