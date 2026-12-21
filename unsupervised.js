@@ -25,6 +25,8 @@ function axis(out,[angle,scale],step){
  const unit=line(182,117,x(u),y(v),green,'stroke-width="4"')+dot(x(u),y(v),green,5)
  const focus=step===0?trace(unit):step===1?trace(guide+score):step===2?trace(
    line(x(Math.min(...scores)*u),y(Math.min(...scores)*v),x(Math.max(...scores)*u),y(Math.max(...scores)*v),green,'stroke-width="4"')):guide+score
+ const endX=x(radius*.91*u),endY=y(radius*.91*v)
+ const arrow=`<path class="scoreArrow" data-u="${u}" data-v="${v}" d="M${endX-9*u+4*v} ${endY+9*v+4*u}L${endX} ${endY}L${endX-9*u-4*v} ${endY+9*v-4*u}" fill="none" stroke="${green}" stroke-width="2.5"/>`
  const markers=dot(x(a),y(b),blue,6.5)+dot(x(m),y(n),'none',7,red)
  const summary=`California scores ${fmt(scores[0],2)} · ${fmt(kept)}% of all 50 states’ variation`
  const closest=Math.round(out.angle/3)*3
@@ -43,9 +45,9 @@ function axis(out,[angle,scale],step){
  return {
   caption:'USArrests · 1973 · 16 of 50 states',summary,
   body:'<div class="pcProjection">'+headline('Variation kept · 50 states',fmt(kept)+'%')+
-   svg(`California ${pair(dots[0])} projects to ${pair(shadow[0])}. ${summary}.`,grid+cloud+axis+focus+markers,231)
+   svg(`California ${pair(dots[0])} projects to ${pair(shadow[0])}. ${summary}.`,grid+cloud+axis+arrow+focus+markers,231)
     .replace('<svg ','<svg data-pca-angle="true" ')+
-   key('<span class="blueText">● California</span>　<span class="redText">○ Its shadow</span>　·　Red dash = shortest path to line')+
+   key('<span class="blueText">● California</span>　<span class="redText">○ Its shadow</span>　·　Red dash = shortest path to line · Green arrow = positive score')+
    (step<0?compare:stageLine('Coordinates → score',pair(dots[0])+' → '+fmt(scores[0],2)))+'</div>',
   math:[
    `u = cos(${angle}°) ≈ ${fmt(u,3)}, v = sin(${angle}°) ≈ ${fmt(v,3)}. Their squared sum is 1.`,
@@ -53,7 +55,7 @@ function axis(out,[angle,scale],step){
    `Variance ${fmt(variance,3)} / ${total} ≈ ${fmt(kept)}%. The best line keeps ${fmt(best*100/total)}%.`
   ],
   detail:['Green shows one unit along your chosen direction. Turning the ruler changes how much each column contributes.',
-   'The red gap is the part you lose. A shadow on the origin has a score of zero.',
+   'The red gap is the part you lose. The shadow has score zero at the origin, positive along the green arrow and negative in the other direction.',
    'Look along the green segment at the spread of the visible shadows. The percentage uses all 50 states.'][step],
   evidence:['Check the 50-state calculation',stageLine('Horizontal variance','1')+stageLine('Vertical variance',scale**2)+
    stageLine('Covariance',fmt(r*scale,4))+`<p>Variance = u² × 1 + 2uv × ${fmt(r*scale,4)} + v² × ${scale**2} ≈ ${fmt(variance,4)}. These three statistics include even the states left off the chart.</p>`]
@@ -154,7 +156,8 @@ function kmeans(out,[start,limit],step,frame){
  const detail=`<div class="scorePair kmIds"><b class="blueText">Blue · ${ids(0)}</b><b class="redText">Red · ${ids(1)}</b></div>`+
    `<div class="probeText kmAction">${action}</div>`+
    stageLine('Within-group squared distance · lower wins',cost)+
-   key(`Step ${frame+1} of ${rounds.length*2} · ${lowest}`)
+   key(`Step ${frame+1} of ${rounds.length*2} · ${lowest}`)+
+   (move&&stable?key(gap<1e-7?'This settled split also reaches the best of 127.':'This run has settled. A different start can still give a lower total.'):'')
  const inspect=step<0?{name:'Review assignments and center moves',min:1,max:rounds.length*2,value:frame+1,description:summary+'. '+action+' '+lowest}:undefined
  const first=rounds[0],d=first.centers.map(([x,y])=>(x-points[2][0])**2+(y-points[2][1])**2)
  const highlight=step===0?trace(first.centers.map(p=>segment(points[2],p,ink,dashed)).join('')+dot(px(points[2][0]),py(points[2][1]),'none',13,green)):
@@ -316,7 +319,7 @@ kmeans.question=({errors},[i,limit],run)=>{
  return {
   prompt:`Allow up to ${limit} ${limit===1?'round':'rounds'} each. Does starting at ${starts[next]} give lower final error than ${starts[i]}?`,
   values:[next,limit],correct:delta<-1e-8?0:1,
-  why:`Starting at ${starts[i]} gives ${fmt(errors[i])}. Starting at ${starts[next]} gives ${fmt(other.after)}. `+(Math.abs(delta)<1e-8?'Both reach the same error.':other.stable?'The second run has settled. A stable grouping can still miss the global minimum.':'The second run reached the limit while assignments could still change.')
+  why:`Starting at ${starts[i]} gives ${fmt(errors[i])}. Starting at ${starts[next]} gives ${fmt(other.after)}. `+(Math.abs(delta)<1e-8?'Both reach the same error.':other.stable?'The second run has settled. Stable means the next assignment stays put. Another start can still reach a lower total.':'The second run reached the limit while assignments could still change.')
  }
 }
 hierarchy.question=({counts},[rule,cut],run)=>{

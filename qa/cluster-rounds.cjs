@@ -55,7 +55,8 @@ async function checkRounds(page,width){
  assert.match(await r.locator('.chartNote').innerText(),/Best of 127/)
  await r.locator('.modeChoices button').nth(1).click()
  assert.equal(await slider.inputValue(),'2')
- assert.match(await r.locator('.chartNote').innerText(),/1028.7 above best/)
+ assert.match(await r.locator('.chartNote').allTextContents().then(a=>a.join(' ')),/1028.7 above best/)
+ assert.match(await r.locator('.chartNote').allTextContents().then(a=>a.join(' ')),/settled.*lower total/)
  assert.match(await r.locator('.chartMath').textContent(),/217.82.*\{4, 5\}/)
 }
 async function checkJoins(page,width){

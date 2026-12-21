@@ -13,14 +13,16 @@ async function project(page,width){
     a.value=d
     a.dispatchEvent(new Event('input'))
     const marks=[...root.querySelectorAll('.pcTick')].map(g=>Number(g.firstElementChild.getAttribute('x1')??g.firstElementChild.getAttribute('cx')))
-    rows.push([d,i+1,marks,root.querySelector('.readout strong').textContent])
+    const arrow=root.querySelector('.scoreArrow')
+    rows.push([d,i+1,marks,root.querySelector('.readout strong').textContent,+arrow.dataset.u,+arrow.dataset.v])
    }
   })
   return rows
  })
  assert.equal(rows.length,122)
- for(const [d,s,marks,readout] of rows){
-  const {allScores,kept}=lessons[0].run(d,s)
+ for(const [d,s,marks,readout,u,v] of rows){
+  const {allScores,kept,u:expectedU,v:expectedV}=lessons[0].run(d,s)
+  assert(Math.abs(u-expectedU)<1e-10&&Math.abs(v-expectedV)<1e-10)
   assert.equal(marks.length,51)
   marks.forEach((m,i)=>assert(Math.abs(m-(180+allScores[i%50]*36))<1e-8))
   assert(marks.every(x=>x>=10&&x<=350))
