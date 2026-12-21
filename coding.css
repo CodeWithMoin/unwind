@@ -104,3 +104,5 @@
 .rankCompass{display:block;width:min(100%,400px);margin:auto}
 .rankCompass text{font:600 13px var(--sans);text-anchor:middle}
 @media(max-width:380px){.rankOrder,.rankBar{font-size:13px}.rankOrder small{font-size:12px}}
+.runSteps[hidden]{display:none}
+@media(max-width:390px){.foldTokens{gap:3px}.foldTokens>div{font-size:12px;padding-inline:0}}

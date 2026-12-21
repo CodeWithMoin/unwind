@@ -2,7 +2,10 @@
 const sql=require('./coding-sql.cjs')
 const classifiers=require('./coding-classifiers.cjs')
 const ranking=require('./coding-ranking.cjs')
+const samples=require('./coding-samples.cjs')
 const intro={
+ 'time-folds':['If two rows share a time, can one help predict the other?', 'For a forecast, train only on earlier times. A gap leaves extra time for answers to arrive. Advance one fold to move the test forward.'],
+ 'paired-bootstrap':['One user appears twice. Does that person get twice the say?', 'A correct answer earns 1. Compare new minus old on the same rows. Draw two whole users, taking all their rows with them. You can pick someone twice.'],
  'roc-auc':['One positive ties a negative and beats another. What’s its score?','Slide the positive score past the negatives. Each win counts as 1, each tie as ½ and each loss as 0. ROC AUC averages that credit across positive–negative pairs.'],
  'ndcg-at-k':['Two results tie for the top spot. Only one is useful. How much credit should the ranking get?', 'Result A can earn a relevance grade from 0 to 4. B has grade 0. When scores tie, imagine flipping a fair coin to choose which result comes first.'],
  'cosine-top-k':['Can an empty document beat one that points the wrong way?', 'Think of a document as an arrow. Compare its direction with the search query. The workbook assigns 0 to an empty vector, whose direction is undefined.'],
@@ -61,7 +64,7 @@ function ui(){
      el.previousElementSibling.textContent=x
     }else pick(el,x)
    }
-   const [html,note,label]=compute(state)
+   const [html,note,label]=compute(state,a)
    a.output.innerHTML=html
    a.note.textContent=note
    a.next.textContent=label
@@ -81,6 +84,7 @@ const script=`(function(){
  const helpers=(${ui})()
  ;(${classifiers.run})(helpers,(${classifiers.calculate})())
  ;(${ranking.run})(helpers,(${ranking.calculate})())
+ ;(${samples.run})(helpers,(${samples.calculate})())
  ;(${sql.run})(helpers,(${sql.calculate})(${JSON.stringify(require('./coding-data.json'))}))
 })()`
 module.exports={markup,back,script}
