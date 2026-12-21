@@ -338,3 +338,8 @@ body.isStory:has(#chart) #toolbar :is(#reset,a.action){display:none}
 #errorBars .chosen{background:var(--rust);outline:1px solid var(--rust);min-height:3px}
 #oneMiss{font-variant-numeric:tabular-nums}
 #locateMiss{margin-bottom:9px;color:var(--ice)}
+#cutComparison .scoreChanged{background:#e9f1f9;font-weight:600;color:#214671}
+#cutComparison th:first-child{width:40%}
+#compareChoices{display:flex;gap:8px;margin-top:6px}
+#compareChoices button{flex:1;font-size:14px;min-height:40px;border:1px solid var(--hair);border-radius:5px}
+#compareChoices [aria-pressed=true]{background:#254572;color:white}

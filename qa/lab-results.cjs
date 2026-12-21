@@ -27,7 +27,7 @@ function checkK(rows,train){
   assert.equal(cells[2],silhouette===null?'—':silhouette.toFixed(3))
  }
 }
-function verify({lab,train,test,labels,centers,axis,params,method},body,table,cut=.5){
+function verify({lab,train,test,labels,centers,axis,params,method},body,table,cut=.5,comparison){
  const check=v=>assert(body.includes(v),v+' missing in '+body)
  if(['regression','descent'].includes(lab)){
   const errors=test.map(p=>p.y-p.pred)
@@ -44,6 +44,13 @@ function verify({lab,train,test,labels,centers,axis,params,method},body,table,cu
  }else if(['classification','trees'].includes(lab)){
   const matrix=Array.from({length:4},(_,i)=>test.filter(p=>2*p.c+Number(p.pred>=cut)===i).length)
   assert.deepEqual(table.map(Number),matrix)
+  if(comparison){
+   const describe=([a,b,c,d])=>[String(b),String(c),((a+d)*100/test.length).toFixed(1)+'%',
+    b+d?(100*d/(b+d)).toFixed(1)+'%':'—',(100*d/(c+d)).toFixed(1)+'%',(2*d/(2*d+b+c)).toFixed(3)]
+   const base=Array.from({length:4},(_,i)=>test.filter(p=>2*p.c+Number(p.pred>=.5)===i).length)
+   assert.deepEqual(comparison.filter((_,i)=>!(i%2)),describe(base))
+   if(cut!==.5)assert.deepEqual(comparison.filter((_,i)=>i%2),describe(matrix))
+  }
   const [tn,fp,fn,tp]=matrix
   check(((tn+tp)*100/test.length).toFixed(1)+'%')
   check((2*tp/(2*tp+fp+fn)).toFixed(3))
@@ -116,7 +123,7 @@ function verify({lab,train,test,labels,centers,axis,params,method},body,table,cu
       const {method,axis,labels,centers,params}=model
       return {lab,method,axis,labels,centers,params,train:points.train.map(add),test:points.test.map(add)}
      })
-     verify(data,await sheet.innerText(),await sheet.locator('td').allTextContents())
+     verify(data,await sheet.innerText(),await sheet.locator('#testMatrix td').allTextContents())
      if(data.method==='kmeans'){
       const table=page.locator('#kTable table')
       await table.waitFor()
@@ -136,17 +143,29 @@ function verify({lab,train,test,labels,centers,axis,params,method},body,table,cu
         input.value=i/100
         input.dispatchEvent(new Event('input',{bubbles:true}))
         return [document.querySelector('#scoreSheet').textContent,
-         Array.from(document.querySelectorAll('#scoreSheet td'),el=>el.textContent),input.valueAsNumber]
+         Array.from(document.querySelectorAll('#testMatrix td'),el=>el.textContent),input.valueAsNumber,
+         Array.from(document.querySelectorAll('#cutComparison td'),el=>el.textContent)]
        })
        if(model!==original)throw Error('cutoff refitted the model')
        return samples
       })
       for(const sample of trials)verify(data,...sample)
+      for(const value of ['0.25','0.75']){
+       const preset=page.locator('#compareChoices button[data-at="'+value+'"]')
+       await preset.press('Enter')
+       assert.equal(await preset.getAttribute('aria-pressed'),'true')
+       assert.equal(await page.locator('#previewCut').inputValue(),value)
+       verify(data,await sheet.innerText(),await sheet.locator('#testMatrix td').allTextContents(),Number(value),await sheet.locator('#cutComparison td').allTextContents())
+      }
+      if(!i&&id==='classification'&&process.env.SHOTS){
+       await page.locator('#cutComparison').evaluate(el=>el.scrollIntoView({block:'center'}))
+       await page.screenshot({path:path.join(process.env.SHOTS,'step-cuttable-'+width+'.jpg'),quality:92})
+      }
       await page.locator('#previewCut').press('Home')
       assert.equal(await page.locator('#cutLabel').textContent(),'0.00')
       await page.locator('#cutReset').click()
       assert.equal(await page.locator('#cutLabel').textContent(),'0.50')
-      verify(data,await sheet.innerText(),await sheet.locator('td').allTextContents())
+      verify(data,await sheet.innerText(),await sheet.locator('#testMatrix td').allTextContents())
      }
      assert.equal(await sheet.evaluate(el=>el.scrollWidth-el.clientWidth),0)
      assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth-innerWidth),0)

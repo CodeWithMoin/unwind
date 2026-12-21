@@ -89,11 +89,14 @@
     <input type="range" id="previewCut" min="0" max="1" step="0.01" value="0.50">
    </div>
    <p id="cutChange" aria-live="polite" aria-atomic="true"></p>
-   <table aria-label="Test confusion matrix"><thead><tr><th>Truth</th><th>Guessed A</th><th>Guessed B</th></tr></thead><tbody>
+   <table id="testMatrix" aria-label="Test confusion matrix"><thead><tr><th>Truth</th><th>Guessed A</th><th>Guessed B</th></tr></thead><tbody>
     <tr><th>Actual A</th><td class="hit"></td><td class="missed"></td></tr>
     <tr><th>Actual B</th><td class="missed"></td><td class="hit"></td></tr></tbody></table>
    <div id="cutMath"></div>`+
-   more('Precision, recall and the cutoff',`<div id="cutDetails"></div><p>Only the rule changes. The scores stay fixed. A score can rank examples without being a reliable probability. Choose a cutoff on validation data using the costs of misses and false alarms, then evaluate it on fresh data.</p>`)
+   more('Compare accuracy, precision, recall and F1',`<div id="compareChoices" role="group" aria-label="Compare another cutoff">
+     <button type="button" data-at="0.25">Try 0.25</button>
+     <button type="button" data-at="0.75">Try 0.75</button>
+    </div><div id="cutComparison"></div><div id="cutDetails"></div><p>Only the rule changes. The scores stay fixed. A score can rank examples without being a reliable probability. Choose a cutoff on validation data using the costs of misses and false alarms, then evaluate it on fresh data.</p>`)
  }
  function previewClass(){
   const scores=points.test.map(({x,y,c})=>[model.predict(x,y),c])
@@ -102,7 +105,27 @@
    for(const [score,truth] of scores)bins[2*truth+Number(score>=cut)]++
    return bins
   }
-  const [,baseFP,baseFN]=counts(.5)
+  const base=counts(.5)
+  const [,baseFP,baseFN]=base
+  const summary=([tn,fp,fn,tp])=>[fp,fn,pct(tn+tp,scores.length),
+   tp+fp?pct(tp,tp+fp):'—',tp+fn?pct(tp,tp+fn):'—',2*tp+fp+fn?fixed(2*tp/(2*tp+fp+fn)):'—']
+  const original=summary(base)
+  // Find an achievable alternative, even when scores occur only in discrete steps.
+  const alternative=[...Array.from({length:50},(_,i)=>(51+i)/100),
+   ...Array.from({length:50},(_,i)=>(49-i)/100)].find(cut=>{
+    const [,fp,fn]=counts(cut)
+    return fp!==baseFP||fn!==baseFN
+   })
+  function comparison(cut,bins){
+   const other=cut===.5?(alternative??.75):cut
+   for(const btn of $('compareChoices').children)btn.setAttribute('aria-pressed',String(Number(btn.dataset.at)===cut))
+   const values=summary(cut===.5?counts(other):bins)
+   const rows=['False alarms','Missed B dots','Accuracy','B precision','B recall','B F1'].map((label,i)=>
+    `<tr><th scope="row">${label}</th><td>${original[i]}</td><td${original[i]!==values[i]?' class="scoreChanged"':''}>${values[i]}</td></tr>`)
+   $('cutComparison').innerHTML=`<table aria-label="Same test dots at two cutoffs"><thead><tr><th>Cutoff</th><th>Lab · 0.50</th><th>${cut===.5?'Try':'Now'} · ${fixed(other,2)}</th></tr></thead><tbody>${rows.join('')}</tbody></table>`+
+    (cut===.5?'<p>Try a cutoff above or move the slider. The lab column stays at 0.50.</p>':'')+
+    (values.includes('—')||original.includes('—')?'<p>A dash marks an undefined score. For example, with zero B guesses we cannot measure B precision.</p>':'')
+  }
   const slider=$('previewCut')
   const delta=n=>n>0?'+'+n:String(n)
   function update(){
@@ -113,13 +136,15 @@
    const changed=fp!==baseFP||fn!==baseFN
    $('cutChange').textContent=cut===.5?'At the lab cutoff, '+fp+' false alarms and '+fn+' missed B dots.':
     changed?'Compared with 0.50, false alarms '+delta(fp-baseFP)+' and missed B dots '+delta(fn-baseFN)+'.':'Same guesses as at 0.50. No scores crossed the cutoff.'
-   sheet.querySelectorAll('td').forEach((cell,i)=>cell.textContent=bins[i])
+   $('testMatrix').querySelectorAll('td').forEach((cell,i)=>cell.textContent=bins[i])
+   comparison(cut,bins)
    $('cutMath').innerHTML=`<p>${tn+tp} of ${scores.length} test dots right · <b>${pct(tp+tn,scores.length)} accuracy</b></p>`+
     section('How well did it find B?',`It found ${tp} B dots, missed ${fn} and raised ${fp} false alarms. F1 balances finding B with being right when it says B. Accuracy counts all ${tn} correct A guesses too. F1 leaves them out.`)+
     calc(denom?`F1 = 2 × ${tp} ÷ (2 × ${tp} + ${fp} + ${fn}) ≈ ${fixed(2*tp/denom)}`:'F1 is undefined here. There are no actual or predicted B dots.')
    $('cutDetails').innerHTML=`<p>Precision asks how many B predictions were right. ${tp+fp?tp+' of '+(tp+fp)+' · '+pct(tp,tp+fp):'Undefined with no B predictions'}.</p><p>Recall asks how many real B dots were found. ${tp+fn?tp+' of '+(tp+fn)+' · '+pct(tp,tp+fn):'Undefined with no real B dots'}.</p>`
   }
   slider.oninput=update
+  for(const btn of $('compareChoices').children)btn.onclick=()=>{slider.value=btn.dataset.at;update()}
   $('cutReset').onclick=()=>{slider.value=.5;update()}
   update()
  }
@@ -159,14 +184,18 @@
    })
    const top=Math.max(...options.map(v=>v.cost))
    const best=options.filter(v=>v.separation!==null).sort((a,b)=>b.separation-a.separation)[0]
+   const smallest=options.reduce((a,b)=>b.cost<a.cost?b:a)
+   const lesson=!best?'':best.requested===smallest.requested?
+    'Both scores favor this split in the eight trials. Check whether the groups still make sense when you regenerate the dots.':
+    `The lowest cost is ${fixed(smallest.cost)} at ${smallest.requested} groups. Its silhouette is ${smallest.separation===null?'undefined':fixed(smallest.separation)}. Extra centers can lower cost by splitting one tight group into close neighbors.`
    const bar=(v,fraction)=>`<span class="kMeter" style="--size:${100*fraction}%">${fixed(v)}</span>`
    const rows=options.map(v=>`<tr${v.requested===k?' aria-current="true"':''}>
     <th scope="row">${v.requested}${v.requested===k?' · lab':''}</th><td>${bar(v.cost,top?v.cost/top:0)}</td>
     <td>${v.separation===null?'—':bar(v.separation,(v.separation+1)/2)}</td></tr>`)
    $('kTable').innerHTML=`<table aria-label="K-means comparison">
     <thead><tr><th>Groups</th><th>Cost ↓</th><th>Silhouette ↑</th></tr></thead><tbody>${rows.join('')}</tbody></table>
-    <p>${best?'The highest silhouette here is <b>'+fixed(best.separation)+' at '+best.requested+' groups</b>.':'No split here has a defined silhouette.'} With just one group there is no other group to compare.</p>
-    <p>Each row uses the same ${model.train.length} dots, one repeatable start and ${steps} ${steps===1?'update':'updates'}. Cost bars start at zero. Silhouette runs from −1 to 1. Both scores favor compact shapes. Try Moons to see why a tidy score can still split a natural group.</p>`
+    <p>${best?'The highest silhouette here is <b>'+fixed(best.separation)+' at '+best.requested+' groups</b>.':'No split here has a defined silhouette.'} ${lesson}</p>
+    <p>Each row uses the same ${model.train.length} dots, one repeatable start and ${steps} ${steps===1?'update':'updates'}. Cost bars start at zero. Silhouette runs from −1 to 1 and needs at least two groups. Both scores favor compact shapes. Try Moons to see why a tidy score can still split a natural group.</p>`
   }
  }
  function projection(){
