@@ -186,7 +186,9 @@
   link.onclick=e=>{
    if(e.ctrlKey||e.shiftKey||e.metaKey||!dia.showModal)return
    e.preventDefault()
-   prompt.querySelector('p').textContent=q('.tryLab p').textContent
+   // Give native modal restoration an explicit invoker even on pointer activation.
+   link.focus({preventScroll:true})
+   prompt.querySelector('p').textContent=q('.tryLab > p').textContent
    showTask(false)
    q('#openFull').href=link.href;frame.src=link.href
    dia.showModal()
@@ -201,7 +203,12 @@
     if(e.key==='Escape'&&!e.defaultPrevented&&!doc.querySelector('dialog[open], details[open].jump'))dia.close()
    })
   })
-  dia.onclose=()=>{frame.src='about:blank';link.focus({preventScroll:true})}
+  dia.onclose=()=>{
+   // A queued close may arrive after a quick Tab or a second activation.
+   if(dia.open)return
+   frame.src='about:blank'
+   if(document.activeElement===document.body)link.focus({preventScroll:true})
+  }
  }
  if(!q('#deck'))return
  const deck=JSON.parse(q('#deck').textContent),select=q('#focusSet'),out=q('#currentQ'),review=id=>session.ratings[id]==='again'
