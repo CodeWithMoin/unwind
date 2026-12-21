@@ -1,6 +1,7 @@
 // The course, labs and glossary use different words for the same idea. Give
 // each page a few alternate labels, with no dedicated rules for full queries.
 const topics={
+ ...require('./glossary-lessons.cjs').aliases,
  'interview.html':['interview','interview practice','interview questions','practice questions','mock interview'],
  'glossary.html#knn':['knn vs kmeans'],
  'glossary.html#residual-sum-of-squares':['rss','sse','sum of squared errors'],

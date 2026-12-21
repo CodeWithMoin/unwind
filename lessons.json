@@ -105,7 +105,7 @@
     "terms": [
       [
         "Regression",
-        "Predicting a number, such as tomorrow’s temperature or a delivery time."
+        "Predicting a number, such as a car’s mileage from its horsepower."
       ],
       [
         "Residual",
@@ -240,7 +240,7 @@
     "terms": [
       [
         "Classification",
-        "Choosing a category for an example, such as fruit type or message topic."
+        "Predicting a category, such as whether a cardholder will default or repay."
       ],
       [
         "Feature",
@@ -280,7 +280,7 @@
       ],
       [
         "Threshold",
-        "The cutoff used to choose a class from a score. The classification lab assigns scores of 0.5 or higher to class B."
+        "The cutoff used to choose a class from a score. At a cutoff of 0.5 the classification lab assigns scores of 0.5 or higher to class B. Move it to change the decisions without refitting."
       ],
       [
         "Sigmoid",
@@ -649,7 +649,7 @@
       ],
       [
         "PCA",
-        "Principal component analysis. A way to compress data by keeping directions that preserve the most variation."
+        "Principal component analysis. Combine measurements into new directions that keep as much variation as possible. Two standardized arrest rates can become one score per state. The discarded direction still contains some information."
       ],
       [
         "Standardization",

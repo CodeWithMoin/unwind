@@ -256,7 +256,7 @@ module.exports=function reference({read,ids,names,terms,issues,search,ic,page,ct
  ['Hyperparameter','A setting you choose before fitting, such as tree depth or number of neighbors. Compare settings using validation data.','primer','splits'],
  ['MAE','Mean absolute error. Ignore each miss’s sign and average the sizes. Missing by two and four gives an MAE of three.','primer','loss'],
  ['Supervised learning','Learning from examples paired with known answers, such as worker ages paired with observed pay.','primer','data'],
- ['Target','The quantity or class you want to predict. In a daily demand forecast, the target could be the number of drinks requested.','primer','data'],
+ ['Target','The quantity or class you want to predict. In Auto, use horsepower as an input and miles per gallon as the target.','primer','data'],
  ['Training set','The examples the model uses to learn its parameters. Keep a separate set to measure how well the resulting rule works.','primer','splits'],
  ['Accuracy','Correct predictions divided by all predictions. Getting 95 of 100 cases right can still mean missing all five rare cases.','validation','imbalance'],
  ['Class imbalance','A dataset where some labels appear far more often than others. Always guessing the common class can hide failures on rare examples.','validation','imbalance'],
@@ -275,9 +275,9 @@ module.exports=function reference({read,ids,names,terms,issues,search,ic,page,ct
  ['Lasso regression','A regression method that penalizes absolute weight sizes. Some terms can drop out entirely.','regression','read-lasso'],
  ['Decision tree','A sequence of questions about inputs. Follow one path to reach a prediction.','trees','read-cart'],
  ['Random forest','A collection of trees trained with random samples and feature choices. Their predictions are combined.','trees','read-forest'],
- ['Unsupervised learning','Looking for patterns without example answers. Grouping homes by location is one example.','clustering'],
+ ['Unsupervised learning','Looking for patterns without example answers. Grouping cell samples by their gene measurements is one example.','clustering'],
  ['DBSCAN','A clustering method that joins dense neighborhoods and can leave isolated points outside all groups.','clustering','read-dbscan'],
- ['K-means','An algorithm that alternates between assigning points to nearby centers and moving each center to the average of its group.','clustering','read-kmeans'],
+ ['K-means','Choose K groups. Assign each point to its nearest center, move each center to its group’s average and repeat. Different starting centers can lead to different answers.','clustering','read-kmeans'],
  ['Activation function','A rule applied to a unit’s weighted sum. A nonlinear rule such as tanh lets a network learn curved boundaries.','learning'],
  ['Adam','An optimizer that uses running averages of gradients and squared gradients to adjust the update for each parameter.','learning'],
  ['Backpropagation','Working backward through a network to calculate how each parameter affects the loss. An optimizer uses these results to update the parameters.','learning'],
@@ -306,13 +306,14 @@ module.exports=function reference({read,ids,names,terms,issues,search,ic,page,ct
  ]
  const {topics:aliases}=require('./find.cjs')
  const seen=new Set()
- const rows=[...terms,...moreTerms].sort((a,b)=>a[0].localeCompare(b[0],'en')).flatMap(([term,def,id,anchor])=>{
- const key=term.toLowerCase().normalize('NFKD').replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'')
+ const glossary=require('./glossary-lessons.cjs')
+ const rows=[...terms,...moreTerms,...glossary.terms].sort((a,b)=>a[0].localeCompare(b[0],'en')).flatMap(([term,def,id,anchor,href,action])=>{
+ const key=glossary.keyFor(term)
  if(seen.has(key))return []
  seen.add(key)
- const topic=names[id]||'Foundations',link=id+'.html'+(anchor?'#'+anchor:'')
+ const topic=names[id]||'Foundations',link=href||id+'.html'+(anchor?'#'+anchor:'')
  search(term,def,'glossary.html#'+key,topic+' '+key,'Glossary')
- return [{id,html:`<section class="refrow refterm" id="${key}" data-group="${id}" data-keys="${esc([topic,...(aliases['glossary.html#'+key]||[])].join(' '))}"><h2>${esc(term)}</h2><div><p>${esc(def)}</p>${examples.preview(key)}<a href="${link}">${esc(topic)} ${ic('arrow')}</a></div></section>`}]
+ return [{id,html:`<section class="refrow refterm" id="${key}" data-group="${id}" data-keys="${esc([topic,...(aliases['glossary.html#'+key]||[])].join(' '))}"><h2>${esc(term)}</h2><div><p>${esc(def)}</p>${examples.preview(key)}<a href="${link}">${esc(action||topic)} ${ic('arrow')}</a></div></section>`}]
  })
  referencePage('glossary','Machine learning terms','Look up a word, then see how it works in an experiment or a worked example.',rows)
 }
