@@ -174,11 +174,17 @@ function multiple({simple,adjusted,slope,change:delta,remaining,vif,limits,se},[
     `(${news} − 30) × ${fmt(slope,6)} × 1,000 ≈ ${change(delta)} units.`]
  }
 }
-function interaction({a,b,c,d,extra,at150},[radio,on],step,frame,tv=150){
+function interaction({a,b,c,d,extra,gains,at150},[radio,on],step,frame,tv=150){
  const {x,y,grid,segment}=plot({ymax:30})
  const end=step===2?200:step>=0?150:tv
  const gain=r=>1000*(end-100)*(b+d*r)
  const startAt=r=>a+c*r+(b+d*r)*100
+ const difference=gains[1]-gains[0]
+ const compare=`<div class="sameRadio">
+  <div>Extra units per $1k of TV · $${radio}k radio</div>
+  <div class="slopePair">${gains.map((v,i)=>`<span ${i===on?'class="chosen"':''}>${i?'With interaction':'Additive'}<b>${fmt(v)}</b></span>`).join('')}</div>
+  <div>With interaction, predict ${fmt(Math.abs(difference))} ${difference>0?'more':'fewer'} units per $1k before rounding the slopes.</div>
+ </div>`
  const detail='$100k to $'+end+'k TV. At $5k radio, '+n(gain(5))+' more units. At $'+radio+'k radio, '+n(gain(radio))+' more units.'
  const draw=(r,color)=>{
   const start=a+c*r,tilt=b+d*r
@@ -192,7 +198,7 @@ function interaction({a,b,c,d,extra,at150},[radio,on],step,frame,tv=150){
  }
  return {
   caption:on?'TV × radio model':'Additive model',
-  summary:`${fmt(extra)} more sales per $1k on TV`,
+  summary:`Per $1k of TV · ${fmt(gains[0])} additive · ${fmt(gains[1])} with interaction`,
   probe:step<0?{name:'New TV budget in thousands of dollars',min:101,max:250,value:tv,description:detail}:null,
   evidence:['Compare predicted sales and equations',
     compareRows(['TV spend','$5k radio','$'+radio+'k radio'],[
@@ -201,7 +207,7 @@ function interaction({a,b,c,d,extra,at150},[radio,on],step,frame,tv=150){
      ['Gain',n(gain(5)),n(gain(radio))]
     ])+`<p>At $${radio}k radio, multiply the TV increase in thousands by the slope. ${end-100} × ${fmt(extra,5)} ≈ ${n(gain(radio))} extra units. The model uses the full slope before rounding. These predictions alone cannot show what buying more ads would cause.</p><p>Budgets and sales in thousands. The number multiplying TV is the slope.</p><p class="blueText">$5k radio → ${eq(a+c*5,b+d*5)}</p>
     <p class="redText">$${radio}k radio → ${eq(a+c*radio,b+d*radio)}</p><p>${on?'The product adds '+fmt(d*radio,5)+' to the selected slope.':'Only the starting values can differ. Both lines have the same tilt.'}</p>`],
-  body:headline('Gain per $1k of TV',fmt(extra)+' units')+
+  body:(step<0?compare:headline('Gain per $1k of TV',fmt(extra)+' units'))+
    svg(`Sales against TV spending with $5k and $${radio}k radio budgets. ${on&&radio!==5?'The slopes differ.':'The slopes are the same.'}`,
     grid+line(x(end),20,x(end),171,'#827d73','stroke-dasharray="3 3"')+draw(5,blue)+draw(radio,red),214)+
    legend('$5k radio','$'+radio+'k radio')+

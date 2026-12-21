@@ -149,14 +149,15 @@ module.exports={
   run:function run(radio,interact){
     // Two separate least squares fits on all 200 markets.
     // Coefficients are rounded. Budgets and sales are in thousands.
-    const [a,b,c,d] = interact ?
-      [6.75022020308,0.01910107383,0.0288603399,0.00108649470] :
-      [2.92109991241,0.0457548151,0.18799422662,0]
+    const additive = [2.92109991241,0.0457548151,0.18799422662,0]
+    const product = [6.75022020308,0.01910107383,0.0288603399,0.00108649470]
+    const [a,b,c,d] = interact ? product : additive
+    const gains = [additive,product].map(fit => 1000*(fit[1]+fit[3]*radio))
     const slope = r => b+d*r
     const sales = (tv,r) => a+c*r+slope(r)*tv
     const extra = 1000*slope(radio)
     return {
-      a,b,c,d,extra,at150:sales(150,radio),
+      a,b,c,d,extra,gains,at150:sales(150,radio),
       bars:[['TV gain at $5k radio',1000*slope(5)],['TV gain at chosen radio',extra]],
       result:'With $'+radio+'k in radio ads, an extra $1,000 on TV predicts '+
         extra.toFixed(1)+' more units. At $5k in radio ads the gain is '+
@@ -170,7 +171,7 @@ module.exports={
     'A $1,000 increase in TV means T increases by one. Multiply the slope by 1,000 for individual units. Compare with the slope at R = 5 to see how much the interaction contributes.'],
   deeper:['What if one feature is a category?', 'Let R be 0 or 1 for two categories. When R = 0 the line is a + bT. When R = 1 it becomes (a + c) + (b + d)T. The coefficient c changes the starting height and d changes the slope. With an intercept and several categories, use one fewer indicator than categories to avoid an exact dependency. Keep the main effects when including their interaction so changing the reference level does not change the model family.'],
   pitfall:'Adding the product raises training R² from about 0.897 to 0.968. Extra terms cannot worsen unpenalized least squares fit on these same rows. Check performance on new data before relying on that improvement.',
-  edit:'In the interaction model set its last coefficient to 0. Compare the two slopes. They become equal, but they need not equal the additive fit because you did not refit the other coefficients.',
+  edit:'In the product array set the last coefficient to 0. Compare the two slopes. They become equal, but they need not equal the additive fit because you did not refit the other coefficients.',
   quiz:['In the interaction model, what does the TV coefficient b by itself tell you?','The TV slope when radio spending is zero.','The TV slope at every radio budget.','The difference in radio budgets.',0,'The TV slope is b + dR. At R = 0 only b remains.'],
   hints:['','Keep the product term when collecting the TV terms.','It multiplies TV, so look for the change associated with one TV step.'],
   interview:['How would you make b describe a typical radio budget?', 'Subtract the sample mean from radio spending before forming the product. Refit with both main effects and an intercept. The fitted surface stays the same, but the new TV coefficient is its slope at the original mean radio budget.'],

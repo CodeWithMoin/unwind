@@ -69,6 +69,8 @@ for amount,interact,out in cases[3]:
     weights=fit(tv,radio,tv*radio) if interact else np.r_[fit(tv,radio),0.]
     check([out[k] for k in 'abcd'],weights)
     check(out['at150'],weights@[1,150,amount,150*amount])
+    slopes = [fit(tv,radio)[1], fit(tv,radio,tv*radio) @ [0,1,0,amount]]
+    check(out['gains'], np.array(slopes)*1000)
 for x,surprise,out in cases[4]:
     start,slope=fit(tv[:12],output=y[:12])
     extended=np.r_[tv[:12],x]

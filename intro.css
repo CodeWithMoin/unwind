@@ -321,3 +321,9 @@
 .blend .mixAges{height:9px;border-radius:2px;background:#cad8e8;overflow:hidden;margin:8px 0}
 .blend .mixAges i{display:block;height:100%;background:var(--ice)}
 @media(max-width:500px){.wageMeaning{text-align:left;font-size:13px}}
+.sameRadio{font-size:14px;line-height:1.4;text-align:center;font-variant-numeric:tabular-nums}
+.slopePair{display:grid;grid-template-columns:1fr 1fr;gap:5px;margin-block:6px}
+.slopePair span{border-bottom:2px solid var(--hair);padding:4px 1px}
+.slopePair span.chosen{border-color:var(--ice);background:#e9f0f9;color:#214778}
+.slopePair b{display:block;font:400 clamp(22px,2.2vw,31px)/1.25 var(--serif)}
+@media(max-width:390px){.sameRadio{font-size:13px}}
