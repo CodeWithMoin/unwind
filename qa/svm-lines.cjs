@@ -133,6 +133,42 @@ async function checkVotes(page,width){
  }
  await r.locator('[data-local=roomReset]').click()
 }
+async function checkCosts(page,width){
+ const r=page.locator('#hinge-and-logistic-loss')
+ const slider=r.locator('.knob input').last()
+ const rows=await r.evaluate(root=>{
+  const scores=root.querySelectorAll('.knob input')
+  const rows=[]
+  for(let c=0;c<3;c++){
+   root.querySelector('[data-probe="'+c+'"]').click()
+   for(let i=-20;i<=20;i++){
+    scores[1].value=i/10
+    scores[1].dispatchEvent(new Event('input'))
+    rows.push([c,i,root.querySelector('.costCount').innerText,root.querySelector('.costBill').innerText,root.querySelector('.scorePair').innerText])
+   }
+  }
+  return rows
+ })
+ assert.equal(rows.length,123)
+ for(const [c,i,count,bill,loss] of rows){
+  const m=[-4,5,12,18].filter(v=>v<i).length
+  const a=[-17,-11,-3,7].filter(v=>v>=i).length
+  assert(count.includes((m+a)+'/8 wrong'))
+  assert(bill.includes((m*(c===1?3:1)+a*(c===2?3:1))+' cost units'))
+  assert(bill.includes([20,7,5][c]+' of 41'))
+  assert.match(loss,/Hinge 0.5.*Logistic 0.474/s)
+ }
+ await r.locator('[data-local=roomReset]').click()
+ await slider.press('ArrowRight')
+ const b=r.locator('[data-probe="2"]')
+ if(width<500)await b.tap()
+ else await b.press('Space')
+ assert.match(await r.locator('.costBill').innerText(),/4 cost units/)
+ await r.locator('.knob input').first().press('End')
+ assert.match(await r.locator('.costBill').innerText(),/4 cost units/)
+ await r.locator('[data-local=roomReset]').click()
+ assert.match(await r.locator('.costBill').innerText(),/2 cost units/)
+}
 ;(async()=>{
  const b=await chromium.launch({channel:'chrome'})
  try{
@@ -147,10 +183,11 @@ async function checkVotes(page,width){
    await checkSlack(page,width)
    await checkGrid(page,width)
    await checkVotes(page,width)
+   await checkCosts(page,width)
    assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth),width)
    assert.deepEqual(errors,[])
    await page.close()
-   console.log('PASS 861 margins, pivot, limiting points, three presets, 40 slack comparisons, 1,600 grid predictions, 441 vote traces and reset at',width)
+   console.log('PASS 861 margins, pivot, limiting points, three presets, 40 slack comparisons, 1,600 grid predictions, 441 vote traces, 123 cutoff costs and reset at',width)
   }
  }finally{await b.close()}
 })()

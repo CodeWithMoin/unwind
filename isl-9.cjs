@@ -192,7 +192,7 @@ module.exports={
   concept:'Hinge and logistic loss',topic:'Separate fitting from deciding',
   title:'When is a correct answer good enough?',
   summary:'Positive scores favor red. At +0.5 a red point is on the right side, but short of the SVM target of +1. Move its score to see when the penalty vanishes. Then choose a cutoff for eight different points.',
-  prompt:'In the top graph, raise the score past 1 to see both training losses. In the bottom graph, move the cutoff to change which points get called red.',
+  prompt:'First raise the training score past 1. Then move only the cutoff from 0 to 0.8. Count the mistakes. What if a false alarm costs three times as much as a miss?',
   controls:[['Score → training losses',-3,3,.1,.5],['Cutoff → validation labels',-2,2,.1,0]],
   run:function run(score,cutoff){
    // True class +1, so signed score = raw score.
@@ -202,7 +202,18 @@ module.exports={
    const red=[-.4,.5,1.2,1.8],blue=[-1.7,-1.1,-.3,.7]
    const count=values=>values.filter(v=>v>=cutoff).length
    const hits=count(red),alarms=count(blue)
-   return {hinge,logistic,red,blue,hits,alarms,
+   // Validation scores stay fixed. A miss is a red point below the cutoff.
+   function compare(missPrice,alarmPrice){
+    const cost=(h,a)=>(red.length-h)*missPrice+a*alarmPrice
+    const choices=Array.from({length:41},(_,i)=>{
+     const t=(i-20)/10
+     return {t,bill:cost(red.filter(v=>v>=t).length,blue.filter(v=>v>=t).length)}
+    })
+    const min=Math.min(...choices.map(p=>p.bill))
+    return {missPrice,alarmPrice,bill:cost(hits,alarms),min,best:choices.filter(p=>p.bill===min).map(p=>p.t)}
+   }
+   const costs=[compare(1,1),compare(3,1),compare(1,3)]
+   return {hinge,logistic,red,blue,hits,alarms,costs,
     bars:[['Red caught (%)',hits*25],['Blue called red (%)',alarms*25]],
     result:'Training loss is '+hinge.toFixed(3)+' for hinge and '+logistic.toFixed(3)+' for logistic. The cutoff catches '+hits+' of 4 reds and calls '+alarms+' of 4 blues red.'}
   },
@@ -212,7 +223,7 @@ module.exports={
    'Logistic regression assigns the known label probability 1 / (1 + exp(−z)). Take its negative natural log to get log(1 + exp(−z)). This comparison uses the same input score for both losses.',
    'On the validation strip, predict red at or above the cutoff. Plot the false positive rate horizontally and true positive rate vertically to get one point on the ROC curve.'],
   deeper:['What changes during optimization?', 'For z below 1 the hinge slope is −1. Above 1 it is zero. At exactly 1 any subgradient between −1 and 0 is valid. The logistic slope is −1 / (1 + exp(z)), so even easy points can exert a small pull. Both objectives can include a weight penalty.'],
-  pitfall:'An SVM score of 0.8 is not an 80% probability. If probabilities matter, fit a calibration model on held-out predictions. Choose the threshold before the final test.',
+  pitfall:'An SVM score of 0.8 is not an 80% probability. If probabilities matter, fit a calibration model on held-out predictions. Choose the threshold before the final test. Eight validation points are enough to count mistakes by hand. Expect much less stable cutoffs than on a large representative sample.',
   edit:'Replace v>=cutoff with v>cutoff and set the cutoff to 0.5. Count which point changes sides and check the recall.',
   quiz:['A correct signed score rises from 2 to 3. What changes?', 'Both losses reach zero.','Only hinge falls.','Logistic falls and hinge stays at zero.',2,'Both scores already clear the hinge target. The logistic probability of the observed label continues to grow.'],
   hints:['The smooth curve approaches zero gradually.','Look beyond the hinge corner at 1.',''],

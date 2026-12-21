@@ -183,8 +183,13 @@ window.lessonCharts=({blue,red,green,ink,fmt,label,line,svg,headline,key})=>{
   }
  }
  three.mount=mountCases(voteCases,'data-vote-case')
- function losses({hinge,logistic,red:rs,blue:bs,hits,alarms},[z,t],step){
-  const summary='Hinge '+f(hinge)+' · Logistic '+f(logistic)+' · '+hits+' hits, '+alarms+' false alarms'
+ function losses({hinge,logistic,red:rs,blue:bs,hits,alarms,costs},[z,t],step,frame,choice=0){
+  const {missPrice,alarmPrice,bill,min,best}=costs[choice]
+  const menus=['Equal cost','Miss ×3','Alarm ×3'].map((s,i)=>`<button data-probe="${i}" aria-pressed="${choice===i}">${s}</button>`).join('')
+  const comparison=`<div class="classPair costCount"><span>${4-hits} missed · ${alarms} false alarms</span><b>${4-hits+alarms}/8 wrong</b></div>
+   <div class="transport lambdaPicks" role="group" aria-label="Cost of validation errors">${menus}</div>
+   <div class="probeText costBill">${4-hits} × ${missPrice} + ${alarms} × ${alarmPrice} = <b>${bill} cost units</b><br>${bill===min?'Lowest cost':'Minimum '+min} · ${best.length} of 41 cutoffs tie for best</div>`
+  const summary='Hinge '+f(hinge)+' · Logistic '+f(logistic)+' · '+hits+' hits, '+alarms+' false alarms · cost '+bill
   const x=s=>37+(s+3)*49,y=l=>121-l*25,cut=s=>37+(s+2)*73.5
   function curve(fn,color,loss){
    const pts=Array.from({length:121},(_,i)=>[x(i/20-3),y(fn(i/20-3))])
@@ -203,7 +208,7 @@ window.lessonCharts=({blue,red,green,ink,fmt,label,line,svg,headline,key})=>{
   return {
    summary,caption:'One training point · eight validation points',
    body:`<div class="scorePair"><b class="redText">Hinge ${f(hinge)}</b><b class="blueText">Logistic ${f(logistic)}</b></div>`+
-    svg(summary,graph+strip,234)+key('Shaded = predicted red. Count the red circles caught and the blue squares mistakenly included.'),
+    svg(summary,graph+strip,234)+key('Shaded means predicted red. A red circle outside is a miss. A blue square inside is a false alarm.')+(step<0?comparison:''),
    math:[`z = 1 × ${z}. Hinge = max(0, 1 − (${z})) ≈ ${f(hinge)}.`,
     `Probability assigned to red by a logistic model ≈ ${f(Math.exp(-logistic))}. Negative log ≈ ${f(logistic)}.`,
     `Cutoff ${t} → ${alarms}/4 false alarms, ${hits}/4 hits. ROC point = (${alarms/4}, ${hits/4}).`],
