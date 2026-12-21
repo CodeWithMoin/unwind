@@ -103,16 +103,23 @@ window.lessonCharts=({blue,red,green,ink,fmt,label,line,svg,headline,key})=>{
   const group=(g,i)=>{
    const y=10+55*i
    return label(63,y+13,['All stores','Below $'+price,'$'+price+' or more'][i],ink,13)+
-    box(128,y,220,17,'#e5ded0')+show(box(128,y,220*g.p,17,blue),i)+line(238,y-3,238,y+19,ink)+
+    box(128,y,220,17,'#e5ded0')+`<rect class="classShare" x="128" y="${y}" rx="4" width="${220*g.p}" height="17" fill="${blue}"/>`+line(238,y-3,238,y+19,ink,'stroke-width="1.75"')+
     label(63,y+32,g.positive+' / '+g.total,blue)+
     label(238,y+34,step===1?name+' = '+fmt(g.loss,3):pct(g.p)+' high · predict '+g.guess)
   }
+  const presets=[95,125,130,150].map(v=>`<button data-range="${v}" aria-pressed="${price===v}">$${v}</button>`).join('')
+  const yes=left.positive,no=left.total-yes
+  const flips=left.guess==='Yes'?`We correct ${yes} misses and introduce ${no}. That saves ${yes-no} mistakes.`:
+    'Both groups still predict No. All 164 high-sales stores are still missed.'
+  const meaning=metric===2?'Error only counts wrong labels.':name+' also responds to the difference between the two shares.'
+  const counts=`<div class="probeText statInfo splitCount"><b>Below $${price} · ${yes} high vs ${no} other → ${left.guess}</b><br>${flips} ${meaning}</div>`
   return {summary,caption:'Carseats · 400 simulated stores',
-   body:headline(name+' gain',fmt(gain,3))+
+   body:'<div class="purityPlot">'+headline(name+' gain',fmt(gain,3))+
     svg(summary,group(parent,0)+group(left,1)+group(right,2)+
      (step===2?label(180,181,'Weighted score · '+fmt(after,3),green,14):''),step===2?190:163)+
      key('Blue · over 8,000 sold　│ Majority cutoff · 50%')+
-     row(name+' before → after',fmt(parent.loss,3)+' → '+fmt(after,3))+row('Wrong labels','164 → '+misses),
+     (step<0?`<div class="transport lambdaPicks pricePicks" role="group" aria-label="Try a price split">${presets}</div>`:'')+
+     row(name+' before → after',fmt(parent.loss,3)+' → '+fmt(after,3))+row('Wrong labels','164 → '+misses)+(step<0?counts:'')+'</div>',
    math:[
     'Below $'+price+', p = '+left.positive+' / '+left.total+' ≈ '+pct(left.p)+'. The other group has '+right.positive+' / '+right.total+' ≈ '+pct(right.p)+'.',
     name+' below $'+price+' ≈ '+['2 × '+fmt(left.p,4)+' × '+fmt(1-left.p,4),'−p log₂ p − (1 − p) log₂(1 − p)','min('+fmt(left.p,4)+', '+fmt(1-left.p,4)+')'][metric]+' ≈ '+fmt(left.loss,4)+'.',
@@ -121,6 +128,13 @@ window.lessonCharts=({blue,red,green,ink,fmt,label,line,svg,headline,key})=>{
    evidence:['See the label counts',table(['Price','High','Other','Wrong'],[parent,left,right].map((g,i)=>[['All','< $'+price,'≥ $'+price][i],g.positive,g.total-g.positive,g.misses]))+
     '<p>We predict the larger group in each leaf. A higher share of high sales does not have to cross the majority cutoff.</p>']
   }
+ }
+ purity.animate=(from,to)=>{
+  const previous=from.querySelectorAll('.classShare')
+  to.querySelectorAll('.classShare').forEach((bar,i)=>{
+   const old=previous[i]?.getAttribute('width'),value=bar.getAttribute('width')
+   if(old&&old!==value&&bar.animate)bar.animate([{width:old+'px'},{width:value+'px'}],{duration:420,easing:'ease-out'})
+  })
  }
  function forest(out,[trees,features],step){
   const {first,covered,all,oob}=out

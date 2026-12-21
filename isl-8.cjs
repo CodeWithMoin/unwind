@@ -97,9 +97,9 @@ module.exports={
  },
  {
   concept:'Class purity',topic:'Look inside each group',
-  title:'Can the odds change while the answer stays the same?',
+  title:'Can a split help without fixing a single mistake?',
   summary:'In ISL’s simulated Carseats data, 164 of 400 stores sold over 8,000 seats. Use price to predict whether a store crosses that mark. A group can lean toward “no” by a little or a lot.',
-  prompt:'At $130, compare the two shares of high sales. Switch from Gini to Error. Why does one score notice the split while the other sees no gain?',
+  prompt:'Switch from $130 to $125. Watch the cheaper stores cross the halfway mark. How many mistakes disappear? Switch to Error and try both prices again.',
   controls:[['Split at price ($)',65,160,5,130],['Measure',0,2,1,0,'',['Gini','Entropy','Error']]],
   run:function run(price,metric){
    // Price threshold, number below it, high-sales count below it.
