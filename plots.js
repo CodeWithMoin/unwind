@@ -360,6 +360,11 @@ const Plots=(()=>{
    const q=m.project(x,y);a=X(q.x);b=Y(q.y);col=red;t='On the axis  '+s.toFixed(2)
   }else if(m.lab==='descent'||m.lab==='regression'){
    b=clamp(Y(s),Y(1.05),Y(-1.05));t='Prediction  '+(Math.abs(s)>100?s.toExponential(2):s.toFixed(2))
+   if(p.testMiss){
+    const gap=y-s
+    const amount=Math.abs(gap)<.0005?'<0.001':Math.abs(gap)>100?Math.abs(gap).toExponential(1):Math.abs(gap).toFixed(3)
+    t='Test · '+(gap===0?'Exact hit':(gap>0?'Low by ':'High by ')+amount)
+   }
    c.setLineDash([4,5]);line(c,a,Y(1.05),a,Y(-1.05),'#23241fa8');c.setLineDash([])
   }else if(m.lab==='clustering'){
    col=color(s);t=s<0?'Outside groups':'Group '+(s+1)
@@ -394,6 +399,10 @@ const Plots=(()=>{
    line(c,left,top,a,b,'#23241fa7',1.45);disc(c,left,top,3,ink)
   }
   disc(c,a,b,r*1.8,paper);circle(c,a,b,r*1.8);stroke(c,ink,1.5);disc(c,a,b,r*.91,col)
+  if(p.testMiss){
+   line(c,left,top,a,b,red,2)
+   point(c,left,top,r*1.18,red,true)
+  }
   if(!label)return
   c.font='550 13px -apple-system, BlinkMacSystemFont, "Helvetica Neue", sans-serif'
   c.textBaseline='middle';c.textAlign='center'
@@ -428,6 +437,7 @@ const Plots=(()=>{
   p.densityLinks=opts.overlay?.densityLinks
   p.lossHorizon=opts.overlay?.lossHorizon
   p.visible=showTest?train.concat(test):train
+  p.testMiss=fixed&&showTest&&!story&&!opts.overlay&&probe&&test.some(q=>q.x===probe.x&&q.y===probe.y)
   p.compact=compact
   if(m.lab==='descent')p.loss=lossBox(p)
   placements.set(canvas,p)

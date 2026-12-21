@@ -181,8 +181,16 @@ function verify({lab,train,test,labels,centers,axis,params,method},body,table,cu
       else await page.locator('#errorBars').click()
       const j=Number(await page.locator('#missRank').inputValue())-1
       assert(Math.abs(j-dots.length/2)<=1)
+      await page.evaluate(()=>{
+       const ctx=plots.getContext('2d'),fill=ctx.fillText.bind(ctx)
+       window.testLabels=[]
+       ctx.fillText=(s,...args)=>{if(s.startsWith?.('Test · '))window.testLabels.push(s);fill(s,...args)}
+      })
       if(width<768)await page.tap('#locateMiss')
       else await page.locator('#locateMiss').press('Enter')
+      const gap=dots[j].y-dots[j].pred
+      const label='Test · '+(gap>0?'Low':'High')+' by '+Math.abs(gap).toFixed(3)
+      assert.equal(await page.evaluate(()=>window.testLabels.at(-1)),label)
       if(process.env.SHOTS&&id==='regression'&&!i)await page.screenshot({path:path.join(process.env.SHOTS,'step-foundgap-'+width+'.jpg'),quality:91})
       assert.deepEqual(await page.evaluate(()=>[probe.x,probe.y,current.showTest,document.activeElement.id]),[dots[j].x,dots[j].y,true,'chart'])
       assert.equal(await page.locator('#metricsGrid').innerText(),before)
