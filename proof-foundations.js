@@ -115,7 +115,7 @@
     hint:alerts?`${percent(hit/n,2)} ÷ ${percent(alerts/n,2)} = ${percent(hit/alerts)} after rounding. Both shares use the same 2,000 cards.`:'Nobody was flagged. Zero out of zero tells us nothing about how reliable an alert is.'}
    const precision=hit/alerts
    return {display:number(v,2)+'%',values:[['Original precision',percent(caught/(caught+falseHits))],['New precision',percent(precision)]],
-    hint:v===3.95?'Same mix, same precision. Try making defaults rarer.':v<3.95?'Fewer defaults mean fewer true alerts. Most cards repay, so even a small false alarm rate matters.':'Defaults are more common. True alerts make up a larger share, even with the same detection rates.'}
+    hint:v===3.95?'Same mix, same precision. Try making defaults rarer.':v<3.95?`The larger group matters. ${number(10000-100*v)} repayers × (55 ÷ 1,921) ≈ ${number(alarm)} false alarms, against ${number(hit)} true alerts.`:'Defaults are more common. True alerts make up a larger share, even with the same detection rates.'}
   }
   return {source,draw,render,choices:stage===0?['Defaults','Alerts']:null}
  }
