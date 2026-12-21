@@ -175,4 +175,52 @@
   }
   return {source,draw,render,duration:stage===2?4800:stage===1?4000:0}
  }
- const modelFigures={'k-means':centroidProof,'nearest-neighbors':neighborProof,'gradient-descent':gradientProof,}
+ function autoDegree({models,hp,mpg},stage){
+  const predict=(d,h)=>models[d-1].beta.reduceRight((s,c)=>s*((h-100)/50)+c,0)
+  const source=['ISL Auto · Split C. Root mean squared error in mpg. Lower is better. Every degree uses the same 196 training and 196 validation cars.',
+   'Predictions in mpg. The shaded area begins beyond 220 hp. There are no training cars there.',
+   'Share of total squared validation error. The fitted models stay fixed. Keep every valid row in the reported score.'][stage]
+  const X=v=>stage===0?40+42*(v-1):40+9.8*(v-200)
+  const Y=v=>stage===0?122-40*(v-4):122-1.4*v
+  const series=stage===0?['train','validation'].map(key=>models.map((m,i)=>[X(i+1),Y(m[key])])):
+   stage===1?[7,8].map(d=>Array.from({length:61},(_,i)=>[X(200+i/2),Y(predict(d,200+i/2))])):[]
+  function error(d){
+   const sse=models[d-1].validation**2*196,one=(predict(d,hp)-mpg)**2
+   return {other:Math.sqrt((sse-one)/195),share:one/sse,one}
+  }
+  function draw(v){
+   if(stage===2){
+    return [7,8].map(d=>{
+     const pct=error(d).share*100
+     return `<div class="distanceLine"><strong>${d===v?'✓ ':''}Degree ${d}</strong><span>${number(pct,1)}% from 230 hp</span></div>
+      <div class="penaltyBar" aria-hidden="true"><i style="width:${100-pct}%"></i><i style="width:${pct}%"></i></div>`
+    }).join('')+'<div class="proofKey centerKey"><span>Other 195</span><span>230 hp</span></div>'
+   }
+   const labels=stage?['Degree 7','Degree 8']:['Training','Validation']
+   const ticks=stage?[200,210,220,230]:[1,2,3,4,5,6,7,8]
+   const grid=stage?[0,35,70]:[4,5,6]
+   return `<div class="proofKey"><span>${labels[0]}</span><span>${labels[1]}</span></div>`+
+    figureSvg(152,(stage?`<rect x="${X(220)}" y="12" width="98" height="110" fill="#f4e5d9"/>`:'')+
+     grid.map(t=>`<path d="M32 ${Y(t)}H338" stroke="#d1ccbe"/>`+labelAt(25,Y(t)+5,t,'end')).join('')+
+     ticks.map(t=>labelAt(X(t),145,t)).join('')+trace([[X(v),12],[X(v),122]],'#85816f',true)+
+     series.map((s,i)=>trace(s,colors[i],i)).join('')+
+     series.map((s,i)=>spot(...s[stage?(v-200)*2:v-1],colors[i],i?4:6)).join(''))
+  }
+  function render(v){
+   if(stage===1){
+    const y7=predict(7,v),y8=predict(8,v)
+    return {display:v+' hp',values:[['Degree 7',number(y7,2)],['Degree 8',number(y8,2)]],
+     hint:`The predictions differ by ${number(Math.abs(y7-y8),2)} mpg. ${v>220?'Past the training range, the curves can diverge quickly.':'Move right past the 220 hp limit.'}`}
+   }
+   const {train,validation}=models[v-1]
+   if(!stage)return {display:String(v),values:[['Training',number(train,4)],['Validation',number(validation,4)]],
+    hint:v===8?'Training error fell by 0.048 mpg. Validation error rose by 2.178 mpg. Inspect the right edge next.':
+     v===7?'Degree 7 has the lowest validation error on this split. Try adding one more power.':
+     'Training error can only improve or stay level. The validation curve can turn either way.'}
+   const {other,one}=error(v)
+   return {display:String(v),values:[['All 196 · RMSE',number(validation,3)+' mpg'],['Other 195 · RMSE',number(other,3)+' mpg']],
+    hint:`(${number(predict(v,hp),2)} − 16)² ≈ ${number(one,1)}. ${v===8?'Even without this car, RMSE is worse than degree 7’s 4.339 mpg on those same 195 cars.':'The average error hardly changes here. Compare degree 8.'}`}
+  }
+  return {draw,render,source,choices:stage===2?['Degree 7','Degree 8']:null}
+ }
+ const modelFigures={'polynomial-regression':autoDegree,'k-means':centroidProof,'nearest-neighbors':neighborProof,'gradient-descent':gradientProof,}

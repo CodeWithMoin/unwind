@@ -68,6 +68,15 @@ for i,case in enumerate(js['cars']):
     np.testing.assert_allclose([case['train'],case['validation']],
                                [np.mean((fit(hp[g])-mpg[g])**2)**.5 for g in [train,val]])
 
+    # Score the same fitted curve over the other 195 cases without refitting.
+    trimmed = val[val != extreme]
+    assert len(trimmed) == 195
+    errors = fit(hp[trimmed]) - mpg[trimmed]
+    missed = (case['predicted'] - case['actual'])**2
+    np.testing.assert_allclose(np.sum(errors**2),196*case['validation']**2 - missed)
+    np.testing.assert_allclose(missed/(missed+np.sum(errors**2)),missed/(196*case['validation']**2))
+print('PASS 8 validation scores excluding the 230 hp example without changing the fitted lines')
+
 h = rdata.read_rda(data / 'Hitters.rda')['Hitters'].dropna(subset=['Salary'])
 raw = h[['Hits','AtBat','Salary']].to_numpy(dtype=float)
 t,v = np.split(np.random.default_rng(1).permutation(len(h)),[197])

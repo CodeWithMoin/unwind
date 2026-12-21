@@ -50,7 +50,7 @@ module.exports = {
   'polynomial-regression': [
     'Why does training error keep falling?',
     'A line uses 1 and x as columns. A quadratic appends x². Giving this new column weight zero reproduces the old line exactly. Least squares can always choose that fallback, so the minimum training error can only stay level or fall.',
-    'Apply the argument again at degree eight. The new column is x⁸, with x = (horsepower − 100)/50. The biggest training car has x = 2.4. For the 230 hp car, x = 2.6. An increase of just 10 hp multiplies this term by (2.6/2.4)⁸ ≈ 1.90. The lower powers may offset it or amplify it.',
+    'Apply the argument again at degree eight. The new column is x⁸, with x = (horsepower − 100)/50. The most powerful training car has x = 2.4. For the 230 hp car, x = 2.6. An increase of just 10 hp multiplies this term by (2.6/2.4)⁸ ≈ 1.90. The lower powers may offset it or amplify it.',
     'The eighth-degree prediction is 71.16 mpg. That single miss contributes roughly (71.16 − 16)²/196 = 15.52 to validation MSE. This explains much of the jump. Check prediction errors at the edges separately, where examples are sparse.'
   ]
 }

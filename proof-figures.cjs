@@ -4,6 +4,17 @@ const {ads}=require('./mini-regression.cjs').data
 const groups=require('./mini-groups.cjs').data
 const foundation=require('./mini-foundations.cjs').data
 module.exports={
+ 'polynomial-regression':{
+  data:require('./auto-curves.json'),
+  steps:[
+   ["Each extra power gives the curve more freedom to bend. Move from 7 to 8. Does the lower training error carry over to the cars we held back?",
+    "Why adding a column cannot worsen the best training fit","Polynomial degree",1,8,1,7,8,"Try degree 8"],
+   ["Zoom in on powerful cars. Training data ends at 220 hp. Move 10 hp past that edge. How far apart are the two curves now?",
+    "See why the eighth power matters","Horsepower",200,230,1,220,230,"Try 230 hp"],
+   ["One car had 230 hp and got 16 mpg. Compare the same fitted models with and without that car in the score. Is that one miss the whole explanation?",
+    "From one miss to the overall error","Polynomial degree",7,8,1,7,8,"Try degree 8"]
+  ]
+ },
  'k-means':{
   data:[groups.points,groups.runs['1 & 2'],groups.runs['1 & 8']],
   steps:[
