@@ -7,6 +7,20 @@ const hitters=require('./isl-6.cjs').lessons[2].run(0,1)
 const groups=require('./mini-groups.cjs').data
 const foundation=require('./mini-foundations.cjs').data
 module.exports={
+ 'decision-trees':{
+  data:Array.from({length:20},(_,i)=>{
+   const {left}=require('./mini-models.cjs').data.split(65+5*i,0)
+   return [left.total,left.positive]
+  }),
+  steps:[
+   ["Pick a store twice, putting it back each time. Did one sell over 8,000 units and the other sell 8,000 or fewer? The chance of that disagreement is called Gini impurity.",
+    "How two draws give the formula","High sellers among 400",0,400,1,0,164,"Restore 164"],
+   ["Now split the 400 stores by price. Each group has its own chance of disagreement. When you average them, let every store count equally. A group with 71 stores gets 71 votes.",
+    "Why the drop depends on both groups","Price cut",65,160,5,65,95,"Try $95"],
+   ["Could a perfect group be too small to matter? Imagine a new rule that picks out only high sellers. Move more of the 164 high sellers into that group and watch the gain.",
+    "Why a tiny pure group can disappoint","High sellers isolated",1,164,1,1,71,"Isolate 71"]
+  ]
+ },
  'kernel-svm':{
   data:[classifier.dots,[marginFit.u,marginFit.v,marginFit.b],classifier.rings,classifier.models],
   steps:[

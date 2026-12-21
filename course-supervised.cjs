@@ -226,7 +226,7 @@ for gamma in (.03, .2, 1, 5):
           'Slide to $130. Both groups now vote No, but their chances of high sales differ. Switch between Gini and Error. Only Gini notices that difference.',
           'Try other cuts. A tree compares candidate questions, keeps the largest improvement and repeats within each branch. Stop or prune when more questions hurt validation performance.'
         ],
-        math:'Gini impurity measures how mixed a group is. If its high-sales share is p, two independent draws disagree with probability p(1 − p) + (1 − p)p. Before a split, p = 164 / 400 and Gini is 0.4838. At $95, the weighted score is (71 × 0.3920 + 329 × 0.4491) / 400 ≈ 0.4389. Subtract for a gain of 0.0449, the largest Gini gain among these 20 price cuts.',
+        math:'Gini impurity measures how mixed a group is. If its high-sales share is p, two independent draws disagree with probability p(1 − p) + (1 − p)p. Before a split, p = 164 / 400 and Gini is 0.4838. At $95, the weighted score is (71 × 0.39199 + 329 × 0.44907) / 400 ≈ 0.4389. Subtract for a gain of 0.0449, the largest Gini gain among these 20 price cuts.',
         watch:'A tiny leaf can look perfect by chance. Set a minimum leaf size, then compare depths on validation data. A rule based on price can predict sales without telling you what would happen if you changed a price.',
         lab:'trees.html#guide-2',
         aim:'Grow the tree', task:'Move Maximum depth from 5 to 7. Compare training and test scores. Find a small region where extra questions change the prediction. Which score can improve by isolating individual training dots?',
