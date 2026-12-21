@@ -608,3 +608,22 @@ body:has(#experimentDialog[open]){overflow:hidden}
  .proofSteps a span{font-size:12px;width:20px}
 }
 @media print{.proofSteps{display:none}.oneProof .proofPart>.folio{display:block}}
+
+.payCompare{color:var(--fg);font-size:14px;margin-bottom:8px;font-variant-numeric:tabular-nums}
+.payCompare>div{display:grid;align-items:center;gap:8px;grid-template-columns:7em 1fr 4.5em;margin:5px 0}
+.payCompare>div span:last-child{text-align:right}
+.payCompare i,.payCompare b{display:block;height:9px;background:#ebe9de;border-radius:2px}
+.payCompare b{background:#5880a7}
+.payCompare>div:last-child b{background:var(--ice)}
+@media(prefers-reduced-motion:no-preference){
+ .payCompare b{transform-origin:left;animation:showPay .5s ease-out both}
+ @keyframes showPay{from{transform:scaleX(0)}to{transform:scaleX(1)}}
+}
+
+.payArithmetic{font-size:14px}
+.payArithmetic table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums;margin:12px 0}
+.payArithmetic :is(th,td){font-size:inherit;text-align:right;padding:6px 0;border-bottom:1px solid var(--hair)}
+.payArithmetic th{font-weight:500}
+.payArithmetic th[scope=row],.payArithmetic th:first-child{text-align:left}
+.payArithmetic tr:last-child{color:var(--ice)}
+@media(max-width:365px){.payArithmetic table{font-size:12px}}

@@ -2,7 +2,8 @@
 const launch=require('./launch.cjs')
 const assert=require('node:assert/strict')
 const path=require('node:path')
-const url=process.env.COURSE_URL||require('node:url').pathToFileURL(path.resolve('dist/course-data-foundations.html')).href
+const url=process.env.SITE_URL?new URL('course/data-foundations',process.env.SITE_URL).href:
+ process.env.COURSE_URL||require('node:url').pathToFileURL(path.resolve('dist/course-data-foundations.html')).href
 ;(async()=>{
  const b=await launch()
  try{
@@ -85,6 +86,51 @@ const url=process.env.COURSE_URL||require('node:url').pathToFileURL(path.resolve
    await second.locator('.twice').click()
    assert.equal(await second.locator('[data-local=miniRange]').inputValue(),'378')
    assert.match(await second.locator('[data-local=miniNote]').innerText(),/\$63k/)
+   const quiz=async(root,right,preset,rows,mode)=>{
+    const panel=root.locator('.miniPredict'),answer=panel.locator('[role=status]')
+    const bar=panel.locator('.payCompare>div')
+    const range=root.locator('[data-local=miniRange]')
+    for(const i of [1-right,right]){
+     const button=panel.locator('button').nth(i)
+     await button.press('Enter')
+     assert.equal(await button.getAttribute('aria-pressed'),'true')
+     assert.equal(await range.inputValue(),String(mode==='guess'&&i===0?93:preset))
+     assert((await answer.innerText()).includes(i===right?'Right.':'Look again.'))
+     assert.deepEqual(await bar.locator('span:last-child').allTextContents(),rows)
+     assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false)
+     const lengths=await bar.locator('b').evaluateAll(els=>els.map(b=>parseFloat(b.style.width)))
+     assert(Math.abs(lengths[0]/lengths[1]-({cutoff:.5,guess:Math.hypot(5,0,96)/Math.hypot(32,27,69),middle:370/280})[mode])<.0001)
+    }
+    if(mode==='guess'){
+     const table=panel.locator('table')
+     await panel.locator('summary').press('Enter')
+     assert.deepEqual(await table.locator('td').allTextContents(),['(-5)² = 25','(-32)² = 1024','(0)² = 0','(-27)² = 729','(96)² = 9216','(69)² = 4761','9241','6514','3080.33','2171.33','$55.5k','$46.6k'])
+     assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false)
+     await table.evaluate(el=>el.scrollIntoView({block:'center'}))
+     if(process.env.SHOTS)await p.screenshot({path:path.join(process.env.SHOTS,'step-wage-work-'+width+'.jpg'),quality:90})
+     await panel.locator('summary').press('Space')
+    }
+    await panel.evaluate(el=>el.scrollIntoView({block:'center'}))
+    if(process.env.SHOTS)await p.screenshot({path:path.join(process.env.SHOTS,'step-wage-'+mode+'-'+width+'.jpg'),quality:92})
+   }
+   const empty=async root=>{
+    assert.equal(await root.locator('.miniPredict [role=status]').textContent(),'')
+    assert.equal(await root.locator('.miniPredict [aria-pressed=true],.miniPredict details').count(),0)
+   }
+   await quiz(first,0,92,['1 of 3','2 of 3'],'cutoff')
+   await choice.first().click()
+   await empty(first)
+   await quiz(first,1,120,[cash(Math.hypot(5,0,96)/Math.sqrt(3)),cash(Math.hypot(32,27,69)/Math.sqrt(3))],'guess')
+   await shortcut.click()
+   await empty(first)
+   await choice.last().click()
+   assert.equal(await input.inputValue(),'92')
+   await quiz(second,1,99,[cash(370/3),cash(280/3)],'middle')
+   await second.locator('[data-local=miniRange]').press('ArrowRight')
+   await empty(second)
+   await second.locator('.miniPredict button').first().click()
+   await second.locator('.miniRow button').click()
+   await empty(second)
    await first.locator('.pairedLesson').click()
    await p.waitForURL(/introduction(\.html)?#wage-regression$/)
    const intro=p.locator('#wage-regression')
@@ -92,7 +138,7 @@ const url=process.env.COURSE_URL||require('node:url').pathToFileURL(path.resolve
    await intro.locator('a').filter({hasText:'Compare a wage'}).click()
    await p.waitForURL(url+'#frame-the-problem')
    assert.deepEqual(issues,[])
-   console.log('PASS 570 Wage settings, both presets, retained guess vs cutoff, keyboard, reset, double and companion round trip at',width)
+   console.log('PASS 570 Wage settings, 6 comparison answers and bar ratios, both presets, retained guess vs cutoff, keyboard, reset, double and companion round trip at',width)
    await p.close()
   }
  }finally{await b.close()}

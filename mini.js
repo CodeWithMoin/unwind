@@ -9,7 +9,7 @@
  const pc=n=>fmt(100*n,1)+'%'
  // ISLR 1.4 Wage, age 72. Rounded to the nearest thousand for mental math.
  const wages=[88,93,189]
- let numberTarget=false
+ let numberTarget=false,refreshQuestion
  const money=x=>'$'+fmt(x,1)+'k'
  function payRows(amounts,cutoff){
   return '<div class="payKey"><span>Worker · pay</span><span>'+(numberTarget?'Miss by':'Above?')+'</span></div><div class="payRows">'+amounts.map((v,i)=>{
@@ -19,14 +19,36 @@
     <strong class="${numberTarget?'':v>cutoff?'payYes':'payNo'}">${answer}</strong></div>`
   }).join('')+'</div>'
  }
+ const payError=v=>Math.sqrt(wages.reduce((s,w)=>s+(w-v)**2,0)/wages.length)
+ function payQuestion(){
+  if(numberTarget)return [
+   'Which guess gives a smaller error when we square each miss?',
+   ['$93k','$120k'],1,120,
+   'At $93k we miss C by $96k. At $120k that miss shrinks to $69k. Squaring puts extra weight on big misses.',
+   [['Guess $93k',payError(93)],['Guess $120k',payError(120)]],'Error'
+  ]
+  return [
+   'Lower the cutoff from $100k to $92k. What will the majority predict?',
+   ['Yes, above $92k','No, at most $92k'],0,92,
+   'Only pay strictly above the cutoff counts. At $92k, B’s $93k now qualifies. B joins C and flips the vote to yes.',
+   [100,92].map(v=>['Above '+money(v),wages.filter(w=>w>v).length]),'Yes votes'
+  ]
+ }
+ function middleQuestion(){
+  return [
+   'Suppose C’s pay falls from $189k to $99k. How far does the mean fall?',
+   ['$90k','$30k'],1,99,
+   'Using the rounded wages, ($189k − $99k) ÷ 3 = $30k. B is still in the middle at $93k.',
+   [189,99].map(v=>['C earns '+money(v),(wages[0]+wages[1]+v)/3]),'Mean pay'
+  ]
+ }
  function target(v){
   const mean=wages.reduce((a,b)=>a+b)/3
   const votes=wages.filter(w=>w>v).length
-  const loss=wages.reduce((s,w)=>s+(w-v)**2,0)/3
   const closest=v===Math.round(mean)
   const result=numberTarget?'Regression · Your guess is '+money(v)+'. '+(closest?'Lowest error in $1k steps. ':'')+'The mean is '+money(mean)+'.':
    'Classification · '+votes+' of 3 above '+money(v)+'. Predict '+(votes>=2?'yes.':'no.')
-  const note=numberTarget?'The line is your guess for all three. Square the misses, average them, then take the square root. This gives an error of '+money(Math.sqrt(loss))+'.':
+  const note=numberTarget?'The line is your guess for all three. Square the misses, average them, then take the square root. This gives an error of '+money(payError(v))+'.':
    'Only the yes or no votes count. '+(mean>v&&votes<2?'The $189k wage pulls the average to '+money(mean)+', above the line. One yes still loses to two no votes.':'Each bar past the line gives one yes. Two yes votes win.')
   return [payRows(wages,v),result,note]
  }
@@ -42,8 +64,8 @@
  }
  // label, min, max, step, starting value, worked value, units, renderer
  const examples={
- 'frame-the-problem':['Pay cutoff',70,200,1,80,100,'',target],
- 'center-and-spread':['Worker C’s pay',93,400,1,93,189,'',typical]
+ 'frame-the-problem':['Pay cutoff',70,200,1,80,100,'',target,payQuestion],
+ 'center-and-spread':['Worker C’s pay',93,400,1,93,189,'',typical,middleQuestion]
  }
  //EXAMPLES
  const [label,min,max,step,start,end,unit,compute,challenge,choiceSet,playback]=examples[id]
@@ -80,6 +102,7 @@
    if(resetAll)settings.fill(end)
    else settings[Number(numberTarget)]=range.valueAsNumber
    numberTarget=numeric
+   refreshQuestion()
    preset.textContent=numeric?'Try $123k, close to the mean':'Try a $90k cutoff'
    Array.from(choice.children).forEach((b,i)=>b.setAttribute('aria-pressed',String(i===Number(!numeric))))
    box.querySelector('label').firstChild.textContent=numeric?'Your guess':'Pay cutoff'
@@ -161,17 +184,55 @@
  if(challenge){
   // Keep the slider beside the visual when the explanatory text wraps on a phone.
   const controls=box.querySelector('.miniRow')
-  controls.after(q('#verdict'),q('#miniNote'))
-  const [question,answers,right,preset,explanation]=challenge
+  if(!pay)controls.after(q('#verdict'),q('#miniNote'))
   const test=document.createElement('div')
   test.className='miniPredict'
-  test.innerHTML=`<div>${question}</div><div role="group" aria-label="${question}">${answers.map(answer=>`<button type="button" aria-pressed="false">${answer}</button>`).join('')}</div><div role="status"></div>`
+  test.innerHTML='<div></div><div role="group"><button type="button"></button><button type="button"></button></div><div role="status"></div>'
   box.append(test)
   const buttons=Array.from(test.querySelectorAll('button'))
   const response=test.lastElementChild
   const select=index=>buttons.forEach((b,i)=>b.setAttribute('aria-pressed',String(i===index)))
-  function clear(){select(-1);response.textContent=''}
-  let selectChoice
+  function clear(){
+   select(-1)
+   response.textContent=''
+   test.querySelector('details')?.remove()
+  }
+  let selectChoice,task
+  refreshQuestion=()=>{
+   task=pay?challenge():challenge
+   const [question,answers]=task
+   test.firstElementChild.textContent=question
+   buttons[0].parentNode.setAttribute('aria-label',question)
+   buttons.forEach((b,i)=>b.textContent=answers[i])
+   clear()
+  }
+  refreshQuestion()
+  if(pay)box.querySelector('.twice').addEventListener('click',clear)
+  function comparison(rows,metric){
+   const votes=metric==='Yes votes'
+   const scale=votes?3:Math.max(...rows.map(r=>r[1]))
+   const label=x=>votes?x+' of 3':money(x)
+   const bars=document.createElement('div')
+   bars.className='payCompare'
+   bars.innerHTML=`<strong>${metric}</strong>`+rows.map(([name,x])=>
+    `<div><span>${name}</span><i aria-hidden="true"><b style="width:${100*x/scale}%"></b></i><span>${label(x)}</span></div>`).join('')
+   response.prepend(bars)
+   if(!numberTarget)return
+   const work=document.createElement('details')
+   work.className='payArithmetic'
+   const columns=[93,120].map(guess=>{
+    const gaps=wages.map(w=>w-guess)
+    const total=gaps.reduce((s,d)=>s+d*d,0)
+    return [...gaps.map(d=>`(${d})² = ${d*d}`),total,fmt(total/3),money(payError(guess))]
+   })
+   const labels=['A · $88k','B · $93k','C · $189k','Sum','Divide by 3','Square root']
+   work.innerHTML=`<summary>How did we get those errors?</summary>
+    <div>Work in thousands of dollars. For each worker, subtract the guess from their pay. For A, 88 − 93 = −5. Squaring gives 25.</div>
+    <table><thead><tr><th scope="col">Worker</th><th scope="col">$93k guess</th><th scope="col">$120k guess</th></tr></thead>
+    <tbody>${labels.map((s,i)=>`<tr><th scope="row">${s}</th><td>${columns[0][i]}</td><td>${columns[1][i]}</td></tr>`).join('')}</tbody></table>
+    <div>The squared misses are in squared units. The square root brings us back to thousands of dollars. That last row is the <strong>root mean squared error</strong> (RMSE).</div>`
+   test.append(work)
+  }
   if(choiceSet){
    const [title,values,initial=values[0]]=choiceSet
    const options=document.createElement('div')
@@ -196,9 +257,12 @@
   reset.addEventListener('click',clear)
   buttons.forEach((b,i)=>b.onclick=()=>{
    stop()
-   if(selectChoice&&challenge[5]!=null){selectChoice(challenge[5]);previous=undefined}
-   show(preset);select(i)
+   const [,,right,preset,explanation,option,metric]=task
+   if(selectChoice&&option!=null){selectChoice(option);previous=undefined}
+   clear()
+   show(numberTarget&&i===0?93:preset);select(i)
    response.textContent=(i===right?'Right. ':'Look again. ')+explanation
+   if(pay)comparison(option,metric)
   })
  }
  }
