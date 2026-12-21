@@ -155,6 +155,24 @@ function testDays({hits,training,correct,baseline,bars,actualUp},[rule,n]){
    `<span class="blueText">■ ${correct} correct</span>　<span class="redText">× ${n-correct} wrong</span>`
  const help=rule?`Start with ${baseline} correct for Always Up. Add ${wins} days it missed and subtract ${losses} days it got right. ${names[rule]} gets ${correct} right. Gray days cancel out because both rules made the same guess.`:
    `There were ${baseline} Up days in this period. Always Up gets every one of those right and misses every Down day.`
+ const lead=correct-baseline
+ const signed=v=>v>0?'+'+v:String(v)
+ // Keep the time and score scales fixed. Future outcomes stay out of the line.
+ let diff=0
+ const x=i=>31+i*303/252,y=d=>72-4.5*d
+ const trace=hits.map((hit,i)=>{
+  diff+=Number(hit)-Number(actualUp[i])
+  return 'L'+x(i+1)+' '+y(diff)
+ }).join('')
+ const axis=label(14,y(10)+4,'+10')+label(14,y(0)+4,'0')+label(14,y(-4)+4,'−4')+
+  [10,0,-4].map(d=>line(31,y(d),334,y(d),d===0?'#8a887d':'#e4e1d7')).join('')+
+  [0,63,126,189,252].map(i=>label(x(i),107,i)).join('')
+ const prefixes=[210,231,252].map(t=>t<=n?hits.slice(0,t).reduce((s,hit,i)=>s+Number(hit)-Number(actualUp[i]),0):null)
+ const trend=rule?`<div class="leadChart"><div><b>Extra correct vs Always Up · ${n} days</b> <strong>${signed(lead)}</strong></div>`+
+   svg(`After ${n} trading days, ${names[rule]} has ${signed(lead)} extra correct days compared with Always Up.`,axis+
+    `<path d="M31 72${trace}" fill="none" stroke="${blue}" stroke-width="2" stroke-linejoin="round"/>
+     <line class="dayLine" y1="6" y2="90" x1="31" x2="31" stroke="${ink}" stroke-dasharray="3 3"/><circle cx="${x(n)}" cy="${y(lead)}" r="4" fill="${red}"/><circle class="trackDay" cx="31" cy="72" r="4" fill="white" stroke="${ink}" stroke-width="2"/>`,112).replace('<svg ','<svg data-lead-map="" ')+
+    `<p class="leadTextDay"></p><div class="leadCuts">${[210,231,252].map((t,i)=>`<button data-range="${t}" aria-pressed="${n===t}">${t} days<span>${prefixes[i]===null?'Extend':prefixes[i]===0?'Tied':Math.abs(prefixes[i])+(prefixes[i]>0?' ahead':' behind')}</span></button>`).join('')}</div></div>`:''
  const counts=rule?`${wins} gains, ${losses} losses, ${same} agreements`:`${correct} correct, ${n-correct} wrong`
  return {
   caption:'Smarket · 2005',
@@ -163,7 +181,7 @@ function testDays({hits,training,correct,baseline,bars,actualUp},[rule,n]){
    key(explain)+
    `<div class="daysGrid" role="img" aria-label="${counts}. Each row shows 21 trading days.">${hits.map((v,i)=>`<i class="${v?'hit':'miss'} ${tags[i]}" style="--i:${Math.floor(i/21)}" data-day="${i+1}"></i>`).join('')}</div>`+
    key(legend)+
-   `<div class="inspectDay"><input type="range" aria-label="Inspect trading day" min="1" max="${n}" value="1"><span></span></div>`,
+   `<div class="inspectDay"><input type="range" aria-label="Inspect trading day" min="1" max="${n}" value="1"><span></span></div>`+trend,
   evidence:!rule?['Why does this baseline work?',`<p>${help} During training, it got 507 of 998 right (50.8%).</p>`]:['Compare with Always Up',
    `<p>${help}</p><table class="wages"><thead><tr><th>Period</th><th>Always Up</th><th>${names[rule]}</th></tr></thead><tbody>
    <tr><th>Train · 2001–04</th><td>50.8%</td><td>${fmt(bars[0][1])}%</td></tr>
@@ -261,7 +279,22 @@ window.introLesson=(root,{q,apply})=>{
  challenge.innerHTML=`<b>Predict first · optional</b> <span>${prompt}</span><div>${answers.map(t=>`<button aria-pressed="false">${t}</button>`).join('')}</div><p role="status"></p>`
  q('#roomControls').after(challenge)
  const choices=challenge.querySelectorAll('button'),feedback=challenge.querySelector('p')
- let marketQuestion,weightQuestion
+ let marketQuestion,weightQuestion,daysQuestion
+ function askDays(){
+  const [rule,n]=params
+  const other=rule===1?2:1,name=other===1?'Reversal':'QDA'
+  daysQuestion={other,n,name}
+  challenge.querySelector('span').textContent=`Over the first ${n} trading days of 2005, would ${name} get more days right than Always Up? A tie counts as no.`
+ }
+ function answerDays(i){
+  const {other,n,name}=daysQuestion
+  apply([other,n])
+  const won=data.hits.filter((hit,j)=>hit&&!data.actualUp[j]).length
+  const lost=data.hits.filter((hit,j)=>!hit&&data.actualUp[j]).length
+  const result=won===lost?'ties':won>lost?'leads by '+(won-lost):'trails by '+(lost-won)
+  feedback.textContent=(i===(won>lost?0:1)?'Right. ':'Look again. ')+
+   `${name} gains ${won} and loses ${lost}, so it ${result} after ${n} days. ${other===1?'Compare 210, 231 and 252 days.':'Decide the test period before looking at results.'}`
+ }
  function askWeight(){
   const [row,w]=params
   const age=data.X[row-1][0]
@@ -374,6 +407,7 @@ window.introLesson=(root,{q,apply})=>{
   if(draw===market)return answerMarket(i)
   if(draw===wage)return answerWage(i)
   if(draw===matrix)return answerWeight(i)
+  if(draw===testDays)return answerDays(i)
   if(isMap)holdMap=true
   const trial=draw.trial?.(data,params)
   const reply=(i===correct?'Right. ':'Look again. ')+(trial?.why??why)
@@ -400,8 +434,18 @@ window.introLesson=(root,{q,apply})=>{
   const actual=data.actualUp[day-1],hit=data.hits[day-1]
   const outcome=params[0]?(hit===actual?(hit?'both right':'both wrong'):hit?'gain':'loss'):(hit?'correct':'wrong')
   const text='Day '+day+' · guessed '+(hit===actual?'Up':'Down')+' · actual '+(actual?'Up':'Down')+' · '+outcome
-  q('.inspectDay span').textContent=text
-  slider.setAttribute('aria-valuetext',text)
+  const marker=q('.trackDay')
+  let extra=''
+  if(marker){
+   const lead=data.hits.slice(0,day).reduce((s,hit,i)=>s+Number(hit)-Number(data.actualUp[i]),0)
+   marker.setAttribute('cx',31+day*303/252)
+   marker.setAttribute('cy',72-4.5*lead)
+   for(const key of ['x1','x2'])q('.dayLine').setAttribute(key,31+day*303/252)
+   q('.leadTextDay').textContent=`Day ${day} · ${lead===0?'tied':Math.abs(lead)+' correct '+(Math.abs(lead)===1?'day':'days')+(lead>0?' ahead':' behind')}. Select a point to inspect it.`
+   extra=' · running difference '+(lead>0?'+':'')+lead
+  }
+  q('.inspectDay span').textContent=text+extra
+  slider.setAttribute('aria-valuetext',text+extra)
  }
  if(draw===testDays)q('#roomReset').addEventListener('click',()=>{day=1})
  let data,params,stage,step,frame=0,last=0,timer,visible=false,auto=false
@@ -460,6 +504,12 @@ window.introLesson=(root,{q,apply})=>{
    probe.dispatchEvent(new Event('input'))
    return
   }
+  const timeline=e.target.closest('svg[data-lead-map]')
+  if(timeline){
+   const pt=new DOMPoint(e.clientX,e.clientY).matrixTransform(timeline.getScreenCTM().inverse())
+   inspectDay(Math.max(1,Math.round((pt.x-31)*252/303)))
+   return
+  }
   const cell=e.target.closest('[data-day]')
   if(cell){inspectDay(+cell.dataset.day);return}
   const controlPlot=e.target.closest('svg[data-pca-angle],svg[data-tree-cut]')
@@ -483,6 +533,7 @@ window.introLesson=(root,{q,apply})=>{
    const slider=q('.knob input')
    const button=range.tagName==='BUTTON'
    const value=range.dataset.range
+   if(draw===testDays)day=+value
    slider.value=value
    slider.dispatchEvent(new Event('input'))
    if(button)q('button[data-range="'+value+'"]')?.focus({preventScroll:true})
@@ -613,13 +664,14 @@ window.introLesson=(root,{q,apply})=>{
    if(widening)finishWage()
    pause();view.classList.remove('adjusting');view.hidden=name==='code';stage=name
   },
-  touched(){replay?.stop();stopWidening();marketQuestion=null;wageQuestion=null;weightQuestion=null;view.classList.add('adjusting');feedback.textContent='';choices.forEach(b=>b.setAttribute('aria-pressed','false'))},
+  touched(){replay?.stop();stopWidening();marketQuestion=null;wageQuestion=null;weightQuestion=null;daysQuestion=null;view.classList.add('adjusting');feedback.textContent='';choices.forEach(b=>b.setAttribute('aria-pressed','false'))},
   paint(out,inputs,tab,part){
    pause()
    data=out;params=inputs;step=tab==='derive'?part:-1
    replay?.update()
    if(draw===market&&!marketQuestion)askMarket()
    if(draw===matrix&&!weightQuestion)askWeight()
+   if(draw===testDays&&!daysQuestion)askDays()
    if(draw===wage&&!wageQuestion)askWage()
    if(playback){
     last=playback.last?playback.last(out):out.rounds.length*2-(isMap?2:1)
