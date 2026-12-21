@@ -57,7 +57,7 @@ module.exports={
   'Why a rare exposure creates noisy estimates',
   'Imagine a fresh trial in which every fan independently gets the tutorial with probability p. A fan shown the tutorial clicks with probability q. One fan’s weighted contribution Z is 1/p if shown the tutorial and clicked, and zero otherwise. At p = 0.2 a single click contributes 5.',
   'Random exposure makes the chance of a recorded tutorial click pq. Multiplying outcomes by their probabilities gives E[Z] = pq × (1/p) = q and E[Z²] = pq × (1/p²) = q/p. Thus Var(Z) = q/p − q². For q = 0.1 the variance is 0.49 at 20% exposure and 0.09 at full exposure. The average stays the same while the noise grows.',
-  'At zero exposure there is no recorded signal about fan clicks. Even before reaching zero, a weight cap changes the estimate. Capping the weight of 5 at 3 makes the expected contribution 0.2 × 0.1 × 3 = 0.06 instead of 0.10. Check that bias before trusting a smoother estimate.'
+  'At zero exposure there is no recorded signal about fan clicks. Even before reaching zero, a weight cap changes the estimate. Capping the weight of 5 at 3 makes the expected contribution 0.2 × 0.1 × 3 = 0.06 instead of 0.10. For 100 independent fans, the number of recorded clicks has mean 100 × 0.02 = 2 and variance 100 × 0.02 × 0.98 = 1.96. With cap c ≤ 5 the estimate in percentage points is c times that count. Its mean is 2c and its standard deviation is 1.4c. Thus RMSE = √[(2c − 10)² + (1.4c)²]. A small RMSE here depends on the assumed 10% response. In a real deployment that rate is unknown.'
  ],
  'treatment-uplift':[
   'How many mornings did the van actually save?',

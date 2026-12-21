@@ -7,6 +7,17 @@ const hitters=require('./isl-6.cjs').lessons[2].run(0,1)
 const groups=require('./mini-groups.cjs').data
 const foundation=require('./mini-foundations.cjs').data
 module.exports={
+ 'off-policy-evaluation':{
+  data:null,
+  steps:[
+   ["Zoom in on the 100 concert fans. This time, decide independently for each fan whether to show the tutorial. Assume 10% would click if shown. What does one recorded click represent?",
+    "Weight a rare observation","Chance of showing tutorial",0,100,1,100,20,"Show to one in five"],
+   ["Repeat that trial many times. Sometimes you record zero clicks even when fans are interested. How often does this happen as you lower the chance of showing the tutorial?",
+    "Recover the mean and calculate the variance","Chance of showing tutorial",1,100,1,80,5,"Try 5%"],
+   ["Go back to 20% exposure. The usual weight is five. Put a limit on how much one click counts. Can a less variable estimate also be less accurate on average?",
+    "Calculate bias and mean squared error","Maximum weight",1,5,0.1,5,3,"Cap at three"]
+  ]
+ },
  'deployment-drift':{
   data:null,
   steps:[

@@ -178,4 +178,47 @@
   }
   return {source,draw,render,choices:stage===2?sizes.map(n=>n+''):null,duration:stage===2?4500:null}
  }
- const appliedFigures={'deployment-drift':capacityProof,'causal-experiments':assignProof,'ranking-recommendations':rankProof,'forecasting':horizonProof,}
+
+ function propensityProof(_,stage){
+  const source=[
+   'Illustration · Each fan independently has a chance to see the tutorial. “Click” here means a click on the tutorial. The assumed response rate stays at 10%.',
+   'Height = chance of recording that many clicks among 100 fans. Red = zero clicks. The last bar includes 15 or more. SE is the weighted rate’s standard error in points.',
+   'Average across repeated trials · The dashed line is the true click rate if every fan saw the tutorial. The spread is the standard deviation across trials.'
+  ][stage]
+  function draw(v){
+   if(!stage){
+    const row=(name,chance,weight)=>`<tr><th>${name}</th><td>${percent(chance,1)}</td><td>${weight}</td></tr>`
+    return `<table class="proofLedger"><thead><tr><th>Result</th><th>Chance</th><th>Counts as</th></tr></thead><tbody>
+     ${row('Unseen',1-v/100,0)}${row('No click',.009*v,0)}${row('Click',.001*v,v?number(100/v,2):'Unknown')}</tbody></table>`
+   }
+   if(stage===1){
+    const p=.001*v,a=[(1-p)**100]
+    for(let i=1;i<15;i++)a.push(a[i-1]*(101-i)*p/(i*(1-p)))
+    a.push(Math.max(0,1-total(a)))
+    return figureSvg(151,a.map((q,i)=>{
+     const x=21+i*21,h=111*q
+     return `<rect x="${x-9}" width="18" y="${116-h}" height="${h}" fill="${colors[i?0:1]}"/>`+
+      (i%3===0?labelAt(x,139,i===15?'15+':i):'')
+    }).join(''))
+   }
+   const x=t=>12+31*t
+   return figureSvg(125,trace([[x(10),8],[x(10),70]],'var(--fg)',true)+
+    labelAt(12,24,'Average estimate','start')+
+    `<rect x="12" y="39" width="${62*v}" height="24" fill="${colors[0]}"/>`+
+    [0,2,4,6,8,10].map(t=>labelAt(x(t),92,t+'%')).join(''))
+  }
+  function render(v){
+   if(!stage)return {display:v+'%',values:[['Clicks expected',number(.1*v,1)],['Per click',v?number(100/v,2):'—'],['Mean rate',v?'10%':'Unknown']],
+    hint:v?'The expected count times the weight gives 10 clicks per 100 fans. A single trial can differ.':'Nobody sees the tutorial. There is no way to infer the response from these records alone.'}
+   if(stage===1){
+    const variance=10/v-.01
+    return {display:v+'%',values:[['No clicks',percent((1-v*.001)**100,3)],['Mean rate','10%'],['SE · pts',number(10*Math.sqrt(variance),2)]],
+     hint:`A single click adds ${number(100/v,2)} points. ${v<=5?'At this exposure even an estimate above 100% is possible. The weights scale clicks without capping the result.':'Occasional large estimates balance the low ones. The average hides the spread.'}`}
+   }
+   const mean=2*v,sd=1.4*v,bias=mean-10
+   return {display:number(v,1),values:[['Mean rate',percent(mean/100,1)],['Spread',number(sd,2)],['RMSE',number(Math.hypot(bias,sd),2)]],
+    hint:`Bias = ${number(bias,1)} points. RMSE combines bias and spread in percentage points. ${v===5?'The original weight has zero bias.':'Try the smallest cap. The bias can outweigh the gain in stability.'}`}
+  }
+  return {source,draw,render}
+ }
+ const appliedFigures={'off-policy-evaluation':propensityProof,'deployment-drift':capacityProof,'causal-experiments':assignProof,'ranking-recommendations':rankProof,'forecasting':horizonProof,}
