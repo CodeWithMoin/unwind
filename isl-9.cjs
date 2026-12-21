@@ -8,8 +8,8 @@ module.exports={
   concept:'Maximum margin',topic:'Find the widest clear strip',
   title:'Which dividing line would you trust?',
   summary:'Red circles belong above the line. Blue squares belong below. Many lines can get all seven right. A maximum-margin classifier leaves the most room for the closest points.',
-  prompt:'Keep the shift at zero. Slide the slope toward 1. Watch the shortest distance to the line. Now shift the line a little. Can you make that gap bigger?',
-  controls:[['Slope',0,2,.05,.75],['Shift up or down',-1,1,.1,0]],
+  prompt:'Start at the small cross. Changing slope turns the line around it. Try slope 1. Then move the line up by 0.2. Can all seven stay correct while the gap shrinks?',
+  controls:[['Slope',0,2,.05,.75],['Shift from y = 2.5 at x = 3',-1,1,.1,0]],
   run:function run(slope,shift){
    // ISL exercise 9.3. Coordinates, then +1 for red and −1 for blue.
    const points=[[3,4,1],[2,2,1],[4,4,1],[1,4,1],[2,1,-1],[4,3,-1],[4,1,-1]]
@@ -29,7 +29,7 @@ module.exports={
    const safe=rows.filter(r=>r.distance>1e-10).length
    const optimal=Math.abs(gap-Math.SQRT1_2/2)<1e-9
    const result=optimal?'Widest gap. Points 2, 3, 5 and 6 touch the edges. They are the support vectors.':
-    gap>0?'All seven are on the right side. The nearest point is '+gap.toFixed(3)+' units away. Try to reach 0.354.':
+    gap>0?'All seven are correctly separated. The nearest point is '+gap.toFixed(3)+' units away. Try to reach 0.354.':
     gap===0?'At least one point sits on the line. There is no clear space yet.':
      (7-safe)+' of 7 points are on the line or on the wrong side. Try slope 1 with zero shift.'
    return {rows,w,b,length,gap,nearest,safe,optimal,result,

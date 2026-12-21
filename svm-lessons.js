@@ -24,6 +24,7 @@ window.lessonCharts=({blue,red,green,ink,fmt,label,line,svg,headline,key})=>{
     ${chosen.includes(id)?ring(X(x),Y(y)):''}${glyph(X(x),Y(y),k===1?0:1,9)}${label(X(x),Y(y)+4,id,'white',12)}</g>`).join('')
  }
  const table=(heading,heads,rows)=>`<table class="wages"><caption>${heading}</caption><thead><tr>${heads.map(h=>'<th>'+h+'</th>').join('')}</tr></thead><tbody>${rows.map(row=>'<tr>'+row.map(x=>'<td>'+x+'</td>').join('')+'</tr>').join('')}</tbody></table>`
+ const trials=[[.75,0,'Start'],[1,0,'Slope 1'],[1,.2,'Up 0.2']]
  function margin({w,b,length,rows,nearest,optimal,gap,safe},[slope,shift],step){
   const test=nearest[0],ids=nearest.map(p=>p.id)
   const feet=nearest.map(({x,y,foot:[a,b]})=>line(X(x),Y(y),X(a),Y(b),green,'stroke-width="4"')+ring(X(a),Y(b),2,green)).join('')
@@ -37,17 +38,36 @@ window.lessonCharts=({blue,red,green,ink,fmt,label,line,svg,headline,key})=>{
    line(321,123,321+dx,123+dy,green,sweep)+glyph(321+dx,123+dy,test.label>0?0:1,4)+
    label(321,169,f(Math.abs(gap)),green,13)+label(321,184,'units')
   const summary=gap>0?'Margin '+f(gap)+' · '+(optimal?'widest possible':'7 of 7 correct'):safe+' of 7 strictly correct'
+  const center=Y(2.5+shift)
+  const pivot=`<circle cx="${X(3)}" cy="${center}" r="6" fill="white"/>`+line(X(3)-6,center,X(3)+6,center,ink,'stroke-width="2"')+line(X(3),center-6,X(3),center+6,ink,'stroke-width="2"')
+  const choices=trials.map(([m,d,s],i)=>`<button data-line-case="${i}" aria-pressed="${slope===m&&shift===d}">${s}</button>`).join('')
+  const comparison=`<div class="transport lambdaPicks" role="group" aria-label="Compare lines">${choices}</div>`+
+    `<div class="classPair gapTarget"><span>${safe} of 7 correctly separated</span><b>${optimal?'Widest strip':'Best gap · '+f(Math.SQRT1_2/2)}</b></div>`+
+    `<div class="probeText">${optimal?'Support vectors':gap>0?'Closest to the line':'Lowest signed distance'} · ${ids.join(', ')}<br>Pivot at (3, ${f(2.5+shift)}) · y = ${slope}x ${b<0?'−':'+'} ${f(Math.abs(b))}</div>`
   const note=step===0?'Point '+test.id+' has raw score '+f(test.score)+'. Above is positive.':step===2?'The green bridge between the two segments bounds the strip width.':gap>0?'Rings limit the strip. The close-up shows the shortest path, perpendicular to the line.':'Rings mark the worst signed distance. A point on the wrong side makes it negative.'
   return {
    caption:'ISL exercise 9.3 · seven observations',summary,
    body:headline(gap>0?'Margin · half the strip width':'Smallest signed distance',f(gap))+
-    square('hard-strip',summary+'. Limiting points '+ids.join(', '),band(...w,b,step===0?0:gap*length)+(step===2?hulls:step===0?'':feet),numbered(rows,step===0?[test.id]:ids,false)+(step===0||step===2?'':inset))+
-    key(note),
+    square('hard-strip',summary+'. Limiting points '+ids.join(', '),band(...w,b,step===0?0:gap*length)+(step===2?hulls:step===0?'':feet)+(step<0?pivot:''),numbered(rows,step===0?[test.id]:ids,false)+(step===0||step===2?'':inset))+
+    key(note)+(step<0?comparison:''),
    math:[`Point ${test.id} at (${test.x}, ${test.y}) → ${test.y} − ${slope} × ${test.x} + (${f(b)}) = ${f(test.score)}. Multiply by ${test.label} → ${f(test.label*test.score)}.`,
     `‖w‖ = √(${slope}² + 1) ≈ ${f(length)}. Point ${test.id} → ${f(test.label*test.score)} / ${f(length)} ≈ ${f(gap)}.`,
     `From (2.5, 2.5) to (3, 2) the gap is √0.5. Half is 0.354. ${optimal?'Your line reaches the bound.':gap>0?'Your margin is '+f(gap)+'.':'Your line has no clear strip.'}`],
    evidence:['Check all seven distances',table('Positive means on the intended side.',['Point','Score','Label','Distance'],rows.map(p=>[p.id,f(p.score),p.label,f(p.distance)]))]
   }
+ }
+ margin.mount=({root,view})=>{
+  view.addEventListener('click',e=>{
+   const btn=e.target.closest('button[data-line-case]')
+   if(!btn)return
+   const index=Number(btn.dataset.lineCase)
+   const sliders=root.querySelectorAll('.knob input')
+   sliders.forEach((slider,i)=>{
+    slider.value=trials[index][i]
+    slider.dispatchEvent(new Event('input'))
+   })
+   view.querySelector('[data-line-case="'+index+'"]').focus({preventScroll:true})
+  })
  }
  function soft({rows,point:p,total,size,price,width,u,v,b,C},[id],step){
   const limit=step===0?0:1

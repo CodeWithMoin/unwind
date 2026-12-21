@@ -1,0 +1,62 @@
+const assert=require('node:assert/strict')
+const {chromium}=require('playwright')
+const url=process.env.CHAPTER_URL||require('node:url').pathToFileURL(require('node:path').resolve('dist/isl-support-vector-machines.html')).href
+async function checkMargins(page,width){
+ const r=page.locator('#maximum-margin')
+ const values=()=>r.locator('.knob input').evaluateAll(a=>a.map(el=>el.valueAsNumber))
+ const preset=i=>r.locator('[data-line-case="'+i+'"]')
+ for(const i of [1,2,0]){
+  if(width<500)await preset(i).tap()
+  else await preset(i).press('Enter')
+  assert.deepEqual(await values(),[[.75,0],[1,0],[1,.2]][i])
+  assert.equal(await preset(i).getAttribute('aria-pressed'),'true')
+  assert.match(await r.locator('.gapTarget').innerText(),i===1?/Widest strip/:/Best gap/)
+  assert.match(await r.locator('.probeText').innerText(),i===1?/Support vectors · 2, 3, 5, 6/:/Closest to the line/)
+ }
+ const count=await r.evaluate(root=>{
+  const q=s=>root.querySelector(s)
+  const inputs=root.querySelectorAll('.knob input')
+  const set=(i,v)=>{inputs[i].value=v;inputs[i].dispatchEvent(new Event('input'))}
+  const pts=[[3,4],[2,2],[4,4],[1,4],[2,1],[4,3],[4,1]]
+  let count=0
+  for(let i=0;i<=40;i++){
+   const slope=i/20
+   set(0,slope)
+   for(let j=-10;j<=10;j++){
+    const h=j/10
+    set(1,h)
+    const d=pts.map(([x,y],k)=>(k<4?1:-1)*(y-2.5-h-slope*(x-3))/Math.hypot(1,slope))
+    const min=Math.min(...d)
+    const near=d.flatMap((v,k)=>v-min<1e-8?[k+1]:[]).join(', ')
+    if(!q('.probeText').innerText.includes('· '+near+'\n')||
+       !q('.gapTarget').innerText.startsWith(d.filter(v=>v>1e-8).length+' of 7')||
+       Math.abs(+q('.readout strong').textContent-min)>.000501||
+       Math.abs(+q('#hard-strip + g circle[fill=white]').getAttribute('cy')-(120-h*40))>1e-8)
+      throw Error([slope,h,near,min,q('.picture').innerText].join(' / '))
+    count++
+   }
+  }
+  return count
+ })
+ assert.equal(count,861)
+ await r.locator('[data-local=roomReset]').click()
+ assert.deepEqual(await values(),[.75,0])
+}
+;(async()=>{
+ const b=await chromium.launch({channel:'chrome'})
+ try{
+  for(const width of [1366,390,320]){
+   const page=await b.newPage({viewport:{width,height:820},reducedMotion:'reduce',hasTouch:width<500})
+   page.setDefaultTimeout(7000)
+   page.setDefaultNavigationTimeout(40000)
+   const errors=[]
+   page.on('pageerror',e=>errors.push(e.message))
+   await page.goto(url+'#maximum-margin')
+   await checkMargins(page,width)
+   assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth),width)
+   assert.deepEqual(errors,[])
+   await page.close()
+   console.log('PASS 861 margins, pivot, limiting points, three presets and reset at',width)
+  }
+ }finally{await b.close()}
+})()
