@@ -416,3 +416,10 @@
 .nearVotes span{white-space:nowrap;font-size:13px}
 .firstDraw{background:var(--surface);font-size:14px;line-height:1.35;border-radius:5px;border:1px solid var(--hair);padding:7px 10px;min-height:40px;color:var(--ice)}
 .firstDraw[aria-pressed=true]{background:#e6eff7;border-color:var(--ice)}
+.penaltyRank,.rareCopy{border-top:1px solid var(--hair);margin:10px 0 0;padding-top:9px;font-size:14px;line-height:1.45}
+.penaltyRank b{display:block;color:var(--ice);margin-bottom:3px}
+.coinRole{font-size:14px;font-weight:550;margin-top:12px}
+.rareCopy{text-align:center;font-variant-numeric:tabular-nums}
+.rareCopy button{padding:7px 10px;min-height:42px;font-size:14px;border-radius:5px;border:1px solid var(--hair);background:var(--surface);color:var(--ice);margin-bottom:5px}
+.rareCopy button[aria-pressed=true]{border-color:var(--ice);background:#e6eff7}
+@media(max-width:380px){.rareCopy,.coinRole{font-size:13px}}

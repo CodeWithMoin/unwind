@@ -1,7 +1,7 @@
 // Independent integer implementation. Compare every selected column to a full sorted search.
-const {chromium}=require('playwright')
+const launch=require('./launch.cjs')
 const assert=require('node:assert/strict')
-const url=process.env.CHAPTER_URL||require('node:url').pathToFileURL(require('node:path').resolve('dist/isl-model-selection.html')).href
+const url=process.env.SITE_URL?process.env.SITE_URL+'isl/model-selection':process.env.CHAPTER_URL||require('node:url').pathToFileURL(require('node:path').resolve('dist/isl-model-selection.html')).href
 const run=require('../isl-6.cjs').lessons[4].run
 const sizes=[1,100,1000,6830]
 function rows(seed){
@@ -28,7 +28,7 @@ for(let seed=1;seed<=3;seed++){
 }
 console.log('PASS 252 full searches with independent integer flips and sorted ties')
 ;(async()=>{
- const browser=await chromium.launch({channel:'chrome'})
+ const browser=await launch()
  try{
   for(const width of [1366,390,320]){
    const p=await browser.newPage({viewport:{width,height:820},reducedMotion:'reduce',hasTouch:width<500})
@@ -39,6 +39,19 @@ console.log('PASS 252 full searches with independent integer flips and sorted ti
    await p.goto(url+'#high-dimensional-data')
    const r=p.locator('#high-dimensional-data')
    await r.locator('.knob button').last().click()
+   for(const [i,columns] of sizes.entries()){
+    await r.locator('.knob button').nth(i).click()
+    const btn=r.locator('.rareCopy button')
+    if(width<500)await btn.tap()
+    else await btn.press('Enter')
+    assert(await btn.evaluate(el=>el===document.activeElement))
+    const n=Number(await r.locator('.knob input').inputValue())
+    assert(1-(1-2**-n)**columns<.01)
+    assert(1-(1-2**(1-n))**columns>=.01)
+    assert.equal(await btn.getAttribute('aria-pressed'),'true')
+    assert((await r.locator('.coinRole').first().innerText()).includes(n+' rows'))
+    assert((await r.locator('.coinRole').last().innerText()).includes('20 unseen'))
+   }
    for(const seed of [3,1,2]){
     const btn=r.locator('[data-probe="'+seed+'"]')
     if(width<500)await btn.tap()

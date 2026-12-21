@@ -1,9 +1,9 @@
-const {chromium}=require('playwright')
+const launch=require('./launch.cjs')
 const assert=require('node:assert/strict')
-const url=process.env.CHAPTER_URL||require('node:url').pathToFileURL(require('node:path').resolve('dist/isl-model-selection.html')).href
+const url=process.env.SITE_URL?process.env.SITE_URL+'isl/model-selection':process.env.CHAPTER_URL||require('node:url').pathToFileURL(require('node:path').resolve('dist/isl-model-selection.html')).href
 const run=require('../isl-6.cjs').lessons[2].run
 ;(async()=>{
- const browser=await chromium.launch({channel:'chrome'})
+ const browser=await launch()
  try{
   for(const width of [1366,390,320]){
    const p=await browser.newPage({viewport:{width,height:820},reducedMotion:'reduce',hasTouch:width<500})
@@ -13,6 +13,7 @@ const run=require('../isl-6.cjs').lessons[2].run
    p.on('pageerror',e=>errors.push(e.message))
    await p.goto(url+'#ridge-and-lasso')
    const r=p.locator('#ridge-and-lasso')
+   await r.locator('.chartMath summary').click()
    for(const method of [0,1]){
     await r.locator('.modeChoices button').nth(method).click()
     for(const lambda of [.01,.02,.1,.41]){
@@ -35,10 +36,24 @@ const run=require('../isl-6.cjs').lessons[2].run
       const get=s=>root.querySelector(s)
       return [get('.readout strong').textContent,
        Array.from(root.querySelectorAll('.weightPair td'),e=>e.textContent),
-       Array.from(root.querySelectorAll('.picture svg circle'),e=>e.cy.baseVal.value)]
+       Array.from(root.querySelectorAll('.picture svg circle'),e=>e.cy.baseVal.value),
+       get('.penaltyRank').textContent,Array.from(root.querySelectorAll('.chartMath svg circle'),e=>[e.cx.baseVal.value,e.cy.baseVal.value])]
      })
     })
-    for(const [i,[label,nums,marks]] of actual.entries()){
+    const path=Array.from({length:51},(_,i)=>run(i/100,method).errors[method])
+    const best=path.indexOf(Math.min(...path))
+    const chart=r.locator('.chartMath svg')
+    const points=await chart.locator('polyline').evaluate(e=>Array.from(e.points,p=>[p.x,p.y]))
+    assert.equal(points.length,51)
+    const checkPoint=([x,y],i)=>{
+     assert(Math.abs(x-(42+302*i/50))<.001&&Math.abs(y-(126-(path[i]-400)*1.35))<.001)
+    }
+    points.forEach(checkPoint)
+    for(const [i,[label,nums,marks,rank,selected]] of actual.entries()){
+     checkPoint(selected[0],best)
+     checkPoint(selected[1],i)
+     assert(rank.includes('λ = '+(best/100).toFixed(2)+' gives $'+path[best].toFixed(1)+'k'))
+     assert.equal(rank.includes('Lowest validation error here'),i===best)
      const {ridge,lasso,a,b,errors}=run(i/100,method)
      const fmt=(n,j)=>[...n.map(x=>String(+x.toFixed(4))),'$'+errors[j].toFixed(1)+'k']
      assert.deepEqual(nums,[...fmt(ridge,0),...fmt(lasso,1)])

@@ -62,10 +62,11 @@ console.log(JSON.stringify([
  all(5,k=>[0,1].map(m=>search.run(k+1,m).selected)),
  all(6,k=>choose.run(k,0).winner),
  all(51,i=>shrink.run(i/100,0)),
- all(3,i=>[1,2].map(d=>project.run(i,d)))
+ all(3,i=>[1,2].map(d=>project.run(i,d))),
+ [0,1].map(m=>shrink.run(0,m).validationPath)
 ]))
 """],cwd=path.parent))
-paths,sizes,penalties,projections = data
+paths,sizes,penalties,projections,curves = data
 for i,pair in enumerate(paths):
     for selected in pair:
         assert selected['best']==best[i+1]
@@ -81,7 +82,8 @@ for i,out in enumerate(penalties):
     g = A.T@(A@lasso-u)/len(t)
     for beta,grad in zip(lasso,g):
         assert abs(grad+np.sign(beta)*lam)<1e-9 if beta else abs(grad)<=lam+1e-9
-    for b,err in zip((ridge,lasso),out['errors']):
+    for j,(b,err) in enumerate(zip((ridge,lasso),out['errors'])):
+        assert abs(curves[j][i]-rmse(w-B@b)*sd[2])<1e-6
         assert abs(rmse(w-B@b)*sd[2]-err)<1e-6
 for i,pair in enumerate(projections):
     for n,out in enumerate(pair,1):

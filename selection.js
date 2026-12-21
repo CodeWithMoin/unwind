@@ -110,7 +110,17 @@ window.lessonCharts=({blue,red,green,ink,fmt,label,line,svg,headline,key})=>{
     seq(6,i=>label(x(10*i),168,i/10))
   const at=x(lambda*100)
   const curve=(j,c)=>trace(path.map((v,i)=>x(i)+','+y(v[j])).join(' '),c,j===1)
-  const summary=`${name} · Hits ${fmt(a,3)} · At-bats ${fmt(b,3)}`
+  const validation=out.validationPath
+  const best=Math.min(...validation),bestIndex=validation.indexOf(best)
+  const gap=errors[method]-best
+  const summary=`${name} · ${money(errors[method])} validation RMSE · ${gap<1e-7?'Lowest on this split':dollars(gap)+' above the lowest'}`
+  const lossY=v=>126-(v-400)*1.35
+  const scoreChart=svg('Validation RMSE in thousands of dollars across all penalties. '+summary,
+   [400,435,470].map(v=>line(42,lossY(v),344,lossY(v))+label(21,lossY(v)+4,v)).join('')+
+   trace(validation.map((v,i)=>(42+302*i/50)+','+lossY(v)).join(' '),blue)+
+   circle(42+302*bestIndex/50,lossY(best),green,6)+circle(42+302*lambda/.5,lossY(errors[method]),red,3.5)+
+   seq(6,i=>label(42+302*i/5,145,(i/10).toFixed(1)))+
+   label(190,167,'Penalty λ · RMSE in $1,000s'),174)
   const candidates=[out.ridge,out.lasso]
   const kept=candidates[method].filter(v=>v!==0).length
   const picks=[.01,.02,.1,.41].map(v=>`<button data-range="${v}" aria-pressed="${lambda===v}">${v.toFixed(2)}</button>`).join('')
@@ -141,14 +151,16 @@ window.lessonCharts=({blue,red,green,ink,fmt,label,line,svg,headline,key})=>{
       paint('Solid · Hits '+fmt(a,4),blue)+'　'+paint('Dashed · At-bats '+fmt(b,4),red))+
      (step<0?`<div class="transport lambdaPicks" role="group" aria-label="Try a penalty">${picks}</div>`:'')+
      `<div class="weightPair" data-method="${method}">${compare}</div>`+
-     key('RMSE on 66 validation players. Lower is better.')+key(contrast),
+     key('RMSE on 66 validation players. Lower is better.')+key(contrast)+
+     (step<0?`<div class="penaltyRank"><b>${name} · ${gap<1e-7?'Lowest validation error here':dollars(gap)+' above the lowest RMSE'}</b>
+      Of 51 penalties, λ = ${(bestIndex/100).toFixed(2)} gives ${money(best)} on this split. ${method&&b===0?'Dropping an input simplifies the model. It can still raise error.':'A different split could favor a different λ.'}</div>`:''),
    math:[
     'One training standard deviation is '+fmt(sh)+' hits, '+fmt(sa)+' at-bats or '+money(sy)+' of pay. The two counts have correlation '+fmt(r,3)+'.',
     method?'For at-bats, '+fmt(q,4)+' − '+fmt(r,4)+' × '+fmt(a,4)+' ≈ '+fmt(q-r*a,4)+'. Shrinking by '+lambda+' toward zero gives '+fmt(b,4)+'.':
      'At-bats weight = ('+fmt(q,4)+' − '+fmt(r,4)+' × '+fmt(a,4)+') / '+fmt(1+lambda,2)+' ≈ '+fmt(b,4)+'.',
     'RMSE = '+fmt(errors[method]/sy,4)+' salary standard deviations × '+money(sy)+' ≈ '+money(errors[method])+'.'
    ],
-   evidence:['Convert the weights back to dollars',`<p>With at-bats fixed, one additional hit changes the prediction by ${dollars(a*sy/sh)}. With hits fixed, one additional at-bat changes it by ${dollars(b*sy/sa)}. These are fitted associations.</p><p>Training correlations with salary are ${fmt(p,3)} for hits and ${fmt(q,3)} for at-bats. Both are positive on their own. Their joint slopes can have opposite signs.</p>`]
+   evidence:['Check all penalties and convert weights to dollars',`<p>${name} on the same 66 players. Green marks the lowest error, red marks your choice.</p>${scoreChart}<p>We used these players to choose λ, so use fresh players for a final score. Cross-validation can make the choice less sensitive to one split.</p><p>With at-bats fixed, one additional hit changes the prediction by ${dollars(a*sy/sh)}. With hits fixed, one additional at-bat changes it by ${dollars(b*sy/sa)}. These are fitted associations.</p><p>Training correlations with salary are ${fmt(p,3)} for hits and ${fmt(q,3)} for at-bats. Both are positive on their own. Their joint slopes can have opposite signs.</p>`]
   }
  }
  function projection(out,[player,count],step){
@@ -205,12 +217,19 @@ window.lessonCharts=({blue,red,green,ink,fmt,label,line,svg,headline,key})=>{
   const {id,copies,training,test}=out.trials[seed-1]
   const count=bits=>bits.reduce((a,b)=>a+b,0)+'/'+bits.length
   const strip=(name,bits)=>`<div class="coinStrip"><span>${name}</span><span aria-hidden="true">${bits.map(v=>v?'<i></i>':'<i class="wrong"></i>').join('')}</span><b>${count(bits)}</b></div>`
+  let threshold=5
+  while(chanceAt(threshold-5,columns)>=.01)threshold++
+  const rare=`<div class="rareCopy">
+    <button data-range="${threshold}" aria-pressed="${threshold===n}">First row count below 1% → ${threshold}</button>
+    <div>${threshold-1} rows · ${pct(chanceAt(threshold-6,columns))}　${threshold} rows · ${pct(chanceAt(threshold-5,columns))}</div>
+   </div>`
   const trial=`<div class="coinExample">
     <div class="transport lambdaPicks" role="group" aria-label="Simulated coin flips">${seq(3,i=>`<button data-probe="${i+1}" aria-pressed="${seed===i+1}">Draw ${i+1}</button>`)}</div>
     <div aria-live="polite" aria-atomic="true">
     <div class="coinName">Simulation · Best column #${id} · ${copies} perfect ${copies===1?'copy':'copies'}</div>
-    ${strip('Training',training)}${strip('Fresh',test)}
-    </div></div>`+key('Each mark is one row. '+paint('● Match',blue)+'　'+paint('× Miss',red)+'. Only training matches choose the column. Fresh rows average 50% over many draws.')
+    <div class="coinRole">1 · Pick the winner using these ${n} rows</div>${strip('Training',training)}
+    <div class="coinRole">2 · Check that column on 20 unseen rows</div>${strip('Fresh',test)}
+    </div></div>`+key('Each mark is one row. '+paint('● Match',blue)+'　'+paint('× Miss',red)+'. Choosing the winner rewards lucky matches. On fresh rows, even the winner averages 50% over many draws.')+rare
   const matches=test.reduce((a,b)=>a+b,0)
   // Binomial mass for independent flips. Adjacent counts differ by (20-k)/(k+1).
   const mass=[2**-20]

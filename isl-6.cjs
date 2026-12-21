@@ -98,8 +98,8 @@ module.exports={
  {
   concept:'Ridge and lasso',topic:'Turn down two weights',
   title:'What happens when two clues overlap?',
-  summary:'Players with more chances to bat tend to get more hits. A model using both can give them large, opposing weights. Shrink those weights and watch one reach zero.',
-  prompt:'Try penalties of 0.01 and 0.02. Which model stops using at-bats? Now try 0.10. Follow the dashed line on the Ridge chart.',
+  summary:'Players with more chances to bat tend to get more hits. A model using both can give them large, opposing weights. A larger penalty (λ) discourages large weights. A zero weight means the model ignores that input.',
+  prompt:'With lasso, go from 0.01 to 0.02. At-bats drops out. Does the salary error fall too? Switch to ridge to see why shrinking can also change a sign.',
   controls:[['Penalty λ',0,.5,.01,0],['Follow the weights',0,1,1,1,'',['Ridge','Lasso']]],
   run:function run(lambda,method){
    // Standardized training columns H = hits, A = at-bats, Y = salary.
@@ -124,15 +124,15 @@ module.exports={
     return [ridge,[a,b]]
    }
    const [ridge,lasso]=fit(lambda)
-   const errors=[ridge,lasso].map(([a,b])=>
-    sy*Math.sqrt(yy+a*a*hh+b*b*aa+2*(a*b*ha-a*hy-b*ay)))
+   const validation=([a,b])=>sy*Math.sqrt(yy+a*a*hh+b*b*aa+2*(a*b*ha-a*hy-b*ay))
+   const errors=[ridge,lasso].map(validation)
    const path=Array.from({length:51},(_,i)=>fit(i/100)[method])
    const [a,b]=[ridge,lasso][method]
    const name=method?'Lasso':'Ridge'
    const kept=[a,b].filter(v=>v!==0).length
    const result=lambda===0?'Both recover the same least squares fit. Hits and at-bats get opposite signs.':
     name+(kept===2?' uses both counts.':kept===1?' drops at-bats and keeps hits.':' predicts the training mean for everyone.')+' Validation RMSE is $'+errors[method].toFixed(1)+'k.'
-   return {r,p,q,sh,sa,sy,ridge,lasso,errors,path,name,a,b,result,
+   return {r,p,q,sh,sa,sy,ridge,lasso,errors,path,validationPath:path.map(validation),name,a,b,result,
     bars:[['Hits weight',a],['At-bats weight',b]]}
   },
   idea:'Many players with high hit counts also came to bat often. Two very different sets of weights can make similar predictions on these players. A penalty gives the fit a reason to prefer smaller weights, which can make predictions less sensitive to small changes in the sample.',
@@ -200,7 +200,7 @@ module.exports={
   concept:'High dimensions',topic:'Search through pure noise',
   title:'Can a useless clue look perfect?',
   summary:'ISL’s NCI60 data has 6,830 gene measurements per cell line. Imagine replacing each reading with a fair coin flip. How often could one column copy a hidden yes/no label just by luck?',
-  prompt:'Search 6,830 columns of coin flips. How well does the best one match 20 fresh labels? Try another draw. Then raise the training rows to 20 and watch the chance of a perfect copy.',
+  prompt:'Start with one random column. Switch to 6,830 and pick the closest match to the training labels. Check it on 20 unseen rows. How many training rows make a perfect copy unlikely?',
   controls:[['Training rows',5,25,1,10],['Columns searched',0,3,1,0,'',['1','100','1,000','6,830']]],
   run:function run(n,index){
    const columns=[1,100,1000,6830][index]
