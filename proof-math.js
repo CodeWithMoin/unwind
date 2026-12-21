@@ -5,7 +5,7 @@
   const source=[
    'Advertising · Rounded two-channel model. Each bar shows the change in predicted sales. The tick nearest balance uses the exact offset, $10,000 × 0.46 ÷ 1.88.',
    'Budget changes use $10,000 blocks. The blue line points along the weights. The red line shows your change. The starting forecast of 7.4008 thousand rounds to 7,401 sales.',
-   'Thought experiment · Equal budgets here mean $10,000 per channel. Market 171 actually spent $50,000 on TV and $11,600 on radio. Predictions in sales units.'
+   'Fitted weights · TV 0.46, radio 1.88. Try other weights below. Compare sales for equal budgets ($10k each) and market 171 ($50k TV, $11.6k radio).'
   ][stage]
   function draw(v){
    if(!stage){
@@ -23,7 +23,7 @@
      (v>=2500?trace([[.1*tv,.1*radio],[.1*(tv+radio),.1*(radio-tv)],[.1*radio,-.1*tv]].map(a=>p(...a)),'var(--fg)'):''))
    }
    const forecast=(t,r,w)=>base+t*w+r*(tv+radio-w)
-   return `<table class="proofLedger"><thead><tr><th>Market</th><th>Before</th><th>Now</th></tr></thead><tbody>${[[1,1],[5,1.16]].map(([t,r],i)=>
+   return `<table class="proofLedger"><thead><tr><th>Market</th><th>Fitted</th><th>Trial</th></tr></thead><tbody>${[[1,1],[5,1.16]].map(([t,r],i)=>
     `<tr><th>${i?'171':'Equal'}</th><td>${number(1000*forecast(t,r,tv))}</td><td class="emphasis">${number(1000*forecast(t,r,v))}</td></tr>`).join('')}</tbody></table>`
   }
   function render(v){
@@ -38,7 +38,7 @@
      hint:!v?'No budget change yet. Raise TV to trace the perpendicular direction.':`${number(1000*tv*t)} sales added on TV, ${number(1000*radio*h)} removed on radio. The dot product is zero. Total spending rises by $${number(v-10000*h)}.`}
    }
    return {display:number(v,2),values:[['TV',number(v,2)],['Radio',number(tv+radio-v,2)],['Sum',number(tv+radio,2)]],
-    hint:'When the two inputs are equal, only the sum matters. Market 171 breaks the tie because it spent much more on TV.'}
+    hint:'Equal budgets tell us only the sum. Unequal ones can distinguish the weights. Neither comparison proves what caused sales.'}
   }
   return {source,draw,render}
  }
