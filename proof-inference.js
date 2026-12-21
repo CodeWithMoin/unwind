@@ -190,4 +190,43 @@
   }
   return {source,draw,render}
  }
- const inferenceFigures={'confounding-and-standardization':balanceMix,'multiple-tests-and-stopping':holmProof,'power-and-sample-size':designProof,'testing-a-claim':contestProof,}
+
+ function pairProof(_,stage){
+  const source=[
+   'Each of 100 questions belongs to one cell. Blue counts are disagreements. Questions both models got right or both got wrong cancel when comparing scores.',
+   'Bars show the estimated standard error (SE) of the eight-point gain. The exact two-sided McNemar test asks how often a fair split of the disagreements would be at least this uneven.',
+   'Illustration · Bars show standard errors in percentage points. Authors are independent. Correlation applies to the paired score changes within each author.'
+  ][stage]
+  const spread=k=>Math.sqrt((8+2*k)/100-.08**2)*10
+  const independent=Math.sqrt(.8*.2+.88*.12)*10
+  const shared=v=>spread(2)*Math.sqrt(1+9*v)
+  function risk(k){
+   const n=8+2*k
+   let ways=1,sum=1
+   for(let j=1;j<=k;j++){ways*= (n-j+1)/j;sum+=ways}
+   return 2*sum/2**n
+  }
+  function draw(v){
+   if(!stage)return `<table class="proofLedger"><thead><tr><th>Old ↓</th><th>New right</th><th>New wrong</th></tr></thead><tbody>
+    <tr><th>Right</th><td>${80-v}</td><td class="emphasis">${v}</td></tr>
+    <tr><th>Wrong</th><td class="emphasis">${8+v}</td><td>${12-v}</td></tr>
+    </tbody></table>`
+   const bars=stage===1?[['Paired',spread(v)],['If independent',independent]]:
+    [['Ignore authors',spread(2)],['Group by author',shared(v)]]
+   return figureSvg(116,bars.map(([name,value],i)=>{
+    const y=21+55*i
+    return labelAt(5,y,name,'start')+labelAt(355,y,number(value,2)+' pts','end')+
+     `<rect x="5" y="${y+9}" width="${value*(stage===1?60:32)}" height="14" rx="2" fill="${colors[i]}"/>`
+   }).join(''))
+  }
+  function render(v){
+   if(!stage)return {display:v,values:[['Fixed',v+8],['Introduced',v],['Gain','+8']],
+    hint:`${v+8} fixes minus ${v} losses. ${92-2*v} questions leave the score unchanged. Try twelve new mistakes.`}
+   if(stage===1)return {display:v,values:[['Fixed',v+8],['Disagree',8+2*v],['p-value',number(risk(v),4)]],
+    hint:`${v+8} versus ${v}. ${v===12?'With just two losses, p was 0.0386. This gain of eight is easier to get by chance.':v<=2?'The gain is large relative to the number of changes. With twelve losses, p rises to 0.2153.':'More changes in both directions can make the same gain less convincing.'}`}
+   return {display:number(v,2),values:[['Variance',number(1+9*v,2)+'×'],['SE',number(Math.sqrt(1+9*v),2)+'×'],['Effective n',number(100/(1+9*v),1)]],
+    hint:v===1?'At perfect correlation each author contributes just one independent result.':'Effective n counts independent questions with the same precision. Resample whole authors. With only ten authors, estimates can be unstable.'}
+  }
+  return {source,draw,render}
+ }
+ const inferenceFigures={'paired-and-clustered-data':pairProof,'confounding-and-standardization':balanceMix,'multiple-tests-and-stopping':holmProof,'power-and-sample-size':designProof,'testing-a-claim':contestProof,}

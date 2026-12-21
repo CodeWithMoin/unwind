@@ -7,6 +7,17 @@ const hitters=require('./isl-6.cjs').lessons[2].run(0,1)
 const groups=require('./mini-groups.cjs').data
 const foundation=require('./mini-foundations.cjs').data
 module.exports={
+ 'paired-and-clustered-data':{
+  data:null,
+  steps:[
+   ["Keep the old score at 80 and the new score at 88. A mistake introduced by the new model costs one correct answer. How many old mistakes must it fix to stay eight ahead?",
+    "Cancel the ties to find the gain","New mistakes",0,12,1,0,2,"Try two mistakes"],
+   ["Compare two ways to gain eight answers. Fix ten and lose two, or fix twenty and lose twelve. Which pattern would be more surprising in an even contest?",
+    "Calculate the spread of paired changes","New mistakes",0,12,1,2,12,"Twenty fixes"],
+   ["Return to ten fixes and two new mistakes. Suppose ten authors each wrote ten questions. If the model tends to improve on one author’s questions together, how much information do we have?",
+    "Account for shared authors","Within-author correlation",0,1,0.01,0,0.2,"Try 0.20"]
+  ]
+ },
  'confounding-and-standardization':{
   data:require("./isl-4.cjs").lessons[1].run(1500,30).strata,
   steps:[

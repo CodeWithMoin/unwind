@@ -26,8 +26,8 @@ module.exports={
  'paired-and-clustered-data':[
   'What does pairing remove?',
   'Give a question a score D of +1 when only the new model is correct, −1 when only the old model is correct and 0 when both agree. The 100 questions give an average score of 0.08. Squaring D erases the direction and leaves a 1 on each of the 12 disagreements.',
-  'Variance equals the mean square minus the squared mean. Substituting the observed proportions gives 0.12 − 0.08² = 0.1136. For 100 independent questions, the estimated standard error of the average difference is √(0.1136/100) ≈ 0.034. Treating the accuracies as independent would give √[(0.88 × 0.12 + 0.80 × 0.20)/100] ≈ 0.052.',
-  'Pairing helps here because the models tend to succeed on the same questions. If their successes were negatively correlated, ignoring pairing could make the uncertainty look too small. If an author supplies many related questions, keep those paired questions together when resampling authors.'
+  'Variance equals the mean square minus the squared mean. Substituting the observed proportions gives 0.12 − 0.08² = 0.1136. For 100 independent questions, the estimated standard error of the average difference is √(0.1136/100) ≈ 0.034. With 20 fixes and 12 losses the same calculation uses 0.32 in place of 0.12, raising the estimated standard error to 0.056. Treating the accuracies as independent would give √[(0.88 × 0.12 + 0.80 × 0.20)/100] ≈ 0.052.',
+  'Pairing helps here because the models tend to succeed on the same questions. If their successes were negatively correlated, ignoring pairing could make the uncertainty look too small. If an author supplies many related questions, keep those paired questions together when resampling authors. In a block of ten questions there are ten variance terms and 90 ordered covariance terms. With a common within-author correlation ρ, variance grows by 1 + 9ρ compared with independent questions. Standard error grows by √(1 + 9ρ).'
  ],
  'censoring-and-survival':[
   'Read average subscription time from the curve',
