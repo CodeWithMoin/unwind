@@ -22,6 +22,7 @@ function runCase(id,key){
 }
 function rebuild(){
  const m=current.method,meta=def.methods[m]
+ if($('compareGroups'))$('compareGroups').hidden=m!=='kmeans'
  const option=$('method').querySelector('input[value="'+m+'"]')
  if(option)option.checked=true
  const intro=$('intuition')

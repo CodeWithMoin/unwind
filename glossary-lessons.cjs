@@ -72,7 +72,7 @@ const rows=[
   'learn-k-means#derive-compare','Compare starts on eight cell samples',['wcss','within cluster sum of squares','kmeans objective']],
  ['Silhouette score','clustering',
   'Compare an example’s average distance to its own group with its smallest average distance to another group. A score near 1 means it sits well inside its group. A negative score suggests it may fit better elsewhere.',
-  'clustering#try-kmeans','Compare cluster counts',['silhouette coefficient','silhouette']],
+  'clustering#compare-k','Compare cluster counts',['silhouette coefficient','silhouette']],
  ['Dendrogram','clustering',
   'A tree of merges. Read from the leaves toward the root to see when two samples first share a branch. The height of a join shows the dissimilarity used to merge those groups.',
   'isl-hierarchical-clustering','Move the cut through a tree',['hierarchical clustering','cluster tree']],

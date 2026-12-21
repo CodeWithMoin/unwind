@@ -43,7 +43,8 @@ async function check(b,width){
  for(const href of links.sort()){
   await p.goto(href)
   const hash=new URL(href).hash
-  if(hash==='#try-kmeans'){
+  if(hash==='#compare-k'){
+   await p.locator('#kTable table').waitFor()
    await p.waitForFunction(()=>document.querySelector('#method input:checked')?.value==='kmeans')
    continue
   }

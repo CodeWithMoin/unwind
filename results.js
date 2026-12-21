@@ -1,4 +1,4 @@
-// Inspect the current fit. Optional comparisons use the same dots and leave the lab unchanged.
+// Inspect the current fit. Comparisons use the same dots until the learner changes the sample.
 ;(()=>{
  const sheet=$('scoreSheet')
  const fixed=(v,n=3)=>Math.abs(v)>1e5?v.toExponential(2):v.toFixed(n)
@@ -162,7 +162,7 @@
    const {cost,separation}=ML.clusterScores(model)
    return heading+section('Are the groups compact?',`You asked for ${params.k} ${params.k===1?'group':'groups'}. Each iteration assigns dots to their closest centers and moves each center to its group’s mean. After ${params.steps} updates we assign dots once more. Square each dot’s distance to its center and add them up. The total is ${fixed(cost)}. Lower means a tighter fit on these dots. More centers can lower that total just by splitting groups.`)+
     `<details id="kCompare"><summary>Compare 1 to 8 groups on these dots</summary>
-     <p>Look for a big drop in squared distance (cost) followed by smaller gains. Does that bend agree with the highest silhouette? A higher silhouette means tighter groups relative to their separation.</p>
+     <p>Choose a plot to regroup the same synthetic dots. Each × marks a center. More centers can cut cost (squared gaps) by splitting a tight group. Does separation improve too?</p>
      <div id="kTable"></div></details>`+
     more('How silhouette works',`<p>${separation===null?'Silhouette needs at least two nonempty groups, with fewer groups than dots.':'Average silhouette is '+fixed(separation)+'. It compares each dot’s average distance within its group with the smallest average distance to another group. Near 1 means well separated. Negative values suggest a dot is closer on average to another group. A singleton scores zero here.'}</p>`)
   }
@@ -180,7 +180,7 @@
    const options=Array.from({length:8},(_,i)=>{
     const requested=i+1
     const fit=requested===k?model:ML.fit('clustering','kmeans',model.train,{k:requested,steps})
-    return {requested,...ML.clusterScores(fit)}
+    return {requested,fit,...ML.clusterScores(fit)}
    })
    const top=Math.max(...options.map(v=>v.cost))
    const best=options.filter(v=>v.separation!==null).sort((a,b)=>b.separation-a.separation)[0]
@@ -190,12 +190,43 @@
     `The lowest cost is ${fixed(smallest.cost)} at ${smallest.requested} groups. Its silhouette is ${smallest.separation===null?'undefined':fixed(smallest.separation)}. Extra centers can lower cost by splitting one tight group into close neighbors.`
    const bar=(v,fraction)=>`<span class="kMeter" style="--size:${100*fraction}%">${fixed(v)}</span>`
    const rows=options.map(v=>`<tr${v.requested===k?' aria-current="true"':''}>
-    <th scope="row">${v.requested}${v.requested===k?' · lab':''}</th><td>${bar(v.cost,top?v.cost/top:0)}</td>
+    <th scope="row"><button type="button" class="kPick" value="${v.requested}" aria-label="${v.requested}${v.requested===k?' in lab':''} · Show ${v.requested} ${v.requested===1?'group':'groups'} on the full plot"><span>${v.requested}${v.requested===k?' <span class="kNow">In lab</span>':''}</span><canvas width="192" height="112" aria-hidden="true"></canvas></button></th><td>${bar(v.cost,top?v.cost/top:0)}</td>
     <td>${v.separation===null?'—':bar(v.separation,(v.separation+1)/2)}</td></tr>`)
    $('kTable').innerHTML=`<table aria-label="K-means comparison">
     <thead><tr><th>Groups</th><th>Cost ↓</th><th>Silhouette ↑</th></tr></thead><tbody>${rows.join('')}</tbody></table>
     <p>${best?'The highest silhouette here is <b>'+fixed(best.separation)+' at '+best.requested+' groups</b>.':'No split here has a defined silhouette.'} ${lesson}</p>
     <p>Each row uses the same ${model.train.length} dots, one repeatable start and ${steps} ${steps===1?'update':'updates'}. Cost bars start at zero. Silhouette runs from −1 to 1 and needs at least two groups. Both scores favor compact shapes. Try Moons to see why a tidy score can still split a natural group.</p>`
+   // Use a common scale so a change of K never moves the input points.
+   const scale=Math.min(89/Math.max(.01,...model.train.map(p=>Math.abs(p.x))),
+    49/Math.max(.01,...model.train.map(p=>Math.abs(p.y))))
+   for(const button of root.querySelectorAll('.kPick')){
+    const v=options[+button.value-1],canvas=button.querySelector('canvas')
+    const ctx=canvas.getContext('2d')
+    ctx.translate(96,56)
+    model.train.forEach(({x,y},i)=>{
+     ctx.fillStyle=Plots.color(v.fit.labels[i])
+     ctx.beginPath();ctx.arc(scale*x,-scale*y,2.8,0,Math.PI*2);ctx.fill()
+    })
+    for(const c of v.fit.centers){
+     ctx.save();ctx.translate(c.x*scale,-c.y*scale)
+     ctx.beginPath();ctx.moveTo(-5,-5);ctx.lineTo(5,5);ctx.moveTo(5,-5);ctx.lineTo(-5,5)
+     ctx.lineWidth=6;ctx.strokeStyle='#fffef9';ctx.stroke()
+     ctx.lineWidth=3;ctx.strokeStyle='#23241f';ctx.stroke()
+     ctx.restore()
+    }
+    button.onclick=()=>{
+     sheet.close()
+     const slider=$('param-k')
+     slider.value=v.requested
+     slider.dispatchEvent(new Event('input',{bubbles:true}))
+     $('message').textContent=`${v.requested} ${v.requested===1?'center':'centers'} · Cost ${fixed(v.cost)} · Silhouette ${v.separation===null?'undefined':fixed(v.separation)}. Same dots, ${steps} ${steps===1?'update':'updates'}.`
+     plots.focus({preventScroll:true});plots.scrollIntoView({block:'center'})
+    }
+   }
+   if(root.dataset.linked&&sheet.open){
+    root.querySelector('summary').focus({preventScroll:true})
+    sheet.scrollTop+=root.getBoundingClientRect().top-sheet.querySelector('.scoreHead').getBoundingClientRect().bottom-9
+   }
   }
  }
  function projection(){
@@ -226,6 +257,41 @@
   $('explainScores').focus({preventScroll:true})
   sheet.showModal()
   sheet.scrollTop=0
+ }
+ if(lab==='clustering'){
+  const trigger=document.createElement('button')
+  trigger.id='compareGroups'
+  trigger.className='minor'
+  trigger.textContent='Compare 1–8 groups'
+  trigger.setAttribute('aria-haspopup','dialog')
+  trigger.setAttribute('aria-controls','scoreSheet')
+  trigger.hidden=current.method!=='kmeans'
+  $('results').append(trigger)
+  function showGroups(){
+   window.exitStory?.()
+   if(current.method!=='kmeans'){
+    closeCase();current.method='kmeans';current.params={};rebuild()
+   }
+   $('explainScores').click()
+   $('kCompare').dataset.linked='yes'
+   $('kCompare').open=true
+  }
+  trigger.onclick=showGroups
+  const linked=()=>{if(location.hash==='#compare-k')showGroups()}
+  sheet.addEventListener('close',()=>{
+   if(sheet.open||!$('kCompare')?.dataset.linked)return
+   if(location.hash!=='#compare-k'){
+    if(document.activeElement!==plots)trigger.focus({preventScroll:true})
+    return
+   }
+   history.replaceState(history.state,'','#try-kmeans')
+   if(document.activeElement!==plots){
+    plots.focus({preventScroll:true})
+    plots.scrollIntoView({block:'center'})
+   }
+  })
+  window.addEventListener('hashchange',linked)
+  linked()
  }
  sheet.addEventListener('click',e=>{
   if(e.target!==sheet)return

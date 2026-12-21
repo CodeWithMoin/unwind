@@ -482,5 +482,5 @@ const Plots=(()=>{
    c.save();c.scale(d,d);cursor(c,p,m,probe,opts.probeLabel!==false);c.restore()
   }
  }
- return {draw,coords,pixel,callout,cars}
+ return {draw,coords,pixel,callout,cars,color}
 })()
