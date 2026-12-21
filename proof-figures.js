@@ -78,7 +78,8 @@
    lines:stage?[loss]:[loss,repay],bounds:[0,[4.1,3.6,.73][stage]]}
  }
  //FOUNDATION_FIGURES
- const factories={'linear-regression':sales,'logistic-regression':defaultRisk,...foundationFigures}
+ //MODEL_FIGURES
+ const factories={'linear-regression':sales,'logistic-regression':defaultRisk,...foundationFigures,...modelFigures}
  function curve(el,{axis,bounds,label,legend,lines,tangent}){
   const [lo,mid,hi]=axis,[floor,ceil]=bounds
   const X=v=>32+296*(v-lo)/(hi-lo)

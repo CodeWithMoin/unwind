@@ -3,6 +3,17 @@
 const {ads}=require('./mini-regression.cjs').data
 const foundation=require('./mini-foundations.cjs').data
 module.exports={
+ 'gradient-descent':{
+  data:[ads.dots.length,ads.xx,ads.xy,ads.yy],
+  steps:[
+   ["Start at slope zero. A step moves along the bowl of training loss. Can you jump past its lowest point and still land lower than where you started?",
+    "From a slope update to a general rule","Learning rate",0,1.1,0.01,0.25,0.75,"Overshoot"],
+   ["Each update multiplies the gap between your slope and the best one by the same number. Compare 0.25 and 0.75. Both halve the gap. The losses look identical because squaring hides the sign change at 0.75. Try 1.00 next.",
+    "Why the stable range is an open interval","Learning rate",0,1.05,0.01,0.75,1,"Try 1"],
+   ["Now imagine fitting two weights. The loss rises sharply in one direction and gently in the other. Give both directions the same rate. Can the steep one start bouncing while the flat one still improves?",
+    "Derive the limit from curvature","Learning rate",0,0.55,0.01,0.25,0.5,"Find the limit"]
+  ]
+ },
  'split-without-leakage':{
   data:foundation.days,
   steps:[

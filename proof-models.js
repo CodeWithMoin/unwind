@@ -1,0 +1,64 @@
+// Numerical scenes for the theory boards. Inlined by course.cjs in proof-figures.js.
+ const colors=['var(--ice)','var(--heat)']
+ function figureSvg(h,content){
+  return `<svg viewBox="0 0 360 ${h}" class="scenePlot" aria-hidden="true" focusable="false">${content}</svg>`
+ }
+ const labelAt=(x,y,label,side='middle')=>`<text x="${x}" y="${y}" text-anchor="${side}" fill="currentColor">${label}</text>`
+ const trace=(points,ink,dashed=false)=>`<polyline points="${points.map(p=>p.join(',')).join(' ')}" stroke="${ink}" stroke-width="2.4" fill="none" stroke-linejoin="round" ${dashed?'stroke-dasharray="5 4"':''}/>`
+ const spot=(x,y,color,r=4.5)=>`<circle cx="${x}" cy="${y}" r="${r}" fill="${color}" stroke="var(--surface)" stroke-width="1.2"/>`
+ function gradientProof([n,xx,xy,yy],stage){
+  const optimum=1000*xy/xx,best=(yy-xy*xy/xx)/n,initial=yy/n
+  const gain=initial-best,loss=s=>best+gain*(1-s/optimum)**2
+  const source=['Advertising · 200 markets. Mean squared error against slope in units sold per $1,000 of TV spending.',
+   'Every row starts at loss 27.09. The dashed line marks the minimum, 10.51. Rate 0.50 reaches it in one step. Any rate strictly between 0 and 1 converges here.',
+   'Illustrative quadratic · Both weights start one unit above their targets. The dashed center line means zero error.'][stage]
+  const steps=[0,1,2,3,4,5,6],rates=[.25,.5,.75,1,1.05]
+  function bowl(v){
+   const x=s=>25+300*s/(2.2*optimum),y=l=>121-(l-best)*98/(gain*1.44)
+   const s=2*v*optimum,u=x(s),z=y(loss(s))
+   const curve=Array.from({length:111},(_,i)=>[x(i*optimum/50),y(loss(i*optimum/50))])
+   return `<div class="proofKey"><span>Loss</span><span>Starting loss</span></div>`+
+    figureSvg(154,trace([[17,y(initial)],[342,y(initial)]],colors[1],true)+trace(curve,colors[0])+
+     trace([[u,z],[u,125]],'#8d8b80',true)+spot(x(0),y(initial),'var(--fg)')+spot(u,z,colors[0],6)+
+     labelAt(x(0),144,'0')+labelAt(x(optimum),144,'47.54')+labelAt(x(2*optimum),144,'95.07'))
+  }
+  function losses(v){
+   const series=r=>steps.map(i=>best+gain*(1-2*r)**(2*i))
+   const largest=Math.max(initial,...series(v),...series(1.05))
+   const rows=[...rates,v]
+   return figureSvg(202,labelAt(0,13,'Rate','start')+labelAt(168,13,'Loss over 6 steps')+labelAt(351,13,'End','end')+
+    rows.map((r,k)=>{
+     const baseline=42+k*30
+     const vals=series(r)
+     const points=vals.map((loss,i)=>[63+35*i,baseline-(loss-best)*24/(largest-best)])
+     return `<g class="lossTrace" data-rate="${r}">${k===5?'<rect x="0" y="165" width="360" height="35" rx="3" fill="#e3edf9"/>':''}${labelAt(5,baseline-4,number(r,2),'start')}
+     <path d="M60 ${baseline}H277" stroke="#928e7d" stroke-dasharray="3 3" fill="none"/>
+     ${trace(points,colors[Number(r>1)])}
+     ${points.map(([x,y])=>spot(x,y,colors[Number(r>1)],2.7)).join('')}
+     ${labelAt(351,baseline-4,number(vals[6],2),'end')}</g>`
+    }).join(''))
+  }
+  function axes(v){
+   const x=i=>18+54*i,y=e=>72-20*e
+   const tracks=[.5,4].map(a=>steps.map(i=>[x(i),y((1-v*a)**i)]))
+   return `<div class="proofKey"><span>Flat · 0.5</span><span>Steep · 4</span></div>`+
+    figureSvg(154,`<path d="M14 72H349" stroke="#888577" stroke-dasharray="4 3"/>`+
+     tracks.map((points,k)=>trace(points,colors[k],k)+points.map(([x,y])=>spot(x,y,colors[k],k?3.3:4.8)).join('')).join('')+
+     steps.map(i=>labelAt(x(i),151,i)).join(''))
+  }
+  function render(v){
+   const display=number(v,2),s=2*v*optimum
+   if(stage===0)return {display,values:[['New slope',number(s,2)],['Start loss',number(initial,2)],['New loss',number(loss(s),2)]],
+    hint:v===0?'No update. Try a small positive rate.':v===.5?'One step lands on the minimum because TV spending is standardized.':
+     v<.5?'The slope moves toward 47.54. A rate of 0.50 covers the whole gap.':v<1?'We cross the minimum but finish closer. The loss falls.':
+      v===1?'Same distance on the other side. The loss is unchanged.':'The step took us farther from the best slope. We made the loss worse.'}
+   const m=1-2*v
+   if(stage===1)return {display,values:[['Slope gap ×',number(m,2)],['Loss at step 6',number(best+gain*m**12,2)]],
+    hint:`Shaded row · your rate. ${v===0?'No change. The slope stays at zero.':v===.5?'One update is enough.':v===1?'The slope jumps between 0 and 95.07. Its distance from 47.54 stays constant, so the loss stays at 27.09.':v>1?'The gap grows with every step.':v>.5?'The slope flips sides. The gap shrinks. Rates 0.25 and 0.75 trace the same losses.':'Loss falls without crossing the best slope.'}`}
+   return {display,values:[['Flat gap ×',number(1-v*.5,3)],['Steep gap ×',number(1-v*4,3)]],
+    hint:v===0?'The errors stay at one. Increase the learning rate.':v===.5?'The steep error flips between +1 and −1. The flat error still shrinks by a quarter each step.':
+     v>.5?'The steep error grows. One unstable direction can ruin the fit.':'Both multipliers have magnitude below one. A negative multiplier means crossing the target each step.'}
+  }
+  return {source,render,draw:[bowl,losses,axes][stage]}
+ }
+ const modelFigures={'gradient-descent':gradientProof,}
