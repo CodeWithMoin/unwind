@@ -237,11 +237,64 @@ window.lessonCharts=({blue,red,green,ink,fmt,label,line,svg,headline,key})=>{
    evidence:['Compare the same two groups across ages',`<table class="wages"><thead><tr><th>Age</th><th>High school</th><th>College</th><th>Gap</th></tr></thead><tbody>${[30,40,50,60].map(u=>{const [,l,h]=curve[u-25];return `<tr><th>${u}</th><td>${cash(l)}</td><td>${cash(h)}</td><td>${cash(h-l)}</td></tr>`}).join('')}</tbody></table><p>The curves use all 3,000 records. A gap describes association. The two groups could also differ in occupation or experience.</p><p>For a separate prediction check we fit each model on 2,611 earlier workers and evaluated it on all 389 workers in 2009, including ages outside the plot. RMSE in dollars gives more weight to larger errors. Lower is better.</p>${allScores}<p>All pools the five education groups in 2009. The overall score is the square root of the count-weighted average of squared group scores. Small changes can fluctuate across years.</p>`]
   }
  }
+ const exactPay=v=>'$'+(1000*v).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2})
+ basis.question=({name,prediction,count},[age,shape],run)=>{
+  const next=shape===1?0:1
+  const other=run(age,next)
+  return {
+   prompt:`Keep age ${age}. If we switch from ${name} to ${other.name}, will the model predict more or less pay?`,
+   values:[age,next],correct:other.prediction>prediction?0:1,
+   why:`The prediction moves from ${exactPay(prediction)} to ${exactPay(other.prediction)}. `+(count?'The line adds a constant amount each year. The quadratic can turn. The extra digits help compare close fits. Actual pay is much less predictable.':'There are no workers of this age here. Both estimates depend on the assumed shape.')
+  }
+ }
+ join.question=({knot},[i,rule],run)=>{
+  const next=rule===1?2:1
+  const {before,after}=run(i,next)
+  return {
+   prompt:`At ${knot}, match through ${next===1?'Height':'Slope'}. Can the slope still jump there?`,
+   values:[i,next],correct:next===1?0:1,
+   why:`The slope just before the knot is ${fmt(before,3)} and just after it is ${fmt(after,3)} thousand dollars per year. `+(next===1?'The pieces meet, but can point in different directions.':'Matching the slope also matches height. The bend can still change abruptly.')
+  }
+ }
+ smooth.question=(before,[age,level],run)=>{
+  const next=level===4?3:4
+  const after=run(age,next)
+  const lead=`Keep age ${age}. Switch the penalty to ${next===4?'Max':'High'}. `
+  if(!before.count)return {
+   prompt:lead+'Can we measure the gap to an observed average at this age?',
+   values:[age,next],correct:1,
+   why:`There is no dot at age ${age}. The prediction changes from ${cash(before.prediction)} to ${cash(after.prediction)}, but neither curve supplies a real observation.`
+  }
+  const changes=[before,after].map(o=>Math.abs(o.miss))
+  const format=Math.abs(changes[0]-changes[1])<.1?exactPay:cash
+  return {
+   prompt:lead+'Does the curve move closer to this age’s observed average?',
+   values:[age,next],correct:changes[1]<changes[0]?0:1,
+   why:`The gap moves from ${format(changes[0])} to ${format(changes[1])}. The penalty charges for bending along the whole curve. Each age can get closer or farther away.`
+  }
+ }
+ local.question=({count},[age,radius],run)=>{
+  const next=radius===15?4:15
+  const after=run(age,next)
+  return {
+   prompt:`At age ${age}, will a radius of ${next} years give more than 300 workers positive weight?`,
+   values:[age,next],correct:after.count>300?0:1,
+   why:`The count changes from ${count} to ${after.count}. Workers exactly ${next} years away have zero weight. Among the rest, nearer ages count more.`
+  }
+ }
+ additive.question=({gap},[age,mode],run)=>{
+  const after=run(age,1-mode)
+  return {
+   prompt:`Keep age ${age} and switch to ${mode?'Additive':'Interaction'}. Does the predicted gap get wider or narrower?`,
+   values:[age,1-mode],correct:after.gap>gap?0:1,
+   why:`The gap goes from ${exactPay(gap)} to ${exactPay(after.gap)}. The additive fit keeps the gap fixed across ages. The interaction lets the two groups have different slopes. This comparison cannot establish cause.`
+  }
+ }
  return {
-  'basis-functions':[basis,'At age 65, will the quadratic predict more or less pay than the line?',['More','Less'],1,[65,1],'The line keeps climbing to $127.7k. The quadratic bends down and gives $109.7k.'],
-  'regression-splines':[join,'If the pieces meet at 50, can the slope still change abruptly?',['Yes','No'],0,[2,1],'Both sides meet at $114.6k. One slopes down and the other slopes up.'],
-  'smoothing-splines':[smooth,'At 72, switch from High to Max. Will the fit move closer to the dot or farther away?',['Closer','Farther'],0,[72,4],'The gap drops from $22.3k to $1.9k. The nearly straight fit happens to pass close to this dot. Smoothing discourages bending across the entire curve. A single gap can shrink.'],
-  'local-regression':[local,'At 70, will a radius of 15 years include more than 300 workers?',['Yes','No'],0,[70,15],'The count grows from 38 to 410. Ages exactly 15 years away have zero weight. The extra workers have less weight individually as distance increases.'],
-  'generalized-additive-models':[additive,'With Interaction selected, is the gap wider or narrower at 60 than at 30?',['Wider','Narrower'],0,[60,1],'The fitted gap grows from $25.8k to $28.8k. The additive fit stays at $27.1k at both ages.']
+  'basis-functions':[basis,'',['More','Less']],
+  'regression-splines':[join,'',['Yes','No']],
+  'smoothing-splines':[smooth,'',['Yes','No']],
+  'local-regression':[local,'',['Yes','No']],
+  'generalized-additive-models':[additive,'',['Wider','Narrower']]
  }
 }

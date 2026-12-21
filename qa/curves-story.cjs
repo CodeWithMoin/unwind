@@ -26,6 +26,8 @@ const url=process.env.CHAPTER_URL||pathToFileURL(path.resolve('dist/isl-nonlinea
    assert.match(await root.locator('.picture').textContent(),/Without this worker/)
    await root.getByRole('button',{name:'Age 40',exact:true}).click()
    assert.match(await root.locator('.picture').textContent(),/113 workers/)
+   await root.getByRole('button',{name:'Age 72',exact:true}).click()
+   await root.locator('.modeChoices button').nth(3).click()
    await root.locator('.prediction button').first().click()
    assert.match(await root.locator('.prediction p').textContent(),/^Right.*1\.9k/)
    await page.goto(url+'#basis-functions--explain')

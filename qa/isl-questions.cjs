@@ -38,6 +38,13 @@ const checks={
   ([l,m])=>[[l===.1?0:.1,m],+(l!==.1)],
   ([p,c],a,f)=>[[p,3-c],+(Math.abs(a.pcr.guess-a.actual)>Math.abs(f(p,3-c).pcr.guess-a.actual))],
   ([n,i],a)=>{const t=n===20?10:20;return [[t,i],+(1-(1-2**-t)**a.columns>=.01)]}
+ ],
+ 7:[
+  ([x,i],a,f)=>{const k=i===1?0:1;return [[x,k],+(a.prediction>f(x,k).prediction)]},
+  ([i,r])=>[[i,r===1?2:1],+(r===1)],
+  ([x,i],a,f)=>{const k=i===4?3:4;return [[x,k],+(!a.count||Math.abs(a.observed-f(x,k).prediction)>=Math.abs(a.observed-a.prediction))]},
+  ([x,r],a,f)=>{const k=r===15?4:15;return [[x,k],+(f(x,k).count<=300)]},
+  ([x,m],a,f)=>{const [hi,college]=f(x,1-m).pair;return [[x,1-m],+(college-hi<a.gap)]}
  ]
 }
 function permutations(controls){
