@@ -1,5 +1,7 @@
 // A connected reading path into the worked arguments in the lessons.
 module.exports=({groups,proofs,pageFor,link,esc,fmt,search})=>{
+ // Counts by yesterday's sign, columns [days, observed Up]. See qa/market-risk.py.
+ const market=[require('./isl-1.cjs').lessons[1].run(0,50).groups,[[111,70],[141,71]]]
  let no=0
  const contents=groups.map((g,i)=>`<details class="proofGroup" ${i===0?'open':''}><summary>${fmt(i+1)} · ${esc(g.title)}</summary>${g.lessons.map(l=>{
   const [title]=proofs[l.id]
@@ -12,12 +14,26 @@ module.exports=({groups,proofs,pageFor,link,esc,fmt,search})=>{
  <article class="lecture theoryGuide">
  <div class="folio">Foundations · Learning theory</div>
  <h1>Why should a model work tomorrow?</h1>
- <p class="leadText">You tried 100 rules for predicting bike shortages. One got every morning right. How much would you trust it on a new day?</p>
+ <p class="leadText">Four rules try to predict whether the market will rise. One wins on four years of data. Will it still win next year?</p>
  <div class="bookRoute"><a href="#arguments" class="textLink">Browse ${no} worked arguments ↓</a><a class="textLink" href="reading.html">Reading guide ↗</a><a class="textLink" href="book-lab.html">Compare the books ↗</a></div>
- <section id="risk"><h2>What does it mean to learn?</h2>
- <p>A rule uses facts you know now to predict an outcome you’ll see later. Suppose the rule predicts a shortage whenever fewer than five bikes are left at 8 am. On four mornings it predicts yes, yes, no, no. The actual answers are yes, no, no, no.</p>
- <div class="riskRows"><div>Monday<b>0</b></div><div>Tuesday<b>1</b></div><div>Wednesday<b>0</b></div><div>Thursday<b>0</b></div></div>
- <p>Charge one point for each mistake and zero for a correct answer. This is <strong>zero-one loss</strong>. The average on these mornings is 1 ÷ 4, or 25%. Call this the <strong>empirical risk</strong>. Choosing a rule with the lowest observed average loss is empirical risk minimization, or ERM.</p>
+ <section id="risk"><h2>Pick a rule before you see 2005</h2>
+ <p>Each morning, guess Up or Down for the S&amp;P 500. You know yesterday’s return. A wrong guess costs one point, a correct guess costs zero. That’s <strong>zero-one loss</strong>.</p>
+ <figure id="marketRisk" data-counts="${JSON.stringify(market)}" hidden>
+  <figcaption>ISL · Smarket · 998 training days in 2001–04</figcaption>
+  <strong>Choose a rule. Shorter bars mean fewer mistakes.</strong>
+  <div class="riskGrid" role="group" aria-label="Choose a prediction rule"></div>
+  <div id="riskTrace" aria-live="polite"></div>
+  <button id="scoreRisk" class="action primary" type="button" aria-expanded="false" aria-controls="riskTest pairedDays">Test on 2005 →</button>
+  <div id="riskTest" role="status"></div>
+  <details class="lpMath" id="pairedDays" hidden><summary>How close was the race?</summary>
+   <p>On 111 days, Always Up and Reverse both guessed Up. Only the 141 days after a rise separate them.</p>
+   <div class="pairedDays"><b>71 wins · Always Up</b><b>70 wins · Reverse</b></div>
+   <p>With 141 disagreements, an exact tie is impossible. This is the smallest lead either rule could have. We would want more years of evidence before trusting the winner. <a href="learn-paired-and-clustered-data.html">Learn to compare paired predictions →</a></p>
+  </details>
+ </figure>
+ <p>Divide mistakes by days. This average training loss is the <strong>empirical risk</strong>. Choosing the rule with the lowest training loss is <strong>empirical risk minimization</strong> (ERM). Here, predicting the opposite of yesterday’s direction wins with 464 misses out of 998.</p>
+ <p>The <strong>population risk</strong> is the average loss we’d expect on fresh days from the same process. The next year gives one imperfect check. If we pick a new rule after looking at 2005, we need fresh data to test that choice.</p>
+ <p class="theoryRef">We use ISLR 1.4’s recorded Up and Down labels. Yesterday counts as Up only if its reported return is positive. <a href="isl-predicting-a-shortage.html">Inspect the training days in Chapter 1 →</a></p>
  <details class="lpMath"><summary>Translate the symbols</summary>
  <p><b>x</b> holds the facts available at prediction time. <b>y</b> is the true answer. <b>h(x)</b> is the answer from a candidate rule h. The symbol <b>ℓ</b> names our loss function.</p>
  <p><b>R̂(h) = (1/n) Σᵢ ℓ(h(xᵢ), yᵢ)</b><br>The hat means an estimate. Σ tells us to add up the losses, one for each of n examples.</p>
@@ -25,7 +41,8 @@ module.exports=({groups,proofs,pageFor,link,esc,fmt,search})=>{
  <p><b>ĥ ∈ arg minₕ R̂(h)</b><br>Pick a rule that minimizes the observed risk. Several rules can tie. Restricting the candidate set changes which solutions are possible.</p></details>
  </section>
  <section id="gap"><h2>How far off could the estimate be?</h2>
- <p>Trying more rules gives you more chances to find one that got lucky. Collecting more independent examples helps separate luck from a repeatable pattern.</p>
+ <p>If you try many rules, one might look good by luck. How big could the difference between training loss and population risk be? This difference is the <strong>generalization gap</strong>.</p>
+ <p>For this calculation, imagine independent examples from one unchanging distribution. Trading days can depend on each other, so we can’t assume this guarantee applies to the Smarket scores.</p>
  <figure id="riskDemo"><figcaption>Generalization gap · 95% confidence</figcaption>
  <p id="riskResult" role="status"></p><div class="riskBar" aria-hidden="true"><i></i></div>
  <small>The bar shows the upper bound on the absolute gap, from 0 to 100 percentage points.</small>
@@ -56,5 +73,6 @@ module.exports=({groups,proofs,pageFor,link,esc,fmt,search})=>{
  <p>Choose a question to open the reasoning in its lesson. Try to explain the next step before revealing it.</p>${contents}</section>
  ${link('course.html','Return to your plan','primary')}</article></div>`)
  search('Learning theory and generalization','Why should a model work on new data? Work through the bound and its assumptions.','theory.html','population empirical risk minimization ERM Hoeffding inequality union bound concentration sample complexity generalization gap','Theory')
+ search('Which rule wins on new data?', 'Count mistakes on 998 trading days, choose a rule and reveal the next year.', 'theory.html#risk','empirical risk minimization ERM zero one loss market generalization training errors','Theory experiment')
  search('Worked derivations','Find the mathematical argument behind each lesson.','theory.html#arguments','whiteboard proofs assumptions derivations theory','Theory')
 }

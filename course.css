@@ -364,9 +364,27 @@ body:has(#experimentDialog[open]){overflow:hidden}
 .theoryGuide section p{margin-bottom:20px}
 .theoryGuide section p a{text-decoration:underline;color:var(--ice)}
 .theoryRef{font-size:15px;padding-top:15px}
-.riskRows{display:grid;grid-template-columns:repeat(4,1fr);margin:26px 0;text-align:center;font-size:14px}
-.riskRows b{display:block;color:var(--ice);font:32px var(--mono);margin-top:8px}
-.riskRows div:nth-child(2) b{color:var(--heat)}
+#marketRisk{border-block:1px solid var(--hair);padding:18px 0;margin:20px 0 28px;line-height:1.45;font-size:15px;font-variant-numeric:tabular-nums}
+#marketRisk figcaption{color:var(--dim);font-size:14px}
+.riskGrid{display:grid;gap:4px;margin:12px 0}
+.riskGrid button,.scoreLine{display:grid;align-items:center;grid-template-columns:9em 1fr 6em 3.6em;gap:10px;text-align:left;min-height:42px;padding:8px;border:1px solid transparent;border-radius:4px;font-size:inherit}
+.riskGrid button{border-color:var(--hair);background:var(--surface)}
+.riskGrid button[aria-pressed=true],.scoreLine[data-picked]{border-color:var(--ice);background:#eaf0f7;color:#193761}
+.riskGrid button strong,.scoreLine b{text-align:right}
+#marketRisk i,#marketRisk i b{display:block;background:#dddace;height:10px;border-radius:2px}
+#marketRisk i b{background:#a9462d}
+#riskTrace>*{display:block;margin:4px 0}
+#scoreRisk{margin-top:12px}
+#riskTest:not(:empty){margin-top:14px}
+#riskTest>div:first-of-type{margin:4px 0 8px}
+.scoreLine{grid-template-columns:9em 1fr 6em;min-height:34px;padding-block:5px}
+#riskTest>div:last-child{margin-top:10px}
+@media(prefers-reduced-motion:no-preference){#riskTest i b{animation:showPay .45s ease-out both;transform-origin:left}}
+@media(max-width:640px){
+ .riskGrid button,.scoreLine{font-size:14px;grid-template-columns:1fr auto auto;gap:5px 9px}
+ .riskGrid i,.scoreLine i{grid-column:1/-1;grid-row:2}
+ .scoreLine{grid-template-columns:1fr auto}
+}
 #riskDemo{background:var(--surface);border:1px solid var(--hair);padding:clamp(15px,3vw,28px);margin:26px 0;border-radius:6px}
 #riskDemo figcaption{font-size:15px;color:var(--dim)}
 #riskDemo #riskResult{font:normal clamp(20px,2.2vw,28px)/1.22 var(--serif);margin:12px 0}
@@ -377,7 +395,7 @@ body:has(#experimentDialog[open]){overflow:hidden}
 #riskDemo input{display:block;width:100%;margin:4px auto;accent-color:var(--heat);cursor:ew-resize;height:32px}
 #riskDemo output{float:right;font:16px var(--mono)}
 @media(max-width:800px){.lpMenu .theoryNav{order:0;display:none}.readingHead .textLink,.boardNav .textLink{font-size:14px}}
-@media(max-width:400px){.riskRows{grid-template-columns:repeat(2,1fr);gap:14px}#proofCount{font-size:12px}.boardNav{gap:5px}#proofNext{min-width:84px;padding:8px;font-size:13px}}
+@media(max-width:400px){#proofCount{font-size:12px}.boardNav{gap:5px}#proofNext{min-width:84px;padding:8px;font-size:13px}}
 @media print{.proofPart[hidden]{display:block}.boardNav{display:none}}
 
 
@@ -627,3 +645,9 @@ body:has(#experimentDialog[open]){overflow:hidden}
 .payArithmetic th[scope=row],.payArithmetic th:first-child{text-align:left}
 .payArithmetic tr:last-child{color:var(--ice)}
 @media(max-width:365px){.payArithmetic table{font-size:12px}}
+#marketRisk,#scoreRisk{scroll-margin-top:92px}
+#riskTrace{margin:16px 0 2px}
+#marketRisk .lpMath p{font-size:16px}
+.pairedDays{display:grid;grid-template-columns:71fr 70fr;font-size:14px;margin:14px 0;text-align:center}
+.pairedDays b{padding:10px 0;background:#244c77;color:white;font-weight:500}
+.pairedDays b+b{background:#8b3d27}

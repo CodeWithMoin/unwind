@@ -127,6 +127,61 @@
   addEventListener('hashchange',show)
   show()
  }
+ const market=q('#marketRisk')
+ if(market){
+  const [training,test]=JSON.parse(market.dataset.counts)
+  const rules=[['Always Up',1,1],['Always Down',0,0],['Copy yesterday',0,1],['Reverse yesterday',1,0]]
+  const rate=(errors,n)=>(100*errors/n).toFixed(1)+'%'
+  function measure(rows,[name,...guesses]){
+   const misses=rows.map(([n,up],i)=>guesses[i]?n-up:up)
+   const days=rows[0][0]+rows[1][0],wrong=misses[0]+misses[1]
+   return {name,guesses,misses,days,wrong,pct:rate(wrong,days)}
+  }
+  const train=rules.map(r=>measure(training,r)),held=rules.map(r=>measure(test,r))
+  const trace=q('#riskTrace'),result=q('#riskTest'),reveal=q('#scoreRisk')
+  const bar=x=>`<i aria-hidden="true"><b style="width:${100*x.wrong/x.days}%"></b></i>`
+  const buttons=train.map((x,i)=>{
+   const b=document.createElement('button')
+   b.type='button'
+   b.innerHTML=`<span>${x.name}</span>${bar(x)}<span>${x.wrong} misses</span><strong>${x.pct}</strong>`
+   b.onclick=()=>choose(i)
+   q('.riskGrid').append(b)
+   return b
+  })
+  let pick,opened=false
+  function choose(i){
+   pick=i
+   buttons.forEach((b,j)=>b.setAttribute('aria-pressed',String(j===i)))
+   const rule=train[i]
+   trace.innerHTML=`<strong>${rule.name} · training errors</strong>`+
+    training.map(([n],j)=>`<div>After ${j?'a rise':'a drop or flat day'}, guess ${rule.guesses[j]?'Up':'Down'}. ${rule.misses[j]} of ${n} guesses miss.</div>`).join('')+
+    `<b>${rule.misses.join(' + ')} = ${rule.wrong} misses · ${rule.wrong} ÷ ${rule.days} ≈ ${rule.pct}</b>`
+   if(opened)compare()
+  }
+  function compare(){
+   const x=held[pick]
+   result.innerHTML=`<strong>Test result · ${x.days} unseen days in 2005</strong>
+    <div>Your rule, ${x.name}, missed ${x.wrong} of ${x.days} days (${x.pct}).</div>`+
+    held.map((row,i)=>`<div class="scoreLine" ${pick===i?'data-picked':''}><span>${row.name}</span>${bar(row)}<b>${row.wrong} misses</b></div>`).join('')+
+    `<div>Reverse had the fewest training mistakes. In 2005, Always Up beat it by just one day. That’s weak evidence for a lasting advantage.</div>`
+  }
+  reveal.onclick=()=>{
+   opened=!opened
+   reveal.textContent=opened?'Start over':'Test on 2005 →'
+   reveal.setAttribute('aria-expanded',String(opened))
+   q('#pairedDays').hidden=!opened
+   q('#pairedDays').open=false
+   if(opened){
+    compare()
+    if(result.getBoundingClientRect().bottom>innerHeight)reveal.scrollIntoView({block:'start',behavior:'instant'})
+   }else{
+    result.replaceChildren();choose(0)
+    if(market.getBoundingClientRect().top<80)market.scrollIntoView({block:'start',behavior:'instant'})
+   }
+  }
+  market.hidden=false
+  choose(0)
+ }
  if(q('#riskDemo')){
   const n=q('#nRisk'),m=q('#mRisk')
   function update(){
