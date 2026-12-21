@@ -3,16 +3,41 @@
 const topics={
  'interview.html':['interview','interview practice','interview questions','practice questions','mock interview'],
  'glossary.html#knn':['knn vs kmeans'],
+ 'glossary.html#mean-squared-error':['mse','mean square error','compute mse','mse formula'],
+ 'glossary.html#rmse':['root mean squared error','root mean square error','compute rmse','rmse formula'],
+ 'glossary.html#mae':['mean absolute error','compute mae','mae formula'],
+ 'glossary.html#cross-validation':['cv','k fold cross validation'],
+ 'glossary.html#log-loss':['binary cross entropy','negative log likelihood for classification','bce'],
+ 'glossary.html#f1-score':['f1','f measure','f score'],
+ 'pca.html':['interpret principal component analysis','interpret pca','pca plot'],
+ 'glossary.html#pca':['principal component analysis'],
+ 'glossary.html#svm':['svm vs decision tree','support vector machine'],
+ 'glossary.html#dbscan':['density based spatial clustering of applications with noise'],
+ 'glossary.html#gradient':['gradient vector','partial derivatives'],
+ 'debug.html#knn':['knn failure','nearest neighbor failure','knn overfitting'],
+ 'debug.html#kmeans':['kmeans failure','kmeans curved clusters'],
+ 'debug.html#svm':['svm failure','high gamma'],
  'course.html':['classical machine learning','learning plan','start here','beginner'],
  'attention.html':['attention','self attention','query key value','causal masking'],
  'embeddings.html':['word vectors','semantic space','glove','cosine similarity map'],
- 'glossary.html#svm':['svm vs decision tree'],
  'learn-logistic-regression.html':['logistic regression classification'],
  'learn-gaussian-naive-bayes.html':['naive bayes example','bayes classifier'],
  'classification.html#try-knn':['knn','nearest neighbors'],
  'classification.html#try-svm':['svm','support vector machine'],
  'learn-gradient-descent.html':['learning rate gradient updates','minimize loss'],
  'learn-nearest-neighbors.html':['k nearest neighbor','knn classifier'],
+ 'learn-likelihood.html':['mle','maximum likelihood estimation','maximum likelihood estimate'],
+ 'learn-regression-metrics.html#derive-median':['median minimizes absolute error','median minimizes absolute loss','mae derivation'],
+ 'learn-logistic-regression.html#derive-log-loss':['p minus y derivative','binary cross entropy gradient','log loss gradient'],
+ 'learn-linear-regression.html#derive-tilt':['normal equations','ols derivation','least squares slope derivation'],
+ 'learn-linear-regression.html#derive-unique-fit':['rank deficient design matrix','least squares unique','nonidentifiability'],
+ 'learn-k-means.html#derive-move':['kmeans centroid update','kmeans mean derivation'],
+ 'learn-gradient-descent.html#derive-stability':['gradient descent convergence condition','stable step size'],
+ 'learn-pca-svd.html#derive-rotate':['pca derivation','pca eigenvector','maximize projected variance'],
+ 'learn-decision-trees.html#derive-impurity':['gini formula','gini index derivation'],
+ 'learn-ridge-and-lasso.html#derive-zero':['lasso shrink to zero','lasso feature selection proof'],
+ 'learn-ridge-and-lasso.html#derive-shrinkage':['soft thresholding','ridge regression derivation'],
+ 'learn-conditional-probability.html#derive-reverse':['bayes theorem derivation'],
  'learn-k-means.html':['kmeans clustering','unsupervised cluster assignment'],
  'glossary.html#r2':['r2','coefficient of determination'],
  'debug.html#leakage':['target leakage','data leakage','label leakage'],
@@ -75,13 +100,14 @@ function tokenize(text){
   .replace(/\btrade[- ]off/g,'tradeoff').replace(/\b(p)[- ]value/g,'pvalue')
   .replace(/[^a-z0-9]+/g,' ').trim()
  const ignore='a the is do i how and can of why when are my what to in it for an does work help me explain explained simply working am would should model models please with go wrong use using used each from all so went only too vs versus or on fix will did that this every which ml where algorithm algorithms detect spot identify solve'.split(' ')
- const base={questions:'question',decreasing:'decreases',increasing:'increases',optimisation:'optimization',predicted:'predict',predictions:'predict',prediction:'predict',predicts:'predict',predicting:'predict',learns:'learn',trains:'train',training:'train',testing:'test',tests:'test',values:'value',forests:'forest',trees:'tree',classes:'class',clusters:'cluster',clustering:'cluster',neighbors:'neighbor',errors:'error',scores:'score',splits:'split',categories:'category',overfit:'overfitting',underfit:'underfitting',regularisation:'regularization',randomised:'randomized'}
+ const base={calculate:'compute',calculating:'compute',computation:'compute',coefficients:'coefficient',failure:'fail',failures:'fail',fails:'fail',failing:'fail',failed:'fail',derivatives:'derivative',eigenvectors:'eigenvector',equations:'equation',derive:'derivation',deriving:'derivation',proof:'derivation',proving:'derivation',questions:'question',decreasing:'decreases',increasing:'increases',optimisation:'optimization',predicted:'predict',predictions:'predict',prediction:'predict',predicts:'predict',predicting:'predict',learns:'learn',trains:'train',training:'train',testing:'test',tests:'test',values:'value',forests:'forest',trees:'tree',classes:'class',clusters:'cluster',clustering:'cluster',neighbors:'neighbor',errors:'error',scores:'score',splits:'split',categories:'category',overfit:'overfitting',underfit:'underfitting',regularisation:'regularization',randomised:'randomized'}
  return [...new Set(words.split(' ').filter(w=>w&&!ignore.includes(w)).map(w=>Object.hasOwn(base,w)?base[w]:w))]
 }
 
 function finder(rows,terms){
  const docs=rows.map(([title,sub,path,extra,tag,topics=[]])=>{
   const name=terms(title),labels=topics.map(terms),details=terms(sub+' '+tag+' '+extra)
+  if(tag.startsWith('Troubleshoot'))details.push('fail')
   return {title,sub,path,tag,name,labels,details}
  })
  return input=>{
@@ -124,6 +150,12 @@ function finder(rows,terms){
      if(subject.length&&subject.every(w=>words.includes(w)))score+=32
      else if(subject.some(w=>words.includes(w)))score+=12
     }
+   }
+   if(tag==='Theory step'&&!same(name)&&!labels.some(same)){
+    // Don't let three steps crowd out the lesson on broad subject searches.
+    if(!words.some(w=>(name.includes(w)||labels.some(l=>l.includes(w)))&&w!=='derivation'))continue
+    if(words.includes('derivation'))score+=12
+    else if(hits<words.length||words.length<2)score*=.53
    }
    if(tag==='Interview question'&&!question)score*=.64
    if(tag==='Interactive lab'&&/^how\b/i.test(input))score+=5

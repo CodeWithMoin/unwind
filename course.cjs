@@ -4,6 +4,7 @@ module.exports=({read,put,has,ic,page,lesson,search,esc,names})=>{
  const [data,evaluation]=modules('data'),[unsup,applied]=modules('applied')
  const figures=require('./proof-figures.cjs')
  const steps=require('./proof-steps.cjs')
+ const questions=require('./proof-questions.cjs')
  const answers=require('./experiment-answers.cjs')
  const proofs=Object.assign({},...['whiteboard','theory-foundations','theory-models','theory-inference'].map(name=>require('./'+name+'.cjs')))
  if(has('course-decisions.cjs'))applied.lessons.push(...modules('decisions'))
@@ -134,6 +135,11 @@ module.exports=({read,put,has,ic,page,lesson,search,esc,names})=>{
   <nav class="chapterNav" aria-label="Lesson navigation">${before?'<a href="'+path(before)+'">← Previous</a>':'<a href="course.html">← Course</a>'}${link(checkpoint?'course.html#milestone-'+(l.m+1):path(after),checkpoint?'Checkpoint':'Next lesson','primary')}</nav>
   <p class="upNext">Up next · ${esc(checkpoint?tasksByChapter[l.m][0]:after.title)}</p>
   </article>${guided(l)}`)
+  views.forEach((v,i)=>{
+   const question=questions[l.id]?.[i]
+   if(!question)throw Error('Missing step question for '+l.id)
+   search(question,l.title+' · '+v.title+' · Step '+(i+1)+' of 3',path(l)+'#'+v.id,l.id+' '+figureSet.steps[i][1]+' proof derivation','Theory step')
+  })
   search(proof[0],l.title+' · Step-by-step reasoning',path(l)+'#derive','theory derive derivation whiteboard assumptions '+l.title+' '+proof[1].slice(0,100),'Theory')
   search(l.interview[0],l.title+' · Practice your answer, then compare your reasoning.','interview.html#'+l.id,'interview question practice '+g.title+' '+chapterNames[l.m]+' '+l.id,'Interview question')
   search(l.title,l.intro,path(l),g.title+' '+l.interview[0]+' '+l.math.slice(0,110),'Lesson '+fmt(n+1))

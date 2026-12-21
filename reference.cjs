@@ -235,7 +235,7 @@ module.exports=function reference({read,ids,names,terms,issues,search,ic,page,ct
  const problemRows=problems.map(([key,id,model,symptom,why,action,check,tradeoff,extra,href])=>{
  const title=symptom.replace(/\.$/,'')
  const aliases=require('./find.cjs').topics['debug.html#'+key]||[]
- const keywords=[model,id,names[id],extra,...aliases].join(' ')
+ const keywords=[model,id,names[id],extra,'fail',...aliases].join(' ')
  search(title,why,'debug.html#'+key,keywords+' '+action,'Troubleshoot · '+model)
  const classical=href.includes('#fix-')
  return {id,html:`<details class="refrow" id="${key}" data-group="${id}" data-keys="${esc(keywords)}"><summary><span><small>${esc(model)}</small>${esc(title)}</span>${ic('down')}</summary>
@@ -251,7 +251,7 @@ module.exports=function reference({read,ids,names,terms,issues,search,ic,page,ct
  ['Cross-validation','Fit and check a model several times on different parts of the data. Keep future records out of earlier training rounds when time matters.','primer','splits'],
  ['Hyperparameter','A setting you choose before fitting, such as tree depth or number of neighbors. Compare settings using validation data.','primer','splits'],
  ['MAE','Mean absolute error. Ignore each miss’s sign and average the sizes. Missing by two and four gives an MAE of three.','primer','loss'],
- ['Supervised learning','Learning from examples paired with answers, such as bike trips paired with their actual prices.','primer','data'],
+ ['Supervised learning','Learning from examples paired with known answers, such as worker ages paired with observed pay.','primer','data'],
  ['Target','The quantity or class you want to predict. In a daily demand forecast, the target could be the number of drinks requested.','primer','data'],
  ['Training set','The examples the model uses to learn its parameters. Keep a separate set to measure how well the resulting rule works.','primer','splits'],
  ['Accuracy','Correct predictions divided by all predictions. Getting 95 of 100 cases right can still mean missing all five rare cases.','validation','imbalance'],
@@ -300,6 +300,7 @@ module.exports=function reference({read,ids,names,terms,issues,search,ic,page,ct
  ['t-SNE','A method that arranges high-dimensional examples in fewer dimensions, trying to preserve local neighborhoods. Distances between faraway groups can change.','embeddings'],
  ['Vector','An ordered list of numbers. The word map uses 100 numbers for each word, then projects them into three dimensions.','embeddings']
  ]
+ const {topics:aliases}=require('./find.cjs')
  const seen=new Set()
  const rows=[...terms,...moreTerms].sort((a,b)=>a[0].localeCompare(b[0],'en')).flatMap(([term,def,id,anchor])=>{
  const key=term.toLowerCase().normalize('NFKD').replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'')
@@ -307,7 +308,7 @@ module.exports=function reference({read,ids,names,terms,issues,search,ic,page,ct
  seen.add(key)
  const topic=names[id]||'Foundations',link=id+'.html'+(anchor?'#'+anchor:'')
  search(term,def,'glossary.html#'+key,topic+' '+key,'Glossary')
- return [{id,html:`<section class="refrow refterm" id="${key}" data-group="${id}" data-keys="${esc(topic)}"><h2>${esc(term)}</h2><div><p>${esc(def)}</p><a href="${link}">${esc(topic)} ${ic('arrow')}</a></div></section>`}]
+ return [{id,html:`<section class="refrow refterm" id="${key}" data-group="${id}" data-keys="${esc([topic,...(aliases['glossary.html#'+key]||[])].join(' '))}"><h2>${esc(term)}</h2><div><p>${esc(def)}</p><a href="${link}">${esc(topic)} ${ic('arrow')}</a></div></section>`}]
  })
  referencePage('glossary','Machine learning terms','Look up a word, then see how it works in an experiment or a worked example.',rows)
 }

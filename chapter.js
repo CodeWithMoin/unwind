@@ -125,7 +125,9 @@
   const step=paper.showProof?.(part)
   if(step){
    arriving=false
-   if(push){
+   // A search result can open a later step in a different chapter. Place
+   // keyboard readers at that step unless they have already moved elsewhere.
+   if(push||document.activeElement===document.body){
     step.part.tabIndex=-1
     step.part.focus({preventScroll:true})
    }
