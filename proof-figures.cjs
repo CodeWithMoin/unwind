@@ -7,6 +7,17 @@ const hitters=require('./isl-6.cjs').lessons[2].run(0,1)
 const groups=require('./mini-groups.cjs').data
 const foundation=require('./mini-foundations.cjs').data
 module.exports={
+ 'distributions':{
+  data:null,
+  steps:[
+   ["Smarket began 2005 with three Down days. Under a 50/50 model with independent days, find that sequence. Compare it with the ways to get exactly two Down days.",
+    "Why three paths count for two Downs","Down days wanted",0,3,1,3,2,"Find two"],
+   ["Keep looking for exactly two Downs. What if the chance of Down is the same every day but differs from 50%? Move the common Down probability and watch all eight paths get new weights.",
+    "Count the paths without counting any twice","Daily Down chance",0,100,1,50,70,"Try 70%"],
+   ["Return to a 50/50 chance each day. Sometimes one coin flip decides all three days. Other times we flip independently. Watch which counts become more likely as the days move together.",
+    "Same average, different distribution","Chance of one shared flip",0,100,1,0,100,"Always share"]
+  ]
+ },
  'vectors':{
   data:require('./mini-math.cjs').data.weights,
   steps:[
