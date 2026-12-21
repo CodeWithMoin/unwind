@@ -7,6 +7,17 @@ const hitters=require('./isl-6.cjs').lessons[2].run(0,1)
 const groups=require('./mini-groups.cjs').data
 const foundation=require('./mini-foundations.cjs').data
 module.exports={
+ 'anomaly-detection':{
+  data:require('./proof-audit.cjs'),
+  steps:[
+   ["The first 20 reviews found 12 defaults. Hide the answers for the other 1,980 cards. Choose a random audit size. If you find six defaults in that audit, how many might the original rule have missed?",
+    "Define who gets a chance to be audited","Cards audited",99,990,99,99,198,"Check 10%"],
+   ["Fix the audit at 198 cards. Each default you find represents about ten misses in the whole unseen group. How sure can you be about the total, especially if you find none?",
+    "How to get a range for the missed count","Defaults in the audit",0,20,1,0,6,"Find six"],
+   ["Reveal the hidden labels. The original rule missed 67. Imagine repeating the audit many times. How often would you see six defaults? Compare the estimated recall with the real one.",
+    "Why average recall can still be biased","Audit result",0,20,1,1,6,"Try six"]
+  ]
+ },
  'pca-svd':{
   data:require('./pca-rates.json'),
   steps:[

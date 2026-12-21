@@ -203,4 +203,45 @@
   }
   return {source,draw,render,choices:stage===2?['PC1 +','PC1 −','PC2 +','PC2 −']:null,duration:stage===2?2200:null}
  }
- const structureFigures={'pca-svd':axisProof,'gaussian-mixtures':boundProof,'dbscan':borderProof,'hierarchical-clustering':linkageProof,}
+
+ function auditProof({intervals,probability},stage){
+  const recall=m=>12/(12+m)
+  const meanRecall=total(probability.map((p,i)=>p*recall(10*i)))
+  const source=[
+   'Default · Draw without replacement. Each square represents 1% of the unreviewed pool by area. Blue shows the fraction inspected. Six finds are hypothetical.',
+   'Exact 95% confidence interval for the missed count under uniform sampling without replacement. The dot is the estimate. The whiskers show the interval.',
+   'All 1,980 remaining labels known · Exact audit probabilities. Counts above 20 are possible but very rare. Recall describes the original top 20.'
+  ][stage]
+  function draw(v){
+   if(!stage)return figureSvg(117,Array.from({length:100},(_,j)=>
+    `<rect x="${13+(j%20)*17}" y="${6+Math.floor(j/20)*17}" width="14" height="14" rx="2" fill="${j<100*v/1980?colors[0]:'#dbd8cc'}"/>`).join('')+
+    labelAt(179,111,number(v)+' checked · '+number(1980-v)+' left'))
+   if(stage===1){
+    const x=n=>24+n,lo=intervals[v][0],hi=intervals[v][1]
+    return figureSvg(113,labelAt(180,15,'Plausible misses out of 1,980')+trace([[24,76],[324,76]],'#a7a294')+
+     trace([[x(lo),54],[x(hi),54]],colors[0])+spot(x(10*v),54,colors[1],6)+
+     [lo,hi].map(t=>trace([[x(t),44],[x(t),64]],colors[0])).join('')+
+     [0,100,200,300].map(t=>labelAt(x(t),102,t)).join(''))
+   }
+   return figureSvg(145,labelAt(2,16,'Chance of exactly '+v,'start')+labelAt(352,16,percent(probability[v],v>16?5:3),'end')+
+    probability.slice(0,21).map((p,i)=>`<rect x="${11+i*16}" y="${112-486*p}" width="13" height="${486*p}" fill="${i===v?colors[1]:'#a6bdd9'}"/>`).join('')+
+    trace([[17+v*16,115],[17+v*16,123]],colors[1])+
+    [0,5,10,15,20].map(i=>labelAt(17+i*16,141,i)).join(''))
+  }
+  function render(v){
+   if(!stage){
+    const scale=1980/v
+    return {display:number(v),values:[['Chance',percent(1/scale,0)],['Weight',number(scale,2)],['Est. misses',number(6*scale,1)]],
+     hint:`Each card has a ${percent(1/scale,0)} chance of selection. Multiply six by 1,980 ÷ ${v}. This estimate includes the six you found.`}
+   }
+   if(stage===1){
+    const [lo,hi]=intervals[v]
+    return {display:v+' of 198',values:[['Lower',lo],['Estimate',10*v],['Upper',hi]],
+     hint:`${v===0?'Zero in the audit can still leave up to 34 misses in this interval.':`${v} × 10 = ${10*v} estimated misses. The full range runs from ${lo} to ${hi}.`} Estimated recall = 12 ÷ (12 + ${10*v}) ≈ ${percent(recall(10*v))}.`}
+   }
+   return {display:v+' of 198',values:[['One audit',percent(recall(10*v))],['All labels',percent(recall(67))],['Audit mean',percent(meanRecall)]],
+    hint:`Chance of ${v} finds ≈ ${percent(probability[v],v>16?5:3)}. Estimated recall = 12 ÷ (12 + ${10*v}). True recall = 12 ÷ 79. Across repeated audits we estimate 67 misses on average, yet estimated recall averages ${percent(meanRecall)}.`}
+  }
+  return {source,draw,render}
+ }
+ const structureFigures={'anomaly-detection':auditProof,'pca-svd':axisProof,'gaussian-mixtures':boundProof,'dbscan':borderProof,'hierarchical-clustering':linkageProof,}

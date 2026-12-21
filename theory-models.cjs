@@ -50,8 +50,8 @@ module.exports = {
   'anomaly-detection': [
     'Estimate misses with a smaller audit',
     'Hide the answers outside the first 20 reviews. You know you found 12 defaults. How many did you miss? Sample 198 of the 1,980 remaining records uniformly without replacement. Suppose this audit turns up six more defaults.',
-    'Each missed default has a 198 / 1,980 = 10% chance of being sampled. If M defaults were missed, the expected audit count is 0.1M. Divide six by 0.1 to estimate 60 misses and get an estimated recall of 12 / (12 + 60) ≈ 16.7%. The count estimate is unbiased under this plan. The ratio need not be.',
-    'In the exercise we can uncover all the labels. There are actually 67 misses, so true recall is 15.2%. A different random audit could find more or fewer. Report a sampling interval and check that every unreviewed record has a known positive chance of selection.'
+    'Each missed default has a 198 / 1,980 = 10% chance of being sampled. If M defaults were missed, the expected audit count is 0.1M. Divide six by 0.1 to estimate 60 misses and get an estimated recall of 12 / (12 + 60) ≈ 16.7%. The count estimate is unbiased under this plan. The ratio need not be. For a 95% interval, try each possible total M. Under random sampling without replacement, the audit count follows a hypergeometric distribution. Keep M if the probabilities of getting at most your count and at least your count are both at least 2.5%. This covers the true total in at least 95% of repeated audits.',
+    'In the exercise we can uncover all the labels. There are actually 67 misses, so true recall is 15.2%. A different random audit could find more or fewer. Recall as a function of the estimated misses m, 12/(12 + m), bends upward. By Jensen’s inequality, averaging that ratio gives at least the ratio at the mean count. Check that every unreviewed record has a known positive chance of selection.'
   ],
   'forecasting': [
     'Why can a four-week forecast be twice as uncertain?',
