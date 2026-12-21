@@ -7,6 +7,17 @@ const hitters=require('./isl-6.cjs').lessons[2].run(0,1)
 const groups=require('./mini-groups.cjs').data
 const foundation=require('./mini-foundations.cjs').data
 module.exports={
+ 'likelihood':{
+  data:foundation.days.slice(0,4),
+  steps:[
+   ["Start with three Down days. Choose a daily chance of Down. How often would independent days with that chance produce the sequence you actually saw?",
+    "From a sequence to a log likelihood","Assumed chance of Down",0,100,1,50,100,"Best fit for DDD"],
+   ["Day four went Up. A model that says Down is certain now gives the whole sequence zero chance. Can you find the new peak?",
+    "Solve for the best fitting probability","Assumed chance of Down",0,100,1,100,75,"Find the peak"],
+   ["Go back to day three. Give each direction some starting votes before adding the three Downs. Compare the peak with the average over all plausible chances of Down.",
+    "Why the peak and the next forecast differ","Starting votes each way",1,20,1,10,2,"Two each way"]
+  ]
+ },
  'distributions':{
   data:null,
   steps:[

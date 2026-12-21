@@ -81,4 +81,36 @@
   }
   return {source,draw,render,choices:!stage?['0 Down','1 Down','2 Down','3 Down']:null}
  }
- const mathFigures={'distributions':dayProof,'vectors':vectorProof,}
+
+ function likelihoodProof(days,stage){
+  const k=stage===1?4:3
+  const down=days.slice(0,k).filter(d=>d[1]<0).length
+  const likelihood=p=>p**down*(1-p)**(k-down)
+  const source=[
+   'Smarket · DDD. Horizontal axis = daily Down chance. Height = chance of these three days in order.',
+   'Smarket · DDDU. Same axes, zoomed in vertically. The dashed line marks the best fit.',
+   'DDD · Updated belief (posterior) after adding starting votes. Blue dot = posterior peak. Red line = next-day forecast. Each curve scales to its own peak.'
+  ][stage]
+  const peak=v=>stage===2?(v+down-1)/(2*v+k-2):down/k
+  const mean=v=>(v+down)/(2*v+k)
+  function draw(v){
+   const f=stage===2?p=>p**(v+down-1)*(1-p)**(v+k-down-1):likelihood
+   const x=p=>22+316*p,y=p=>123-100*f(p)/f(peak(v))
+   const p=stage===2?peak(v):v/100
+   return figureSvg(158,trace([[22,14],[22,123],[338,123]],'#b9b5aa')+
+    trace(Array.from({length:201},(_,i)=>[x(i/200),y(i/200)]),colors[0])+
+    trace([12,123].map(yy=>[x(stage===2?mean(v):peak(v)),yy]),stage===2?colors[1]:'#77756b',true)+
+    spot(x(p),y(p),stage===2?colors[0]:colors[1],6)+[0,.25,.5,.75,1].map(a=>labelAt(x(a),147,percent(a,0))).join(''))
+  }
+  function render(v){
+   if(stage===2)return {display:v,values:[['Posterior peak',percent(peak(v),1)],['Forecast',percent(mean(v),1)],['Next Down',(v+down)+' / '+(2*v+k)]],
+    hint:'The forecast averages over the whole curve. '+(v===1?'Even a curve peaking at 100% leaves room for an Up day.':'We started with '+2*v+' votes split evenly. Adding three Downs shifts the forecast above 50%.')}
+   const p=v/100,f=likelihood(p)
+   const note=p===peak(v)?stage?'Three Downs in four days. Both higher and lower guesses fit worse.':'Perfect fit to three days. Try using that forecast on day four.':
+    p<peak(v)?'Move right. A higher chance of Down would make this sequence more likely.':'Move left. We need to leave room for the Up day.'
+   return {display:v+'%',values:[['Sequence',f>0&&f<.00001?'<0.001%':percent(f,3)],['Log likelihood',f?number(Math.log(f),3):'−∞']],
+    hint:number(p,2)+'³'+(stage?' × '+number(1-p,2):'')+' gives the sequence chance. '+note}
+  }
+  return {source,draw,render}
+ }
+ const mathFigures={'likelihood':likelihoodProof,'distributions':dayProof,'vectors':vectorProof,}
