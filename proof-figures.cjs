@@ -7,6 +7,17 @@ const hitters=require('./isl-6.cjs').lessons[2].run(0,1)
 const groups=require('./mini-groups.cjs').data
 const foundation=require('./mini-foundations.cjs').data
 module.exports={
+ 'model-interpretation':{
+  data:require('./proof-shuffles.cjs'),
+  steps:[
+   ["Lend player 1 a different player’s years of experience. Leave their 130 hits and actual salary alone. Which donors change the prediction?",
+    "Count the possible donors","Borrow years from player",1,8,1,1,4,"Borrow from 4"],
+   ["Shift the years column one place at a time, wrapping around at the end. A square records one player receiving one donor’s years. How many shifts cover the board?",
+    "Why the average is exact","Shifts included",1,8,1,1,8,"All eight"],
+   ["Do the eight shifts also tell us how often a shuffle goes badly? Mark a cutoff for mean squared error. Compare the fraction reaching it among the eight shifts and among all 40,320 permutations.",
+    "Where the shortcut stops working","Error cutoff",0,1.4,0.05,0,1,"Try 1.00"]
+  ]
+ },
  'gradient-boosting':{
   data:(({groupSize,correction,residual})=>[groupSize,correction,residual])(require('./mini-models.cjs').data.boost(1,2).history[0]),
   steps:[

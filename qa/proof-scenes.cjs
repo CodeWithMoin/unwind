@@ -42,7 +42,7 @@ async function check(browser,chapter,id,width,inspect){
     if(Array.from(el.querySelectorAll('.votePatterns b')).some(b=>b.offsetTop!==b.parentNode.firstElementChild.offsetTop))throw Error('Vote pattern wrapped')
     const votes=Array.from(el.querySelectorAll('.voteDot[data-votes="1"]'),g=>Number(g.dataset.id))
     const labels=Array.from(el.querySelectorAll('.clusterPoint'),e=>e.dataset.group).join('')
-    results.push({v,dots,votes,labels,contributions:read('.kernelPart strong'),patterns:read('.votePatterns span'),parts:read('.deadlineClock div,.waitingGrid div').map(x=>x.trim()),values:read('.proofValues b'),cells:read('tbody td'),selected:read('.emphasis'),bars:Array.from(el.querySelectorAll('i[style]'),b=>parseFloat(b.style.width)),hint:read('.proofHint')[0]})
+    results.push({v,dots,votes,labels,grid:read('.loanCell[data-on="1"]').length,contributions:read('.kernelPart strong'),patterns:read('.votePatterns span'),parts:read('.deadlineClock div,.waitingGrid div').map(x=>x.trim()),values:read('.proofValues b'),cells:read('tbody td'),selected:read('.emphasis'),bars:Array.from(el.querySelectorAll('i[style]'),b=>parseFloat(b.style.width)),hint:read('.proofHint')[0]})
    }
    return results
   })

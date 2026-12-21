@@ -141,4 +141,56 @@
   }
   return {source,draw,render,duration:stage===2?2900:null}
  }
- const ensembleFigures={'gradient-boosting':boostProof,'random-forests':forestProof,'decision-trees':giniProof,}
+
+ function shuffleProof({moves,counts},stage){
+  const source=[
+   'Hitters · Five trees stay fixed. The dot shows player 1’s prediction in log pay. The dashed line marks their actual pay.',
+   'Rows are players, columns are donors. Red marks the latest shift. Start with everyone’s own years. MSE means mean squared error.',
+   'Each bar covers 0.05 of mean squared log error. Both rows use the same height scale. Colored bars count scores at or above the cutoff.'
+  ][stage]
+  const losses=moves.map((_,shift)=>total(moves.map((row,i)=>row[(shift+i)%8][3]))/8)
+  const average=total(losses)/8
+  const small=counts.map((_,i)=>losses.filter(n=>Math.floor(n*20)===i).length)
+  function draw(v){
+   if(!stage){
+    const x=t=>26+44*t,y=a=>107-(a-5.4)*64
+    return figureSvg(158,trace([[15,y(moves[0][0][2])],[345,y(moves[0][0][2])]],colors[1],true)+
+     moves[0].map(([years,p],i)=>spot(x(i),y(p),i+1===v?colors[0]:'#98978c',i+1===v?8:5)+labelAt(x(i),128,i+1)).join('')+
+     labelAt(14,18,'Predicted log pay','start')+labelAt(15,48,'Actual','start')+labelAt(179,153,'Donor number'))
+   }
+   if(stage===1){
+    const X=i=>52+21*i,Y=i=>35+i*20
+    return figureSvg(196,moves.map((row,i)=>labelAt(X(i),15,i+1)+labelAt(25,Y(i)+5,i+1)+row.map((_,j)=>{
+     const shift=(j-i+8)%8
+     return `<rect class="loanCell" data-on="${shift<v?1:0}" x="${X(j)-9}" y="${Y(i)-9}" width="18" height="18" rx="2" fill="${shift===v-1?colors[1]:shift<v?colors[0]:'#e5e3db'}"/>`
+    }).join('')).join('')+labelAt(293,53,'Donor '+v)+labelAt(293,80,'↓')+labelAt(293,106,'Player 1')+labelAt(293,132,moves[0][v-1][0]+' years'))
+   }
+   const X=i=>26+11*i
+   return figureSvg(184,[small,counts].map((dist,k)=>{
+    const y=76+k*79
+    return labelAt(12,y-60,k?'All 40,320 permutations':'Eight shifts','start')+
+     dist.slice(0,28).map((amount,i)=>{
+      const h=amount/(k?40320:8)*174
+      return `<rect x="${X(i)+1}" width="9" height="${h}" y="${y-h}" fill="${i>=Math.round(v*20)?colors[k]:'#c7c4b6'}"/>`
+     }).join('')+trace([[26,y],[334,y]],'#b7b5aa')+trace([[X(v*20),y-49],[X(v*20),y+2]],'currentColor',true)
+   }).join('')+labelAt(26,178,'0')+labelAt(180,178,'Error')+labelAt(334,178,'1.40'))
+  }
+  function render(v){
+   if(!stage){
+    const [years,p,a,loss]=moves[0][v-1]
+    return {display:'Player '+v,values:[['Years',years],['Prediction',number(p,3)],['Actual',number(a,3)]],
+     hint:`Squared gap ≈ ${number(loss,3)}. ${loss===moves[0][0][3]?'Player 1 takes the original branches. Try player 4.':'This prediction improved. What happened to the other seven players?'}`}
+   }
+   if(stage===1){
+    const current=total(losses.slice(0,v))/v
+    return {display:v+' of 8',values:[['Pairs',v*8+' / 64'],['Latest MSE',number(losses[v-1],3)],['Mean MSE',number(current,3)]],
+     hint:v===8?`Every pair appears once. Averaging over all 40,320 shuffles also gives ${number(average,3)}. Subtract the original ${number(losses[0],3)} to get importance ${number(average-losses[0],3)}.`:
+      `Each player has tried ${v} of 8 donors. The mean so far can still move. MSE is the average squared gap.`}
+   }
+   const i=Math.round(20*v),a=total(small.slice(i)),b=total(counts.slice(i))
+   return {display:number(v,2),values:[['Eight shifts',percent(a/8,2)],['All permutations',percent(b/40320,2)]],
+    hint:`${a} of 8 shifts and ${number(b)} of 40,320 permutations reach ${number(v,2)}. ${a*5040===b?'They agree here. Try 1.00.':'The mean uses individual pairs. Crossing a cutoff depends on which eight pairs occur together.'}`}
+  }
+  return {source,draw,render,duration:stage<2?3600:null}
+ }
+ const ensembleFigures={'model-interpretation':shuffleProof,'gradient-boosting':boostProof,'random-forests':forestProof,'decision-trees':giniProof,}
