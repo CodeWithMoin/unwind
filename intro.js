@@ -161,7 +161,7 @@ function testDays({hits,training,correct,baseline,bars,actualUp},[rule,n]){
  }
 }
 
-function clusters({points,rounds,labels},[k,reveal],frame){
+function clusters({points,rounds,labels},[k,reveal],frame,unused,selected=2){
  const index=Math.floor(frame/2),moving=frame%2===1
  const {centers,groups,next}=rounds[index],final=index===rounds.length-1
  const x=a=>195+a*2.25,y=b=>69-b*2.25
@@ -172,7 +172,7 @@ function clusters({points,rounds,labels},[k,reveal],frame){
   const [c,d]=newCenters[groups[i]]
   return line(x(a),y(b),x(c),y(d),colors[groups[i]],'opacity=".34"')
  }).join('')
- const dots=points.map(([a,b],i)=>`<circle cx="${x(a)}" cy="${y(b)}" r="4.4" fill="${colors[groups[i]]}" stroke="#fffdf8" stroke-width=".9"/>`).join('')
+ const dots=points.map(([a,b],i)=>`<circle data-probe="${i+1}" cx="${x(a)}" cy="${y(b)}" r="4.4" fill="${colors[groups[i]]}" stroke="#fffdf8" stroke-width=".9"/>`).join('')
  const diamonds=newCenters.map(([a,b],i)=>{
   const [c,d]=centers[i]
   const shift=moving?`style="--dx:${x(c)-x(a)}px;--dy:${y(d)-y(b)}px" class="shift"`:''
@@ -184,22 +184,41 @@ function clusters({points,rounds,labels},[k,reveal],frame){
   labels.forEach((t,i)=>{if(groups[i]===g)counts[t]=(counts[t]||0)+1})
   return `<p><b style="color:${colors[g]}">Group ${g+1}</b>　${Object.entries(counts).map(([t,n])=>t+' × '+n).join(', ')}</p>`
  }).join(''):''
- const first=rounds[0],distance=first.centers.map(([a,b])=>Math.hypot(a-points[1][0],b-points[1][1]))
- const [a,b]=first.next[0]
+ const i=selected-1,[px,py]=points[i],g=groups[i]
+ const distances=newCenters.map(([a,b])=>Math.hypot(a-px,b-py))
+ const nearest=distances.indexOf(Math.min(...distances))
+ const [cx,cy]=newCenters[nearest],[ax,ay]=newCenters[g]
+ const shift=nearest!==g
+ const moved=index>0&&rounds[index-1].groups[i]!==g
+ const ring=line(x(px),y(py),x(ax),y(ay),ink,'stroke-width="1.8"')+
+  (shift?line(x(px),y(py),x(cx),y(cy),ink,'stroke-width="2" stroke-dasharray="4 3"'):'')+
+  `<circle cx="${x(px)}" cy="${y(py)}" r="8" fill="none" stroke="white" stroke-width="4"/><circle cx="${x(px)}" cy="${y(py)}" r="8" fill="none" stroke="${ink}" stroke-width="2"/>`
+ const detail=shift?`Group ${nearest+1} is now closer (${fmt(distances[nearest],2)} vs ${fmt(distances[g],2)}). Press → to switch.`:
+  moved&&!moving?`Switched from group ${rounds[index-1].groups[i]+1} to ${g+1}.`:
+  `Group ${g+1} is closest.`
+ const name='Sample '+selected+(reveal?' · '+labels[i]:'')+' · Group '+(g+1)
+ const [a,b]=rounds[0].next[0]
+ const compare=distances.map((d,j)=>`<span class="${j===nearest?'closest':''}">G${j+1}<b>${fmt(d,2)}</b></span>`).join('')
+ const math=`Distance from sample ${selected} to center ${nearest+1} ≈ √((${fmt(px,2)} − (${fmt(cx,2)}))² + (${fmt(py,2)} − (${fmt(cy,2)}))²) ≈ ${fmt(distances[nearest],2)}. Rounded coordinates.`
  return {
   caption:'NCI60 · 64 cell lines',
   summary:`Round ${index+1} · ${status}`,
-  body:`<div class="round"><b>Round ${index+1}</b> ${status}</div>`+
-   svg('K-means on two PCA coordinates. '+status+'. Group sizes '+members.join(', '),links+dots+diamonds,220)+
-   `<div class="groupCounts">${members.map((n,i)=>`<span style="color:${colors[i]}">${i+1} · <b>${n}</b></span>`).join('')}</div>`+
-   key('● Cell line　◇ Group center　·　Group sizes above'),
+  body:`<div class="round"><b>Round ${index+1} of ${rounds.length}</b> ${status}</div>`+
+   svg('K-means on two PCA coordinates. '+status+'. Group sizes '+members.join(', '),links+dots+diamonds+`<g pointer-events="none">${ring}</g>`,220)+
+   `<div class="groupCounts">${members.map((n,i)=>`<button type="button" data-probe="${groups.indexOf(i)+1}" style="color:${colors[i]}" aria-pressed="${i===g}" aria-label="G${i+1} · ${n} samples. Inspect group ${i+1}">G${i+1} · <b>${n}</b></button>`).join('')}</div>`+
+   key('◇ Center　● Sample　·　G1 = group 1 and its size')+
+   `<div class="cellFollow"><b>${name}</b> (${members[g]} samples) · ${detail}</div><div class="sampleRange"><span>1</span>Slide to inspect a sample<span>64</span></div>`,
+  probe:{name:'Inspect cell sample',min:1,max:points.length,value:selected,description:name+'. '+detail},
+  evidence:['Compare distances to all '+k+' centers',`<div class="centerGaps">${compare}</div><p>${math}</p><p>Distances use only the two map coordinates. They retain about 18% of the variation across 6,830 measurements.</p>`],
   labels:lists,
   math:['6,830 gene readings per cell line → 2 coordinates per dot. K-means sees only these two numbers.',
-   `From dot 2 the first distances are ${distance.map(d=>fmt(d)).join(', ')}. The shortest sends it to group ${first.groups[1]+1}.`,
+   math,
    `In round 1, group 1 averages ${fmt(a)} horizontally and ${fmt(b)} vertically. All centers stop moving in round ${rounds.length}.`]
  }
 }
 
+// Label inspection must keep the current K and pause at exactly the same frame.
+clusters.trial=(data,[k])=>({values:[k,1],why:`Revealing types keeps all ${k} groups unchanged at this step. A dot can still switch when a center moves. Only the two map coordinates decide which group it joins.`})
 const examples=window.lessonCharts?.({blue,red,green,ink,fmt,label,line,svg,headline,key})||{
  'wage-regression':[wage,'',['Rise','Fall']],
  'market-classification':[market,'', ['Up','Down']],
@@ -325,6 +344,7 @@ window.introLesson=(root,{q,apply})=>{
   choices.forEach(b=>b.setAttribute('aria-pressed',String(btn===b)))
   if(draw===market)return answerMarket(i)
   if(draw===wage)return answerWage(i)
+  if(isMap)holdMap=true
   const trial=draw.trial?.(data,params)
   const reply=(i===correct?'Right. ':'Look again. ')+(trial?.why??why)
   view.classList.remove('adjusting')
@@ -337,8 +357,8 @@ window.introLesson=(root,{q,apply})=>{
  mobile.setAttribute('aria-hidden','true')
  q('#roomControls').before(mobile)
  const play=q('.playMap')
- let probe,probeValue
- q('#roomReset').addEventListener('click',()=>{probeValue=undefined})
+ let probe,probeValue,holdMap=false
+ q('#roomReset').addEventListener('click',()=>{probeValue=undefined;holdMap=false})
  let day=1
  function inspectDay(number){
   const slider=q('.inspectDay input')
@@ -357,9 +377,41 @@ window.introLesson=(root,{q,apply})=>{
  let data,params,stage,step,frame=0,last=0,timer,visible=false,auto=false
  const replay=draw.mount?.({root,view,apply,motion,inputs:()=>params,stage:()=>stage})
  // The standard buttons and range controls remain the keyboard equivalents.
+ if(isMap){
+  // The chapter builds its segmented controls after this view mounts.
+  root.addEventListener('click',e=>{if(e.target.closest('.modeChoices'))holdMap=true},true)
+  const switcher=document.createElement('button')
+  switcher.className='mapSwitch'
+  switcher.textContent='Find a dot about to switch →'
+  switcher.onclick=()=>{
+   for(let j=1;j<data.rounds.length;j++){
+    const position=data.rounds[j].groups.findIndex((g,i)=>g!==data.rounds[j-1].groups[i])
+    if(position<0)continue
+    probeValue=position+1
+    pause()
+    frame=2*j-1
+    render()
+    break
+   }
+  }
+  q('.transport').after(switcher)
+ }
  q('.picture').onclick=e=>{
+  if(isMap&&e.target.closest('svg')&&!e.target.closest('[data-probe]')){
+   const plot=e.target.closest('svg')
+   const pt=new DOMPoint(e.clientX,e.clientY).matrixTransform(plot.getScreenCTM().inverse())
+   const dots=Array.from(plot.querySelectorAll('circle[data-probe]'))
+   const ds=dots.map(d=>Math.hypot(pt.x-d.cx.baseVal.value,pt.y-d.cy.baseVal.value))
+   const min=Math.min(...ds)
+   if(min<=15){
+    probe.value=dots[ds.indexOf(min)].dataset.probe
+    probe.dispatchEvent(new Event('input'))
+   }
+   return
+  }
   const point=e.target.closest('[data-probe]')
   if(point?.tagName==='BUTTON'){
+   if(isMap)pause()
    probeValue=Number(point.dataset.probe)
    render()
    q('button[data-probe="'+probeValue+'"]')?.focus({preventScroll:true})
@@ -446,6 +498,7 @@ window.introLesson=(root,{q,apply})=>{
     probe.className='chartProbe'
     probe.oninput=()=>{
      probeValue=probe.valueAsNumber
+     if(isMap)pause()
      if(draw.seek){
       pause()
       frame=draw.seek(data,probeValue)
@@ -532,6 +585,12 @@ window.introLesson=(root,{q,apply})=>{
    if(playback){
     last=playback.last?playback.last(out):out.rounds.length*2-(isMap?2:1)
     const follow=stage==='explore'&&draw.seek&&probeValue!==undefined
+    if(isMap&&holdMap){
+     holdMap=false
+     frame=Math.min(frame,last)
+     render()
+     return
+    }
     auto=!follow&&last>0&&stage==='explore'&&(!isMap||!inputs[1])&&!motion.matches
     frame=follow?draw.seek(data,probeValue):auto?0:isMap?(step===1?0:last):(step===0||step===1?Math.min(step,last):last)
     if(auto&&visible){start();return}

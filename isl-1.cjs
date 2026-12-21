@@ -88,7 +88,7 @@ module.exports={
   slug:'gene-expression-clustering',concept:'Clustering',topic:'Find groups of cells',
   title:'Which cell samples look alike?',
   summary:'Clustering finds groups without an answer key. Each dot is one of 64 samples of lab-grown cells. We can group them by which genes are active.',
-  prompt:'Watch each dot join its nearest diamond. The diamond then moves to the middle of its group. Try another group count or reveal the known labels.',
+  prompt:'Each dot joins its nearest diamond. The diamond moves to the middle of its group. Pick a dot to follow it, then reveal its recorded type.',
   controls:[['Number of groups',2,5,1,4,''],['What to show',0,1,1,0,'',['Groups','Reveal labels']]],
   run:function run(k,reveal){
     // Two coordinates per cell line, calculated before clustering.
