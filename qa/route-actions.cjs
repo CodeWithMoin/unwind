@@ -1,10 +1,10 @@
 // Playwright uses a temporary profile. Never read or change a learner's actual progress.
-const {chromium}=require('playwright'),assert=require('node:assert/strict')
+const launch=require('./launch.cjs'),assert=require('node:assert/strict')
 const clean=!!process.env.SITE_URL
 const root=process.env.SITE_URL||require('node:url').pathToFileURL(require('node:path').resolve('dist')+'/').href
 const target=(name,hash='')=>new URL((clean?name:name+'.html')+hash,root).href
 ;(async()=>{
- const browser=await chromium.launch({channel:'chrome'})
+ const browser=await launch()
  try{
   for(const width of [1366,390]){
    const p=await browser.newPage({viewport:{width,height:820},reducedMotion:'reduce'})

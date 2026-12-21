@@ -1,9 +1,9 @@
 // Exercise the course plan and the homepage in a disposable Chrome context.
-const {chromium}=require('playwright'),assert=require('node:assert/strict'),path=require('node:path')
+const launch=require('./launch.cjs'),assert=require('node:assert/strict'),path=require('node:path')
 const home=process.env.SITE_URL||require('node:url').pathToFileURL(path.resolve('dist/index.html')).href
 const course=new URL(process.env.SITE_URL?'course':'course.html',home).href
 ;(async()=>{
- const b=await chromium.launch({channel:'chrome'})
+ const b=await launch()
  try{
   for(const width of [1366,390,320,812]){
    const p=await b.newPage({viewport:{width,height:width<500?820:768},reducedMotion:'reduce'})

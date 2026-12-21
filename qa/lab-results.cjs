@@ -1,4 +1,4 @@
-const {chromium}=require('playwright')
+const launch=require('./launch.cjs')
 const assert=require('node:assert/strict'),path=require('node:path')
 const base=process.env.SITE_URL||require('node:url').pathToFileURL(path.resolve('dist')+'/').href
 const labs=['regression','classification','trees','clustering','pca','descent']
@@ -88,7 +88,7 @@ function verify({lab,train,test,labels,centers,axis,params,method},body,table,cu
  }
 }
 ;(async()=>{
- const browser=await chromium.launch({channel:'chrome'})
+ const browser=await launch()
  try{
   for(const width of [1366,390,320,768]){
    const page=await browser.newPage({viewport:{width,height:width===320?610:768},reducedMotion:'reduce',hasTouch:width<768})

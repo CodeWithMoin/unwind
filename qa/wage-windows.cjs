@@ -1,10 +1,10 @@
-const {chromium}=require('playwright')
+const launch=require('./launch.cjs')
 const {pathToFileURL}=require('node:url')
 const path=require('node:path')
 const assert=require('node:assert/strict')
 const url=process.env.INTRO_URL||pathToFileURL(path.resolve('dist/isl-introduction.html')).href
 ;(async()=>{
- const browser=await chromium.launch({channel:'chrome'})
+ const browser=await launch()
  try{
   for(const [width,height] of [[1366,768],[390,844],[320,568]]){
    const p=await browser.newPage({viewport:{width,height},hasTouch:width<500,reducedMotion:'reduce'})

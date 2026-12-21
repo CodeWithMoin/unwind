@@ -1,5 +1,5 @@
 // Set SITE_URL to check the same journey online.
-const {chromium}=require('playwright')
+const launch=require('./launch.cjs')
 const assert=require('node:assert/strict')
 const local=require('node:path').resolve(process.argv[2]||'dist','classification.html')
 const url=process.env.SITE_URL?new URL('classification',process.env.SITE_URL).href:require('node:url').pathToFileURL(local).href
@@ -10,7 +10,7 @@ const url=process.env.SITE_URL?new URL('classification',process.env.SITE_URL).hr
 const expectedErrors=[[0,31],[0,25],[0,20],[0,11],[0,10],[0,7],[0,5],[0,3],[0,2],[3,1],[3,1],[3,0],[5,0],[8,0],[9,0],[20,0],[31,0]]
 const reference=[[144,73],[135,75],[125,79],[126,82],[127,82],[122,84],[121,84],[123,84]]
 ;(async()=>{
- const browser=await chromium.launch({channel:'chrome'})
+ const browser=await launch()
  try{
   for(const [width,height] of [[1366,768],[390,844],[320,640]]){
    const page=await browser.newPage({viewport:{width,height},hasTouch:width<500,reducedMotion:'reduce'})

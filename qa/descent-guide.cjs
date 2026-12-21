@@ -1,10 +1,10 @@
 // Recalculate the displayed updates using central differences of the loss.
-const {chromium}=require('playwright')
+const launch=require('./launch.cjs')
 const assert=require('node:assert/strict')
 const local=require('node:path').resolve(process.argv[2]||'dist','descent.html')
 const url=process.env.SITE_URL?new URL('descent',process.env.SITE_URL).href:require('node:url').pathToFileURL(local).href
 ;(async()=>{
- const browser=await chromium.launch({channel:'chrome'})
+ const browser=await launch()
  try{
   for(const [width,height] of [[1366,768],[390,844],[320,640]]){
    const page=await browser.newPage({viewport:{width,height},hasTouch:width<500,reducedMotion:'reduce'})

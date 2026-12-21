@@ -2,7 +2,7 @@
 // Reference values from numpy.polyfit on the Auto sample shown in ISL 5,
 // split C, first ten cars in each part. See qa/resampling-data.py.
 const assert=require('node:assert/strict')
-const {chromium}=require('playwright')
+const launch=require('./launch.cjs')
 const local=require('node:path').resolve(process.argv[2]||'dist','regression.html')
 const url=process.env.SITE_URL?new URL('regression',process.env.SITE_URL).href:require('node:url').pathToFileURL(local).href
 const train=[[68,31.5],[170,16],[145,13],[85,19.8],[71,31.9],[145,13],[65,31],[150,13],[140,16],[98,18.5]]
@@ -12,7 +12,7 @@ function predict(rows,power){
  return my+(power-mx)*sum((x,y)=>(x-mx)*(y-my))/sum(x=>(x-mx)**2)
 }
 ;(async()=>{
- const browser=await chromium.launch({channel:'chrome'})
+ const browser=await launch()
  try{
   for(const [width,height] of [[1366,768],[390,844],[320,640]]){
    const page=await browser.newPage({viewport:{width,height},hasTouch:width<500,reducedMotion:'reduce'})

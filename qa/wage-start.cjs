@@ -1,10 +1,10 @@
 // After building dist, run node qa/wage-start.cjs or set COURSE_URL to a deployed foundations page.
-const {chromium}=require('playwright')
+const launch=require('./launch.cjs')
 const assert=require('node:assert/strict')
 const path=require('node:path')
 const url=process.env.COURSE_URL||require('node:url').pathToFileURL(path.resolve('dist/course-data-foundations.html')).href
 ;(async()=>{
- const b=await chromium.launch({channel:'chrome'})
+ const b=await launch()
  try{
   for(const width of [1366,390,320]){
    const p=await b.newPage({viewport:{width,height:820},reducedMotion:'reduce'})

@@ -210,6 +210,8 @@ node qa/legacy-walk.cjs dist
 node qa/audit/audit.cjs dist
 ```
 
+The six classical guide tests, Wage exercises, `home-path`, `route-actions`, `lab-summary` and `lab-results` use Chrome by default. To run them with another Playwright engine, install it first with `npx playwright install webkit` or `npx playwright install firefox`. Then set `UNWIND_BROWSER` to `webkit` or `firefox`, for example `UNWIND_BROWSER=webkit node qa/lab-results.cjs`. Engine emulation does not certify a particular phone or Safari version.
+
 Use `AXE=1 node qa/lab-results.cjs` to check the open score dialogs. The homepage, dynamic link and lab result tests also accept `SITE_URL` pointing at a clean-URL origin with a trailing slash. They use isolated browser contexts. Finish the build before starting browser checks and use a separate output directory when building another version during a test run.
 
 The audit writes axe.json with both violations and unresolved checks. For an HTTP pass with the local server running, use the command below in a second terminal.

@@ -1,9 +1,9 @@
-const {chromium}=require('playwright')
+const launch=require('./launch.cjs')
 const assert=require('node:assert/strict')
 const base=process.env.SITE_URL||require('node:url').pathToFileURL(require('node:path').resolve('dist')+'/').href
 const labs=['regression','classification','trees','clustering','pca','descent']
 ;(async()=>{
- const browser=await chromium.launch({channel:'chrome'})
+ const browser=await launch()
  try{
   for(const width of [390,320,720,1366]){
    const page=await browser.newPage({viewport:{width,height:width===320?610:768},reducedMotion:'reduce',hasTouch:width<768})
