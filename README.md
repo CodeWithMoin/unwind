@@ -63,7 +63,7 @@ node qa/plan-feedback.cjs
 
 The tree exercises call the Chapter 8 fitting code directly. The tree reference check below compares the eight cyclic shifts with all 40,320 permutations of each held-out column.
 
-The grouping exercises reuse eight NCI60 samples from ISL Chapter 10. Run `python3 qa/course-groups.py` with NumPy, SciPy and scikit-learn to compare K-means updates, tree cuts and density assignments. Run `python3 qa/course-structure.py INPUT` with NumPy, pandas and rdata to check mixture responsibilities, projections and both anomaly rankings against the USArrests and Default inputs listed below. The browser needs none of those libraries.
+The grouping exercises reuse eight NCI60 samples from ISL Chapter 10. The DBSCAN border example expands to all 64 samples in the same two-dimensional projection. The rounded scores in `nci60-map.json` are regenerated and checked by `qa/unsupervised-data.py` using the ISLR data below. Run `python3 qa/course-groups.py` with NumPy, SciPy and scikit-learn to compare K-means updates, tree cuts and density assignments. Run `python3 qa/course-structure.py INPUT` with NumPy, pandas and rdata to check mixture responsibilities, projections and both anomaly rankings against the USArrests and Default inputs listed below. The browser needs none of those libraries.
 
 ## ISL Chapter 1
 

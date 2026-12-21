@@ -7,6 +7,17 @@ const hitters=require('./isl-6.cjs').lessons[2].run(0,1)
 const groups=require('./mini-groups.cjs').data
 const foundation=require('./mini-foundations.cjs').data
 module.exports={
+ 'dbscan':{
+  data:require('./nci60-map.json'),
+  steps:[
+   ["Give sample 4 a circle of reach. It already counts itself. Which two other samples does it need to reach to become a core point when the minimum is three?",
+    "Identify the neighbors of 4 and 5","Radius",12,20,0.01,14,18,"Try 18"],
+   ["Keep radius 18. Start at 7. Can the group reach 5 through 4? Raise the minimum count from three to four. Distances stay fixed. Who loses permission to pass the connection on?",
+    "Trace the path through sample 4","Minimum count",2,8,1,3,4,"Require four"],
+   ["Use all 64 samples in the same projection. Now 61 touches two separate groups. Which one gets it? Change the order in which the algorithm visits samples.",
+    "Why a border can belong to either group","Visit order",0,1,1,0,1,"Reverse order"]
+  ]
+ },
  'hierarchical-clustering':{
   data:groups.distances.slice(0,3).map(row=>row.slice(3)),
   steps:[

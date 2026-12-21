@@ -54,3 +54,18 @@ for minimum,cases in zip([2,3,4],js['dbscan']):
             expected='Noise' if model.labels_[j]<0 else 'Core' if j in model.core_sample_indices_ else 'Border'
             assert case['types'][j]==expected
 print('PASS 15 K-means stages, 183 cuts and 105 DBSCAN fits including 840 point roles')
+
+# Trace a genuinely ambiguous border on the same projection extended to all 64.
+pc=np.array(json.loads((Path(__file__).resolve().parents[1]/'nci60-map.json').read_text()))
+np.testing.assert_array_equal(pc[:8],x)
+for direction in [1,-1]:
+    model=DBSCAN(eps=12,min_samples=4).fit(pc[::direction])
+    labels=model.labels_[::direction]
+    ids=np.arange(64)[::direction][model.core_sample_indices_]
+    assert 60 not in ids and 55 in ids and 63 in ids
+    assert set(labels)=={-1,0,1,2,3}
+    assert labels[55]!=labels[63]
+    assert labels[60]==labels[55 if direction==1 else 63]
+    sizes=[int(sum(labels==labels[i])) for i in (55,63)]
+    assert sizes==([4,5] if direction==1 else [3,6])
+print('PASS full NCI60 projection, sample 61 joins different groups under reversed traversal')

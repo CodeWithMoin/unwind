@@ -52,6 +52,11 @@ x = (data-data.mean(axis=0))/data.std(axis=0, ddof=1)
 v, u = np.linalg.eigh(x @ x.T)
 pc = u[:, -1:-3:-1] * np.sqrt(v[-1:-3:-1])
 pc *= np.sign(pc[0])
+full_map = Path(__file__).resolve().parents[1]/'nci60-map.json'
+if '--write' in sys.argv:
+    full_map.write_text('[\n  '+',\n  '.join(json.dumps(row, separators=(',', ':')) for row in pc.round(2).tolist())+'\n]\n')
+else:
+    np.testing.assert_array_equal(json.loads(full_map.read_text()), pc.round(2))
 p = pc[:8].round(2)  # Same teaching map as in chapter 1.
 sample = x[:8]
 euclidean = np.linalg.norm(sample[:,None,:] - sample[None,:,:], axis=2)

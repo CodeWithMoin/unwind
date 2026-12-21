@@ -172,7 +172,9 @@ module.exports=({read,put,has,ic,page,lesson,search,esc,names})=>{
  if(has('design-cases.cjs'))require('./design.cjs')({pageFor,esc,search,link,fmt})
  put('course.css',read('course.css'))
  const boards=['foundations','models','ensembles','evaluation','structure'].map(name=>read('proof-'+name+'.js')).join('\n')
+ const groupMethods=require('./mini-groups.cjs').calculate.toString()
  const interactiveProofs=read('proof-figures.js').replace('//THEORY_BOARDS',()=>boards)
+  .replace('/*GROUP_METHODS*/null',()=>groupMethods)
  put('course.js',read('course.js').replace('COURSEIDS',()=>encode(links))+'\n'+interactiveProofs)
  const worked=['foundations','math','regression','classification','groups','structure','models','evaluation','audit','stat','applied','decisions'].map(name=>{
   const mini=require('./mini-'+name+'.cjs')
