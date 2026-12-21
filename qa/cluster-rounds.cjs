@@ -100,6 +100,7 @@ async function checkJoins(page,width){
 }
 async function checkRanks(page,width){
  const r=page.locator('#choosing-a-distance')
+ assert.match(await r.locator('.neighborMap').innerText(),/Red line = 2D projection/)
  const states=await r.evaluate(root=>{
   const q=s=>root.querySelector(s)
   const results=[]
@@ -112,18 +113,20 @@ async function checkRanks(page,width){
      results.push([i,j,m,[...root.querySelectorAll('.rankChoices button')].map(button=>+button.dataset.probe),
        q('.rankRead').innerText,q('.rankChoices [aria-pressed=true]').textContent,document.documentElement.scrollWidth,
        q('.distanceParts span').textContent,parseFloat(q('.distanceBar i').style.width),
-       q('[data-follow-link]')?.getAttribute('x2')??null,q('[data-follow-link]')?.getAttribute('y2')??null])
+       q('[data-follow-link]')?.getAttribute('x2')??null,q('[data-follow-link]')?.getAttribute('y2')??null,
+       q('circle[r="13"]')?.getAttribute('stroke')])
     })
    }
   }
   return results
  })
  assert.equal(states.length,168)
- for(const [i,j,m,ids,read,pressed,w,parts,share,linkX,linkY] of states){
+ for(const [i,j,m,ids,read,pressed,w,parts,share,linkX,linkY,ringColor] of states){
   const o=lessons[4].run(i,m)
   assert.equal(w,width)
   assert.deepEqual(ids,o.order.map(p=>p.id))
   assert.equal(pressed,String(j))
+  assert.equal(ringColor,'#126857')
   if(j===o.winners[m])assert.equal(linkX,null)
   else{
    const [x,y]=o.points[j-1]
