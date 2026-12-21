@@ -2,7 +2,7 @@
 ;(()=>{
  const sheet=$('scoreSheet')
  const fixed=(v,n=3)=>Math.abs(v)>1e5?v.toExponential(2):v.toFixed(n)
- const pct=v=>(100*v).toFixed(1)+'%'
+ const pct=(v,d=1)=>(100*v/d).toFixed(1)+'%'
  const title=s=>`<h2 id="scoreTitle">${s}</h2>`
  const calc=s=>`<div class="calculation">${s}</div>`
  const section=(label,s)=>`<h3>${label}</h3><p>${s}</p>`
@@ -34,19 +34,47 @@
    more('Inspect the largest test miss',gap+`<p>This one point accounts for ${pct(total?residuals[j]**2/total:0)} of the total squared test error. Compare the largest miss with RMSE.</p>`)
  }
  function classification(){
-  const {test}=points
-  const counts=[[0,0],[0,0]]
-  test.forEach(({x,y,c})=>counts[c][Number(model.predict(x,y)>=.5)]++)
-  const [[tn,fp],[fn,tp]]=counts,denom=2*tp+fp+fn
-  const [accuracy,f1]=ML.metrics(model,test)
   return title('Which guesses went wrong?')+
-   `<p>The model got <b>${tn+tp} of ${test.length}</b> test dots right. That gives ${accuracy[1]} accuracy. Read across each row to see where it sent the dots.</p>
-    <table aria-label="Test confusion matrix"><thead><tr><th>Truth</th><th>Guessed A</th><th>Guessed B</th></tr></thead><tbody>
-    <tr><th>Actual A</th><td class="hit">${tn}</td><td class="missed">${fp}</td></tr>
-    <tr><th>Actual B</th><td class="missed">${fn}</td><td class="hit">${tp}</td></tr></tbody></table>`+
-   section('How well did it find B?',`It found ${tp} B dots, missed ${fn} and raised ${fp} false alarms. F1 balances finding B with being right when it says B. Accuracy counts all ${tn} correct A guesses too. F1 leaves them out.`)+
-   calc(denom?`F1 = 2 × ${tp} ÷ (2 × ${tp} + ${fp} + ${fn}) ≈ ${f1[1]}`:'F1 is undefined here. There are no actual or predicted B dots.')+
-   more('Precision, recall and the cutoff',`<p>Precision asks how many B predictions were right. ${tp+fp?pct(tp/(tp+fp)):'Undefined with no B predictions'}.</p><p>Recall asks how many real B dots were found. ${tp+fn?pct(tp/(tp+fn)):'Undefined with no real B dots'}.</p><p>The lab calls a score of 0.5 or above B. A score can rank examples without being a reliable probability. If a miss costs more than a false alarm, compare cutoffs on validation data.</p>`)
+   `<p>Call a dot B if its score reaches the cutoff. Raise it and watch for missed B dots. The chart stays at 0.50.</p>
+   <div class="resultSlider">
+    <label for="previewCut">B cutoff <output id="cutLabel" for="previewCut">0.50</output></label>
+    <button class="minor" id="cutReset">Reset</button>
+    <input type="range" id="previewCut" min="0" max="1" step="0.01" value="0.50">
+   </div>
+   <p id="cutChange" aria-live="polite" aria-atomic="true"></p>
+   <table aria-label="Test confusion matrix"><thead><tr><th>Truth</th><th>Guessed A</th><th>Guessed B</th></tr></thead><tbody>
+    <tr><th>Actual A</th><td class="hit"></td><td class="missed"></td></tr>
+    <tr><th>Actual B</th><td class="missed"></td><td class="hit"></td></tr></tbody></table>
+   <div id="cutMath"></div>`+
+   more('Precision, recall and the cutoff',`<div id="cutDetails"></div><p>Only the rule changes. The scores stay fixed. A score can rank examples without being a reliable probability. Choose a cutoff on validation data using the costs of misses and false alarms, then evaluate it on fresh data.</p>`)
+ }
+ function previewClass(){
+  const scores=points.test.map(({x,y,c})=>[model.predict(x,y),c])
+  const counts=cut=>{
+   const bins=[0,0,0,0]
+   for(const [score,truth] of scores)bins[2*truth+Number(score>=cut)]++
+   return bins
+  }
+  const [,baseFP,baseFN]=counts(.5)
+  const slider=$('previewCut')
+  const delta=n=>n>0?'+'+n:String(n)
+  function update(){
+   const cut=slider.valueAsNumber
+   const bins=counts(cut)
+   const [tn,fp,fn,tp]=bins,denom=2*tp+fp+fn
+   $('cutLabel').textContent=fixed(cut,2)
+   const changed=fp!==baseFP||fn!==baseFN
+   $('cutChange').textContent=cut===.5?'At the lab cutoff, '+fp+' false alarms and '+fn+' missed B dots.':
+    changed?'Compared with 0.50, false alarms '+delta(fp-baseFP)+' and missed B dots '+delta(fn-baseFN)+'.':'Same guesses as at 0.50. No scores crossed the cutoff.'
+   sheet.querySelectorAll('td').forEach((cell,i)=>cell.textContent=bins[i])
+   $('cutMath').innerHTML=`<p>${tn+tp} of ${scores.length} test dots right · <b>${pct(tp+tn,scores.length)} accuracy</b></p>`+
+    section('How well did it find B?',`It found ${tp} B dots, missed ${fn} and raised ${fp} false alarms. F1 balances finding B with being right when it says B. Accuracy counts all ${tn} correct A guesses too. F1 leaves them out.`)+
+    calc(denom?`F1 = 2 × ${tp} ÷ (2 × ${tp} + ${fp} + ${fn}) ≈ ${fixed(2*tp/denom)}`:'F1 is undefined here. There are no actual or predicted B dots.')
+   $('cutDetails').innerHTML=`<p>Precision asks how many B predictions were right. ${tp+fp?tp+' of '+(tp+fp)+' · '+pct(tp,tp+fp):'Undefined with no B predictions'}.</p><p>Recall asks how many real B dots were found. ${tp+fn?tp+' of '+(tp+fn)+' · '+pct(tp,tp+fn):'Undefined with no real B dots'}.</p>`
+  }
+  slider.oninput=update
+  $('cutReset').onclick=()=>{slider.value=.5;update()}
+  update()
  }
  function clustering(){
   const {labels,method,centers,params}=model
@@ -90,6 +118,7 @@
  }
  $('explainScores').onclick=()=>{
   $('scoreBody').innerHTML=explanations[lab]()+dataNote()
+  if($('previewCut'))previewClass()
   sheet.showModal()
   sheet.scrollTop=0
  }

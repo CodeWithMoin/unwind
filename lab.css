@@ -318,3 +318,11 @@ body.isStory:has(#chart) #toolbar :is(#reset,a.action){display:none}
  #scoreBody :is(th,td){padding-inline:3px}
  #inspector #results .across{flex-wrap:wrap}
 }
+.resultSlider{display:grid;grid-template-columns:1fr auto;align-items:center;gap:1px 12px;margin:8px 0 6px}
+.resultSlider label{font-size:15px;font-weight:550}
+.resultSlider output{font:15px var(--mono);color:var(--ice)}
+.resultSlider .minor{color:var(--ice);min-height:36px;font-size:14px}
+.resultSlider input{grid-column:1/-1;width:100%;height:30px;margin:0;accent-color:var(--rust);cursor:pointer}
+#scoreBody #cutChange{font-size:15px;color:#384f65;font-variant-numeric:tabular-nums;min-height:3em}
+#scoreBody table[aria-label="Test confusion matrix"]{table-layout:fixed}
+#scoreBody table[aria-label="Test confusion matrix"] th:first-child{width:29%}

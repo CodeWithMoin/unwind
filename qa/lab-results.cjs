@@ -4,7 +4,7 @@ const base=process.env.SITE_URL||require('node:url').pathToFileURL(path.resolve(
 const labs=['regression','classification','trees','clustering','pca','descent']
 const sum=xs=>xs.reduce((a,b)=>a+b,0)
 const square=x=>x*x
-function verify({lab,train,test,labels,centers,axis,params,method},body,table){
+function verify({lab,train,test,labels,centers,axis,params,method},body,table,cut=.5){
  const check=v=>assert(body.includes(v),v+' missing in '+body)
  if(['regression','descent'].includes(lab)){
   const errors=test.map(p=>p.y-p.pred)
@@ -19,11 +19,13 @@ function verify({lab,train,test,labels,centers,axis,params,method},body,table){
    check((1-sum(errors.map(square))/sum(test.map(p=>square(p.y-mu)))).toFixed(3))
   }
  }else if(['classification','trees'].includes(lab)){
-  const matrix=Array.from({length:4},(_,i)=>test.filter(p=>2*p.c+Number(p.pred>=.5)===i).length)
+  const matrix=Array.from({length:4},(_,i)=>test.filter(p=>2*p.c+Number(p.pred>=cut)===i).length)
   assert.deepEqual(table.map(Number),matrix)
   const [tn,fp,fn,tp]=matrix
   check(((tn+tp)*100/test.length).toFixed(1)+'%')
   check((2*tp/(2*tp+fp+fn)).toFixed(3))
+  check(tp+fp?(100*tp/(tp+fp)).toFixed(1)+'%':'Undefined with no B predictions')
+  check((100*tp/(tp+fn)).toFixed(1)+'%')
  }else if(lab==='clustering'){
   const groups=new Set(labels.filter(i=>i>=0))
   const noise=labels.filter(i=>i<0).length
@@ -92,6 +94,25 @@ function verify({lab,train,test,labels,centers,axis,params,method},body,table){
       return {lab,method,axis,labels,centers,params,train:points.train.map(add),test:points.test.map(add)}
      })
      verify(data,await sheet.innerText(),await sheet.locator('td').allTextContents())
+     if(['classification','trees'].includes(id)){
+      const trials=await page.evaluate(()=>{
+       const original=model,input=document.querySelector('#previewCut')
+       const samples=Array.from({length:101},(_,i)=>{
+        input.value=i/100
+        input.dispatchEvent(new Event('input',{bubbles:true}))
+        return [document.querySelector('#scoreSheet').textContent,
+         Array.from(document.querySelectorAll('#scoreSheet td'),el=>el.textContent),input.valueAsNumber]
+       })
+       if(model!==original)throw Error('cutoff refitted the model')
+       return samples
+      })
+      for(const sample of trials)verify(data,...sample)
+      await page.locator('#previewCut').press('Home')
+      assert.equal(await page.locator('#cutLabel').textContent(),'0.00')
+      await page.locator('#cutReset').click()
+      assert.equal(await page.locator('#cutLabel').textContent(),'0.50')
+      verify(data,await sheet.innerText(),await sheet.locator('td').allTextContents())
+     }
      assert.equal(await sheet.evaluate(el=>el.scrollWidth-el.clientWidth),0)
      assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth-innerWidth),0)
      if(process.env.AXE&&!i){
@@ -107,7 +128,7 @@ function verify({lab,train,test,labels,centers,axis,params,method},body,table){
     }
    }
    assert.deepEqual(errors,[])
-   console.log('PASS',cases,'live result calculations, disclosure, overflow, focus and close at',width)
+   console.log('PASS',cases,'fits, 707 cutoffs, disclosure, overflow, focus and close at',width)
    await page.close()
   }
  }finally{await browser.close()}
