@@ -44,4 +44,41 @@
   }
   return {source,draw,render}
  }
- const appliedFigures={'forecasting':horizonProof,}
+
+ function rankProof(top,stage){
+  const source=[
+   'Original list from 100-dimensional cosine similarity. “Sport” is a teaching label. Reordering the results leaves each similarity unchanged.',
+   'Points reward sports near the top. A perfect order for these three puts tournament last. The normalized score (NDCG) divides by the best possible points.',
+   'First three stay fixed. The ideal list can draw from all eligible words. Recall counts the share of eligible sports found.'
+  ][stage]
+  const sport=r=>r.kind==='Sports',weight=i=>1/Math.log2(2+i)
+  function result(v){
+   const list=top.slice(0,3)
+   if(stage<2){
+    const [word]=list.splice(stage?1:2,1)
+    list.splice(v-1,0,word)
+   }
+   const pool=top.slice(0,stage===2?v:3)
+   const best=pool.filter(sport)
+   const score=xs=>total(xs.slice(0,3).map((item,i)=>sport(item)?weight(i):0))
+   return {list,best,points:score(list),ideal:score(best)}
+  }
+  function draw(v){
+   const {list,best}=result(v)
+   return `<table class="proofLedger"><thead><tr><th>Rank</th><th>Shown</th><th>${['Cosine','Points','Ideal'][stage]}</th></tr></thead><tbody>${list.map((row,i)=>{
+    const code=stage===0?number(row.score,3):stage===1?number(sport(row)?weight(i):0,3):best[i]?.word||'tournament'
+    return `<tr><th>${i+1}</th><td class="${sport(row)?'emphasis':''}">${row.word}</td><td>${code}</td></tr>`
+   }).join('')}</tbody></table>`
+  }
+  function render(v){
+   const {best,points,ideal}=result(v)
+   if(!stage)return {display:v,values:[['Sports','2 / 3'],['Precision',percent(2/3)],['Points',number(points,3)]],
+    hint:v===3?'The original order puts tournament above golf. Move golf up one slot.':'Still two sports. Both now come before tournament, so the position-weighted score rises.'}
+   if(stage===1)return {display:v,values:[['Points',number(points,3)],['Best',number(ideal,3)],['NDCG',number(points/ideal,3)]],
+    hint:v===3?'Both sports take the most valuable places. Try second to measure the cost of one swap.':`Tournament takes a slot worth ${number(weight(v-1),3)}. Moving it to the bottom gains ${number(ideal-points,3)} points.`}
+   return {display:v,values:[['Recall',percent(2/best.length)],['Best',number(ideal,3)],['NDCG',number(points/ideal,3)]],
+    hint:v===3?'All eligible sports are present, but the order costs points. Add the fourth word.':`Volleyball is eligible at rank 4. The original list still scores 1.500. The ideal now scores ${number(ideal,3)}. Precision stays at 66.7%.`}
+  }
+  return {source,draw,render,choices:stage===2?['3 words','4 words','5 words','6 words']:['First','Second','Third']}
+ }
+ const appliedFigures={'ranking-recommendations':rankProof,'forecasting':horizonProof,}

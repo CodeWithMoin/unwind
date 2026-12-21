@@ -7,6 +7,17 @@ const hitters=require('./isl-6.cjs').lessons[2].run(0,1)
 const groups=require('./mini-groups.cjs').data
 const foundation=require('./mini-foundations.cjs').data
 module.exports={
+ 'ranking-recommendations':{
+  data:require('./mini-applied.cjs').data.top,
+  steps:[
+   ["Someone searches for tennis and wants sports. Move golf to a different position in the first three results. Does the share of useful results change?",
+    "Value earlier results more","Place golf",1,3,1,3,2,"Move to second"],
+   ["Now move tournament, the one result our reader would skip. A useful result earns 1 point in first place, about 0.63 in second and 0.5 in third. Which list earns the most?",
+    "Calculate the gain from one swap","Place tournament",1,3,1,1,3,"Move to third"],
+   ["Restore the original first three. Expand the collection we can choose from. How much better could an ideal top three be if volleyball were also available?",
+    "Choose the right denominator","Eligible words",3,6,1,3,6,"All six"]
+  ]
+ },
  'forecasting':{
   data:require('./isl-1.cjs').lessons[4].run(0,252).actualUp.map(Number),
   steps:[
