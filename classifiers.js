@@ -341,16 +341,58 @@ decisions.animate=(from,to)=>{
   if(before!==bar.style.width&&bar.animate)bar.animate([{width:before},{width:bar.style.width}],{duration:360,easing:'ease-out'})
  })
 }
-decisions.trial=({bins,baseline},[,cost])=>{
- const extra=bins.map(row=>row.slice(4,10).reduce((s,n)=>s+n,0))
- const after=baseline+extra[1]-cost*extra[0]
- return {values:[20,cost],why:`At 20%, we catch ${extra[0]} extra defaults and send ${extra[1]} extra false alarms. At your cost per miss, the loss goes from ${baseline} to ${after} points.`}
+logistic.question=({},[balance,step],run)=>{
+ const target=balance<600?1500:0
+ const {straight,p}=run(target,step)
+ return {
+  prompt:`Move the card balance to ${dollars(target)}. Will the straight line predict a negative chance of default there?`,
+  values:[target,step],correct:straight<0?0:1,
+  why:`The straight line gives ${pct(straight)}. ${straight<0?'A negative probability is impossible.':'That works here, but at zero balance it would give a negative chance.'} At step ${step}, the logistic curve gives ${pct(p,4)}. It always stays between 0% and 100%.`
+ }
+}
+compare.question=({},[balance,income],run)=>{
+ const target=balance===1500?2000:1500
+ const {fitted:[others,students],overall}=run(target,income)
+ return {
+  prompt:`Compare two cards at ${dollars(target)} balance and ${dollars(1000*income)} income. Who has the higher fitted risk?`,
+  values:[target,income],correct:others>students?1:0,
+  why:`Across all balances, students default more often (${pct(overall[1])} vs ${pct(overall[0])}). Match both money amounts and the fitted order flips. Students get ${pct(students)}, others ${pct(others)}. This comparison alone cannot tell us what becoming a student would change.`
+ }
+}
+map.question=({qda},[x,y],run)=>{
+ const target=x===2?-2:2
+ const after=run(target,y)
+ const direction=p=>p>=.5?'Up':'Down'
+ const read=p=>direction(p)+' ('+pct(p,Math.abs(p-.5)<.00005?5:2)+' Up)'
+ const lead=`Keep the earlier return at ${y}%. Set yesterday to ${target}%. `
+ if(!qda)return {
+  prompt:lead+'Which way does LDA lean?',
+  values:[target,y],correct:after.up>=.5?0:1,
+  why:`LDA picks ${read(after.up)}. The line marks 50% Up. Moving across it flips the label even if the chance barely changes.`
+ }
+ const a=after.lda.up,b=after.qda.up
+ const same=direction(a)===direction(b)
+ return {
+  prompt:lead+'Will LDA and QDA agree?',
+  values:[target,y],correct:same?0:1,
+  why:`LDA picks ${read(a)}. QDA picks ${read(b)}. ${same?'Both estimates land on the same side of 50%.':'The dot is between the straight and curved boundaries. Only one estimate reaches 50%.'}`
+ }
+}
+decisions.question=(before,[threshold,cost],run)=>{
+ const target=threshold===20?50:20
+ const after=run(target,cost)
+ const delta=(a,b)=>Math.abs(a-b).toLocaleString('en-US')+(a>b?' more':' fewer')
+ return {
+  prompt:`Move the cutoff from ${threshold}% to ${target}% on the same 2,000 cards. Will false alarms rise or fall?`,
+  values:[target,cost],correct:after.fp>before.fp?0:1,
+  why:`We catch ${delta(after.tp,before.tp)} defaults and send ${delta(after.fp,before.fp)} false alarms. At ${cost} ${cost===1?'point':'points'} per miss, the loss goes from ${before.penalty} to ${after.penalty} points. ${after.penalty===before.penalty?'Those changes cancel exactly.':after.penalty<before.penalty?'The savings outweigh the new mistakes.':'The new mistakes cost more than we save.'}`
+ }
 }
 return {
- 'logistic-regression':[logistic,'For a $0 balance, can the straight line give a negative chance?',['Yes','No'],0,[0,9],'The line reaches about −7.5%. The fitted curve stays just above zero.'],
- 'confounding':[compare,'At $1,500 and $30,000 income, which group has the higher fitted chance?',['Students','Others'],1,[1500,30],'At the same inputs the student coefficient lowers the score. The overall rates above mix different balances.'],
- 'linear-discriminant-analysis':[map,'Both previous days rose 2%. Which way does LDA lean?',['Up','Down'],1,[2,2],'Up falls below 50%. This model only has a slight preference, even after two large rises.'],
- 'quadratic-discriminant-analysis':[map,'Yesterday fell 2% after a 3% rise. Do both models pick Up?',['Yes','No'],1,[-2,3],'At this dot LDA is just above 50% Up and QDA is below it. See how the two lines separate near the top.'],
- 'decision-thresholds':[decisions,'From 50% to 20%, do false alarms rise or fall?',['Rise','Fall'],0]
+ 'logistic-regression':[logistic,'',['Yes','No']],
+ 'confounding':[compare,'',['Students','Others']],
+ 'linear-discriminant-analysis':[map,'',['Up','Down']],
+ 'quadratic-discriminant-analysis':[map,'',['Yes','No']],
+ 'decision-thresholds':[decisions,'',['Rise','Fall']]
 }
 }

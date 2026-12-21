@@ -17,6 +17,13 @@ const checks={
   ([n,on])=>[[n,1-on],1-on],
   ([r,on],a,f)=>[[r,1-on],+(f(r,1-on).extra<a.extra)],
   ([tv,s])=>[[tv,s?0:8],+(s!==0)]
+ ],
+ 4:[
+  ([balance,step])=>[[balance<600?1500:0,step],+(balance<600)],
+  ([b,i])=>[[b===1500?2000:1500,i],1],
+  ([x,y],a,f)=>{const next=x===2?-2:2;return [[next,y],+(f(next,y).weights[0]>f(next,y).weights[1])]},
+  ([x,y],a,f)=>{const next=x===2?-2:2,{lda,qda}=f(next,y);return [[next,y],+((lda.gap>=0)!==(qda.gap>=0))]},
+  ([t,c])=>[[t===20?50:20,c],+(t<=20)]
  ]
 }
 function permutations(controls){

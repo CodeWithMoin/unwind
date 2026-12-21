@@ -65,6 +65,7 @@ const falseAlerts=[1921,192,107,79,55,39,30,23,18,13,10,7,6,3,2,0,0,0,0,0,0]
     if(diff!==0)assert(costText.includes(Math.abs(diff)+' point')&&costText.includes(diff>0?'more':'less'))
    }
    for(const k of [1,2,5,20]){
+    await knob.first().evaluate(el=>{el.value=50;el.dispatchEvent(new Event('input'))})
     await knob.last().evaluate((el,v)=>{el.value=v;el.dispatchEvent(new Event('input'))},k)
     await r.locator('.prediction button').first().click()
     assert.equal(await knob.last().inputValue(),String(k))
