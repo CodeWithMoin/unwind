@@ -77,6 +77,11 @@
  .paper{padding-top:14px}
 }
 @media(max-width:1020px){
+ /* Reserve space on the reading targets only. A sticky menu is already
+    visible and must not move the document when focused. */
+ html:has(.chapterLayout){scroll-padding-top:0}
+ html:has(.chapterLayout) #mast :is(a,button,summary,input){scroll-margin-top:0}
+ .chapterLayout .paper,.chapterLayout .paper :is([id],:any-link,button,summary,input,textarea,select,.stepTabs,.proofPart){scroll-margin-top:var(--reading-inset)}
  .railToggle{gap:10px;align-items:center;font-size:15px;padding:12px 0;width:100%;color:var(--ice);border-bottom:1px solid var(--hair);text-align:left}
  .railToggle span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
  .railToggle svg{flex:none;width:19px;height:19px}

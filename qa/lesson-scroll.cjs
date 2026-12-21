@@ -4,6 +4,14 @@ const url=process.env.SITE_URL?new URL('course/data-foundations',process.env.SIT
  require('node:url').pathToFileURL(require('node:path').resolve('dist/course-data-foundations.html')).href
 async function run(browser,width){
  const page=await browser.newPage({viewport:{width,height:768},reducedMotion:'reduce'})
+ // A sticky menu must not scroll the page out from under the current lesson.
+ async function openMenu(){
+  const top=await page.evaluate(()=>scrollY),before=page.url()
+  await page.locator('.railToggle').click()
+  await page.evaluate(()=>new Promise(done=>requestAnimationFrame(()=>requestAnimationFrame(()=>done()))))
+  assert.equal(await page.evaluate(()=>scrollY),top)
+  assert.equal(page.url(),before)
+ }
  const errors=[]
  page.on('pageerror',e=>errors.push(e.message))
  page.setDefaultTimeout(6000)
@@ -32,7 +40,7 @@ async function run(browser,width){
    ['#frame-the-problem','What should the model learn?','learn-frame-the-problem']
   ])
   const toggle=page.locator('.railToggle')
-  if(await toggle.isVisible())await toggle.click()
+  if(await toggle.isVisible())await openMenu()
   await page.locator('[data-row=learn-prepare-features]').click()
   await page.waitForFunction(()=>{
    const t=document.getElementById('prepare-features').getBoundingClientRect().top
@@ -52,7 +60,7 @@ async function run(browser,width){
   await page.setViewportSize({width:375,height:750})
   await page.waitForTimeout(280)
   assert.equal(page.url(),book+'#rows-and-features--code')
-  await page.locator('.railToggle').click()
+  await openMenu()
   const field=page.locator('#bookMenu input')
   await field.fill('classification')
   await field.press('Enter')
