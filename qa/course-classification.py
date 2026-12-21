@@ -13,6 +13,7 @@ const {calculate,data}=require('./mini-classification.cjs')
 const c=calculate(data)
 const range=(n,f)=>Array.from({length:n},(_,i)=>f(i))
 console.log(JSON.stringify({
+ balanceBands:require('./isl-4.cjs').lessons[1].run(0,0).strata,
  logistic:[1,4,9].map(cost=>range(101,i=>c.logistic(i*25,cost))),
  bayes:[15,30,60].map(inc=>range(61,i=>c.bayes(1000+i*25,inc))),
  votes:[1,3,5].map(k=>range(31,i=>c.neighbors(1+i/10,k)))
@@ -21,6 +22,20 @@ console.log(JSON.stringify({
 frame=rdata.read_rda(Path(sys.argv[1])/'Default.rda')['Default']
 X=frame[['balance','income']].to_numpy()/1000
 y=(frame.default=='Yes').to_numpy()
+band=np.clip((2*X[:,0]).astype(int),0,4)
+student=(frame.student=='Yes').to_numpy()
+for i,row in enumerate(js['balanceBands']):
+    members=(band==i)
+    groups_by_status=[members & ~student, members & student]
+    counts=[n for g in groups_by_status for n in (g.sum(), (y & g).sum())]
+    np.testing.assert_array_equal(row, counts)
+rates=[]
+for g in (student,~student):
+    w=np.bincount(band)[band[g]]/np.bincount(band[g])[band[g]]
+    rates.append(np.average(y[g], weights=w))
+np.testing.assert_allclose(rates,[.02678464029,.03828489345],atol=1e-9)
+assert y[student].mean()>y[~student].mean() and rates[0]<rates[1]
+print('Matched 10,000 Default cards, five balance bands and the weighted reversal.')
 design=np.column_stack((np.ones(len(X)),X[:,0]))
 beta=np.zeros(2)
 for _ in range(16):

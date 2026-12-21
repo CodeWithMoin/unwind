@@ -7,6 +7,17 @@ const hitters=require('./isl-6.cjs').lessons[2].run(0,1)
 const groups=require('./mini-groups.cjs').data
 const foundation=require('./mini-foundations.cjs').data
 module.exports={
+ 'confounding-and-standardization':{
+  data:require("./isl-4.cjs").lessons[1].run(1500,30).strata,
+  steps:[
+   ["Try the same comparison on ISL’s simulated credit cards. Overall, 4.31% of students defaulted, versus 2.92% of others. Does that ordering hold within a balance band?",
+    "Why the overall rates tell a different story","Balance band",0,4,1,0,3,"See $1,500 to $2,000"],
+   ["Give the two groups increasingly similar balance distributions. Start with their actual mixes and move both toward the mix of all 10,000 cards. Watch when the comparison flips.",
+    "Calculate both rates using one shared mix","Progress toward shared mix",0,100,1,0,100,"Match the mixes"],
+   ["Keep balance bands matched. What if we serve more high-balance cardholders? Slide from the mix of nonstudents to the mix of students. Do the rates or the ordering change?",
+    "What standardization can and cannot establish","Weight on student mix",0,100,1,0,100,"Use student mix"]
+  ]
+ },
  'multiple-tests-and-stopping':{
   data:null,
   steps:[

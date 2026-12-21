@@ -142,4 +142,52 @@
   }
   return {source,draw,render,choices:stage===1?['One','Two','Three']:null}
  }
- const inferenceFigures={'multiple-tests-and-stopping':holmProof,'power-and-sample-size':designProof,'testing-a-claim':contestProof,}
+
+ function balanceMix(rows,stage){
+  const count=[0,2].map(i=>total(rows.map(r=>r[i])))
+  const mixes=count.map((n,i)=>rows.map(r=>r[2*i]/n))
+  const rates=[0,2].map(i=>rows.map(r=>r[i+1]/r[i]))
+  const bands=['Below $500','$500 to $1,000','$1,000 to $1,500','$1,500 to $2,000','$2,000 and up']
+  const source=[
+   'ISL Default · A default means the debt went unpaid. Higher rates mean more missed repayments. Bands include the lower boundary and exclude the upper one.',
+   'The lines show default rates. Blue = students. Red = others. The horizontal axis goes from the original mixes to a shared one. Only the weights change.',
+   'Both groups now have the same share of cards in each band. Bars show standardized default rates using those common weights.'
+  ][stage]
+  function weights(v,i){
+   return rows.map(([a,,b],k)=>stage===1?mixes[i][k]*(1-v/100)+v/100*(a+b)/10000:
+    mixes[0][k]*(1-v/100)+v/100*mixes[1][k])
+  }
+  const score=(v,i)=>total(weights(v,i).map((q,k)=>q*rates[i][k]))
+  function draw(v){
+   if(!stage){
+    const [a,b,c,d]=rows[v]
+    return `<table class="proofLedger"><thead><tr><th>Cards</th><th>Students</th><th>Others</th></tr></thead><tbody>
+     <tr><th>Default</th><td>${d} / ${number(c)}</td><td>${b} / ${number(a)}</td></tr>
+     <tr><th>Rate</th><td class="emphasis">${percent(d/c,2)}</td><td class="emphasis">${percent(b/a,2)}</td></tr>
+     <tr><th>All bands</th><td>4.31%</td><td>2.92%</td></tr></tbody></table>`
+   }
+   if(stage===1){
+    const point=(u,i)=>[48+2.92*u,124-36*(score(u,i)*100-2)]
+    return figureSvg(162,[2,3,4].map(t=>labelAt(34,129-36*(t-2),t+'%','end')+trace([[48,124-36*(t-2)],[340,124-36*(t-2)]],'#d1cdbf')).join('')+
+     trace([[point(v,0)[0],15],[point(v,0)[0],128]],'var(--fg)',true)+
+     [1,0].map(i=>trace([point(0,i),point(100,i)],colors[1-i])+spot(...point(v,i),colors[1-i],6)).join('')+
+     labelAt(48,151,'Original','start')+labelAt(340,151,'Shared','end'))
+   }
+   return figureSvg(133,[1,0].map(i=>{
+    const y=24+(1-i)*60,r=score(v,i)
+    return labelAt(6,y,i?'Students':'Others','start')+labelAt(354,y,percent(r,2),'end')+
+     `<rect x="6" y="${y+10}" width="${5350*r}" height="17" rx="2" fill="${colors[1-i]}"/>`
+   }).join(''))
+  }
+  function render(v){
+   if(!stage)return {display:bands[v],values:[['Share of students',percent(mixes[1][v],1)],['Share of others',percent(mixes[0][v],1)]],
+    hint:v===0?'No defaults were recorded in this band. That cannot rule out future defaults. Try a higher balance.':'Within this band, the student rate is lower. '+(v>=2?'A larger share of students falls in this band.':'Relatively few students fall in this low band.')}
+   const s=score(v,1),o=score(v,0),gap=(s-o)*100
+   if(stage===1)return {display:v+'%',values:[['Students',percent(s,2)],['Others',percent(o,2)],['Gap · pts',number(gap,3)]],
+    hint:`Student rate minus other rate. ${gap>0?'Students still look riskier overall. Keep matching the two mixes.':'The student rate is now lower. Within each band the observed rates never changed.'}`}
+   return {display:v+'%',values:[['$1,500 or more',percent(total(weights(v,0).slice(3)),2)],['Gap · points',number(gap,2)]],
+    hint:'High balances raise both averages here. Students have lower or equal observed rates in every band, so the order holds for any common mix with weight above the first band.'}
+  }
+  return {source,draw,render}
+ }
+ const inferenceFigures={'confounding-and-standardization':balanceMix,'multiple-tests-and-stopping':holmProof,'power-and-sample-size':designProof,'testing-a-claim':contestProof,}
