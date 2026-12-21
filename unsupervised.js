@@ -122,7 +122,7 @@ const marker=([x,y],i,c,selectable=false)=>{
 }
 const segment=(a,b,c,attrs='')=>line(px(a[0]),py(a[1]),px(b[0]),py(b[1]),c,attrs)
 function kmeans(out,[start,limit],step,frame){
- const {points,rounds,errors}=out
+ const {points,rounds,errors,minimum,bestGroups}=out
  const idx=Math.floor(frame/2),move=frame%2
  const {centers,groups,next,before,after,stable}=rounds[idx]
  const colors=[blue,red],current=move?next:centers
@@ -134,27 +134,42 @@ function kmeans(out,[start,limit],step,frame){
  const travel=next.map((p,i)=>segment(centers[i],p,ink,`stroke-width="2" ${dashed}`)).join('')
  const people=points.map((p,i)=>marker(p,i,colors[groups[i]])).join('')
  const status=move?(stable?'Settled':'Move centers'):'Assign dots'
- const summary=`Round ${idx+1} · ${status} · Error ${fmt(move?after:before)}`
+ const loss=move?after:before
+ const summary=`Round ${idx+1} · ${status} · Error ${fmt(loss)}`
+ const swapped=groups.flatMap((g,i)=>idx&&g!==rounds[idx-1].groups[i]?[i+1]:[])
+ const assignment=idx===0?'Each dot joins its nearest starting diamond.':'Changed sides · '+swapped.join(', ')
+ const gap=loss-minimum
+ const action=move?(stable?'Another assignment would keep every dot in place.':'Each diamond moves to its group’s mean.'):assignment
+ const previous=move?before:idx?rounds[idx-1].after:null
+ const lowest=gap<1e-7?'Best of 127 splits':fmt(gap)+' above best'
+ const cost=previous===null?fmt(loss):fmt(previous)+' → '+fmt(loss)
+ const ids=g=>groups.flatMap((v,i)=>v===g?[i+1]:[]).join(', ')
+ const detail=`<div class="scorePair kmIds"><b class="blueText">Blue · ${ids(0)}</b><b class="redText">Red · ${ids(1)}</b></div>`+
+   `<div class="probeText kmAction">${action}</div>`+
+   stageLine('Error · lower wins',cost)+
+   key(`Step ${frame+1} of ${rounds.length*2} · ${lowest}`)
+ const inspect=step<0?{name:'Review assignments and center moves',min:1,max:rounds.length*2,value:frame+1,description:summary+'. '+action+' '+lowest}:undefined
  const first=rounds[0],d=first.centers.map(([x,y])=>(x-points[2][0])**2+(y-points[2][1])**2)
  const highlight=step===0?trace(first.centers.map(p=>segment(points[2],p,ink,dashed)).join('')+dot(px(points[2][0]),py(points[2][1]),'none',13,green)):
    step===1?trace(dot(px(first.next[0][0]),py(first.next[0][1]),'none',18,green)):
    step===2?trace(label(281,47,'Error '+fmt(rounds.at(-1).after),ink,14)):''
  return {
-  caption:'NCI60 · two map coordinates',summary,
+  caption:'NCI60 · two map coordinates',summary,probe:inspect,
   body:`<div class="round"><b>Round ${idx+1} · ${status}</b><span>Error ${fmt(move?after:before)}</span></div>`+
    svg(summary+'. Blue samples '+samples(groups.flatMap((g,i)=>g?[]:[i]))+'. Red samples '+samples(groups.flatMap((g,i)=>g?[i]:[])),
     mapGrid()+rays+(move?travel:'')+people+current.map(diamond).join('')+highlight,228)+
-   key('◇ Center　·　Dashed trail shows movement　·　PC1 × PC2'),
+   (step<0?detail:key('◇ Center　·　Dashed trail shows movement　·　PC1 × PC2')),
   math:[
    `Dot 3 has squared distances ${fmt(d[0],2)} and ${fmt(d[1],2)}. It joins ${first.groups[2]?'red':'blue'}.`,
    `Blue moves from ${pair(first.centers[0])} to ${pair(first.next[0])}. Round 1 error drops from ${fmt(first.before)} to ${fmt(first.after)}.`,
    `At most ${limit} rounds · errors ${errors.map(e=>fmt(e)).join(', ')} in starting-pair order. Lowest here is ${fmt(Math.min(...errors))}.`
   ],
   evidence:['Compare all three starts',table(['Start','Squared distances'],errors.map((e,i)=>[['1 & 2','1 & 8','1 & 4'][i],fmt(e,2)]))+
-   `<p>Each start gets up to ${limit} rounds. The chosen run stops ${rounds.at(-1).stable?'because another assignment would change nothing.':'at your round limit. The groups could still change.'}</p>`]
+   `<p>All 127 splits checked. The lowest error is ${fmt(minimum,2)} for {${samples(bestGroups.flatMap((g,i)=>g?[]:[i]))}} and {${samples(bestGroups.flatMap((g,i)=>g?[i]:[]))}}. This is the best split on the two-dimensional map.</p><p>Each start gets up to ${limit} rounds. The chosen run stops ${rounds.at(-1).stable?'because another assignment would change nothing.':'at your round limit. The groups could still change.'}</p>`]
  }
 }
-kmeans.playback=true
+kmeans.playback={label:'K-means step',delay:1650}
+kmeans.seek=(out,t)=>Math.min(t,out.rounds.length*2)-1
 
 function hierarchy(out,[rule,cut],step){
  const {joins,groups,counts,d}=out

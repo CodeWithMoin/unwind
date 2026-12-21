@@ -99,7 +99,7 @@ module.exports={
   concept:'K-means',topic:'Follow the diamonds',
   title:'Can a different start change the groups?',
   summary:'Each dot is a lab-grown cell sample from Chapter 1. K-means sends each dot to the closer diamond, then moves each diamond to the middle of its group.',
-  prompt:'Watch samples 1 and 2 start as centers. Try 1 and 8. Once the diamonds stop moving, compare the squared distances left over.',
+  prompt:'Start with 1 and 2. Watch dots switch groups as the diamonds move. Now start at 1 and 8. It settles sooner. Does it leave less error?',
   controls:[['Start at samples',0,2,1,0,'',['1 & 2','1 & 8','1 & 4']],['Rounds to run',1,4,1,4]],
   run:function run(start,limit){
     // First eight NCI60 cell lines, on the rounded Chapter 1 map.
@@ -126,11 +126,24 @@ module.exports={
       }
       return rounds
     }
+    // For eight dots we can check all splits. Keep dot 1 in group zero
+    // so swapping the two group names never counts as a new split.
+    let minimum=Infinity,bestGroups
+    for(let mask=1;mask<=127;mask++){
+      const groups=points.map((_,i)=>i===0?0:(mask>>(i-1))&1)
+      let error=0
+      for(const g of [0,1]){
+        const set=points.filter((p,i)=>groups[i]===g)
+        const mean=[0,1].map(j=>set.reduce((s,p)=>s+p[j],0)/set.length)
+        error+=set.reduce((s,p)=>s+d2(p,mean),0)
+      }
+      if(error<minimum){minimum=error;bestGroups=groups}
+    }
     const runs=seeds.map(fit)
     const rounds=runs[start], last=rounds.at(-1)
     const errors=runs.map(r=>r.at(-1).after)
     return {
-      points,rounds,errors,
+      points,rounds,errors,minimum,bestGroups,
       bars:errors.map((v,i)=>['Start '+['1 & 2','1 & 8','1 & 4'][i],v]),
       result:(last.stable?'Stable after ':'Still changing after ')+rounds.length+
         (rounds.length===1?' round. ':' rounds. ')+'Squared distances add to '+last.after.toFixed(1)+
@@ -142,7 +155,7 @@ module.exports={
   derive:['Start at two samples. For dot 3, subtract each center’s coordinates. Square both differences and add. The smaller sum wins.',
    'Move the first diamond to the average of its assigned coordinates. This is the point that minimizes the sum of squared distances for that group.',
    'Add the squared distances to the updated centers. Try another start with the same data and the same number of groups. Lower is better for this particular objective.'],
-  deeper:['Why does every update help?', 'For a fixed group with mean m and any proposed center c, the squared distances to c sum to the squared distances to m plus n times the squared distance from m to c. The cross terms vanish because deviations from the mean sum to zero. Nearest-center assignment also cannot increase the objective. Neither step guarantees the globally best partition.'],
+  deeper:['Why does every update help?', 'For a fixed group with mean m and any proposed center c, the squared distances to c sum to the squared distances to m plus n times the squared distance from m to c. The cross terms vanish because deviations from the mean sum to zero. Nearest-center assignment also cannot increase the objective. Neither step guarantees the globally best partition. With eight dots we can check every split. Fix dot 1 in blue, give the other seven two choices each and exclude the all-blue result. That leaves 2⁷ − 1 = 127 splits. The count grows exponentially.'],
   pitfall:'K-means favors compact groups. Uneven scales, outliers and elongated clusters can dominate its result. Try multiple starts, look for stability and check whether the distances make sense in the original measurements.',
   edit:'Change the second starting pair to [3,4]. The indices start at zero. Compare its error at one round and four rounds.',
   quiz:['The centers stop after one update. What can you conclude?', 'This is the best possible grouping.','Another assignment with those centers would keep these groups.','There are exactly two natural groups.',1,'We check whether a new assignment changes any membership. Another start can still give a smaller total squared distance.'],

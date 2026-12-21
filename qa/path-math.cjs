@@ -514,7 +514,10 @@ const checks = {
     if(k===4)close(error,0)
     if(row===0)close(original[0],(9-7.788)/4.355510,1e-6)
   },
-  'isl-k-means'(errors,start,limit,{points,rounds}) {
+  'isl-k-means'(errors,start,limit,{points,rounds,minimum,bestGroups}) {
+    close(minimum,217.8208)
+    assert.equal(bestGroups.join(''),'00011000')
+    assert(errors.every(e=>e>=minimum-1e-9))
     assert(rounds.length<=limit)
     for(const [j,{groups,before,after,next}] of rounds.entries()){
       if(j>0)assert(before<=rounds[j-1].after+1e-9)
