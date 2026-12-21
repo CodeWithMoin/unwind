@@ -39,11 +39,46 @@
     line.setAttribute('y2',Y(a+300*b))
    }
   }
-  return {render,companion,lines:stage===2?[loss,()=>flat]:[loss],axis:stage?[0,47.54,95]:[-5000,0,5000],
+  const source=stage===2?'Solid curve · real budgets. Dashed · equal budgets. Both show RMSE.':'Red dot · average of 200 markets. Background dots rounded.'
+  return {source,render,companion,lines:stage===2?[loss,()=>flat]:[loss],axis:stage?[0,47.54,95]:[-5000,0,5000],
    label:stage===2?'Actual':'RMSE',legend:stage===2?'Equal':'',bounds:[3000,6200]}
  }
- const factories={'linear-regression':sales}
- function curve(el,{axis,bounds,label,legend,lines}){
+ function defaultRisk([a,b],stage){
+  const fitted=a+b*1.8
+  const snap=v=>!stage&&v===+fitted.toFixed(2)?fitted:stage===1&&v===+b.toFixed(2)?b:v
+  const score=v=>stage===1?a+1.8*snap(v):snap(v)
+  const prob=v=>1/(1+Math.exp(-score(v)))
+  const loss=v=>Math.log1p(Math.exp(-score(v)))
+  const repay=v=>Math.log1p(Math.exp(score(v)))
+  const gradient=v=>1.8*(prob(v)-1)
+  const axis=[[-4,0,4],[4,6,8],[0,5,10]][stage]
+  const source=[
+   'ISL Default · The sigmoid turns a score into a probability. Values shown rounded.',
+   'Red segment · Slope of log loss. The intercept stays near −10.65.',
+   'Default chances · $800 maps to −1 and $1,800 to +1. Intercept fixed at zero.'
+  ][stage]
+  const showP=p=>number(100*p,p>.999?3:1)+'%'
+  const render=v=>{
+   const p=prob(v)
+   const values=[
+    [['Default chance',showP(p)],['If default',number(loss(v),3)],['If repaid',number(repay(v),3)]],
+    [['Default chance',showP(p)],['Log loss',number(loss(v),3)],['Gradient',number(gradient(v),3)]],
+    [['Correct at 50%',v===0?'1 of 2':'2 of 2'],['Mean log loss',number(loss(v),5)]]
+   ][stage]
+   const hint=[
+    'Default · sigmoid('+number(score(v),3)+') ≈ '+number(p,4)+'\nLoss if it defaults ≈ −ln('+number(p,4)+') ≈ '+number(loss(v),3)+'\nLoss if repaid ≈ −ln('+number(1-p,4)+') ≈ '+number(repay(v),3),
+    'Gradient ≈ ('+p.toFixed(3)+' − 1) × 1.8. Other cards can push in the opposite direction.',
+    v===0?'Both get 50%. We flag both at a tie.':'Each gives '+showP(p)+' to the right outcome. Only 100% certainty would give zero loss.'
+   ][stage]
+   return {values,hint,display:(snap(v)!==v?'≈ ':'')+number(v,stage===2?1:2)}
+  }
+  const companion=el=>curve(el,{axis,bounds:[0,1],lines:stage===2?[prob,v=>1-prob(v)]:[prob],
+   label:stage===2?'P at $1,800':'Default chance',legend:stage===2?'P at $800':''})
+  return {render,companion,source,axis,tangent:stage===1?v=>[snap(v),gradient(v)]:null,label:stage?'Log loss':'Loss · default',legend:stage?'':'Loss · repaid',
+   lines:stage?[loss]:[loss,repay],bounds:[0,[4.1,3.6,.73][stage]]}
+ }
+ const factories={'linear-regression':sales,'logistic-regression':defaultRisk}
+ function curve(el,{axis,bounds,label,legend,lines,tangent}){
   const [lo,mid,hi]=axis,[floor,ceil]=bounds
   const X=v=>32+296*(v-lo)/(hi-lo)
   const Y=v=>91-80*(v-floor)/(ceil-floor)
@@ -56,12 +91,20 @@
      <path d="M32 8V91H328 M180 8V91" fill="none" stroke="#cfcbbd"/>
      ${axis.map(v=>`<text x="${X(v)}" y="109" text-anchor="middle" fill="currentColor">${v}</text>`).join('')}
      ${lines.map((f,i)=>`<path d="${path(f)}" stroke="${i?'var(--heat)':'var(--ice)'}" fill="none" stroke-width="2.4" ${i?'stroke-dasharray="5 4"':''}/>`).join('')}
-     <line y2="91" stroke="#79796d" stroke-dasharray="3 3"/>
+     ${tangent?'<line class="slopeMark" stroke="var(--heat)" stroke-width="2.5" stroke-linecap="round"/>':''}
+     <line class="proofGuide" y2="91" stroke="#79796d" stroke-dasharray="3 3"/>
      ${lines.map((f,i)=>`<circle fill="${i?'var(--heat)':'var(--ice)'}" stroke="white" stroke-width="1.5" r="${i?3.8:5.5}"/>`).join('')}
     </svg>`
-  const guide=el.querySelector('line'),marks=[...el.querySelectorAll('circle')]
+  const guide=el.querySelector('.proofGuide'),tick=el.querySelector('.slopeMark'),marks=[...el.querySelectorAll('circle')]
   return v=>{
-   const x=X(v)
+   const [pos,m]=tangent?tangent(v):[v,0]
+   const x=X(pos)
+   if(tick){
+    const y=lines[0](v)
+    const start=Math.max(lo-pos,-.6,(ceil-y)/m),stop=Math.min(hi-pos,.6,(floor-y)/m)
+    tick.setAttribute('x1',X(pos+start));tick.setAttribute('y1',Y(y+m*start))
+    tick.setAttribute('x2',X(pos+stop));tick.setAttribute('y2',Y(y+m*stop))
+   }
    guide.setAttribute('x1',x);guide.setAttribute('x2',x)
    guide.setAttribute('y1',Y(lines[0](v)))
    marks.forEach((m,i)=>{m.setAttribute('cx',x);m.setAttribute('cy',Y(lines[i](v)))})
@@ -74,7 +117,7 @@
   const config=factories[id](JSON.parse(root.querySelector('.proofFigure').dataset.stats),stage)
   const key=id+'--scene'+stage
   box.innerHTML=`<div class="proofPair"><div class="proofData"></div><div class="proofChart"></div></div>
-   <div class="figureSource">${stage===2?'Blue shows actual budgets. Dashed shows equal budgets.':'Red dot · average of 200 markets. Background dots rounded.'}</div>
+   <div class="figureSource">${config.source}</div>
    <label for="${key}">${name}<output aria-live="off" for="${key}"></output></label>
    <input type="range" id="${key}" min="${min}" max="${max}" step="${step}">
    <div class="proofValues"></div><div class="proofHint"></div>

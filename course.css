@@ -268,7 +268,7 @@ body:has(#experimentDialog[open]){overflow:hidden}
  .proofFigure .proofValues b{font-size:16px}
 }
 .proofValues b{font:500 20px/1.35 var(--mono);color:var(--fg);display:block}
-.proofHint{margin:8px 0;line-height:1.4}
+.proofHint{margin:8px 0;line-height:1.45;white-space:pre-line;font-variant-numeric:tabular-nums}
 .proofActions button{min-height:38px;color:var(--ice);font-weight:500}
 .proofActions button:first-child{border:1px solid #a7b8cc;padding:6px 12px;border-radius:5px;background:var(--surface)}
 .proofActions button:hover{color:var(--heat)}

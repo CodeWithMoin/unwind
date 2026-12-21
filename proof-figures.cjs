@@ -2,6 +2,17 @@
 // connect that argument to measurements from the same lesson.
 const {ads}=require('./mini-regression.cjs').data
 module.exports={
+ 'logistic-regression':{
+  data:require('./mini-classification.cjs').data.logit,
+  steps:[
+   ['Log loss grades a forecast. The less probability you gave the outcome that happened, the higher the penalty. Raise the score for the $1,800 card. Which loss goes down?',
+    'Why the derivative is p − y','Score before the sigmoid',-4,4,.01,-3,-.75,'Fitted score'],
+   ['Keep the $1,800 balance fixed and suppose the card defaults. Adjust the weight on balance. The gradient tells us which way to move that weight to reduce the loss. When it is negative, subtracting it increases the weight.',
+    'From one card to the full gradient','Weight per $1,000',4,8,.01,4.5,5.5,'Fitted weight'],
+   ['Imagine two cards. One repays at $800 and one defaults at $1,800. A positive weight classifies both correctly here. Turn it up. Accuracy stays perfect, yet log loss keeps falling.',
+    'Why a convex loss may have no finite minimum','Weight on the scaled balance',0,10,.1,.1,6,'Try 6']
+  ]
+ },
  'linear-regression':{
   data:[ads.dots.length,ads.x,ads.y,ads.xx,ads.xy,ads.yy,ads.dots],
   steps:[
