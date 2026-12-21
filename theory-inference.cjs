@@ -45,7 +45,7 @@ module.exports={
   'Why random assignment supplies a comparison',
   'Imagine two possible outcomes for each library reader. Yᵢ(1) says whether reader i would return a book if assigned a reminder. Yᵢ(0) says whether the same reader would return it under usual service. Only one outcome is observed for each person.',
   'Let Aᵢ be 1 for assignment to the reminder group and 0 otherwise. With exactly 500 of 1,000 readers chosen uniformly, the expected value of Aᵢ is 1/2. Averaged over assignments, the reminder return rate Σᵢ AᵢYᵢ(1)/500 therefore equals Σᵢ Yᵢ(1)/1,000 in expectation. The same calculation for usual service uses 1 − Aᵢ. Subtracting gives the average effect of assignment across all 1,000 readers.',
-  'This argument assumes each reader’s outcome depends only on their own assignment. A reminder that prompts a whole family to return books can also change outcomes in the comparison group. Assigning entire households together lets the experiment address a household-level policy.'
+  'This argument assumes each reader’s outcome depends only on their own assignment. A reminder that prompts a whole family to return books can also change outcomes in the comparison group. Assigning entire households together lets the experiment address a household-level policy. In the illustration, reminding everyone gets three returns and reminding nobody gets one. That is (3 − 1) / 4 = 50 percentage points. With sharing and individual assignment the six differences for AB, AC, AD, BC, BD and CD are 100, 50, −50, 50, −50 and 0 points. Their mean is 100/6 ≈ 16.7 points. Assigning one household at random gives just AB or CD, averaging (100 + 0) / 2 = 50 points.'
  ],
  'deployment-drift':[
   'How much room should the team leave?',

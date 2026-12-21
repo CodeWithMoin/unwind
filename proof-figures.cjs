@@ -7,6 +7,17 @@ const hitters=require('./isl-6.cjs').lessons[2].run(0,1)
 const groups=require('./mini-groups.cjs').data
 const foundation=require('./mini-foundations.cjs').data
 module.exports={
+ 'causal-experiments':{
+  data:null,
+  steps:[
+   ["Shrink the library to four readers. A always returns the book. B and C return it only with a reminder. D never does. Remind two people and see which outcomes you would actually observe.",
+    "Why each person has one missing outcome","Reminded pair",0,5,1,0,3,"Remind B and C"],
+   ["Every pair has the same chance of being chosen. Step through all six possible trials. Is any one estimate guaranteed to equal the effect of reminding everyone?",
+    "Average over randomized assignments","Trials included",1,6,1,1,6,"Average all six"],
+   ["A and B live together. So do C and D. Now B and C also act on a housemate’s reminder. What happens if we assign whole households instead of people?",
+    "Work through the spillover calculation","Experiment design",0,2,1,0,2,"Assign households"]
+  ]
+ },
  'ranking-recommendations':{
   data:require('./mini-applied.cjs').data.top,
   steps:[

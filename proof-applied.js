@@ -81,4 +81,52 @@
   }
   return {source,draw,render,choices:stage===2?['3 words','4 words','5 words','6 words']:['First','Second','Third']}
  }
- const appliedFigures={'ranking-recommendations':rankProof,'forecasting':horizonProof,}
+
+ function assignProof(_,stage){
+  const pairs=['AB','AC','AD','BC','BD','CD'],names=[...'ABCD']
+  const source=[
+   'Illustration · Blue cells show the outcomes we would observe. The other answers are known only because we invented the four response rules.',
+   'Each dot represents a possible experiment. The dashed line is the true gain of 50 percentage points in this illustration. Read the running average below.',
+   'Mean differences in percentage points. “Shared” means reminders reach both housemates. Household assignment sends reminders to either AB or CD together.'
+  ][stage]
+  function trial(pair,shared){
+   const sent=names.map(n=>pair.includes(n))
+   const returned=[true,sent[1]||shared&&sent[0],sent[2]||shared&&sent[3],false]
+   const treated=returned.filter((r,i)=>r&&sent[i]).length
+   const control=returned.filter(Boolean).length-treated
+   return {sent,treated,control,gap:50*(treated-control)}
+  }
+  function experiments(v){
+   const list=stage===1?pairs.slice(0,v):v===2?['AB','CD']:pairs
+   const gaps=list.map(pair=>trial(pair,stage===2&&v>0).gap)
+   return {gaps,avg:total(gaps)/gaps.length}
+  }
+  function draw(v){
+   if(!stage){
+    const {sent}=trial(pairs[v],false)
+    return `<table class="proofLedger"><thead><tr><th>Reader</th><th>Remind</th><th>Usual</th></tr></thead><tbody>${names.map((name,i)=>
+     `<tr><th>${name}</th><td class="${sent[i]?'emphasis':''}">${i===3?'No':'Yes'}</td><td class="${sent[i]?'':'emphasis'}">${i===0?'Yes':'No'}</td></tr>`).join('')}</tbody></table>`
+   }
+   const {gaps}=experiments(v),y=t=>92-.7*t
+   const labels=stage===2&&v===2?['AB','CD']:pairs
+   return figureSvg(166,trace([[55,y(50)],[345,y(50)]],'#878579',true)+
+    [-50,0,50,100].map(a=>labelAt(45,y(a)+5,a,'end')).join('')+
+    labels.map((name,i)=>{
+     const x=labels.length===2?137+126*i:75+50*i
+     return labelAt(x,152,name)+(i<gaps.length?spot(x,y(gaps[i]),colors[0],7):'')
+    }).join(''))
+  }
+  function render(v){
+   if(!stage){
+    const {treated,control,gap}=trial(pairs[v],false)
+    return {display:pairs[v].split('').join(' + '),values:[['Reminded',treated+' / 2'],['Usual',control+' / 2'],['Gain',gap+' pts']],
+     hint:`Only the blue “Yes” cells count. ${gap===50?'This draw matches the population gain. Try A and B.':gap?'Both reminded readers return a book. A would have returned one anyway.':'A’s automatic return balances the one responder who was reminded.'}`}
+   }
+   const {gaps,avg}=experiments(v)
+   return {display:v,values:[['Trials',gaps.length],['Mean gain',number(avg,1)],['All vs none','50 pts']],
+    hint:stage===1?(v===6?'Two people benefit out of four. The average over all choices recovers their 50-point gain.':'The order just helps us count. Only the full set gives every pair equal weight.'):
+     ['Each reminder affects its recipient alone.','Housemates in the usual group can benefit too. The mean gap shrinks. A negative dot means more returns in the usual group.','Both members receive the same assignment. Average gain returns to 50 points. Choose Shared to see how individual assignment dilutes it.'][v]}
+  }
+  return {source,draw,render,duration:stage===2?4800:null,choices:stage===2?['Private','Shared','Households']:null}
+ }
+ const appliedFigures={'causal-experiments':assignProof,'ranking-recommendations':rankProof,'forecasting':horizonProof,}
