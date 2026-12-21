@@ -122,6 +122,8 @@ function folds(out,[choice,k],step,frame,selected){
  const decision=`Car ${car+1} · ${weight} lb · Guess ${yn(picked.guess)}, actual ${yn(cars[car][1])}`
  const votes=picked.nearest.map(i=>[i+1,cars[i][0],Math.abs(cars[i][0]-weight),yn(cars[i][1])])
  const count=`Yes votes for 25+ mpg · ${picked.yes} of ${k}`
+ const voters=votes.map(([id,,distance,vote])=>`<span>Car ${id} · ${distance} lb away · ${vote}</span>`).join('')
+ const roundGuide=`<div class="roundGuide">Hide ${r.test.length===1?'car':'cars'} ${r.test.map(id=>id+1).join(', ')}. Only the ${r.train.length} blue cars can vote.</div>`
  const visible=step===2||step===3||turn===n-1
  const tested=rounds.slice(0,turn+1)
  const mistakes=tested.reduce((s,t)=>s+t.misses,0)
@@ -150,12 +152,13 @@ function folds(out,[choice,k],step,frame,selected){
   caption:'Auto · '+k+(k===1?' voter':' voters')+' per car',summary,
   probe:step<0?{name:'Inspect a car in its held-out round',min:1,max:12,value:car+1,description:decision+'. '+count}:undefined,
   body:`<div class="round"><b>Round ${turn+1} of ${n}</b><span>${scores}</span></div>`+
+    (step<0?roundGuide:'')+
     svg(summary+'. Held out IDs '+r.test.map(i=>i+1).join(', ')+'.',
      dots+(step===0?trace(line(19,115,342,115,red,thick)):countBars+label(180,217,'Mistakes by round'))+
       (step===2?trace(line(19,184,342,184,green,thick)):''),step===0?122:224)+
     key(colored('● Train '+r.train.length,blue)+'　'+colored('● Hide '+r.test.length,red)+'　·　Weights in lb')+
     (step===0?'':key(arithmetic))+
-    (focus?`<div class="probeText voterTrace"><b>${decision}</b><br>Green rings · ${count}</div>`:
+    (focus?`<div class="probeText voterTrace"><b>${decision}</b><br>Green rings · ${count}${step<0?`<div class="nearVotes">${voters}</div>`:''}</div>`:
       step===0?'':row('Mistakes when cars can vote for themselves',apparent+' of 12')),
   detail:!visible?summary+'. Round '+(turn+1)+' has '+r.misses+' incorrect. The next round hides a different group.':undefined,
   math:[
@@ -254,6 +257,10 @@ function uncertainty(out,[size,seed],step,frame,selection){
  const range=`${low}% to under ${low+5}% X`
  const number=counts[chosen]
  const inspect=`${number.toLocaleString('en-US')} of ${B.toLocaleString('en-US')} estimates · ${pct(number/B)}`
+ const example=estimates.findIndex(v=>bin(v)===chosen)
+ const sampleRead=example===-1?'No resample here. Pick a taller bar.':
+  `Resample ${(example+1).toLocaleString('en-US')} gave ${fmt(100*estimates[example],3)}% X.`
+ const firstBin=bin(estimates[0])
  const max=Math.max(...counts)
  const x=v=>37+302*(v-.2)/.9,y=v=>152-113*v/max
  const grid=[0,Math.floor(max/2),max].map(t=>label(17,y(t)+4,t)+line(37,y(t),339,y(t))).join('')+
@@ -274,11 +281,12 @@ function uncertainty(out,[size,seed],step,frame,selection){
   caption:'Portfolio · 100 simulated pairs',summary,
   probe:step<0?{name:'Inspect an X share range',min:0,max:17,value:chosen,description:range+'. '+inspect}:undefined,
   body:headline('Original X share',pct(share))+(step===0?varianceCurve(original):
+    (step<0?`<p class="bootLabel">X shares from ${B.toLocaleString('en-US')} resamples · 100 pairs each</p>`:'')+
     svg(summary+'. Mean share '+pct(mean)+'. '+(step===-1||step===1?range+' '+inspect:''),grid+bars+lineAt(share,red)+overlay,204)+
     key(colored('━ Original',red)+(step===1?'　'+colored('━ First resample',green):'　'+colored('↔ Mean ± one SE',green)))+
     row('Standard error',fmt(se*100,2)+' percentage points')+
     row('Bootstrap mean',pct(mean))+
-    (step===-1||step===1?`<div class="probeText binCount"><b>${range}</b><br>${inspect}</div>`:
+    (step===-1||step===1?`<div class="probeText binCount"><b>${range}</b><br>${inspect}${step<0?`<p class="binExample">${sampleRead}</p><button class="firstDraw" data-probe="${firstBin}" aria-pressed="${chosen===firstBin}">Find the first resample · ${pct(estimates[0])} X</button>`:''}</div>`:
       key('One standard error around the mean spans '+pct(mean-se)+' to '+pct(mean+se)+'.'))),
   math:[
    `Vₓ ≈ ${fmt(vx,3)}, Vᵧ ≈ ${fmt(vy,3)}, C ≈ ${fmt(cov,3)}. The slope of variance is 2a(Vₓ + Vᵧ − 2C) − 2(Vᵧ − C).`,

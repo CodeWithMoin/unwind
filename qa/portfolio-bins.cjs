@@ -1,9 +1,9 @@
-const {chromium}=require('playwright')
+const launch=require('./launch.cjs')
 const assert=require('node:assert/strict')
-const url=process.env.CHAPTER_URL||require('node:url').pathToFileURL(require('node:path').resolve('dist/isl-resampling.html')).href
+const url=process.env.SITE_URL?process.env.SITE_URL+'isl/resampling':process.env.CHAPTER_URL||require('node:url').pathToFileURL(require('node:path').resolve('dist/isl-resampling.html')).href
 const model=require('../isl-5.cjs').lessons[4].run
 ;(async()=>{
- const b=await chromium.launch({channel:'chrome'})
+ const b=await launch()
  try{
   for(const width of [1366,390,320]){
    const p=await b.newPage({viewport:{width,height:820},hasTouch:width<500,reducedMotion:'reduce'})
@@ -18,6 +18,7 @@ const model=require('../isl-5.cjs').lessons[4].run
     await r.locator('.modeChoices').first().locator('button').nth(size).press('Enter')
     await r.locator('.modeChoices').last().locator('button').nth(seed).press('Enter')
     const {estimates,mean,se}=model(size,seed)
+    assert.equal(await r.locator('.bootLabel').innerText(),'X shares from '+estimates.length.toLocaleString('en-US')+' resamples · 100 pairs each')
     const values=await r.evaluate(el=>{
      const slider=el.querySelector('.chartProbe')
      return Array.from({length:18},(_,i)=>{
@@ -31,8 +32,16 @@ const model=require('../isl-5.cjs').lessons[4].run
     for(const [i,[text,h]] of values.entries()){
      assert(text.includes((20+i*5)+'% to under '+(25+i*5)+'% X'))
      assert(text.includes(expected[i].toLocaleString('en-US')+' of '+estimates.length.toLocaleString('en-US')+' estimates'))
+     const j=estimates.findIndex(v=>v>=(20+i*5)/100&&v<(25+i*5)/100)
+     assert(text.includes(j===-1?'No resample here':'Resample '+(j+1).toLocaleString('en-US')+' gave '+Number((100*estimates[j]).toFixed(3))+'% X.'))
      assert(Math.abs(h-113*expected[i]/Math.max(...expected))<.0001)
     }
+    const btn=r.locator('.firstDraw')
+    if(width<500)await btn.tap()
+    else await btn.press('Enter')
+    assert.equal(await probe.inputValue(),String(Math.floor(20*estimates[0])-4))
+    assert(await btn.evaluate(el=>el===document.activeElement))
+    assert.match(await r.locator('.binExample').innerText(),/^Resample 1 gave/)
     assert.equal(await r.locator('.classPair b').first().innerText(),+(se*100).toFixed(2)+' percentage points')
     assert.equal(await r.locator('.classPair b').last().innerText(),+(mean*100).toFixed(1)+'%')
     assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth),width)

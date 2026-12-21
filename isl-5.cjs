@@ -115,7 +115,7 @@ module.exports = {
   concept:'K-fold cross-validation',topic:'Rotate the hidden group',
   title:'How can every car get a fair turn?',
   summary:'Can weight predict whether a car gets at least 25 mpg? Divide 12 cars into groups called folds. Each group takes one turn as the hidden test.',
-  prompt:'Tap any car to pause on its hidden round. The closest blue cars by weight vote. Try three voters. Does the same car get a different answer?',
+  prompt:'Tap car 1. With three folds and one voter, car 2 is closest by weight. It gets at least 25 mpg, so it votes Yes. Try three voters and watch the green rings.',
   controls:[['Folds',0,4,1,1,'',['2','3','4','6','12']],['Voters per car (k)',1,5,2,1]],
   run:function run(choice,k){
     // Weight in pounds, 1 if the car gets at least 25 mpg.
@@ -207,8 +207,8 @@ module.exports = {
  {
   concept:'Bootstrap uncertainty',topic:'Repeat the estimate',
   title:'How much could one estimate move?',
-  summary:'Each of 100 simulated rows contains two returns, X and Y. What blend fluctuates least? Find it, then resample whole pairs to see how much the answer moves.',
-  prompt:'One resample gives one estimate. Pick a bar to count estimates in that range. Try 50 repeats, then 1,000. Do the estimates all move to the center?',
+  summary:'Mix two simulated investments, X and Y. Using 100 paired returns, the least variable mix is about 58% X and 42% Y. How stable is that answer?',
+  prompt:'Draw 100 pairs with replacement and find the best X share again. Each estimate adds one count to a bar. Find the first resample, then compare 50 repeats with 1,000.',
   controls:[['Resamples',0,3,1,1,'',['50','200','1,000','5,000']],['Seed for the draws',0,2,1,0,'',['A','B','C']]],
   run:function run(size,seed){
     const pairs=data()

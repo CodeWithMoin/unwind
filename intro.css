@@ -411,3 +411,8 @@
 .marketContrast .selected{font-weight:600}
 .marketContrast p{margin:5px 0}
 @media(max-width:480px){.marketPicks button{min-height:44px}.marketContrast{font-size:13px}}
+.roundGuide,.bootLabel,.binExample{margin:6px 0;font-size:14px;line-height:1.4;text-align:center}
+.nearVotes{display:flex;flex-wrap:wrap;justify-content:center;gap:3px 10px;margin-top:4px;color:#145f51}
+.nearVotes span{white-space:nowrap;font-size:13px}
+.firstDraw{background:var(--surface);font-size:14px;line-height:1.35;border-radius:5px;border:1px solid var(--hair);padding:7px 10px;min-height:40px;color:var(--ice)}
+.firstDraw[aria-pressed=true]{background:#e6eff7;border-color:var(--ice)}

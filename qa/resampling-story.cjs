@@ -1,11 +1,11 @@
-const {chromium}=require('playwright')
+const launch=require('./launch.cjs')
 const path=require('node:path')
 const {pathToFileURL}=require('node:url')
 const assert=require('node:assert/strict')
 const lab=require('../isl-5.cjs').lessons
-const url=process.env.CHAPTER_URL||pathToFileURL(path.resolve('dist/isl-resampling.html')).href
+const url=process.env.SITE_URL?process.env.SITE_URL+'isl/resampling':process.env.CHAPTER_URL||pathToFileURL(path.resolve('dist/isl-resampling.html')).href
 ;(async()=>{
- const b=await chromium.launch({channel:'chrome'})
+ const b=await launch()
  try{
   for(const width of [1366,390]){
    const page=await b.newPage({viewport:{width,height:820}})

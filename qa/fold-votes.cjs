@@ -1,10 +1,10 @@
-const {chromium}=require('playwright')
+const launch=require('./launch.cjs')
 const assert=require('node:assert/strict')
-const url=process.env.CHAPTER_URL||require('node:url').pathToFileURL(require('node:path').resolve('dist/isl-resampling.html')).href
+const url=process.env.SITE_URL?process.env.SITE_URL+'isl/resampling':process.env.CHAPTER_URL||require('node:url').pathToFileURL(require('node:path').resolve('dist/isl-resampling.html')).href
 const {cars}=require('../isl-5.cjs').lessons[2].run(1,1)
 const yes=v=>v?'Yes':'No'
 ;(async()=>{
- const browser=await chromium.launch({channel:'chrome'})
+ const browser=await launch()
  try{
   for(const width of [1366,390,320]){
    const p=await browser.newPage({viewport:{width,height:820},reducedMotion:'no-preference',hasTouch:width<500})
@@ -52,7 +52,7 @@ const yes=v=>v?'Yes':'No'
        get('.compareKeys button').click()
        if(inspect.valueAsNumber!==n||k.valueAsNumber!==voters||get('.voterTrace b').textContent!==before)throw Error('Lost car on return '+[folds,voters,n,before,inspect.value,k.value,get('.voterTrace b').textContent])
        const rings=Array.from(el.querySelectorAll('.foldCar:has(circle[stroke="#126857"])'),c=>+c.dataset.probe)
-       rows.push({folds,voters,n,rings,round:get('.round b').textContent,answer:get('.voterTrace b').textContent,
+       rows.push({folds,voters,n,rings,guide:get('.roundGuide').textContent,shown:Array.from(el.querySelectorAll('.nearVotes span'),e=>e.textContent),round:get('.round b').textContent,answer:get('.voterTrace b').textContent,
         table:Array.from(get('.chartMath table').querySelectorAll('tbody tr'),tr=>Array.from(tr.cells,x=>x.textContent))})
       }
      }
@@ -60,13 +60,16 @@ const yes=v=>v?'Yes':'No'
     return rows
    })
    assert.equal(records.length,180)
-   for(const {folds,voters,n,rings,round,answer,table} of records){
+   for(const {folds,voters,n,rings,guide,shown,round,answer,table} of records){
     const t=(n-1)%folds
     assert.equal(round,'Round '+(t+1)+' of '+folds)
     const [weight,label]=cars[n-1]
     const order=cars.flatMap(([w,v],i)=>i%folds===t?[]:[[i+1,w,Math.abs(weight-w),yes(v)]])
     order.sort((a,b)=>a[2]-b[2]||a[0]-b[0])
     const votes=order.slice(0,voters)
+    const hidden=cars.flatMap((_,j)=>j%folds===(n-1)%folds?[j+1]:[])
+    assert(guide.includes(hidden.join(', ')+'. Only the '+(12-hidden.length)+' blue cars can vote.'))
+    assert.deepEqual(shown,votes.map(([id,,distance,vote])=>'Car '+id+' · '+distance+' lb away · '+vote))
     assert.deepEqual(table,votes.map(a=>a.map(String)))
     assert.deepEqual(rings,votes.map(a=>a[0]).sort((a,b)=>a-b))
     const expected=votes.filter(a=>a[3]==='Yes').length>voters/2
