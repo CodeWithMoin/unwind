@@ -250,6 +250,12 @@ body:has(#experimentDialog[open]){overflow:hidden}
 .proofFigure[hidden],.proofFigure input[hidden]{display:none}
 .proofLedger .emphasis.numerator{background:var(--ice);color:white}
 .proofOptions{display:flex;gap:4px;margin:6px 0 12px;border-radius:6px;padding:3px;background:#e8e6dd}
+.distanceLine{display:flex;flex-wrap:wrap;justify-content:space-between;font-size:14px;gap:4px;margin-bottom:5px;font-variant-numeric:tabular-nums}
+.distanceLine span{color:var(--dim)}
+@container(max-width:400px){
+ .proofOptions:has(button:nth-child(4)){display:grid;grid-template-columns:1fr 1fr}
+ .distanceLine{font-size:13px}
+}
 .proofOptions button{flex:1;min-height:40px;padding:3px;border-radius:4px}
 .proofOptions [aria-pressed=true]{background:var(--surface);color:var(--ice);font-weight:600;box-shadow:0 1px 3px #23221526}
 .proofLedger{border-collapse:collapse;width:100%;table-layout:fixed;font-size:15px;text-align:center;font-variant-numeric:tabular-nums}

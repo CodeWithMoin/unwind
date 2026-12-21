@@ -160,4 +160,39 @@
   }
   return {source,draw,render}
  }
- const foundationFigures={'sampling-and-selection':surveyMix,'conditional-probability':cardGroups,'frame-the-problem':wageDecision,'center-and-spread':wageLoss}
+ function distanceParts([cars,scale],stage){
+  const [[hp,lb],...rest]=cars,names=['Mustang','Mercedes']
+  const [hpSD,lbSD]=scale
+  const gaps=rest.map(([h,w])=>[Math.abs(hp-h),Math.abs(lb-w)])
+  const source=['ISL Auto · Squared distances. The longer bar sets the scale each time. Buttons show pounds per unit.',
+   'Population standard deviations from the 391 training cars. The calculation uses unrounded values.',
+   'Squared distance = standardized hp gap² + multiplier × standardized weight gap². Totals use unrounded parts.'][stage]
+  const parts=v=>gaps.map(([h,w])=>stage?[(h/hpSD)**2,(stage===2?v:1)*(w/lbSD)**2]:[h*h,(w/10**v)**2])
+  const fmt=x=>number(x,Number.isInteger(x)?0:3)
+  function draw(v){
+   if(stage===1){
+    const ratio=lb/10**v,dx=gaps[0][1]/10**v,spread=lbSD/10**v
+    return `<table class="proofLedger"><thead><tr><th scope="col">Weight</th><th scope="col">Pounds</th><th scope="col">New units</th></tr></thead><tbody>
+    <tr><th scope="row">Chevrolet</th><td>${number(lb)}</td><td>${fmt(ratio)}</td></tr>
+    <tr><th scope="row">Gap</th><td>335</td><td>${fmt(dx)}</td></tr>
+    <tr><th scope="row">Spread</th><td>${fmt(lbSD)}</td><td>${fmt(spread)}</td></tr>
+    <tr><th scope="row">Gap ÷ spread</th><td class="emphasis">${number(gaps[0][1]/lbSD,4)}</td><td class="emphasis">${number(dx/spread,4)}</td></tr></tbody></table>`
+   }
+   const d=parts(v),max=Math.max(...d.map(total))
+   return d.map(([h,w],i)=>`<div class="distanceLine"><strong>${names[i]}</strong><span>${stage?fmt(h)+' + '+fmt(w):gaps[i][0]+'² + '+number(gaps[i][1]/10**v,v)+'²'}</span></div>
+    <div class="penaltyBar" aria-hidden="true"><i style="width:${100*h/max}%"></i><i style="width:${100*w/max}%"></i></div>`).join('')+
+    '<div class="proofKey"><span>Horsepower</span><span>Weight</span></div>'
+  }
+  function render(v){
+   const d=parts(v).map(total),winner=names[Number(d[0]>d[1])]
+   const values=d.map((n,i)=>[names[i],stage===1?number(Math.sqrt(n),4):fmt(n)])
+   if(stage===0)return {display:number(10**v)+' lb',values,
+    hint:winner+' wins. '+(v===0?'The Mustang’s 335-pound gap dominates. Try measuring weight in larger units.':'The Mustang’s weight gap counts less now. Its bar nearly disappears when one unit means 1,000 lb.')}
+   if(stage===1)return {display:number(10**v)+' lb',values,
+    hint:'The Mustang’s weight gap stays at 0.3946 standard deviations. With horsepower, the full distance is √[(335/848.984)² + (1/38.469)²] ≈ 0.3954.'}
+   return {display:number(v,1)+'×',values,
+    hint:`${winner} wins. ${v<12.3?'Beyond 12.26×, the smaller weight gap starts to matter more than the smaller horsepower gap.':'The closer weight now matters more. Pick a multiplier by checking predictions on validation data.'}`}
+  }
+  return {source,draw,render,choices:stage<2?['1 lb','10 lb','100 lb','1,000 lb']:null}
+ }
+ const foundationFigures={'prepare-features':distanceParts,'sampling-and-selection':surveyMix,'conditional-probability':cardGroups,'frame-the-problem':wageDecision,'center-and-spread':wageLoss}

@@ -19,9 +19,9 @@ module.exports = {
   ],
   'prepare-features': [
     'Why a change of units can change a match',
-    'The horsepower and weight gaps are (1, 335) for the Mustang and (53, 26) for the Mercedes. In pounds the raw squared distances are 112,226 and 3,485. In thousands of pounds they become about 1.112 and 2,809.001. The smaller distance switches cars.',
+    'Distance is the square root of the sum of squared gaps. Taking the square root preserves the order, so comparing the sums alone gives the same winner. The horsepower and weight gaps are (1, 335) for the Mustang and (53, 26) for the Mercedes. In pounds the raw squared distances are 112,226 and 3,485. In thousands of pounds they become about 1.112 and 2,809.001. The smaller distance switches cars.',
     'A change of units x′ = ax + b with a positive multiplier changes the training mean to aμ + b and the spread to aσ. The standardized value is (ax + b − aμ − b)/(aσ) = (x − μ)/σ. Apply the same transformation to stored points and queries.',
-    'A constant feature has σ = 0, so this division fails. Drop it or explicitly handle zero spread. Standardization removes the effect of units, but whether a one-standard-deviation difference in horsepower should count as much as one in weight depends on the task. Test that choice on validation data.'
+    'Write the multiplier as m. The two squared distances tie when (53² − 1²)/38.4694² = m × (335² − 26²)/848.9842². This gives m ≈ 12.26. A constant feature has σ = 0, so this division fails. Drop it or explicitly handle zero spread. Standardization removes the effect of units, but whether a one-standard-deviation difference in horsepower should count as much as one in weight depends on the task. Test that choice on validation data.'
   ],
   'split-without-leakage': [
     'How late can a training label arrive?',

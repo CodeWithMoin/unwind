@@ -3,6 +3,17 @@
 const {ads}=require('./mini-regression.cjs').data
 const foundation=require('./mini-foundations.cjs').data
 module.exports={
+ 'prepare-features':{
+  data:[foundation.cars,foundation.scale],
+  steps:[
+   ["A Mustang differs from the Chevrolet by 1 horsepower and 335 pounds. A Mercedes differs by 53 horsepower and 26 pounds. Square each gap and add. The shorter bar wins. What happens when you measure weight in thousands of pounds?",
+    "Why compare squared distances?","Pounds in one unit",0,3,1,0,3,"Use 1,000 lb"],
+   ["A 335-pound difference sounds big. How big is it compared with the usual variation in weight? Divide the Mustang’s gap by the training spread. Change units again and watch what cancels.",
+    "Show why the units cancel","Pounds in one unit",0,3,1,0,3,"Use 1,000 lb"],
+   ["Start with equal importance for both standardized gaps. Now give the weight part more influence. How much does it take to make the Mercedes the closer car?",
+    "How should we choose the weights?","Weight multiplier",0,20,0.1,1,14,"Try 14×"]
+  ]
+ },
  'sampling-and-selection':{
   data:foundation.wage,
   steps:[
