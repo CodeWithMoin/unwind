@@ -24,6 +24,14 @@ node qa/clean-links.cjs cloudflare-site
 
 For the live deployment, the Worker is named `unwind-ml`. Its build output configuration uses `"domains": ["unwind.moinuddin.app"]` and `"workersDev": true`. Preserve both settings on future releases so existing links continue to work. Keep the generated `_headers` file beside index.html. It requests unmodified assets to prevent automatic analytics injection. The portable build intentionally omits the site-specific header, sitemap and canonical links.
 
+## First visit and practice
+
+The homepage starts at the first unfinished check in the learning plan. A practical checkpoint follows each chapter. Progress stays in the current browser. The ISL, Bishop and From Scratch tracks keep separate cursors.
+
+In any of the six classical practice labs, open **Explain results** below the controls. Regression and gradient descent rank the test dots by squared error. Select a bar and use **Show on plot** to find it. Classification and trees let you preview other cutoffs on the same scores. The chart keeps its original 0.50 cutoff. K-means compares up to eight group counts on the same sample. PCA shows the share of squared spread along the chosen axis.
+
+These labs use generated practice data. Exploring settings repeatedly on a test split makes it a validation set. Set aside fresh observations for an independent final estimate.
+
 ## Learning plan experiments
 
 The first four [course chapters](https://unwind.moinuddin.app/course) reuse ISL examples. Advertising uses the original fit statistics and rounded background dots. For Auto, `auto-curves.json` contains derived coefficients and errors for degrees 1–8 on split C. The chapter uses these fits to draw predictions locally. Hitters uses the same split and penalty definitions as the ISL model selection lab. All values in the Smarket bootstrap use a reproducible seed. The independence assumption is for illustration.
@@ -165,6 +173,12 @@ Browser tests use installed Google Chrome. Install test dependencies in this sou
 npm install --no-save --package-lock=false playwright@1.62.0 axe-core@4.14.1
 node qa/browser.cjs dist
 node qa/methods.cjs dist
+node qa/home-path.cjs
+node qa/route-actions.cjs
+node qa/lab-summary.cjs
+node qa/lab-results.cjs
+node qa/wage-start.cjs
+node qa/wage-windows.cjs
 node qa/site.cjs dist
 node qa/path-math.cjs
 node qa/path.cjs dist
@@ -195,6 +209,8 @@ node qa/map-walk.cjs dist
 node qa/legacy-walk.cjs dist
 node qa/audit/audit.cjs dist
 ```
+
+Use `AXE=1 node qa/lab-results.cjs` to check the open score dialogs. The homepage, dynamic link and lab result tests also accept `SITE_URL` pointing at a clean-URL origin with a trailing slash. They use isolated browser contexts. Finish the build before starting browser checks and use a separate output directory when building another version during a test run.
 
 The audit writes axe.json with both violations and unresolved checks. For an HTTP pass with the local server running, use the command below in a second terminal.
 
