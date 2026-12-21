@@ -1,6 +1,6 @@
 // Check both the glossary keyword filters and the interactive destinations.
 const assert=require('node:assert/strict'),path=require('node:path'),{pathToFileURL}=require('node:url')
-const launch=require('./launch.cjs'),{aliases,terms,keyFor}=require('../glossary-lessons.cjs')
+const launch=require('./launch.cjs'),{aliases,terms,keyFor}=require('../src/content/reference/glossary-lessons.cjs')
 const url=process.env.SITE_URL?new URL('glossary',process.env.SITE_URL).href:pathToFileURL(path.resolve('dist/glossary.html')).href
 async function check(b,width){
  const p=await b.newPage({viewport:{width,height:740},reducedMotion:'reduce'})

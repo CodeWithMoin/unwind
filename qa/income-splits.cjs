@@ -1,6 +1,6 @@
 const launch=require('./launch.cjs'),path=require('node:path'),assert=require('node:assert/strict')
 const url=(process.env.SITE_URL?process.env.SITE_URL+'isl/statistical-learning':require('node:url').pathToFileURL(path.resolve('dist/isl-statistical-learning.html')).href)+'#overfitting'
-const fit=require('../isl-2.cjs').lessons[1].run
+const fit=require('../src/content/isl/isl-2.cjs').lessons[1].run
 async function test(b,width){
  const p=await b.newPage({viewport:{width,height:800},hasTouch:width<500,reducedMotion:'reduce'})
  const errors=[]

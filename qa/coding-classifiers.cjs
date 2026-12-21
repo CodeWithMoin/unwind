@@ -1,7 +1,7 @@
 const launch=require('./launch.cjs'),path=require('node:path'),assert=require('node:assert/strict')
 const base=process.env.SITE_URL||require('node:url').pathToFileURL(path.resolve('dist')+'/').href
 const url=base+(process.env.SITE_URL?'coding':'coding.html')
-const calc=require('../coding-classifiers.cjs').calculate()
+const calc=require('../src/content/practice/coding-classifiers.cjs').calculate()
 async function test(browser,width){
  const p=await browser.newPage({viewport:{width,height:785},reducedMotion:'reduce',hasTouch:width<500})
  const errors=[]

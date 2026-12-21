@@ -1,4 +1,4 @@
-const {data,calculate}=require('../mini-regression.cjs'),calc=calculate(data)
+const {data,calculate}=require('../src/content/examples/mini-regression.cjs'),calc=calculate(data)
 const models=Array.from({length:8},(_,i)=>calc.curves(i+1))
 require('./proof-scenes.cjs')('regression',{
  'polynomial-regression'(stage,{v,values,dots,bars},close){

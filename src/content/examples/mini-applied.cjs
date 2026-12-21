@@ -1,7 +1,7 @@
 // Use the same 100-dimensional neighbourhood as the word lab. Recompute at
 // build time and send only the short list to the course reader.
 function suggestions(){
- const words=require('./words.json'),bin=require('node:fs').readFileSync(require.resolve('./vec.bin'))
+ const words=require('../../../words.json'),bin=require('node:fs').readFileSync(require.resolve('../../../vec.bin'))
  const v=new Float32Array(bin.buffer,bin.byteOffset,bin.length/4)
  const vec=i=>v.subarray(100*i,100*i+100)
  const q=vec(words.indexOf('tennis'))

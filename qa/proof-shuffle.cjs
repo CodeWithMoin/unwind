@@ -1,7 +1,7 @@
 // Re-evaluate all 8! permutations directly from the five fitted stumps.
 // Heap's algorithm visits each ordering once, including duplicate years.
 const assert=require('node:assert/strict')
-const {base,heldOut,history}=require('../mini-models.cjs').data.boost(5,2)
+const {base,heldOut,history}=require('../src/content/examples/mini-models.cjs').data.boost(5,2)
 function score(i,j){
  const [years]=heldOut[j],[,hits,pay]=heldOut[i]
  const pred=base+history.reduce((s,h)=>s+([years,hits][h.j]<h.cut?h.a:h.b)/2,0)

@@ -1,5 +1,5 @@
 // The same manifest powers static links and links created by search, notes and progress.
-const {modules,books}=require('./curriculum.cjs')
+const {modules,books}=require('../../content/course/curriculum.cjs')
 const fs=require('node:fs'),path=require('node:path')
 function makeLink(aliases,clean,anchors){
  return function link(href){

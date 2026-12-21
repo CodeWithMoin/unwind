@@ -1,6 +1,6 @@
 // Follow the links a reader can share, on both the local and web editions.
 const assert=require('node:assert/strict'),path=require('node:path'),{pathToFileURL}=require('node:url')
-const chapters=require('../curriculum.cjs').modules,launch=require('./launch.cjs')
+const chapters=require('../src/content/course/curriculum.cjs').modules,launch=require('./launch.cjs')
 const address=chapter=>process.env.SITE_URL?new URL('course/'+chapter,process.env.SITE_URL).href:
  pathToFileURL(path.resolve('dist/course-'+chapter+'.html')).href
 async function visit(browser,width){

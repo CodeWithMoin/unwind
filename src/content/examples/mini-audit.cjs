@@ -1,7 +1,7 @@
 // ISL Default, training on 8,000 cards, checking on the other 2,000.
 // Each group aggregates two adjacent 5-point bins in Chapter 4.
 const data={
- bins:require('./isl-4.cjs').lessons[4].run(50,5).bins,
+ bins:require('../isl/isl-4.cjs').lessons[4].run(50,5).bins,
  expected:[16.9730208,8.8888402,8.2974146,7.913751,5.7986298,5.0472411,7.7906625,5.1609394,3.3635861,1.8285917],
  brier:[.0110994,.1255599,.1970452,.2724219,.2481411,.2272281,.2113343,.1974678,.0254959,.0074347]
 }

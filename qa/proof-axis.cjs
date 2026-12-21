@@ -1,5 +1,5 @@
 const assert=require('node:assert/strict')
-const r=require('../mini-structure.cjs').data.r
+const r=require('../src/content/examples/mini-structure.cjs').data.r
 const states=require('../pca-rates.json')
 const [,a,b]=states.find(([name])=>name==='California')
 require('./proof-scenes.cjs')('unsupervised-learning',{

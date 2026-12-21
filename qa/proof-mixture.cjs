@@ -1,5 +1,5 @@
 // Independent variational bound via the gap, using the chapter's exact fits.
-const m=require('../mini-structure.cjs')
+const m=require('../src/content/examples/mini-structure.cjs')
 const {mixture,x}=m.calculate(m.data)
 const initial=mixture(0),final=mixture(1)
 const logsum=(a,b)=>Math.max(a,b)+Math.log1p(Math.exp(-Math.abs(a-b)))

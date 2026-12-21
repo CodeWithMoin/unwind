@@ -1,7 +1,7 @@
 const assert=require('node:assert/strict')
 const {chromium}=require('playwright')
 const url=process.env.CHAPTER_URL||require('node:url').pathToFileURL(require('node:path').resolve('dist/isl-tree-based-methods.html')).href
-const run=require('../isl-8.cjs').lessons[0].run
+const run=require('../src/content/isl/isl-8.cjs').lessons[0].run
 const cash=v=>'$'+v.toFixed(1)+'k'
 ;(async()=>{
  const b=await chromium.launch({channel:'chrome'})

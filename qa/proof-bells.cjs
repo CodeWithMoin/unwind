@@ -1,4 +1,4 @@
-const {groups}=require('../mini-classification.cjs').data
+const {groups}=require('../src/content/examples/mini-classification.cjs').data
 const assert=require('node:assert/strict')
 const pooled=groups.reduce((s,g)=>s+g[0]*g[3]**2,0)/10000
 const height=(x,m,variance)=>-.5*(Math.log(2*Math.PI*variance)+(x-m)**2/variance)

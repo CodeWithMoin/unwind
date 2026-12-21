@@ -3,9 +3,9 @@ module.exports=({page,lesson,put,read,search,esc,ic,has})=>{
  const pages=[],fmt=n=>('0'+n).slice(-2)
  const scriptSafe=obj=>JSON.stringify(obj).replaceAll('<','\\u003c')
  const {books,chapterRows}=require('./curriculum.cjs')
- const reviews=require('./read-isl.cjs')
+ const reviews=require('../reading/read-isl.cjs')
  for(const [prefix,book] of Object.entries(books)){
- const chapters=book.paths.map((_,i)=>require('./'+prefix+'-'+(i+1)+'.cjs'))
+ const chapters=book.paths.map((_,i)=>require('../'+prefix+'/'+prefix+'-'+(i+1)+'.cjs'))
  const slugs=chapters.map((c,i)=>{
   const list=chapterRows(prefix,i)
   if(list.length!==c.lessons.length)throw Error('Missing lesson slug for '+prefix+' chapter '+(i+1))

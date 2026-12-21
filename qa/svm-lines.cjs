@@ -65,13 +65,13 @@ async function checkSlack(page,width){
  assert.equal(rows.length,40)
  const f=x=>Number(x.toFixed(3))+''
  for(const [id,c,target,one,all,bill,strips,costs] of rows){
-  const {point:p,C,total,price}=require('../isl-9.cjs').lessons[1].run(id,c)
+  const {point:p,C,total,price}=require('../src/content/isl/isl-9.cjs').lessons[1].run(id,c)
   const compare=(a,b)=>c===1?f(b):f(a)+' → '+f(b)
   assert.equal(one,compare(p.initial,p.slack))
   assert.equal(all,compare(4.1875,total))
   assert(target.includes(p.label===1?'at least +1':'−1 or less'))
   assert(bill.includes(C+' ≈ '+f(price)+' penalty'))
-  const fits=[c===1?4:1,c].map(i=>require('../isl-9.cjs').lessons[1].run(id,i))
+  const fits=[c===1?4:1,c].map(i=>require('../src/content/isl/isl-9.cjs').lessons[1].run(id,i))
   assert.equal(strips.length,4)
   fits.flatMap(o=>[o.point.slack,o.total-o.point.slack]).forEach((v,i)=>assert(Math.abs(strips[i]-v)<1e-5))
   assert.deepEqual(costs,fits.map(o=>[String(o.C),f(o.size),f(C*o.total),f(o.size+C*o.total)]))
@@ -154,7 +154,7 @@ async function checkVotes(page,width){
  })
  assert.equal(values.length,441)
  for(const [x,y,trace,winning,rank] of values){
-  const {colors,matches,scores,byVote,byScore}=require('../isl-9.cjs').lessons[3].run(x,y)
+  const {colors,matches,scores,byVote,byScore}=require('../src/content/isl/isl-9.cjs').lessons[3].run(x,y)
   assert.equal(winning,byVote)
   assert.equal(rank,byScore)
   assert(trace.includes(matches.map(m=>colors[m.winner]||'No vote').join(', ')))

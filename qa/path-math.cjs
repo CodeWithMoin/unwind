@@ -3,7 +3,7 @@
 // Run with node qa/path-math.cjs. No generated pages, browser or packages required.
 const assert = require('node:assert/strict')
 const vm = require('node:vm')
-const { books, chapterRows } = require('../curriculum.cjs')
+const { books, chapterRows } = require('../src/content/course/curriculum.cjs')
 
 const close = (actual, expected, tolerance = 1e-8) =>
   assert(Math.abs(actual - expected) <= tolerance, 'expected ' + expected + ', got ' + actual)
@@ -673,7 +673,7 @@ for (const [key, book] of Object.entries(books)) {
   assert.equal(book.chapters.length, book.paths.length)
   for (const [chapter, name] of book.chapters.entries()) {
     const slugs = chapterRows(key, chapter)
-    const { lessons } = require('../' + key + '-' + (chapter + 1) + '.cjs')
+    const { lessons } = require('../src/content/' + key + '/' + key + '-' + (chapter + 1) + '.cjs')
     assert.equal(lessons.length, slugs.length, name)
     assert(slugs.some(slug => checks[slug]), 'missing numerical check for ' + key + ' ' + name)
     for (const [j, lesson] of lessons.entries()) {

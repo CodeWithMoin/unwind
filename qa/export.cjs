@@ -1,4 +1,4 @@
-const ML=require('../models.js'),out=[]
+const ML=require('../src/client/labs/models.js'),out=[]
 for(const [lab,meta] of Object.entries(ML.labs)){
  for(let shape=0;shape<meta.shapes.length;shape++){
   const {train,test}=ML.data(lab,shape)

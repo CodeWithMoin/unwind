@@ -1,7 +1,7 @@
 const assert=require('node:assert/strict')
 const {chromium}=require('playwright')
 const url=process.env.CHAPTER_URL||require('node:url').pathToFileURL(require('node:path').resolve('dist/isl-linear-regression.html')).href
-const run=require('../isl-3.cjs').lessons[0].run
+const run=require('../src/content/isl/isl-3.cjs').lessons[0].run
 const units=v=>Math.round(v*1000).toLocaleString('en-US')
 ;(async()=>{
  const b=await chromium.launch({channel:'chrome'})

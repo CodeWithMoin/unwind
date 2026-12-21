@@ -1,5 +1,5 @@
 const assert=require('node:assert/strict')
-const {distances:d,trees}=require('../mini-groups.cjs').data
+const {distances:d,trees}=require('../src/content/examples/mini-groups.cjs').data
 const correct=trees.Average[2].height
 const branch=(d[0][3]+d[1][3]+2*d[2][3])/4
 require('./proof-scenes.cjs')('unsupervised-learning',{

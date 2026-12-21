@@ -1,9 +1,9 @@
 // Verify review claims and actual round trips with inputs and study state.
 const path=require('node:path'),assert=require('node:assert/strict'),launch=require('./launch.cjs')
-const entries=require('../read-isl.cjs')
+const entries=require('../src/content/reading/read-isl.cjs')
 const base=process.env.SITE_URL?new URL('reading',process.env.SITE_URL).href:
  require('node:url').pathToFileURL(path.resolve('dist/reading.html')).href
-const lessons=entries.map(({chapter,review})=>require('../isl-'+chapter+'.cjs').lessons[review[0]])
+const lessons=entries.map(({chapter,review})=>require('../src/content/isl/isl-'+chapter+'.cjs').lessons[review[0]])
 const results=lessons.map((l,i)=>l.run(...entries[i].review[1]))
 const [nci,noise,ads,market,auto,pcr,cubic,pruning,hinge,tree]=results
 assert.deepEqual(nci.sizes,[9,24,18,13])

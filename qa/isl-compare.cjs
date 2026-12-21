@@ -1,7 +1,7 @@
 // Use the published content and controls just as a reader would. Verify the input
 // labels and the result after switching, even when the example changes both inputs.
 const launch=require('./launch.cjs'),path=require('node:path'),assert=require('node:assert/strict')
-const chapters=require('../curriculum.cjs').books.isl.chapters
+const chapters=require('../src/content/course/curriculum.cjs').books.isl.chapters
 const url=s=>process.env.SITE_URL?process.env.SITE_URL+'isl/'+s:require('node:url').pathToFileURL(path.resolve('dist/isl-'+s+'.html')).href
 async function test(browser,width){
  const p=await browser.newPage({viewport:{width,height:780},hasTouch:width<500,reducedMotion:'reduce'})

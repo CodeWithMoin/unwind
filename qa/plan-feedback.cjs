@@ -4,7 +4,7 @@ const {chromium}=require('playwright')
 const path=require('node:path')
 const {pathToFileURL}=require('node:url')
 const assert=require('node:assert/strict')
-const {modules}=require('../curriculum.cjs')
+const {modules}=require('../src/content/course/curriculum.cjs')
 const open=name=>process.env.PLAN_URL?process.env.PLAN_URL+name:pathToFileURL(path.resolve('dist/course-'+name+'.html')).href
 ;(async()=>{
  const b=await chromium.launch({channel:'chrome'})

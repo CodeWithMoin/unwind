@@ -1,4 +1,4 @@
-const m=require('../mini-audit.cjs'),assert=require('node:assert/strict')
+const m=require('../src/content/examples/mini-audit.cjs'),assert=require('node:assert/strict')
 const cases=m.calculate(m.data)
 require('./proof-scenes.cjs')('model-evaluation',{
  'thresholds-roc-and-precision-recall'(stage,{v,dots,cells,values,hint},close){

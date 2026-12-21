@@ -1,7 +1,7 @@
 const {chromium}=require('playwright')
 const assert=require('node:assert/strict')
 const url=process.env.CHAPTER_URL||require('node:url').pathToFileURL(require('node:path').resolve('dist/isl-nonlinear-models.html')).href
-const run=require('../isl-7.cjs').lessons[2].run
+const run=require('../src/content/isl/isl-7.cjs').lessons[2].run
 const scores=[['$39,524','$40,284'],['$39,688','$40,055'],['$39,771','$39,981'],['$39,835','$39,918'],['$40,359','$40,391']]
 const cash=x=>'$'+x.toFixed(1)+'k'
 ;(async()=>{

@@ -1,6 +1,6 @@
 // Check sticky header clearance after pressing Next on every theory board.
 const assert=require('node:assert/strict'),launch=require('./launch.cjs'),path=require('node:path')
-const chapters=require('../curriculum.cjs').modules
+const chapters=require('../src/content/course/curriculum.cjs').modules
 async function run(browser,width,height){
  const page=await browser.newPage({viewport:{width,height},reducedMotion:'reduce'})
  const errors=[]

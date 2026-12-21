@@ -1,12 +1,12 @@
 // Study notes and original problems only. No textbook files are included.
 module.exports=({pageFor,esc,link,fmt,search,put,read,lessons})=>{
- const {chapterRows,books:tracks}=require('./curriculum.cjs')
+ const {chapterRows,books:tracks}=require('../course/curriculum.cjs')
  const books=[
   ['isl','ISL','An Introduction to Statistical Learning','Gareth James, Daniela Witten, Trevor Hastie and Robert Tibshirani · With Applications in R, 2013, corrected sixth printing 2015',14,require('./read-isl.cjs')],
   ['bishop','Bishop','Pattern Recognition and Machine Learning','Christopher M. Bishop · 2006',20,[...require('./read-bishop1.cjs'),...require('./read-bishop2.cjs')]],
   ['scratch','From Scratch','Machine Learning from Scratch','Danny Friedman · Online edition',0,[1,2,3].flatMap(i=>require('./read-friedman'+i+'.cjs'))]
  ]
- const comparisons=require('./book-lab.cjs')
+ const comparisons=require('../../build/pages/book-lab.cjs')
  const grouped={isl:{4:'discriminant',6:'prior',9:'slack',10:'pcr'},bishop:{3:'prior',4:'discriminant',7:'slack',12:'pcr'},scratch:{2:'prior',4:'discriminant'}}
  const byId=new Map(lessons.map(l=>[l.id,l.title]))
  byId.set('learning','Neural networks')

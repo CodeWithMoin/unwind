@@ -85,6 +85,6 @@ const script=`(function(){
  ;(${classifiers.run})(helpers,(${classifiers.calculate})())
  ;(${ranking.run})(helpers,(${ranking.calculate})())
  ;(${samples.run})(helpers,(${samples.calculate})())
- ;(${sql.run})(helpers,(${sql.calculate})(${JSON.stringify(require('./coding-data.json'))}))
+ ;(${sql.run})(helpers,(${sql.calculate})(${JSON.stringify(require('../../../coding-data.json'))}))
 })()`
 module.exports={markup,back,script}

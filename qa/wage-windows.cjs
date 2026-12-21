@@ -86,7 +86,7 @@ const url=process.env.INTRO_URL||pathToFileURL(path.resolve('dist/isl-introducti
    await vote.click()
    await p.waitForFunction(()=>document.querySelector('#wage-regression .prediction p').textContent.startsWith('Look again.'))
    const frames=await p.evaluate(()=>window.radii)
-   const lesson=require('../isl-1.cjs').lessons[0]
+   const lesson=require('../src/content/isl/isl-1.cjs').lessons[0]
    for(let radius=0;radius<=5;radius++){
     const {count,guess}=lesson.run(70,radius)
     assert(frames.some(([j,text])=>j===radius&&text.includes(count+' workers')&&text.includes('$'+Number(guess.toFixed(1))+'k')),JSON.stringify(frames))

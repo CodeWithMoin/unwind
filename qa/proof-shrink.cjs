@@ -1,4 +1,4 @@
-const {p,q,r}=require('../isl-6.cjs').lessons[2].run(0,1)
+const {p,q,r}=require('../src/content/isl/isl-6.cjs').lessons[2].run(0,1)
 const assert=require('node:assert/strict')
 require('./proof-scenes.cjs')('regression',{
  'ridge-and-lasso'(stage,{v,values,dots,hint},close){

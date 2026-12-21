@@ -1,7 +1,7 @@
 const assert=require('node:assert/strict')
 const {chromium}=require('playwright')
 const url=process.env.SITE_URL?process.env.SITE_URL+'isl/unsupervised-learning':process.env.CHAPTER_URL||require('node:url').pathToFileURL(require('node:path').resolve('dist/isl-unsupervised-learning.html')).href
-const {lessons}=require('../isl-10.cjs')
+const {lessons}=require('../src/content/isl/isl-10.cjs')
 async function checkRounds(page,width){
  const r=page.locator('#k-means')
  const states=await r.evaluate(root=>{

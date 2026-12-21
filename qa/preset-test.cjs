@@ -1,7 +1,7 @@
 const fs=require('node:fs')
 const path=require('node:path')
 const assert=require('node:assert/strict')
-const ML=require('../models.js')
+const ML=require('../src/client/labs/models.js')
 const cases={}
 function add(id,shape,noise,from,to,change,method=id){
  const lab=Object.keys(ML.labs).find(x=>ML.labs[x].methods[id])

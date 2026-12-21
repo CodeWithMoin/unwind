@@ -1,5 +1,5 @@
 const assert=require('node:assert/strict')
-const lessons=require('../isl-9.cjs').lessons
+const lessons=require('../src/content/isl/isl-9.cjs').lessons
 require('./proof-scenes.cjs')('classification',{
  'kernel-svm'(stage,{v,values,contributions,dots,bars,hint},close,num){
   if(stage===0){

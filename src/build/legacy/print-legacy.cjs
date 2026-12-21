@@ -3,7 +3,7 @@
 const fs=require('fs'),path=require('path')
 module.exports=function print(s,id){
  if(s.includes('/* Figure controls use'))return s
- const css=fs.readFileSync(path.join(__dirname,'print-legacy.css'),'utf8')
+ const css=fs.readFileSync(path.join(__dirname,'../../..','print-legacy.css'),'utf8')
  s=s.replace('</style>',()=>css+'</style>').replaceAll('#65dbff','#2659a0').replaceAll('#ff875b','#c54629')
  if(id==='learning'){
   s=s.replaceAll("front.strokeStyle='white'","front.strokeStyle='#23241f'")

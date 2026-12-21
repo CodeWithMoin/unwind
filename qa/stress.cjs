@@ -1,5 +1,5 @@
 const assert=require('node:assert/strict')
-const ML=require('../models.js'),lessons=require('../lessons.json')
+const ML=require('../src/client/labs/models.js'),lessons=require('../lessons.json')
 let total=0
 function cartesian(controls){
  if(!controls.length)return [{}]

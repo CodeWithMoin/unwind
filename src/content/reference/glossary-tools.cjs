@@ -1,5 +1,5 @@
 // Work from the same Auto rows and Default scores as the model evaluation lessons.
-const cars=require('./mini-evaluation.cjs'),cards=require('./mini-audit.cjs')
+const cars=require('../examples/mini-evaluation.cjs'),cards=require('../examples/mini-audit.cjs')
 const groups={
  auto:['residual','mae','mean-squared-error','rmse','r2','residual-sum-of-squares'],
  default:['accuracy','precision','recall','f1-score','threshold','confusion-matrix','false-positive','false-negative','specificity','false-positive-rate','class-imbalance']

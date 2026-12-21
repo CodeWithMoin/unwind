@@ -4,7 +4,7 @@ const fs=require('node:fs')
 const path=require('node:path')
 const http=require('node:http')
 const {chromium}=require('playwright')
-const {books,chapterRows}=require('../curriculum.cjs')
+const {books,chapterRows}=require('../src/content/course/curriculum.cjs')
 const dir=path.resolve(process.argv[2]||'bound')
 const files=new Set(fs.readdirSync(dir,{withFileTypes:true}).filter(d=>d.isFile()).map(d=>d.name))
 const mime={html:'text/html',css:'text/css',js:'text/javascript',json:'application/json',svg:'image/svg+xml',mp3:'audio/mpeg',jpg:'image/jpeg',png:'image/png',woff2:'font/woff2'}

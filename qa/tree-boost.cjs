@@ -1,7 +1,7 @@
 const assert=require('node:assert/strict')
 const launch=require('./launch.cjs')
 const url=process.env.SITE_URL?process.env.SITE_URL+'isl/tree-based-methods':process.env.CHAPTER_URL||require('node:url').pathToFileURL(require('node:path').resolve('dist/isl-tree-based-methods.html')).href
-const run=require('../isl-8.cjs').lessons[4].run
+const run=require('../src/content/isl/isl-8.cjs').lessons[4].run
 const cash=v=>'$'+Math.exp(v).toFixed(1)+'k'
 ;(async()=>{
  const b=await launch()

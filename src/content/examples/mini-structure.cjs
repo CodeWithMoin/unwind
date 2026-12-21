@@ -1,7 +1,7 @@
 // Teaching extensions using the preceding clustering map, USArrests and
 // the same every-fifth-row holdout as the introductory Default lesson.
 const {points}=require('./mini-groups.cjs').data
-const {r,dots}=require('./isl-10.cjs').lessons[0].run(0,1)
+const {r,dots}=require('../isl/isl-10.cjs').lessons[0].run(0,1)
 const data={x:points.map(p=>p[0]),r,dots,
  // Cumulative defaults found and cutoff scores at each block of ten reviews.
  ranks:[

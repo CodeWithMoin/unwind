@@ -2,11 +2,11 @@
 module.exports=({read,put,has,ic,page,lesson,search,esc,names})=>{
  const modules=name=>require('./course-'+name+'.cjs')
  const [data,evaluation]=modules('data'),[unsup,applied]=modules('applied')
- const figures=require('./proof-figures.cjs')
- const steps=require('./proof-steps.cjs')
- const questions=require('./proof-questions.cjs')
- const answers=require('./experiment-answers.cjs')
- const proofs=Object.assign({},...['whiteboard','theory-foundations','theory-models','theory-inference'].map(name=>require('./'+name+'.cjs')))
+ const figures=require('../theory/proof-figures.cjs')
+ const steps=require('../theory/proof-steps.cjs')
+ const questions=require('../theory/proof-questions.cjs')
+ const answers=require('../theory/experiment-answers.cjs')
+ const proofs=Object.assign({},...['whiteboard','theory-foundations','theory-models','theory-inference'].map(name=>require('../theory/'+name+'.cjs')))
  if(has('course-decisions.cjs'))applied.lessons.push(...modules('decisions'))
  const tasksByChapter=require('./milestones.cjs')
  const chapterNames=require('./curriculum.cjs').modules
@@ -20,8 +20,8 @@ module.exports=({read,put,has,ic,page,lesson,search,esc,names})=>{
  const link=(url,label,style='')=>`<a href="${url}" class="action ${style}">${esc(label)} ${ic('arrow')}</a>`
  const row=l=>`<a class="unitLink" href="${path(l)}" data-lesson="${l.id}"><span>${fmt(lessons.findIndex(x=>x.id===l.id)+1)}</span>${esc(l.title)}${ic('arrow')}</a>`
  for(const l of lessons)if(proofs[l.id]?.length!==4)throw Error('Missing theory for '+l.id)
- require('./theory.cjs')({groups,proofs,pageFor,link,esc,fmt,search})
- const readings=require('./reading.cjs')({pageFor,esc,link,fmt,search,put,read,lessons})
+ require('../theory/theory.cjs')({groups,proofs,pageFor,link,esc,fmt,search})
+ const readings=require('../reading/reading.cjs')({pageFor,esc,link,fmt,search,put,read,lessons})
  const milestone=i=>{
   const [title,url,task,brief,skill]=tasksByChapter[i],next=groups[i+1]?.lessons[0]
   return `<div class="milestone" id="milestone-${i+1}"><div class="folio">Checkpoint ${fmt(i+1)}</div><h3>${esc(title)}</h3><p>${esc(brief)}</p>
@@ -145,7 +145,7 @@ module.exports=({read,put,has,ic,page,lesson,search,esc,names})=>{
   search(l.title,l.intro,path(l),g.title+' '+l.interview[0]+' '+l.math.slice(0,110),'Lesson '+fmt(n+1))
  }
  const sets=groups.map((g,i)=>`<option value="${i}">${fmt(i+1)} · ${esc(g.title)}</option>`).join('')
- const drills=require('./interview-followups.cjs')
+ const drills=require('../practice/interview-followups.cjs')
  const deck=lessons.map(l=>{
   const drill=drills[l.id]
   if(!drill||['idea','check','question','answer','trap','why'].some(k=>!drill[k]?.trim())||drill.answer===drill.trap)
@@ -174,7 +174,7 @@ module.exports=({read,put,has,ic,page,lesson,search,esc,names})=>{
  if(has('practice/catalog.json')){
   const tasks=JSON.parse(read('practice/catalog.json'))
   const pythonCount=tasks.length
-  const runs=require('./coding-runs.cjs')
+  const runs=require('../practice/coding-runs.cjs')
   put('coding.css',read('coding.css'))
   put('coding-runs.js',runs.script)
   if(has('practice/sql.json'))tasks.push(...JSON.parse(read('practice/sql.json')))
@@ -187,15 +187,15 @@ module.exports=({read,put,has,ic,page,lesson,search,esc,names})=>{
     return `<section id="${x.id}"><div class="folio">${i<pythonCount?'Python':'SQL'} · Problem ${fmt(i+1)}</div><h2>${esc(x.title)}</h2>${runs.markup(x)}<p>${esc(x.prompt)}</p>${[['Hint',x.hint],['Tests',x.tests],['Solution',x.solution]].map(([name,value])=>`<details><summary>${name}</summary>${name==='Hint'?'<p>'+esc(value)+'</p>':'<pre tabindex="0"><code>'+esc(value)+'</code></pre>'}</details>`).join('')}${runs.back(x,tasksByChapter)}</section>`}).join('')}</article><script src="coding-runs.js"></script>`)
   put('practice.zip',require('fs').readFileSync('practice.zip'))
  }
- if(has('design-cases.cjs'))require('./design.cjs')({pageFor,esc,search,link,fmt})
+ if(has('design-cases.cjs'))require('../practice/design.cjs')({pageFor,esc,search,link,fmt})
  put('course.css',read('course.css'))
  const boards=['foundations','models','ensembles','evaluation','structure','math','inference','applied'].map(name=>read('proof-'+name+'.js')).join('\n')
- const groupMethods=require('./mini-groups.cjs').calculate.toString()
+ const groupMethods=require('../examples/mini-groups.cjs').calculate.toString()
  const interactiveProofs=read('proof-figures.js').replace('//THEORY_BOARDS',()=>boards)
   .replace('/*GROUP_METHODS*/null',()=>groupMethods)
  put('course.js',read('course.js').replace('COURSEIDS',()=>encode(links))+'\n'+interactiveProofs)
  const worked=['foundations','math','regression','classification','groups','structure','models','evaluation','audit','stat','applied','decisions'].map(name=>{
-  const mini=require('./mini-'+name+'.cjs')
+  const mini=require('../examples/mini-'+name+'.cjs')
   return 'Object.assign(examples,('+mini.examples.toString()+')({fmt,pc},('+mini.calculate.toString()+')('+(mini.browserData||encode(mini.data))+')))'
  }).join('\n')
  put('mini.js',read('mini.js').replace('//EXAMPLES',()=>worked))

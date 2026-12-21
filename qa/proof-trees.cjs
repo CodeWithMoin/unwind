@@ -1,4 +1,4 @@
-const {split}=require('../mini-models.cjs').data
+const {split}=require('../src/content/examples/mini-models.cjs').data
 require('./proof-scenes.cjs')('trees-and-ensembles',{
  'decision-trees'(stage,{v,dots,bars,values,cells,hint},close){
   if(!stage){

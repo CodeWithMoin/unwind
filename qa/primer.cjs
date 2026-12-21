@@ -3,7 +3,7 @@
 const launch=require('./launch.cjs'),path=require('node:path'),assert=require('node:assert/strict')
 const site=process.env.SITE_URL||require('node:url').pathToFileURL(path.resolve('dist')+'/').href
 const url=site+(process.env.SITE_URL?'primer':'primer.html')
-const ref=require('../primer.js')(require('../models.js'),require('../auto-guide.json'),require('../primer-auto.json'))
+const ref=require('../src/client/lessons/primer.js')(require('../src/client/labs/models.js'),require('../auto-guide.json'),require('../primer-auto.json'))
 async function test(b,width){
  const p=await b.newPage({viewport:{width,height:width===390?844:768},hasTouch:width<500,reducedMotion:'reduce'})
  const q=s=>p.locator(s),errors=[]

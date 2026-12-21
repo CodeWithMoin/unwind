@@ -1,5 +1,5 @@
 const assert=require('node:assert/strict')
-const {boost}=require('../mini-models.cjs').data
+const {boost}=require('../src/content/examples/mini-models.cjs').data
 const raw=JSON.parse(boost.toString().split('/*boost*/')[1].split('\n')[0])
 const training=raw.slice(0,24),mean=training.reduce((s,row)=>s+Math.log(row[2])/24,0)
 const y=training.filter(row=>row[0]<5.5).map(row=>Math.log(row[2])-mean)

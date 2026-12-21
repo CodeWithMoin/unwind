@@ -3,7 +3,7 @@ const assert=require('node:assert/strict')
 const {chromium}=require('playwright')
 const path=require('node:path')
 const url=process.env.INTRO_URL||require('node:url').pathToFileURL(path.resolve('dist/isl-introduction.html')).href
-const lessons=require('../isl-1.cjs').lessons
+const lessons=require('../src/content/isl/isl-1.cjs').lessons
 ;(async()=>{
  const b=await chromium.launch({channel:'chrome'})
  try{

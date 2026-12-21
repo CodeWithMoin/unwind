@@ -1,6 +1,6 @@
 const launch=require('./launch.cjs'),path=require('node:path'),assert=require('node:assert/strict')
 const url=(process.env.SITE_URL?process.env.SITE_URL+'isl/introduction':require('node:url').pathToFileURL(path.resolve('dist/isl-introduction.html')).href)+'#testing-on-future-days'
-const compute=require('../isl-1.cjs').lessons[4].run
+const compute=require('../src/content/isl/isl-1.cjs').lessons[4].run
 async function test(b,width){
  const p=await b.newPage({viewport:{width,height:800},hasTouch:width<500,reducedMotion:'reduce'})
  const errors=[]

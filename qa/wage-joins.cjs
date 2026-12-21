@@ -1,7 +1,7 @@
 const launch=require('./launch.cjs')
 const assert=require('node:assert/strict')
 const url=process.env.SITE_URL?process.env.SITE_URL+'isl/nonlinear-models':process.env.CHAPTER_URL||require('node:url').pathToFileURL(require('node:path').resolve('dist/isl-nonlinear-models.html')).href
-const run=require('../isl-7.cjs').lessons[1].run
+const run=require('../src/content/isl/isl-7.cjs').lessons[1].run
 ;(async()=>{
  const browser=await launch()
  try{

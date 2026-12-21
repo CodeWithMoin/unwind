@@ -1,6 +1,6 @@
 // One entry per recipient / donor combination. The predictors and target for
 // each validation row are fixed except for years of experience.
-const models=require('./mini-models.cjs')
+const models=require('../examples/mini-models.cjs')
 const {shuffle}=models.calculate(models.data)
 const trials=Array.from({length:8},(_,j)=>shuffle(j).rows)
 const moves=trials.map((_,i)=>trials.map((_,j)=>{

@@ -2,7 +2,7 @@
 const launch=require('./launch.cjs')
 const assert=require('node:assert/strict')
 const url=process.env.SITE_URL?process.env.SITE_URL+'isl/model-selection':process.env.CHAPTER_URL||require('node:url').pathToFileURL(require('node:path').resolve('dist/isl-model-selection.html')).href
-const run=require('../isl-6.cjs').lessons[4].run
+const run=require('../src/content/isl/isl-6.cjs').lessons[4].run
 const sizes=[1,100,1000,6830]
 function rows(seed){
  const mask=2n**32n-1n

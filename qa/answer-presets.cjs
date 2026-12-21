@@ -1,7 +1,7 @@
 // These worked examples rely on specific lab presets. Fail if their predictions change.
 const launch=require('./launch.cjs'),assert=require('node:assert/strict')
 const root=process.env.SITE_URL||require('node:url').pathToFileURL(require('node:path').resolve('dist')+'/').href
-const answers=require('../experiment-answers.cjs')
+const answers=require('../src/content/theory/experiment-answers.cjs')
 const check=(id,...values)=>values.forEach(v=>assert(answers[id].join(' ').includes(v),id+' should explain '+v))
 async function run(b,width){
  const p=await b.newPage({viewport:{width,height:768},reducedMotion:'reduce'})

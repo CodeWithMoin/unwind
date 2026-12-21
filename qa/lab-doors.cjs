@@ -55,7 +55,7 @@ async function run(browser,width){
    await page.keyboard.press('Enter')
    await compare.locator('p').waitFor()
    assert(await compare.locator('summary').evaluate(el=>document.activeElement===el),'Focus lost after returning to '+id)
-   const answer=require('../experiment-answers.cjs')[id]
+   const answer=require('../src/content/theory/experiment-answers.cjs')[id]
    assert.equal((await compare.locator('p').textContent()).trim(),answer.join(' '))
    await compare.evaluate(el=>el.scrollIntoView({block:'center'}))
    assert(await compare.evaluate(el=>el.scrollWidth<=el.clientWidth+1&&document.documentElement.scrollWidth<=innerWidth),id)

@@ -2,8 +2,9 @@ const fs=require('fs'),path=require('path')
 process.chdir(__dirname)
 const out=process.argv[2]?path.resolve(process.argv[2]):path.resolve('dist')
 fs.mkdirSync(out,{recursive:true})
-const read=f=>fs.readFileSync(f,'utf8'),has=f=>fs.existsSync(f),put=(f,t)=>{const dest=path.join(out,f);fs.mkdirSync(path.dirname(dest),{recursive:true});fs.writeFileSync(dest,t)},b64=f=>fs.readFileSync(f).toString('base64')
-const lessons=require('./lessons.json'),ML=require('./models.js'),cases=require('./cases.json')
+const {sourcePath}=require('./scripts/source-paths.cjs')
+const read=f=>fs.readFileSync(sourcePath(f),'utf8'),has=f=>fs.existsSync(sourcePath(f)),put=(f,t)=>{const dest=path.join(out,f);fs.mkdirSync(path.dirname(dest),{recursive:true});fs.writeFileSync(dest,t)},b64=f=>fs.readFileSync(f).toString('base64')
+const lessons=require('./lessons.json'),ML=require('./src/client/labs/models.js'),cases=require('./cases.json')
 const more={
  validation:['Model validation','Test a defect detector. See how a 95% score can hide every cracked stone.'],
  learning:['Neural networks','Train a network to separate two spirals, then rewind to watch the boundary bend.'],
@@ -109,15 +110,15 @@ for(const [id,L] of Object.entries(lessons)){
  const preview=id==='regression'?require('./auto-guide.json'):id==='pca'?require('./pca-rates.json'):[]
  const codes=`<script src="models.js"></script><script src="plots.js"></script><script>const lab='${id}',guideRows=${JSON.stringify(preview)},lesson=${JSON.stringify(L)},fixes=${JSON.stringify(cases)};${audio(id,L.story)}</script><script src="classic.js"></script><script src="results.js"></script><script src="motion.js"></script><script src="guide.js"></script><script src="walk.js"></script>${compare?'<script src="folds.js"></script>':''}`
  page(id,titles[id],L.description,body+`<article class="wrap read" id="notes"><div class="eyebrow">Field guide</div><h2>${titles[id]}</h2><p>${L.intro} ${subs[id]}</p><div class="callout"><b>Predict, then try</b><p>${invites[id]}</p><p>Choose a plot tool, then click on the chart. With a keyboard, focus the chart, use the arrows and press Enter.</p></div>
- <p>${id==='regression'?'The four guide steps use ten training cars and ten held-out cars from the ISL Auto split C preview. Two training cars share one dot. The extra car in step 2 is hypothetical. The full 392-car experiment is in <a href="isl-validation-split.html">ISL Chapter 5</a>. ':''}${id==='pca'?'The guide uses standardized 1973 murder and assault arrest rates from <a href="https://stat.ethz.ch/R-manual/R-devel/library/datasets/html/USArrests.html">R’s USArrests</a> for 50 states. Subtract each column mean and divide by the sample standard deviation. These figures describe recorded arrests. They do not measure all offenses. <a href="isl-principal-components.html">Rebuild the variance calculation in ISL Chapter 10</a>. The final ring is simulated. ':''}The free practice samples are synthetic and repeatable. Noise controls the amount of scatter. Resample changes the seed, while Reset restores seed 47. ${['clustering','pca'].includes(id)?'This is an unsupervised experiment. There is no target label to predict.':'Hollow points come from a separate draw. If you repeatedly use their scores to choose settings, treat them as validation data. Keep a fresh test set for a final check.'}</p>${require('./questions.cjs')(id)}${toolset}${cards}${next(id)}</article>`+codes,'<link rel="stylesheet" href="lab.css"><link rel="stylesheet" href="walk.css">')
+ <p>${id==='regression'?'The four guide steps use ten training cars and ten held-out cars from the ISL Auto split C preview. Two training cars share one dot. The extra car in step 2 is hypothetical. The full 392-car experiment is in <a href="isl-validation-split.html">ISL Chapter 5</a>. ':''}${id==='pca'?'The guide uses standardized 1973 murder and assault arrest rates from <a href="https://stat.ethz.ch/R-manual/R-devel/library/datasets/html/USArrests.html">R’s USArrests</a> for 50 states. Subtract each column mean and divide by the sample standard deviation. These figures describe recorded arrests. They do not measure all offenses. <a href="isl-principal-components.html">Rebuild the variance calculation in ISL Chapter 10</a>. The final ring is simulated. ':''}The free practice samples are synthetic and repeatable. Noise controls the amount of scatter. Resample changes the seed, while Reset restores seed 47. ${['clustering','pca'].includes(id)?'This is an unsupervised experiment. There is no target label to predict.':'Hollow points come from a separate draw. If you repeatedly use their scores to choose settings, treat them as validation data. Keep a fresh test set for a final check.'}</p>${require('./src/build/pages/questions.cjs')(id)}${toolset}${cards}${next(id)}</article>`+codes,'<link rel="stylesheet" href="lab.css"><link rel="stylesheet" href="walk.css">')
 }
-const routes=require('./routes.cjs')({read,put,out,page,esc,ic})
+const routes=require('./src/build/pages/routes.cjs')({read,put,out,page,esc,ic})
 const {lesson}=routes
-const {pages:coursePages,studyPlan}=require('./course.cjs')({lesson,read,put,has,ic,page,search,esc,names})
+const {pages:coursePages,studyPlan}=require('./src/content/course/course.cjs')({lesson,read,put,has,ic,page,search,esc,names})
 page('notebook','Notebook','Search your notes, save topics for review and back up your Unwind progress.',read('notebook.html'))
-coursePages.push('notebook',...require('./path.cjs')({lesson,page,put,read,search,esc,ic,has}))
+coursePages.push('notebook',...require('./src/content/course/path.cjs')({lesson,page,put,read,search,esc,ic,has}))
 search('Notebook','Find your notes and saved topics or export your learning progress.','notebook.html','notebook bookmarks save review backup import notes','Study tools')
-if(has('extras.cjs'))require('./extras.cjs')({out,studyPlan,lessons,read,put,has,ids,names,subs,index,terms,issues,search,ic,mark,page,article,global,header,footer,controller,caption,audio,cta,next,esc,b64})
+if(has('extras.cjs'))require('./src/build/pages/extras.cjs')({out,studyPlan,lessons,read,put,has,ids,names,subs,index,terms,issues,search,ic,mark,page,article,global,header,footer,controller,caption,audio,cta,next,esc,b64})
 
 
 // Inline the shared guide clock so offline guides never wait for another request.

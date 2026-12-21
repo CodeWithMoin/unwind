@@ -1,7 +1,7 @@
 // Browser regression for static chapter documents, navigation and isolated code runners.
 const assert=require('node:assert/strict'),path=require('node:path'),{pathToFileURL}=require('node:url')
 const {chromium}=require('playwright')
-const {books,modules}=require('../curriculum.cjs')
+const {books,modules}=require('../src/content/course/curriculum.cjs')
 const base=process.env.LIVE_URL||pathToFileURL(path.resolve(process.argv[2]||'dist')+'/').href
 const name=(t,c)=>base+(process.env.LIVE_URL?t+'/'+c:t+'-'+c+'.html')
 ;(async()=>{

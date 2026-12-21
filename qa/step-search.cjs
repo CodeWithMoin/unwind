@@ -1,6 +1,6 @@
 // Run against the local build or set SITE_URL to a clean web root.
 const assert=require('node:assert/strict'),path=require('node:path'),{pathToFileURL}=require('node:url')
-const launch=require('./launch.cjs'),labels=require('../proof-steps.cjs'),questions=require('../proof-questions.cjs')
+const launch=require('./launch.cjs'),labels=require('../src/content/theory/proof-steps.cjs'),questions=require('../src/content/theory/proof-questions.cjs')
 const home=process.env.SITE_URL||pathToFileURL(path.resolve('dist/index.html')).href
 const glossary=[
  ['MSE','mean-squared-error'],['What is CV?','cross-validation'],['BCE','log-loss'],

@@ -1,5 +1,5 @@
 const assert=require('node:assert/strict')
-const a=require('../isl-1.cjs').lessons[4].run(0,252).actualUp
+const a=require('../src/content/isl/isl-1.cjs').lessons[4].run(0,252).actualUp
 const c=[0]
 a.forEach(b=>c.push(c.at(-1)+b))
 require('./proof-scenes.cjs')('applied-ml',{

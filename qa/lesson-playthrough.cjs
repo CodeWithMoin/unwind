@@ -1,7 +1,7 @@
 // Let the actual clocks run. Each chapter gets its own viewport so scrolling
 // through one lesson cannot accidentally start a distant figure in another.
 const path=require('node:path'),assert=require('node:assert/strict'),launch=require('./launch.cjs')
-const chapters=require('../curriculum.cjs').modules
+const chapters=require('../src/content/course/curriculum.cjs').modules
 const url=c=>process.env.SITE_URL?new URL('course/'+c,process.env.SITE_URL).href:
  require('node:url').pathToFileURL(path.resolve('dist/course-'+c+'.html')).href
 async function chapter(browser,slug){

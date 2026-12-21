@@ -1,7 +1,7 @@
 // A connected reading path into the worked arguments in the lessons.
 module.exports=({groups,proofs,pageFor,link,esc,fmt,search})=>{
  // Counts by yesterday's sign, columns [days, observed Up]. See qa/market-risk.py.
- const market=[require('./isl-1.cjs').lessons[1].run(0,50).groups,[[111,70],[141,71]]]
+ const market=[require('../isl/isl-1.cjs').lessons[1].run(0,50).groups,[[111,70],[141,71]]]
  let no=0
  const contents=groups.map((g,i)=>`<details class="proofGroup" ${i===0?'open':''}><summary>${fmt(i+1)} · ${esc(g.title)}</summary>${g.lessons.map(l=>{
   const [title]=proofs[l.id]

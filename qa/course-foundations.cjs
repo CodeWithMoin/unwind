@@ -17,13 +17,13 @@ const cases={
 }
 const [expectedCount,links]=cases[chapter]
 const source={'applied-ml':'applied','statistical-inference':'stat','data-foundations':'foundations','unsupervised-learning':'groups','trees-and-ensembles':'models','model-evaluation':'evaluation'}[chapter]||chapter
-const {examples,calculate,data}=require('../mini-'+source+'.cjs')
+const {examples,calculate,data}=require('../src/content/examples/mini-'+source+'.cjs')
 const fmt=(n,d=2)=>+n.toFixed(d)
 const pc=v=>fmt(v*100,1)+'%'
 const tasks=examples({fmt,pc},calculate(data))
 const related={applied:'decisions',groups:'structure',evaluation:'audit'}
 if(related[source]){
- const m=require('../mini-'+related[source]+'.cjs')
+ const m=require('../src/content/examples/mini-'+related[source]+'.cjs')
  Object.assign(tasks,m.examples({fmt,pc},m.calculate(m.data)))
 }
 const url=process.env.COURSE_URL||pathToFileURL(path.resolve('dist/course-'+chapter+'.html')).href

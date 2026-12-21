@@ -149,6 +149,37 @@ Use the same HTTP origin for repeat visits. Browser storage is per profile and o
 
 Use reading.html for the chapter guide and book-lab.html for four two-model comparisons. The reading guide provides original questions and commentary with printed and PDF page references for the 2013 edition of James, Witten, Hastie and Tibshirani (corrected sixth printing, 2015) and the 2006 edition of Bishop. It also links to Danny Friedman’s online book. External readings need internet access or your own books. No PDF or copied book assets are part of the build. reading.cjs generates the companion from read-*.cjs and book-lab.cjs. The latter’s formulas are implemented in book-lab.js. The optional reading checklist is self-reported and stored separately from quiz completion inside the course record. The JSON backup includes both.
 
+## JavaScript source layout
+
+The repository keeps the build entry point at `build.cjs`. The source files live under `src/`.
+
+```text
+src/
+  client/
+    labs/        Interactive models, charts and lab controls
+    lessons/     Lesson interactions and course navigation
+    proofs/      Interactive derivation figures
+    ui/          Search, notes, guides and motion
+  content/
+    course/      Learning plan and lesson sequence
+    examples/    Small numerical demonstrations
+    isl/         ISL chapter content
+    prml/        PRML chapter content
+    scratch/     Machine learning from scratch chapters
+    theory/      Worked derivations and questions
+    reading/     Reading guides and book references
+    reference/   Glossary and search content
+    practice/    Coding and interview exercises
+  build/
+    pages/       Page generation and site assembly
+    legacy/      Adaptation of the original labs
+scripts/
+  source-paths.cjs  Source lookup for the static build
+qa/                 Verification scripts
+```
+
+Run `node build.cjs dist` from the repository root. The build resolves source files by name and writes the same public asset names and page URLs as before. JavaScript filenames must be unique within `src/`. The `legacy/` directory retains the original lab inputs.
+
 ## How the pieces fit
 
 * course.cjs builds the path, 47 lessons in nine continuous chapters, interview deck, launch case and coding practice. course-*.cjs holds lesson data. mini.js and mini-*.cjs calculate the small demonstrations. milestones.cjs supplies chapter tasks. theory.cjs introduces learning theory and indexes the worked arguments from whiteboard.cjs and theory-*.cjs. The sample-size demonstration in course.js uses a two-sided Hoeffding bound with a union bound over a fixed finite set and independent, identically distributed samples. design.cjs renders the case interviews. notebook.js handles local notes, validation and backup. build.cjs links its page index at build time.

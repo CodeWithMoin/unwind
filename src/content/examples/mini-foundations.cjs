@@ -1,7 +1,7 @@
 // All data is local. The builder serializes these functions into the same bundle as the other mini lessons.
 // Default uses the exact held-out counts from the ISL classification exercise.
 const data={
- bins:require('./isl-4.cjs').lessons[4].run(20,5).bins,
+ bins:require('../isl/isl-4.cjs').lessons[4].run(20,5).bins,
  wage:[[1889,98.2460217135995],[1111,134.5851391433311]],
  cars:[[130,3504],[129,3169],[77,3530]],
  scale:[38.46944359711783,848.9841965154478],

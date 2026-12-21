@@ -1,5 +1,5 @@
 // Same two-dimensional teaching projection and full-dimensional distances as ISL 10.
-const book=require('./isl-10.cjs').lessons
+const book=require('../isl/isl-10.cjs').lessons
 const {points}=book[2].run(0,4)
 const starts={'1 & 2':0,'1 & 8':1,'1 & 4':2}
 const linkage=['Single','Average','Complete']

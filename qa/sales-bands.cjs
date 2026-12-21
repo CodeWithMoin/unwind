@@ -1,7 +1,7 @@
 const assert=require('node:assert/strict')
 const {chromium}=require('playwright')
 const url=process.env.CHAPTER_URL||require('node:url').pathToFileURL(require('node:path').resolve('dist/isl-statistical-learning.html')).href
-const data=require('../isl-2.cjs').lessons[0]
+const data=require('../src/content/isl/isl-2.cjs').lessons[0]
 ;(async()=>{
  const browser=await chromium.launch({channel:'chrome'})
  try{

@@ -1,5 +1,5 @@
 // Reuse the exact Chapter 8 learners. No fit includes the eight validation players.
-const [,,split,forest,boost]=require('./isl-8.cjs').lessons.map(l=>l.run)
+const [,,split,forest,boost]=require('../isl/isl-8.cjs').lessons.map(l=>l.run)
 const data={split,forest,boost}
 function calculate({split,forest,boost}){
  const runs=new Map()

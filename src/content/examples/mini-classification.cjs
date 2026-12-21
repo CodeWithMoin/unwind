@@ -1,7 +1,7 @@
 // ISL Default data, the seven points from exercise 9.3 and illustrative
 // points around the circle from exercise 9.2. See qa/course-classification.py.
-const {a,b}=require('./isl-4.cjs').lessons[0].run(1500,9)
-const svm=require('./isl-9.cjs').lessons
+const {a,b}=require('../isl/isl-4.cjs').lessons[0].run(1500,9)
+const svm=require('../isl/isl-9.cjs').lessons
 const data={
  logit:[a,b],
  // Count, means then maximum-likelihood SDs, in thousands of dollars.

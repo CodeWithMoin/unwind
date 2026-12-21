@@ -8,7 +8,7 @@ const base=process.env.ISL_URL
 const pageUrl=name=>process.env.SITE_URL?process.env.SITE_URL+'isl/'+name:base?base+name:local(name)
 const target=pageUrl('unsupervised-learning')
 const intro=pageUrl('introduction')
-const chapter=require('../isl-10.cjs').lessons
+const chapter=require('../src/content/isl/isl-10.cjs').lessons
 ;(async()=>{
  const b=await chromium.launch({channel:'chrome'})
  try{

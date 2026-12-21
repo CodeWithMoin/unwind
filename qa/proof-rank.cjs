@@ -1,5 +1,5 @@
 const assert=require('node:assert/strict')
-const items=require('../mini-applied.cjs').data.top
+const items=require('../src/content/examples/mini-applied.cjs').data.top
 const score=names=>names.reduce((a,name,i)=>a+(name==='tournament'?0:Math.LN2/Math.log(i+2)),0)
 require('./proof-scenes.cjs')('applied-ml',{
  'ranking-recommendations'(stage,{v,values,cells},close){

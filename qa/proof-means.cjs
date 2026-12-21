@@ -1,5 +1,5 @@
 const assert=require('node:assert/strict')
-const {data,calculate}=require('../mini-groups.cjs')
+const {data,calculate}=require('../src/content/examples/mini-groups.cjs')
 const {points,runs}=data,calc=calculate(data)
 const run=runs['1 & 2'],other=runs['1 & 8']
 const d2=(u,v)=>Math.hypot(u[0]-v[0],u[1]-v[1])**2

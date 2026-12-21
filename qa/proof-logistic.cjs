@@ -2,7 +2,7 @@
 const launch=require('./launch.cjs'),assert=require('node:assert/strict'),path=require('node:path')
 const base=process.env.SITE_URL?new URL('course/classification',process.env.SITE_URL).href:
  require('node:url').pathToFileURL(path.resolve('dist/course-classification.html')).href
-const [a,b]=require('../mini-classification.cjs').data.logit
+const [a,b]=require('../src/content/examples/mini-classification.cjs').data.logit
 const close=(x,y,t)=>assert(Math.abs(x-y)<t,x+' and '+y+' differ')
 async function run(browser,width){
  const page=await browser.newPage({viewport:{width,height:width===320?640:768},reducedMotion:'reduce'})

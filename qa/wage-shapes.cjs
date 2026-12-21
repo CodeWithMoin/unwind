@@ -1,7 +1,7 @@
 const {chromium}=require('playwright')
 const assert=require('node:assert/strict')
 const url=process.env.CHAPTER_URL||require('node:url').pathToFileURL(require('node:path').resolve('dist/isl-nonlinear-models.html')).href
-const run=require('../isl-7.cjs').lessons[0].run
+const run=require('../src/content/isl/isl-7.cjs').lessons[0].run
 const money=x=>'$'+Math.abs(x).toFixed(1)+'k'
 ;(async()=>{
  const browser=await chromium.launch({channel:'chrome'})

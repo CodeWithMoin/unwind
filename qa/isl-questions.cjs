@@ -1,7 +1,7 @@
 // For each challenge, verify that the indicated change actually occurs, the
 // correct choice follows the calculation, and both answers can be undone.
 const launch=require('./launch.cjs'),path=require('node:path'),assert=require('node:assert/strict')
-const chapters=require('../curriculum.cjs').books.isl.chapters
+const chapters=require('../src/content/course/curriculum.cjs').books.isl.chapters
 const url=s=>process.env.SITE_URL?process.env.SITE_URL+'isl/'+s:require('node:url').pathToFileURL(path.resolve('dist/isl-'+s+'.html')).href
 const checks={
  2:[
@@ -83,7 +83,7 @@ async function test(b,width,chapter){
  p.on('pageerror',e=>issues.push(e.message))
  p.setDefaultTimeout(10000);p.setDefaultNavigationTimeout(60000)
  await p.goto(url(chapters[chapter-1]))
- const cases=require('../isl-'+chapter+'.cjs').lessons
+ const cases=require('../src/content/isl/isl-'+chapter+'.cjs').lessons
  let count=0
  for(const [i,check] of checks[chapter].entries()){
   if(!check)continue

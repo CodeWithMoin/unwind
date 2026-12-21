@@ -1,5 +1,5 @@
 const assert=require('node:assert/strict')
-const {intervals,probability}=require('../proof-audit.cjs')
+const {intervals,probability}=require('../src/content/theory/proof-audit.cjs')
 require('./proof-scenes.cjs')('unsupervised-learning',{
  'anomaly-detection'(stage,{v,values,dots,hint},close){
   if(!stage){

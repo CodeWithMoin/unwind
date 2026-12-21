@@ -1,6 +1,6 @@
 const assert=require('node:assert/strict'),launch=require('./launch.cjs')
 const url=process.env.SITE_URL?process.env.SITE_URL+'isl/classification':require('node:url').pathToFileURL(require('node:path').resolve('dist/isl-classification.html')).href
-const run=require('../isl-4.cjs').lessons[2].run
+const run=require('../src/content/isl/isl-4.cjs').lessons[2].run
 async function visit(b,width){
  const p=await b.newPage({viewport:{width,height:815},hasTouch:width<500,reducedMotion:'reduce'})
  const errors=[]

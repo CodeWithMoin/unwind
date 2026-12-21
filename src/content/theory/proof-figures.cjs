@@ -1,11 +1,11 @@
 // Each proof keeps its technical argument in the static page. The extra steps
 // connect that argument to measurements from the same lesson.
-const {ads}=require('./mini-regression.cjs').data
-const classifier=require('./mini-classification.cjs').data
-const marginFit=require('./isl-9.cjs').lessons[1].run(2,1)
-const hitters=require('./isl-6.cjs').lessons[2].run(0,1)
-const groups=require('./mini-groups.cjs').data
-const foundation=require('./mini-foundations.cjs').data
+const {ads}=require('../examples/mini-regression.cjs').data
+const classifier=require('../examples/mini-classification.cjs').data
+const marginFit=require('../isl/isl-9.cjs').lessons[1].run(2,1)
+const hitters=require('../isl/isl-6.cjs').lessons[2].run(0,1)
+const groups=require('../examples/mini-groups.cjs').data
+const foundation=require('../examples/mini-foundations.cjs').data
 module.exports={
  'treatment-uplift':{
   data:null,
@@ -52,7 +52,7 @@ module.exports={
   ]
  },
  'ranking-recommendations':{
-  data:require('./mini-applied.cjs').data.top,
+  data:require('../examples/mini-applied.cjs').data.top,
   steps:[
    ["Someone searches for tennis and wants sports. Move golf to a different position in the first three results. Does the share of useful results change?",
     "Value earlier results more","Place golf",1,3,1,3,2,"Move to second"],
@@ -63,7 +63,7 @@ module.exports={
   ]
  },
  'forecasting':{
-  data:require('./isl-1.cjs').lessons[4].run(0,252).actualUp.map(Number),
+  data:require('../isl/isl-1.cjs').lessons[4].run(0,252).actualUp.map(Number),
   steps:[
    ["Start at 37 rolls. Imagine that each Monday, demand independently rises or falls by four with equal chances. Follow the branches. What sales counts can four Mondays lead to?",
     "Why the forecast stays put","Mondays ahead",1,6,1,1,4,"Look four ahead"],
@@ -74,7 +74,7 @@ module.exports={
   ]
  },
  'censoring-and-survival':{
-  data:require('./mini-stat.cjs').data.followup,
+  data:require('../examples/mini-stat.cjs').data.followup,
   steps:[
    ["Start with one subscription whose ending we know. Count only the time active in the first week. What happens to that total if the person cancels on day ten?",
     "Cap each duration at the chosen horizon","Cancellation day",1,12,1,2,10,"Cancel on day 10"],
@@ -96,7 +96,7 @@ module.exports={
   ]
  },
  'confounding-and-standardization':{
-  data:require("./isl-4.cjs").lessons[1].run(1500,30).strata,
+  data:require("../isl/isl-4.cjs").lessons[1].run(1500,30).strata,
   steps:[
    ["Try the same comparison on ISL’s simulated credit cards. Overall, 4.31% of students defaulted, versus 2.92% of others. Does that ordering hold within a balance band?",
     "Why the overall rates tell a different story","Balance band",0,4,1,0,3,"See $1,500 to $2,000"],
@@ -129,7 +129,7 @@ module.exports={
   ]
  },
  'testing-a-claim':{
-  data:require("./mini-stat.cjs").calculate({}).fair(20,15,false).rows.map(r=>r.count),
+  data:require("../examples/mini-stat.cjs").calculate({}).fair(20,15,false).rows.map(r=>r.count),
   steps:[
    ["In a tied contest, count every way the new result could get at least 15 of 20 votes. Lower the cutoff by one vote. Why does the chance of a false alarm more than double?",
     "Count the extra ways to win","Minimum votes",12,17,1,15,14,"Include 14"],
@@ -151,7 +151,7 @@ module.exports={
   ]
  },
  'gradients':{
-  data:require("./mini-math.cjs").data.ad,
+  data:require("../examples/mini-math.cjs").data.ad,
   steps:[
    ["Market 171 sold 8,400 units. Follow one change through the model. If the TV weight rises by 0.01, how many more sales does the model predict?",
     "Expand the squared miss","Change in weight",-0.1,0.3,0.001,0,0.01,"Add 0.01"],
@@ -184,7 +184,7 @@ module.exports={
   ]
  },
  'vectors':{
-  data:require('./mini-math.cjs').data.weights,
+  data:require('../examples/mini-math.cjs').data.weights,
   steps:[
    ["Give market 171 an extra $10,000 for TV. The prediction rises by 460 sales. How much radio spending would you remove to cancel that rise in the model?",
     "Calculate the exchange rate","Radio cut",0,5000,50,0,2450,"Balance the two"],
@@ -206,7 +206,7 @@ module.exports={
   ]
  },
  'pca-svd':{
-  data:require('./pca-rates.json'),
+  data:require('../../../pca-rates.json'),
   steps:[
    ["Place 50 states on a number line. Start with their horizontal positions, then turn the ruler. How much of the original spread can those 50 numbers keep?",
     "Get a variance from the projected scores","Ruler direction",0,180,1,0,45,"Try 45°"],
@@ -228,7 +228,7 @@ module.exports={
   ]
  },
  'dbscan':{
-  data:require('./nci60-map.json'),
+  data:require('../../../nci60-map.json'),
   steps:[
    ["Give sample 4 a circle of reach. It already counts itself. Which two other samples does it need to reach to become a core point when the minimum is three?",
     "Identify the neighbors of 4 and 5","Radius",12,20,0.01,14,18,"Try 18"],
@@ -272,7 +272,7 @@ module.exports={
   ]
  },
  'thresholds-roc-and-precision-recall':{
-  data:require('./mini-audit.cjs').data.bins,
+  data:require('../examples/mini-audit.cjs').data.bins,
   steps:[
    ["Imagine 100 cards with the same known risk. A false alarm costs 1 unit. Missing a default costs 4. If you must review either all of them or none, where do those choices cost the same?",
     "Compare the two expected costs","Default risk",0,100,1,0,20,"Find the tie"],
@@ -283,7 +283,7 @@ module.exports={
   ]
  },
  'regression-metrics':{
-  data:require('./mini-evaluation.cjs').data.mpg,
+  data:require('../examples/mini-evaluation.cjs').data.mpg,
   steps:[
    ["Our three Auto readings are 18, 19 and 22 mpg. Imagine the last value was entered incorrectly. When you raise it, which single forecast follows it farther, the mean or the middle reading?",
     "Why choose a scoring rule first?","Last reading",22,40,1,22,34,"Try 34 mpg"],
@@ -294,7 +294,7 @@ module.exports={
   ]
  },
  'bias-variance-and-learning-curves':{
-  data:require('./mini-evaluation.cjs').data.mpg,
+  data:require('../examples/mini-evaluation.cjs').data.mpg,
   steps:[
    ["All three cars have 112 horsepower. Imagine that you know their exact average mileage. Which of the three will come next? Even a perfect average leaves some error on an individual car.",
     "Define noise at one input","Next car",1,3,1,1,3,"Pick 22 mpg"],
@@ -327,7 +327,7 @@ module.exports={
   ]
  },
  'gradient-boosting':{
-  data:(({groupSize,correction,residual})=>[groupSize,correction,residual])(require('./mini-models.cjs').data.boost(1,2).history[0]),
+  data:(({groupSize,correction,residual})=>[groupSize,correction,residual])(require('../examples/mini-models.cjs').data.boost(1,2).history[0]),
   steps:[
    ["Start with the correction that fits player 1 exactly. The new leaf has to give all 11 players the same change in predicted log pay. Slide toward zero. Where does their total loss fall the most?",
     "Connect residuals to the slope of loss","Change in log pay",-1.6,0,0.001,-1.543,-0.825,"Fit the group"],
@@ -350,7 +350,7 @@ module.exports={
  },
  'decision-trees':{
   data:Array.from({length:20},(_,i)=>{
-   const {left}=require('./mini-models.cjs').data.split(65+5*i,0)
+   const {left}=require('../examples/mini-models.cjs').data.split(65+5*i,0)
    return [left.total,left.positive]
   }),
   steps:[
@@ -374,7 +374,7 @@ module.exports={
   ]
  },
  'gaussian-naive-bayes':{
-  data:require('./mini-classification.cjs').data.groups,
+  data:require('../examples/mini-classification.cjs').data.groups,
   steps:[
    ["Where do the two groups overlap? Move the line along the balance axis. Divide the height of the default curve by the height of the repayment curve. A ratio above 1 favors default.",
     "Why multiply by the curve-height ratio?","Balance",1000,2500,25,1000,1800,"Try $1,800"],
@@ -385,7 +385,7 @@ module.exports={
   ]
  },
  'ridge-and-lasso':{
-  data:[hitters.p,hitters.q,hitters.r,require('./mini-regression.cjs').data.penalties.map(row=>row[1])],
+  data:[hitters.p,hitters.q,hitters.r,require('../examples/mini-regression.cjs').data.penalties.map(row=>row[1])],
   steps:[
    ["Start with hits alone. Standardize hits and salary. Choose the weight on hits. How far can you lower the loss before it starts climbing again?",
     "Why a single coefficient gives a bowl","Hits weight",-0.1,0.8,0.001,0,0.402,"Near the minimum"],
@@ -396,7 +396,7 @@ module.exports={
   ]
  },
  'polynomial-regression':{
-  data:require('./auto-curves.json'),
+  data:require('../../../auto-curves.json'),
   steps:[
    ["Each extra power gives the curve more freedom to bend. Move from 7 to 8. Does the lower training error carry over to the cars we held back?",
     "Why adding a column cannot worsen the best training fit","Polynomial degree",1,8,1,7,8,"Try degree 8"],
@@ -418,7 +418,7 @@ module.exports={
   ]
  },
  'nearest-neighbors':{
-  data:require('./mini-classification.cjs').data.dots,
+  data:require('../examples/mini-classification.cjs').data.dots,
   steps:[
    ["Slide × across the same seven labeled points. On the left only the closest dot votes. On the right the three closest vote. Find a spot where adding two votes changes the answer.",
     "What would make a majority more reliable?","Query x",1,4,0.1,2,3.2,"Try 3.2"],
@@ -506,7 +506,7 @@ module.exports={
   ]
  },
  'logistic-regression':{
-  data:require('./mini-classification.cjs').data.logit,
+  data:require('../examples/mini-classification.cjs').data.logit,
   steps:[
    ['Log loss grades a forecast. The less probability you gave the outcome that happened, the higher the penalty. Raise the score for the $1,800 card. Which loss goes down?',
     'Why the derivative is p − y','Score before the sigmoid',-4,4,.01,-3,-.75,'Fitted score'],

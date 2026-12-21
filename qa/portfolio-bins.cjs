@@ -1,7 +1,7 @@
 const launch=require('./launch.cjs')
 const assert=require('node:assert/strict')
 const url=process.env.SITE_URL?process.env.SITE_URL+'isl/resampling':process.env.CHAPTER_URL||require('node:url').pathToFileURL(require('node:path').resolve('dist/isl-resampling.html')).href
-const model=require('../isl-5.cjs').lessons[4].run
+const model=require('../src/content/isl/isl-5.cjs').lessons[4].run
 ;(async()=>{
  const b=await launch()
  try{

@@ -1,5 +1,5 @@
 const assert=require('node:assert/strict')
-const rows=require('../isl-4.cjs').lessons[1].run(0,0).strata
+const rows=require('../src/content/isl/isl-4.cjs').lessons[1].run(0,0).strata
 const sum=a=>a.reduce((x,y)=>x+y)
 require('./proof-scenes.cjs')('statistical-inference',{
  'confounding-and-standardization'(stage,{v,values,cells,dots},close){

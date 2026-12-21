@@ -1,5 +1,5 @@
 module.exports=({controller,page,put,read,ic,b64,caption,audio,next,has})=>{
- const story=require('./words-story.json')
+ const story=require('../../../words-story.json')
  const css=`
  #scene{background:var(--surface)}
  #scene canvas{touch-action:none;cursor:grab}
