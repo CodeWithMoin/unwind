@@ -273,7 +273,7 @@ body:has(#experimentDialog[open]){overflow:hidden}
 .distanceLine{display:flex;flex-wrap:wrap;justify-content:space-between;font-size:14px;gap:4px;margin-bottom:5px;font-variant-numeric:tabular-nums}
 .distanceLine span{color:var(--dim)}
 @container(max-width:400px){
- .proofOptions:has(button:nth-child(4)){display:grid;grid-template-columns:1fr 1fr}
+ .proofOptions:has(button:nth-child(4):last-child){display:grid;grid-template-columns:1fr 1fr}
  .distanceLine{font-size:13px}
 }
 .proofOptions button{flex:1;min-height:40px;padding:3px;border-radius:4px}

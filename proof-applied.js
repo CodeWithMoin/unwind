@@ -129,4 +129,53 @@
   }
   return {source,draw,render,duration:stage===2?4800:null,choices:stage===2?['Private','Shared','Households']:null}
  }
- const appliedFigures={'causal-experiments':assignProof,'ranking-recommendations':rankProof,'forecasting':horizonProof,}
+
+ function capacityProof(_,stage){
+  const source=[
+   '1,000 labels · Expected errors from printed labels in blue and handwritten in red. The tick marks 100 available corrections.',
+   '600 printed, 400 handwritten · Bars show errors in tens, with tails pooled at the edges. Red is the chance of more errors than slots. The model assumes independent mistakes.',
+   'Stress test · Red means more than 150 mistakes. In this extreme scenario, labels of the same kind fail together in batches. Batches are independent.'
+  ][stage]
+  const sizes=[1,2,5,10,20]
+  function mass(n,p){
+   const a=[(1-p)**n]
+   for(let i=1;i<=n;i++)a[i]=a[i-1]*(n-i+1)*p/(i*(1-p))
+   return a
+  }
+  const cache={}
+  function calc(v){
+   const group=stage===1?1:sizes[v],capacity=stage===1?v:150
+   if(!cache[group]){
+    const print=mass(600/group,.05),hand=mass(400/group,.25),dist=Array(1001).fill(0)
+    print.forEach((a,i)=>hand.forEach((b,j)=>{dist[(i+j)*group]+=a*b}))
+    cache[group]=dist
+   }
+   const bins=Array.from({length:23},()=>[0,0])
+   cache[group].forEach((p,i)=>{bins[Math.min(22,Math.max(0,Math.ceil(i/10)-2))][+(i>capacity)]+=p})
+   return {capacity,bins,risk:total(bins.map(row=>row[1])),group}
+  }
+  function draw(v){
+   if(!stage){
+    const a=(100-v)*.5,b=2.5*v
+    return figureSvg(98,trace([[21,55],[339,55]],'#d1cbbb')+
+     `<rect x="21" y="42" width="${1.26*a}" height="24" fill="${colors[0]}"/><rect x="${21+1.26*a}" y="42" width="${1.26*b}" height="24" fill="${colors[1]}"/>`+
+     trace([[147,26],[147,75]],'var(--fg)',true)+labelAt(147,19,'100 slots')+labelAt(21,91,0)+labelAt(336,91,250))
+   }
+   const {bins,capacity}=calc(v),x=i=>18+14*i
+   return figureSvg(147,bins.map(([ok,over],i)=>{
+    const h=270*ok,g=270*over
+    return `<rect x="${x(i)}" y="${113-h}" width="13" height="${h}" fill="${colors[0]}"/><rect x="${x(i)}" y="${113-h-g}" width="13" height="${g}" fill="${colors[1]}"/>`
+   }).join('')+trace([[x(capacity/10-1),8],[x(capacity/10-1),113]],'var(--fg)',true)+
+    [50,100,150,200].map(t=>labelAt(x(t/10-1),137,t)).join(''))
+  }
+  function render(v){
+   if(!stage)return {display:v+'%',values:[['Printed',number((100-v)*.5,1)],['By hand',number(2.5*v,1)],['Total',50+2*v]],
+    hint:v===25?'The team can handle the average. What about a busier shift?':50+2*v>100?'Expect more errors than the team can correct.':'Try replacing printed labels with handwritten ones. Each extra percentage point adds two expected mistakes.'}
+   const {risk,group,capacity}=calc(v)
+   return {display:capacity,values:[['Mean',130],['Std. dev.',number(Math.sqrt(group*103.5),2)],['Overflow',risk<.0001?'<0.01%':risk>.9999?'>99.99%':percent(risk,2)]],
+    hint:stage===1?`Count shifts with ${capacity+1} or more errors. ${capacity===130?'Planning for exactly the mean leaves overflow common.':'Compare 130 slots with 150.'}`:
+     `Batches of ${group}. The mean stays at 130. ${group===1?'Every label is independent.':'One failure now creates '+group+' errors. The spread grows by √'+group+'.'}`}
+  }
+  return {source,draw,render,choices:stage===2?sizes.map(n=>n+''):null,duration:stage===2?4500:null}
+ }
+ const appliedFigures={'deployment-drift':capacityProof,'causal-experiments':assignProof,'ranking-recommendations':rankProof,'forecasting':horizonProof,}

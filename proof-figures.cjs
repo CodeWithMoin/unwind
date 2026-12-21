@@ -7,6 +7,17 @@ const hitters=require('./isl-6.cjs').lessons[2].run(0,1)
 const groups=require('./mini-groups.cjs').data
 const foundation=require('./mini-foundations.cjs').data
 module.exports={
+ 'deployment-drift':{
+  data:null,
+  steps:[
+   ["A team can fix 100 misread labels per shift. Errors occur on 5% of printed labels and 25% of handwritten ones. What mix fills every slot on average?",
+    "Separate a change in traffic from a change in performance","Handwritten share",0,100,1,10,25,"Try 25%"],
+   ["This week, 40% of labels are handwritten. Expect 130 mistakes. Would 130 correction slots cover most shifts? Move capacity and watch which shifts still overflow.",
+    "Combine two sources of variation","Correction slots",90,180,10,130,150,"Allow 150"],
+   ["Now the scanner sometimes misreads a whole batch. The error rate for each type stays the same. Does a 20-slot buffer still protect us?",
+    "Calculate the cost of shared errors","Labels per batch",0,4,1,0,4,"Try batches of 20"]
+  ]
+ },
  'causal-experiments':{
   data:null,
   steps:[

@@ -50,8 +50,8 @@ module.exports={
  'deployment-drift':[
   'How much room should the team leave?',
   'Suppose the sorting team can correct 100 mistakes per 1,000 labels. Let h be the handwritten share. At the usual error rates the expected mistake count is 1,000 × [0.05(1 − h) + 0.25h] = 50 + 200h. At 25% handwritten labels, the expected workload already fills every slot.',
-  'Even with a fixed mix, the actual count fluctuates. For a single label with error probability p, its error indicator has variance p(1 − p). Assuming independent errors, 600 printed and 400 handwritten labels give a total variance of 600 × 0.05 × 0.95 + 400 × 0.25 × 0.75 = 103.5. The expected count is 130 and the standard deviation is about 10.2 mistakes.',
-  'A shared scanner fault can make many errors arrive together. Then the independence calculation can understate the risk of a queue overflow. Compare whole shifts and measure how often their counts exceed capacity before choosing a staffing buffer.'
+  'Even with a fixed mix, the actual count fluctuates. For a single label with error probability p, its error indicator has variance p(1 − p). Assuming independent errors, 600 printed and 400 handwritten labels give a total variance of 600 × 0.05 × 0.95 + 400 × 0.25 × 0.75 = 103.5. The expected count is 130 and the standard deviation is about 10.2 mistakes. To get the full distribution, pair every possible printed error count with every handwritten count. Multiply their binomial probabilities, then add those products for pairs that exceed capacity. Exactly 150 mistakes still fit in 150 slots.',
+  'A shared scanner fault can make many errors arrive together. Suppose all g labels in a batch share one error indicator. There are 1/g as many independent indicators, but each has g times the impact. This multiplies variance by g²/g = g and standard deviation by √g. The calculation that treats all labels as independent can understate the risk of overflow. Compare whole shifts and measure how often their counts exceed capacity before choosing a staffing buffer.'
  ],
  'off-policy-evaluation':[
   'Why a rare exposure creates noisy estimates',
