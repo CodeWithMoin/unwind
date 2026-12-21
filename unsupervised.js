@@ -157,7 +157,7 @@ function kmeans(out,[start,limit],step,frame){
    `<div class="probeText kmAction">${action}</div>`+
    stageLine('Within-group squared distance · lower wins',cost)+
    key(`Step ${frame+1} of ${rounds.length*2} · ${lowest}`)+
-   (move&&stable?key(gap<1e-7?'This settled split also reaches the best of 127.':'This run has settled. A different start can still give a lower total.'):'')
+   (move&&stable?`<div class="settledNote">${gap<1e-7?'This settled split also reaches the best of 127.':'This run has settled. A different start can still give a lower total.'}</div>`:'')
  const inspect=step<0?{name:'Review assignments and center moves',min:1,max:rounds.length*2,value:frame+1,description:summary+'. '+action+' '+lowest}:undefined
  const first=rounds[0],d=first.centers.map(([x,y])=>(x-points[2][0])**2+(y-points[2][1])**2)
  const highlight=step===0?trace(first.centers.map(p=>segment(points[2],p,ink,dashed)).join('')+dot(px(points[2][0]),py(points[2][1]),'none',13,green)):
@@ -255,12 +255,20 @@ function distance(out,[id,mode],step,frame,follow){
  const rank=ranked[pick].findIndex(p=>p.id===tracking)
  const dist=ranked[pick][rank].dist[pick]
  const units=['Distance on two map axes','Distance across 6,830 genes','Pattern distance · 1 − correlation'][pick]
- const reason=['Straight-line distance on the two axes shown.','All gene values count. The line still shows just the two map axes.','Similar highs and lows mean a larger correlation and a smaller distance.'][pick]
+ const reason=['Straight-line distance on the two PCA axes shown.','Euclidean distance uses all 6,830 standardized gene values. The line shows only the two map axes.','Pattern distance is 1 − Pearson correlation. Similar rises and falls give a smaller distance.'][pick]
  const path=ranked.map(list=>list.findIndex(p=>p.id===tracking)+1)
  const choices=ranked[pick].map((p,i)=>`<button data-probe="${p.id}" aria-label="Sample ${p.id}, rank ${i+1} of 7" aria-pressed="${p.id===tracking}">${p.id}</button>`).join('')
  const row=`<div class="scorePair"><span>Nearest</span><span>Follow a sample</span><span>Farthest</span></div>
     <div class="transport lambdaPicks rankChoices" role="group" aria-label="Samples in order of distance">${choices}</div>
     <div class="probeText rankRead">Sample ${tracking} · <b>rank ${rank+1} of 7</b><br>${units} · ${fmt(dist,3)}<br>Ranks · Map ${path[0]} → All genes ${path[1]} → Pattern ${path[2]}</div>`
+ const measured=ranked[0].find(p=>p.id===tracking).dist
+ const visible=measured[0]**2,whole=measured[1]**2
+ const share=Math.min(100,100*visible/whole)
+ const projection=`<div class="distanceParts" aria-label="Approximate squared distance breakdown">
+  <b>Sample ${tracking} · squared distance</b>
+  <div class="distanceBar" aria-hidden="true"><i style="width:${share}%"></i></div>
+  <span>On map ≈ ${fmt(visible,1)} · outside map ≈ ${fmt(Math.max(0,whole-visible),1)}</span>
+ </div>`
  const tracked=points[tracking-1]
  const ring=step<0?`<circle cx="${px(tracked[0])}" cy="${py(tracked[1])}" r="13" stroke="${ink}" fill="none" stroke-width="1.6" pointer-events="none"/>`:''
  const matches=`<div class="dotProduct matches">${['Map','All genes','Pattern'].map((title,i)=>
@@ -270,7 +278,7 @@ function distance(out,[id,mode],step,frame,follow){
   body:'<div class="neighborMap">'+headline('Nearest to '+id,'Sample '+nearest)+
     svg(summary,mapGrid()+segment(a,b,red,thick)+read+dots+ring,228)+
     key('<span class="blueText">● Start</span>　<span class="redText">● Nearest</span>　'+(step<0?'○ Following　':'')+'·　Tap a dot to start')+
-    matches+key(reason)+(step<0?row:'')+'</div>',
+    matches+key(reason)+(step<0?row+projection+key('Compare ranks within each rule. The three distance scales differ.'):'')+'</div>',
   math:[
    `Sample ${winners[0]} wins on the map. √(${fmt((a[0]-points[winners[0]-1][0])**2,2)} + ${fmt((a[1]-points[winners[0]-1][1])**2,2)}) ≈ ${fmt(info[0],3)}.`,
    `Sample ${winners[1]} wins across all genes at distance ${fmt(info[1],3)}. The red connector still shows only two dimensions.`,

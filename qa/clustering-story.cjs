@@ -5,7 +5,7 @@ const path=require('node:path')
 const {pathToFileURL}=require('node:url')
 const local=file=>pathToFileURL(path.resolve('dist/isl-'+file+'.html')).href
 const base=process.env.ISL_URL
-const pageUrl=name=>base?base+name:local(name)
+const pageUrl=name=>process.env.SITE_URL?process.env.SITE_URL+'isl/'+name:base?base+name:local(name)
 const target=pageUrl('unsupervised-learning')
 const intro=pageUrl('introduction')
 const chapter=require('../isl-10.cjs').lessons

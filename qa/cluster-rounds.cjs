@@ -1,6 +1,6 @@
 const assert=require('node:assert/strict')
 const {chromium}=require('playwright')
-const url=process.env.CHAPTER_URL||require('node:url').pathToFileURL(require('node:path').resolve('dist/isl-unsupervised-learning.html')).href
+const url=process.env.SITE_URL?process.env.SITE_URL+'isl/unsupervised-learning':process.env.CHAPTER_URL||require('node:url').pathToFileURL(require('node:path').resolve('dist/isl-unsupervised-learning.html')).href
 const {lessons}=require('../isl-10.cjs')
 async function checkRounds(page,width){
  const r=page.locator('#k-means')
@@ -56,7 +56,7 @@ async function checkRounds(page,width){
  await r.locator('.modeChoices button').nth(1).click()
  assert.equal(await slider.inputValue(),'2')
  assert.match(await r.locator('.chartNote').allTextContents().then(a=>a.join(' ')),/1028.7 above best/)
- assert.match(await r.locator('.chartNote').allTextContents().then(a=>a.join(' ')),/settled.*lower total/)
+ assert.match(await r.locator('.settledNote').innerText(),/settled.*lower total/)
  assert.match(await r.locator('.chartMath').textContent(),/217.82.*\{4, 5\}/)
 }
 async function checkJoins(page,width){
@@ -110,20 +110,25 @@ async function checkRanks(page,width){
     root.querySelectorAll('.modeChoices button').forEach((b,m)=>{
      b.click()
      results.push([i,j,m,[...root.querySelectorAll('.rankChoices button')].map(button=>+button.dataset.probe),
-       q('.rankRead').innerText,q('.rankChoices [aria-pressed=true]').textContent,document.documentElement.scrollWidth])
+       q('.rankRead').innerText,q('.rankChoices [aria-pressed=true]').textContent,document.documentElement.scrollWidth,
+       q('.distanceParts span').textContent,parseFloat(q('.distanceBar i').style.width)])
     })
    }
   }
   return results
  })
  assert.equal(states.length,168)
- for(const [i,j,m,ids,read,pressed,w] of states){
+ for(const [i,j,m,ids,read,pressed,w,parts,share] of states){
   const o=lessons[4].run(i,m)
   assert.equal(w,width)
   assert.deepEqual(ids,o.order.map(p=>p.id))
   assert.equal(pressed,String(j))
   assert(read.includes('rank '+(ids.indexOf(j)+1)+' of 7'))
   assert(read.includes(Number(o.order[ids.indexOf(j)].dist[m].toFixed(3))))
+  const [map,full]=o.ranked[0].find(p=>p.id===j).dist
+  assert(Math.abs(share-100*map**2/full**2)<.001)
+  assert(parts.includes('On map ≈ '+Number((map**2).toFixed(1))))
+  assert(parts.includes('outside map ≈ '+Number(Math.max(0,full**2-map**2).toFixed(1))))
  }
  await r.locator('[data-local=roomReset]').click()
  const tracked=r.locator('[data-probe="7"]')

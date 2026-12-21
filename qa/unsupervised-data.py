@@ -61,6 +61,20 @@ p = pc[:8].round(2)  # Same teaching map as in chapter 1.
 sample = x[:8]
 euclidean = np.linalg.norm(sample[:,None,:] - sample[None,:,:], axis=2)
 correlation = 1-np.corrcoef(sample)
+# The map uses two orthonormal directions. Its squared length plus the
+# squared length in the omitted directions equals the full squared distance.
+directions = (x.T @ u[:, -1:-3:-1]) / np.sqrt(v[-1:-3:-1])
+np.testing.assert_allclose(directions.T @ directions, np.eye(2), atol=1e-10)
+for i in range(8):
+    for j in range(i+1,8):
+        delta = sample[i]-sample[j]
+        projected = delta @ directions
+        remainder = delta-projected @ directions.T
+        np.testing.assert_allclose(projected@projected + remainder@remainder,
+                                   euclidean[i,j]**2, atol=1e-8)
+        # The visible map rounds each score to two decimals.
+        assert abs(np.linalg.norm(p[i]-p[j])-np.linalg.norm(projected)) < .015
+print('PASS 28 projected and omitted squared-distance decompositions')
 for matrix in [np.linalg.norm(p[:,None,:] - p[None,:,:], axis=2), euclidean, correlation]:
     print('Nearest IDs', np.argsort(matrix, axis=1)[:, 1]+1)
 
