@@ -5,7 +5,7 @@ const shrink=require('./isl-6.cjs').lessons[2].run
 const data={
  ads:{dots:require('./ad-dots.json'),x:fit.xMean,y:fit.yMean,xx:fit.xx,xy:fit.xy,yy:fit.bars[2][1]},
  auto:require('./auto-curves.json'),
- preview:require('./isl-5.cjs').lessons[0].run(2,1).dots,
+ preview:require('./auto-guide.json'),
  penalties:Array.from({length:51},(_,i)=>{
   const {ridge,lasso,errors}=shrink(i/100,1)
   return [ridge,lasso,errors]

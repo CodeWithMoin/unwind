@@ -52,6 +52,19 @@ for seed in [1, 7, 2]:
         print('Split', seed, 'degree', k-1, 'train, validation', *mse)
 dots = np.column_stack((hp[preview_ids], y[preview_ids], *membership))
 facts.update(splits=splits, dots=dots)
+
+# The regression guide uses the first ten on each side of split C.
+# Chapter 5 has a separate display sample with mixed membership.
+guide = Path(__file__).resolve().parents[1]/'auto-guide.json'
+split_c = np.random.default_rng(2).permutation(392)
+guide_rows = show(np.r_[split_c[:10],split_c[196:206]])
+if '--write' in sys.argv:
+    guide.write_text(json.dumps(guide_rows, separators=(',', ':'))+'\n')
+assert json.loads(guide.read_text()) == guide_rows
+plan = json.loads(subprocess.check_output(['node','-e',
+    "console.log(JSON.stringify(require('./mini-regression.cjs').data.preview))"],cwd=guide.parent))
+assert plan == guide_rows
+print('PASS 20 regression guide cars and 10 learning plan training coordinates in split C order')
 chosen_ids = [int(hp.argmax()), 320, 0, 330]
 facts['chosen'] = show(chosen_ids)
 loo = []

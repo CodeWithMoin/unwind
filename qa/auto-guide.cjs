@@ -30,6 +30,8 @@ function predict(rows,power){
     assert.equal(await page.getAttribute('#walkSteps button:nth-child('+step+')','aria-current'),'step')
    }
    await open(1)
+   const coordinates=await page.evaluate(()=>[...points.train,...points.test].map(p=>[Plots.cars.hp(p.x),+Plots.cars.mpg(p.y).toFixed(4)]))
+   assert.deepEqual(coordinates,require('../auto-guide.json'))
    assert.match(await result(),/98 hp.*18\.5 mpg/)
    await choose(1)
    assert.match(await result(),/Prediction 23.15 mpg. Miss 4.65 mpg/)
