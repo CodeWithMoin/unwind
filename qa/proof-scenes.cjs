@@ -37,12 +37,12 @@ async function check(browser,chapter,id,width,inspect){
     const v=input.valueAsNumber
     const overflow=Array.from(el.querySelectorAll('th,td,.proofValues,.proofWork,.proofActions,label')).find(e=>e.scrollWidth>e.clientWidth+1)
     if(overflow||el.scrollWidth>el.clientWidth+1)throw Error('Overflow at '+v+' in '+(overflow||el).outerHTML.slice(0,145))
-    if(/NaN|Infinity|undefined/.test(el.textContent))throw Error(el.textContent)
+    if(/NaN|Infinity|undefined|\\n/.test(el.textContent))throw Error(el.textContent)
     const dots=Array.from(el.querySelectorAll('.scenePlot circle'),c=>[c.cx.baseVal.value,c.cy.baseVal.value])
     if(Array.from(el.querySelectorAll('.votePatterns b')).some(b=>b.offsetTop!==b.parentNode.firstElementChild.offsetTop))throw Error('Vote pattern wrapped')
     const votes=Array.from(el.querySelectorAll('.voteDot[data-votes="1"]'),g=>Number(g.dataset.id))
     const labels=Array.from(el.querySelectorAll('.clusterPoint'),e=>e.dataset.group).join('')
-    results.push({v,dots,votes,labels,grid:read('.loanCell[data-on="1"]').length,contributions:read('.kernelPart strong'),patterns:read('.votePatterns span'),parts:read('.deadlineClock div,.waitingGrid div').map(x=>x.trim()),values:read('.proofValues b'),cells:read('tbody td'),selected:read('.emphasis'),bars:Array.from(el.querySelectorAll('i[style]'),b=>parseFloat(b.style.width)),hint:read('.proofHint')[0]})
+    results.push({v,dots,votes,labels,svgLabels:read('.scenePlot text'),grid:read('.loanCell[data-on="1"]').length,contributions:read('.kernelPart strong'),patterns:read('.votePatterns span'),parts:read('.deadlineClock div,.waitingGrid div').map(x=>x.trim()),values:read('.proofValues b'),cells:read('tbody td'),selected:read('.emphasis'),bars:Array.from(el.querySelectorAll('i[style]'),b=>parseFloat(b.style.width)),hint:read('.proofHint')[0]})
    }
    return results
   })

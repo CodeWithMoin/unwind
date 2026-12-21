@@ -7,6 +7,17 @@ const hitters=require('./isl-6.cjs').lessons[2].run(0,1)
 const groups=require('./mini-groups.cjs').data
 const foundation=require('./mini-foundations.cjs').data
 module.exports={
+ 'hierarchical-clustering':{
+  data:groups.distances.slice(0,3).map(row=>row.slice(3)),
+  steps:[
+   ["Samples 1 and 2 have joined. Sample 3 joins them next. As the group grows, find its average distance to sample 4. Does adding a member always push the average up?",
+    "Read the distances from the full profiles","Group members",1,3,1,1,3,"Include 1, 2, 3"],
+   ["Let the other side grow too. Each cell is one distance across the two groups. How much of the total should come from the branch containing samples 1 and 2?",
+    "Count every cross-group pair","Samples on the other side",1,5,1,1,4,"Try four"],
+   ["Return to sample 4 alone. What goes wrong if we give each branch half the vote? Move a horizontal cut. Notice when one calculation joins sample 4 and the other waits.",
+    "Compare one vote per sample with one per branch","Cut height",99,104,0.01,99,101,"Cut at 101"]
+  ]
+ },
  'randomized-experiments':{
   data:null,
   steps:[
