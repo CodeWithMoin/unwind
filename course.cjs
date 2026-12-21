@@ -2,6 +2,7 @@
 module.exports=({read,put,has,ic,page,lesson,search,esc,names})=>{
  const modules=name=>require('./course-'+name+'.cjs')
  const [data,evaluation]=modules('data'),[unsup,applied]=modules('applied')
+ const answers=require('./experiment-answers.cjs')
  const proofs=Object.assign({},...['whiteboard','theory-foundations','theory-models','theory-inference'].map(name=>require('./'+name+'.cjs')))
  if(has('course-decisions.cjs'))applied.lessons.push(...modules('decisions'))
  const tasksByChapter=require('./milestones.cjs')
@@ -77,7 +78,8 @@ module.exports=({read,put,has,ic,page,lesson,search,esc,names})=>{
   if(l.hints?.length!==3||l.hints.some((hint,i)=>typeof hint!=='string'||(i===l.quiz[4])!==!hint.trim()))throw Error('Check answer hints for '+l.id)
   const g=groups[l.m],before=lessons[n-1],after=lessons[n+1],checkpoint=after?.m!==l.m
   const lab=names[l.lab.split('.')[0]]||'Worked example'
-  const proof=proofs[l.id]
+  const proof=proofs[l.id],answer=answers[l.id]
+  if(answer?.length!==2||answer.some(a=>!a.trim()))throw Error('Missing experiment answer '+l.id)
   const figure='<figure id="mini" hidden></figure>'
   const drill={
    'logistic-regression':'logistic-gradient','decision-trees':'best-split','thresholds-roc-and-precision-recall':'roc-auc',
@@ -101,7 +103,11 @@ module.exports=({read,put,has,ic,page,lesson,search,esc,names})=>{
   </section>
   ${l.code?`<details class="lpMath"><summary>Try it in Python</summary><pre tabindex="0"><code>${esc(l.code)}</code></pre></details>`:''}
   ${drill?'<a class="textLink" href="coding.html#'+drill+'">Practice the implementation ↗</a>':''}
-  <section class="tryLab" id="experiment"><div class="folio">Experiment · ${esc(lab)}</div><p>${esc(l.task)}</p><a class="action" id="taskLink" href="${l.lab}">Open experiment ${ic('arrow')}</a></section>
+  <section class="tryLab" id="experiment"><div class="folio">Experiment · ${esc(lab)}</div><p>${esc(l.task)}</p><a class="action" id="taskLink" href="${l.lab}">Open experiment ${ic('arrow')}</a>
+  <details class="experimentCheck"><summary>Compare your result</summary>
+   <div class="folio">With the starting data</div>
+   <p><b>${esc(answer[0])}</b> ${esc(answer[1])}</p>
+  </details></section>
   <section id="pitfalls"><h2>What could go wrong?</h2><p>${esc(l.watch)}</p></section>
   ${check(l,n)}
   <section id="defend"><div class="folio">Applied scientist interview</div><h2>${esc(l.interview[0])}</h2>

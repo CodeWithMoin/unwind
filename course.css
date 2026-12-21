@@ -72,6 +72,11 @@
 .tryLab .folio{color:#204e89}
 .tryLab p{margin:8px 0 16px}
 .tryLab .action{border-color:#94a7bb}
+.lecture .experimentCheck{margin-top:18px;border-color:#c7d2de}
+.lecture .experimentCheck summary{font-size:16px;padding:15px 0 2px}
+.lecture .experimentCheck .folio{margin-top:16px}
+.lecture .experimentCheck p{margin:8px 0 0;padding:0;font-size:16px}
+.lecture .experimentCheck b{display:block;color:var(--fg);margin-bottom:6px;font-weight:600}
 .lecture pre{white-space:pre;overflow:auto;padding:20px;background:#222d38;color:#f9f5ee;border-radius:6px;font:14px/1.65 var(--mono);tab-size:4}
 .lecture fieldset{padding:0;margin:0;min-width:0;border:0}
 .lecture legend{padding:0;line-height:1.52;margin-bottom:12px}
