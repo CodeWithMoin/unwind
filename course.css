@@ -296,6 +296,14 @@ body:has(#experimentDialog[open]){overflow:hidden}
  .proofLedger{font-size:13px}
  .proofSum{font-size:13px}
 }
+.votePatterns{display:grid;grid-template-columns:repeat(4,1fr);gap:12px 4px;text-align:center;font-variant-numeric:tabular-nums}
+.votePatterns>div>div{display:flex;justify-content:center}
+.votePatterns b{display:inline-block;color:white;background:var(--ice);margin:0 1px 5px;font:600 13px/22px var(--sans);width:22px;border-radius:50%}
+.votePatterns .ballotR{background:var(--heat)}
+@container(max-width:340px){
+ .votePatterns{font-size:13px}
+ .votePatterns b{width:clamp(14px,6.8cqi,18px);line-height:clamp(14px,6.8cqi,18px);font-size:12px}
+}
 .scenePlot{display:block;width:100%;max-width:490px;margin:0 auto;overflow:visible;font:15px var(--sans);font-variant-numeric:tabular-nums}
 @container(max-width:400px){.scenePlot{font-size:17px}}
 .proofPair{display:grid;grid-template-columns:1fr 1fr;gap:12px}

@@ -3,7 +3,7 @@ module.exports = {
     'When do three votes beat one?',
     'Fix a red query. Imagine drawing independent neighbors in a region where each has probability p = 0.8 of being red. One vote gets the query right 80% of the time. How often does a majority of three get it right?',
     'All three vote red with probability p³. Exactly two vote red with probability 3p²(1 − p), since any one of the three can dissent. Add these to get 0.512 + 0.384 = 0.896. Subtract the single-vote success rate p and factor the gain as p(1 − p)(2p − 1).',
-    'The gain turns negative below p = 0.5. Near a boundary, a wider neighborhood may draw mostly of the other color. Independence also matters. Three copies of the same record give precisely one vote’s worth of information.'
+    'The gain turns negative below p = 0.5. Near a boundary, a wider neighborhood may draw mostly of the other color. Independence also matters. Three copies of the same record give precisely one vote’s worth of information. If a fraction c of trials use copies, the majority is correct with probability (1 − c)(3p² − 2p³) + cp. At p = 0.8 the gain over one vote is 0.096(1 − c). A real collection of neighbors can have more complex dependencies.'
   ],
   'model-interpretation': [
     'Why can just eight shifts recover the average over 40,320 shuffles?',

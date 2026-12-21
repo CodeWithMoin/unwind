@@ -61,4 +61,62 @@
   }
   return {source,render,draw:[bowl,losses,axes][stage]}
  }
- const modelFigures={'gradient-descent':gradientProof,}
+ function neighborProof(dots,stage){
+  const source=['ISL exercise 9.3 · Cross at y = 2.6. Filled dots vote. Smaller IDs win distance ties.',
+   'Illustrative independent votes. R is red, B is blue. The top row contains every majority-red pattern.',
+   'Illustrative model · Every trial uses three votes. Bars split the chance of a correct red call by trial type.'][stage]
+  const patterns=['RRR','RRB','RBR','BRR','BBB','BBR','BRB','RBB']
+  function nearest(x){
+   return dots.map(([a,b,label],i)=>({a,b,i:i+1,label,d:Math.hypot(a-x,b-2.6)}))
+    .sort((p,q)=>Math.abs(p.d-q.d)<1e-10?p.i-q.i:p.d-q.d)
+  }
+  const point=({a,b})=>[25+40*(a-1),30+40*(4-b)]
+  const query=x=>point({a:x,b:2.6})
+  function panel(k,x){
+   const rows=nearest(x),selected=rows.slice(0,k)
+   const [u,v]=query(x),offset=k===1?0:185
+   return `<g transform="translate(${offset},0)">
+    ${labelAt(85,12,'K = '+k)}
+    ${selected.map(p=>trace([[u,v],point(p)],'var(--fg)')).join('')}
+    ${rows.map((p,i)=>{
+     const [a,b]=point(p)
+     return `<g class="voteDot" data-id="${p.i}" data-votes="${i<k?1:0}">
+      <circle cx="${a}" cy="${b}" r="11" fill="${i<k?colors[Number(p.label===1)]:'var(--surface)'}" stroke="${colors[Number(p.label===1)]}" stroke-width="1.6"/>
+      <text x="${a}" y="${b+5}" fill="${i<k?'white':colors[Number(p.label===1)]}" text-anchor="middle">${p.i}</text></g>`
+    }).join('')}
+    <path d="M${u-6} ${v-6}l12 12m0 -12l-12 12" stroke="var(--fg)" stroke-width="3"/></g>`
+  }
+  function draw(v){
+   if(!stage)return figureSvg(166,panel(1,v)+panel(3,v))
+   if(stage===1){
+    const p=v/100
+    return `<div class="votePatterns">${patterns.map((s,i)=>{
+     const chance=[...s].reduce((a,c)=>a*(c==='R'?p:1-p),1)
+     return `<div><div>${[...s].map(c=>`<b class="ballot${c}">${c}</b>`).join('')}</div><span>${percent(chance)}</span></div>`
+    }).join('')}</div>`
+   }
+   const independent=.896*(1-v/100),copied=.8*v/100
+   return `<table class="proofLedger"><thead><tr><th scope="col">Trials</th><th scope="col">Share</th><th scope="col">Right within group</th></tr></thead>
+    <tbody><tr><th scope="row">Fresh</th><td>${100-v}%</td><td>89.6%</td></tr>
+    <tr><th scope="row">Copied</th><td>${v}%</td><td>80.0%</td></tr></tbody></table>
+    <div class="penaltyBar" aria-hidden="true"><i style="width:${100*independent}%"></i><i style="width:${100*copied}%"></i></div>
+    <div class="proofKey"><span>Fresh ${percent(independent)}</span><span>Copied ${percent(copied)}</span></div>`
+  }
+  function render(v){
+   if(!stage){
+    const three=nearest(v).slice(0,3),red=three.filter(p=>p.label===1).length
+    const first=three[0].label===1?'Red':'Blue',winner=red>=2?'Red':'Blue'
+    return {display:number(v,1),values:[['One vote',first],['Three votes',winner]],
+     hint:`Closest first · ${three.map(p=>p.i+(p.label===1?' red':' blue')).join(', ')}. ${first===winner?'Both rules agree here.':'Two later votes reverse the call.'} We don’t know the true color of ×.`}
+   }
+   const p=stage===1?v/100:.8,all=p*p*p,two=3*p*p*(1-p),three=two+all
+   if(stage===1)return {display:v+'%',values:[['One vote right',percent(p)],['Majority right',percent(three)]],
+    hint:`Three red ${percent(all)} + exactly two red ${percent(two)} ≈ ${percent(three)}. ${v===50?'All eight patterns have the same chance.':v===0||v===100?'Every vote agrees.':v<50?'The majority amplifies the wrong tendency.':'The majority helps when each vote leans red.'}`}
+   const mix=three*(1-v/100)+p*v/100
+   return {display:v+'%',values:[['Majority right',percent(mix)],['Gain over one',number(100*(mix-p),1)+' pts']],
+    hint:v===100?'Three copies always agree. They have exactly the same chance of being right as one observation.':
+     `(${100-v}% × 89.6%) + (${v}% × 80%) ≈ ${percent(mix)}. Only fresh draws improve on one vote in this example.`}
+  }
+  return {source,draw,render}
+ }
+ const modelFigures={'nearest-neighbors':neighborProof,'gradient-descent':gradientProof,}

@@ -3,6 +3,17 @@
 const {ads}=require('./mini-regression.cjs').data
 const foundation=require('./mini-foundations.cjs').data
 module.exports={
+ 'nearest-neighbors':{
+  data:require('./mini-classification.cjs').data.dots,
+  steps:[
+   ["Slide × across the same seven labeled points. On the left only the closest dot votes. On the right the three closest vote. Find a spot where adding two votes changes the answer.",
+    "What would make a majority more reliable?","Query x",1,4,0.1,2,3.2,"Try 3.2"],
+   ["Suppose the query really is red. Now draw three independent votes, each with the same chance of red. Only four patterns give a red majority. Are those four patterns always equally likely?",
+    "Count the winning patterns","Red chance per vote",0,100,1,50,80,"Try 80%"],
+   ["Keep an 80% chance of red. Sometimes all three neighbors are copies of one observation. On the other trials the votes are independent. What happens to the benefit of voting as copies become more common?",
+    "Where the independence assumption matters","Trials with copies",0,100,1,0,100,"Always copy"]
+  ]
+ },
  'gradient-descent':{
   data:[ads.dots.length,ads.xx,ads.xy,ads.yy],
   steps:[
