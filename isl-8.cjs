@@ -8,20 +8,20 @@ module.exports={
   concept:'Regression trees',topic:'Move the dividing line',
   title:'What should the tree ask first?',
   summary:'Predict a baseball player’s pay from years in the major leagues. A yes or no question divides the players into two groups. Each group gets one prediction.',
-  prompt:'Move the split from four to five seasons. Watch the five-year player change sides. Then find the split with the smallest total error across all 263 players.',
+  prompt:'Change the split from four to five. Which group now includes the five-year player? Compare the tree’s prediction with the group’s average pay. Why are they different?',
   controls:[['Split after season',1,20,1,4],['Player experience',0,2,1,1,'',['3 years','5 years','10 years']]],
   run:function run(season,example){
-   // For each experience level: years, count, sum of log salaries, sum of squares.
+   // Years, count, sum of log pay, sum of squared log pay and sum of pay.
    // Salary is in $1,000. We use natural logs.
    const rows=
-    /*years*/[[1,17,79.997306587,382.6468616206],[2,21,102.4612881064,510.4872447178],[3,24,120.8337231519,613.5234367897],[4,28,156.3187466945,882.832629272],[5,26,158.7492485156,982.2516145934],[6,28,174.1190292824,1097.2065665976],[7,19,122.7811246926,796.7995836398],[8,11,69.3052352932,442.009556605],[9,12,79.0030645528,524.1581741419],[10,12,75.5670834933,482.4665014769],[11,8,52.964403868,352.2060009043],[12,10,62.524828504,393.6334667427],[13,10,68.2776678869,470.4241968748],[14,12,79.0224047358,524.6089740669],[15,7,44.4255533835,282.6889209214],[16,4,24.6850785069,153.7794758239],[17,5,31.5093021258,200.2137214171],[18,5,31.9918869988,206.0948199009],[19,1,6.2146080984,38.621353817],[20,2,11.487607657,66.379481216],[24,1,6.6200732065,43.8253692598]]
+    /*years*/[[1,17,79.997306587,382.6468616206,2544.0],[2,21,102.4612881064,510.4872447178,4558.833],[3,24,120.8337231519,613.5234367897,4142.0],[4,28,156.3187466945,882.832629272,9080.0],[5,26,158.7492485156,982.2516145934,14806.5],[6,28,174.1190292824,1097.2065665976,17468.833],[7,19,122.7811246926,796.7995836398,13185.833],[8,11,69.3052352932,442.009556605,7525.834],[9,12,79.0030645528,524.1581741419,10075.833],[10,12,75.5670834933,482.4665014769,8478.81],[11,8,52.964403868,352.2060009043,6687.5],[12,10,62.524828504,393.6334667427,5926.667],[13,10,68.2776678869,470.4241968748,11190.571],[14,12,79.0224047358,524.6089740669,10203.127],[15,7,44.4255533835,282.6889209214,4211.666],[16,4,24.6850785069,153.7794758239,2285.0],[17,5,31.5093021258,200.2137214171,3153.333],[18,5,31.9918869988,206.0948199009,3486.667],[19,1,6.2146080984,38.621353817,500.0],[20,2,11.487607657,66.379481216,687.5],[24,1,6.6200732065,43.8253692598,750.0]]
    function leaf(group){
-    let n=0,total=0,squares=0
-    for(const [,count,sum,ss] of group){
-     n+=count; total+=sum; squares+=ss
+    let n=0,total=0,squares=0,payroll=0
+    for(const [,count,sum,ss,dollars] of group){
+     n+=count; total+=sum; squares+=ss; payroll+=dollars
     }
     const mean=total/n
-    return {n,total,squares,mean,pay:Math.exp(mean),rss:squares-total*mean}
+    return {n,total,squares,mean,pay:Math.exp(mean),meanPay:payroll/n,rss:squares-total*mean}
    }
    const candidates=rows.slice(0,-1).map(([a],i)=>{
     const left=leaf(rows.slice(0,i+1)),right=leaf(rows.slice(i+1))
@@ -35,14 +35,14 @@ module.exports={
     bars:[['Chosen error',chosen.rss],['Lowest error',best.rss]],
     result:'The '+player+'-year player goes '+(goLeft?'left':'right')+' and gets $'+prediction.pay.toFixed(1)+'k. '+(chosen===best?'This split has the smallest training error.':'Splitting after season '+best.a+' would cut total squared log error by '+(chosen.rss-best.rss).toFixed(2)+'.')}
   },
-  idea:'Every split creates two groups. Predict one value for everyone in each group. If the two groups contain players with similar pay within each group, the misses will be small. Try every boundary between observed experience levels and keep the best.',
+  idea:'Every split creates two groups. Predict one value for everyone in each group. We take the natural log of salaries first. That makes a doubling from $100k to $200k as big a step as one from $500k to $1 million. Try every boundary between observed experience levels and keep the best.',
   terms:[['Split','A yes or no question. Years below 4.5 means four or fewer completed seasons.'],['Leaf','A final group. It holds a prediction, so players in the same leaf get the same answer.'],['Log pay','ISL takes the natural logarithm of pay in thousands. This puts more emphasis on proportional differences. Exponentiating the average log gives a geometric mean.']],
   derive:['At a proposed split, send each training player to one side. Use log pay as the target. The best constant for squared error is the mean of the targets in that group.',
    'For each player subtract the leaf mean from log pay, then square. Add all misses in both leaves to get residual sum of squares (RSS). Smaller is better.',
    'Try each of the 20 boundaries between the 21 observed experience levels. The smallest training RSS wins. Exponentiate the chosen leaf mean to read the prediction in thousands of dollars.'],
   deeper:['Why does the mean win?', 'For any guess c, write each miss as (y − mean) + (mean − c). The cross term sums to zero, leaving RSS at the mean plus n(mean − c)². This also gives the shortcut Σy² − (Σy)²/n in Code. The target is log pay. Predicting average pay in dollars would require a different fit or a retransformation correction.'],
   pitfall:'A training winner can fail on new players. Trees choose a split greedily and cannot see which first question will lead to the best later questions. Every value past the last split receives the same prediction.',
-  edit:'In leaf, replace Math.exp(mean) with mean and inspect the returned value. The fit still minimizes squared log error. The result would now need a log-pay label.',
+  edit:'Compare payroll / n with Math.exp(mean) in leaf. To minimize squared dollar errors, which sums and squared sums would you have to change?',
   quiz:['Two players have five and ten seasons. With the split after four, how do their predictions compare?', 'They match.','Ten seasons means double the pay.','The five-year player goes left.',0,'Both players reach the right leaf. Until we add a question there, the tree has only one value to give them.'],
   hints:['','The tree has no slope within a leaf.','Five is greater than four.'],
   interview:['Would you try every possible number as a threshold?', 'Moving a threshold between successive distinct values keeps the same rows on each side. Sort once, scan the boundaries and update counts, sums and squared sums. Compare features using the same loss and enforce minimum leaf size.'],

@@ -10,29 +10,33 @@ window.lessonCharts=({blue,red,green,ink,fmt,label,line,svg,headline,key})=>{
  const edge=(x,y,u,v,active)=>line(x,y,u,v,active?blue:'#bdbbad',active?'stroke-width="2.6" class="sweep" pathLength="1"':'stroke-width="1.4"')
  const node=(x,y,w,s,active)=>box(x-w/2,y,w,27,active?blue:'#ecebe3')+label(x,y+18,s,active?'white':ink,13)
  const leaf=(x,y,w,g,active)=>box(x-w/2,y,w,44,active?'#deecf8':'#f0efe7')+
-  label(x,y+17,cash(g.pay),active?blue:ink,14)+label(x,y+34,g.n+' players',ink,11)
+  label(x,y+17,cash(g.pay),active?blue:ink,14)+label(x,y+34,g.n+(g.n===1?' player':' players'),ink,11)
  function split(out,[season],step){
   const {chosen,best,candidates,goLeft,player,parent,prediction}=out
   const {left,right,cut,rss}=chosen
   const summary=player+' years → '+(goLeft?'left':'right')+' → '+cash(prediction.pay)
   const stage=step===0?'Count players':step===1?'Add leaf errors':'Choose a split'
-  const tree=node(180,4,185,season+' seasons or fewer?',true)+
+  const tree=node(180,4,185,'Years below '+cut+'?',true)+
    edge(180,31,84,69,goLeft)+edge(180,31,276,69,!goLeft)+
-   label(77,50,'Yes · up to '+season,goLeft?blue:ink)+label(283,50,'No · '+(season+1)+' or more',goLeft?ink:blue)+
+   label(77,50,'Yes · up to '+(Math.ceil(cut)-1),goLeft?blue:ink)+label(283,50,'No · '+Math.ceil(cut)+' or more',goLeft?ink:blue)+
    show(leaf(84,69,130,left,goLeft)+leaf(276,69,130,right,!goLeft),2)
   const costs=candidates.map((c,i)=>{
-   const x=18+17*i,h=(c.rss-100)*.43
+   const x=18+17*i,h=c.rss/parent.rss*46
    const color=c===chosen?blue:c===best?green:'#cac9bc'
    return `<g data-range="${c.a}">${box(x-6,183-h,12,h,color,2)+box(x-8,134,17,65,'transparent')+([1,4,8,12,16,20].includes(c.a)?label(x,197,c.a):'')}</g>`
   }).join('')
   const detail=step===0?label(180,147,left.n+' + '+right.n+' = 263 players',blue,15):
    step===1?label(180,147,fmt(left.rss,2)+' + '+fmt(right.rss,2)+' = '+fmt(rss,2)+' RSS',blue,14):
-    label(180,129,'Split after season · squared log error above 100')+costs
+    label(180,129,'Split after season · squared log error')+costs
+  const conversion=`<div class="probeText statInfo logGuess">Average log pay for ${prediction.n} ${prediction.n===1?'player':'players'} · ${fmt(prediction.mean,4)}<br><b>exp(${fmt(prediction.mean,4)}) × $1,000 ≈ ${cash(prediction.pay)}</b></div>`+
+   row('Average pay in the same group',cash(prediction.meanPay))+
+   key('The tree averages logs and converts back with exp. This geometric mean gives big salaries less pull than the ordinary average.')
   return {summary,caption:'Hitters · '+stage,
-   body:headline(player+' seasons',cash(prediction.pay))+
+   body:headline(player+' years · '+(goLeft?'left':'right')+' leaf',cash(prediction.pay))+
     svg(summary+'. '+left.n+' players on left, '+right.n+' on right. Best split after season '+best.a+'.',tree+detail,step===0||step===1?162:201)+
-    key(step===0||step===1?'The midpoint is '+cut+' years. Blue follows your player.':'Shorter bars mean less error. Tap a bar to try its split.')+
-    row('Total squared log error (RSS)',fmt(rss,2))+row('Best split','After '+best.a+' · '+fmt(best.rss,2)),
+    key(season===20?'The last two observed levels are 20 and 24 seasons. The midpoint is 22.':step===0||step===1?'The midpoint is '+cut+' years. Blue follows your player.':'Shorter bars mean less error. Tap a bar to try its split.')+
+    (step<0?conversion:'')+
+    row('Squared log error (RSS)',fmt(rss,2))+row('Best split','After '+best.a+' · '+fmt(best.rss,2)),
    math:[
     'Left mean = '+fmt(left.total,2)+' / '+left.n+' ≈ '+fmt(left.mean,3)+'. Right mean ≈ '+fmt(right.mean,3)+'.',
     'Parent RSS ≈ '+fmt(parent.rss,2)+'. Splitting saves '+fmt(parent.rss-rss,2)+' squared log units.',

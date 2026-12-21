@@ -47,7 +47,7 @@ for group in groups:
     assert e<split(years[group],y[group])[0]
     leaves.extend([group&(hits<t),group&(hits>=t)])
 assert [int(m.sum()) for m in leaves]==[2,88,90,83]
-byYear=[[int(i),*stats(y[years==i])] for i in np.unique(years)]
+byYear=[[int(i),*stats(y[years==i]),round(float(pay[years==i].sum()),8)] for i in np.unique(years)]
 summary=[stats(y[m]) for m in leaves]
 c=read('Carseats')
 assert len(c)==400
@@ -92,6 +92,9 @@ for item in out[0]:
     for label,subset in [('left',left),('right',~left)]:
         assert item[label]['n']==subset.sum()
         np.testing.assert_allclose(item[label]['pay'],np.exp(y[subset].mean()))
+        np.testing.assert_allclose(item[label]['meanPay'],pay[subset].mean(),atol=1e-6)
+        assert item[label]['pay']<=item[label]['meanPay']+1e-6
+        np.testing.assert_allclose(item[label]['mean'],np.log(pay[subset]).mean())
 assert len(out[0])==len(np.unique(years))-1
 trees=[[years>0],groups,leaves[:2]+groups[1:],groups[:1]+leaves[2:],leaves]
 for alpha,best in enumerate(out[1]):
