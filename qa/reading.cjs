@@ -61,7 +61,12 @@ async function run(){
       assert(await chapter.locator('li').count()>=3)
       const {file,rows}=chapters[i]
       const href=await chapter.locator('.readBody > a.primary').getAttribute('href')
-      const anchor=key=>key.slice(key.indexOf('-')+1)
+      // The first chapter retains the original notebook keys across example changes.
+      const anchor=key=>({
+        'isl-how-many-bikes-will-we-need':'wage-regression',
+        'isl-predicting-a-shortage':'market-classification',
+        'isl-finding-similar-stations':'gene-expression-clustering'
+      })[key]||key.slice(key.indexOf('-')+1)
       assert.equal(href,file+'#'+anchor(rows[0]),'Chapter destination for '+id)
       await reader.goto(base+href)
       assert.deepEqual(await reader.locator('.paper').evaluateAll(papers=>papers.map(el=>el.dataset.key)),rows)
