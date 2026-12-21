@@ -10,7 +10,8 @@ const target=(name,hash='')=>new URL((clean?name:name+'.html')+hash,root).href
    const p=await browser.newPage({viewport:{width,height:820},reducedMotion:'reduce'})
    const issues=[]
    p.on('pageerror',e=>issues.push(e.message))
-   p.on('response',r=>{if(r.status()>=400)issues.push(r.status()+' '+r.url())})
+   const failures=[]
+   p.on('response',r=>{if(r.status()>=400)failures.push(r)})
    p.setDefaultTimeout(8000)
    p.setDefaultNavigationTimeout(45000)
    const href=s=>p.locator(s).evaluate(el=>el.href)
@@ -39,6 +40,13 @@ const target=(name,hash='')=>new URL((clean?name:name+'.html')+hash,root).href
    await p.goto(target('isl'))
    await complete('[data-unit]',links=>({study:links.map(a=>a.dataset.unit)}))
    assert.equal(await href('.resumePath'),target('interview'))
+   for(const r of failures){
+    // Speed Brain can decline a prefetch even when the actual document is served.
+    const request=r.request()
+    if(r.status()===503&&request.resourceType()==='other'&&(await request.allHeaders())['sec-purpose']==='prefetch'){
+     console.log('Prefetch declined',r.url())
+    }else issues.push(r.status()+' '+r.url())
+   }
    assert.deepEqual(issues,[])
    console.log('PASS six dynamic destinations, including the moon map and ridge diagnosis at',width)
    await p.close()
