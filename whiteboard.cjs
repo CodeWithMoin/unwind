@@ -67,5 +67,5 @@ module.exports={
  'pca-svd':['Show why the first component is an eigenvector',
  'For centered data X, define sample covariance S = XᵀX/(n − 1). The variance of projections Xv onto a unit vector v is vᵀSv.',
  'Maximize vᵀSv − λ(vᵀv − 1). Setting the derivative to zero gives Sv = λv. A unit eigenvector’s projected variance equals its eigenvalue, so choose the largest one.',
- 'If X = UΣVᵀ, then XᵀX = VΣ²Vᵀ. The right singular vectors give the axes. Equal leading eigenvalues mean a whole subspace of equally good directions, and flipping a vector’s sign leaves its variance unchanged.']
+ 'If X = UΣVᵀ, then XᵀX = VΣ²Vᵀ. A singular value is the square root of the sum of squared scores along its axis. The right singular vectors give the axes. Equal leading eigenvalues mean a whole subspace of equally good directions, and flipping a vector’s sign leaves its variance unchanged.']
 }

@@ -7,6 +7,17 @@ const hitters=require('./isl-6.cjs').lessons[2].run(0,1)
 const groups=require('./mini-groups.cjs').data
 const foundation=require('./mini-foundations.cjs').data
 module.exports={
+ 'pca-svd':{
+  data:require('./pca-rates.json'),
+  steps:[
+   ["Place 50 states on a number line. Start with their horizontal positions, then turn the ruler. How much of the original spread can those 50 numbers keep?",
+    "Get a variance from the projected scores","Ruler direction",0,180,1,0,45,"Try 45°"],
+   ["What makes 45° special? Multiply a unit direction by the covariance matrix. The red result usually turns away from blue. Look for two directions where it stays on the same line.",
+    "Why the winning direction is an eigenvector","Direction",0,180,1,0,45,"Align at 45°"],
+   ["Try reading a principal axis backwards. California gets the opposite score. Does that change the point you reconstruct? Compare the long axis (PC1) and the short one (PC2).",
+    "Get singular values from the same scores","Read the axis",0,3,1,0,1,"Reverse PC1"]
+  ]
+ },
  'gaussian-mixtures':{
   data:groups.points.map(row=>row[0]),
   steps:[

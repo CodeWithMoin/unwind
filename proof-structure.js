@@ -142,4 +142,65 @@
   }
   return {source,draw,render,duration:stage===2?3600:null}
  }
- const structureFigures={'gaussian-mixtures':boundProof,'dbscan':borderProof,'hierarchical-clustering':linkageProof,}
+
+ function axisProof(states,stage){
+  const ca=states.findIndex(([s])=>s==='California')
+  const r=total(states.map(([,a,b])=>a*b))/49
+  const project=v=>{
+   const angle=stage===2?[45,225,135,315][v]:v
+   const rad=angle*Math.PI/180,u=Math.cos(rad),w=Math.sin(rad)
+   const scores=states.map(([,a,b])=>a*u+b*w),ss=total(scores.map(z=>z*z))
+   const a=u+r*w,b=r*u+w,turn=b*u-a*w
+   return {scores,ss,varS:ss/49,u,w,a,b,turn,score:scores[ca]}
+  }
+  const source=[
+   'USArrests · 1973, two standardized rates. Each dot is a projected state. California is red. The rows keep nearby dots visible and have no numerical meaning.',
+   'S is the covariance matrix. Each column has variance 1. Their correlation is about 0.802. A zero sideways component means the directions line up.',
+   'Each standardized column contributes 50 − 1 = 49 squared units. Total = 98. Divide the squared singular value by 49 for variance, or by 98 for the share kept.'
+  ][stage]
+  const fmt=t=>number(Math.abs(t)<1e-9?0:t,3)
+  function draw(v){
+   const {u,w,a,b,scores,score,ss}=project(v)
+   if(!stage){
+    const x=s=>180+51*s
+    const ends=[]
+    const dots=scores.map((s,i)=>[s,i]).sort(([a],[b])=>a-b).map(([z,i])=>{
+     let row=ends.findIndex(t=>x(z)-t>9)
+     if(row===-1)row=ends.length
+     ends[row]=x(z)
+     return spot(x(z),141-row*10,i===ca?colors[1]:colors[0],4.8)
+    })
+    return figureSvg(183,trace([[27,153],[333,153]],'#8a877a')+
+     trace([[180,7],[180,153]],'#918f86',true)+dots.join('')+
+     [-3,-2,-1,0,1,2,3].map(k=>labelAt(x(k),176,k)).join(''))
+   }
+   if(stage===1){
+    const point=(x,y)=>[180+66*x,100-66*y],origin=point(0,0)
+    return `<div class="proofKey"><span>Direction v</span><span>Result Sv</span></div>`+
+     figureSvg(200,trace([[35,100],[325,100]],'#cdc9bd')+trace([[180,6],[180,194]],'#cdc9bd')+
+      trace([point(-1.45*u,-1.45*w),point(1.45*u,1.45*w)],'#a7a392',true)+
+      trace([origin,point(u,w)],colors[0])+trace([origin,point(a,b)],colors[1],true)+
+      spot(...point(u,w),colors[0],6)+spot(...point(a,b),colors[1],6)+
+      labelAt(330,106,'x')+labelAt(162,17,'y'))
+   }
+   const point=(x,y)=>[180+54*x,85-54*y]
+   const caPoint=point(...states[ca].slice(1)),recovered=point(u*score,w*score)
+   return figureSvg(173,trace([point(-1.8*u,-1.8*w),point(1.8*u,1.8*w)],'#aba897')+
+    trace([point(0,0),point(1.8*u,1.8*w)],colors[0])+
+    trace([caPoint,recovered],'#898578',true)+spot(...caPoint,colors[1],6)+
+    spot(...point(0,0),'var(--fg)')+spot(...recovered,colors[0],6)+
+    labelAt(12,24,'California','start')+labelAt(...point(2.05*u,2.05*w),'+'))
+  }
+  function render(v){
+   const {ss,varS,u,w,turn,score}=project(v)
+   if(!stage)return {display:v+'°',values:[['California',fmt(score)],['Variance',fmt(varS)],['Kept',percent(varS/2)]],
+    hint:`Add the 50 squared scores and divide by 49. ${number(ss,2)} ÷ 49 ≈ ${fmt(varS)}. ${v===45?'The scores spread out most here. Try 135°.':v===135?'Least spread here. The two rates usually move together.':'Try 45° to spread the scores farther apart.'}`}
+   if(stage===1)return {display:v+'°',values:[['Along v',fmt(varS)],['Sideways',fmt(turn)],['Kept',percent(varS/2)]],
+    hint:Math.abs(turn)<1e-9?(v===45?'Equal variances and positive correlation make the sum direction win. At 45°, red stretches blue by 1.802. Try 135°.':'Same line again. This time the result shrinks to 0.198 of the original length. This is the minimum.'):'Red has a sideways component. Try 45° to see the largest stretch.'}
+   const choices=['PC1 +','PC1 −','PC2 +','PC2 −']
+   return {display:choices[v],values:[['CA score',fmt(score)],['Singular value',fmt(Math.sqrt(ss))],['Kept',percent(ss/98)]],
+    hint:`California (red) rebuilds at (${fmt(u*score)}, ${fmt(w*score)}) in blue. Reversing the + end flips both factors in score × direction. Their product stays put.`}
+  }
+  return {source,draw,render,choices:stage===2?['PC1 +','PC1 −','PC2 +','PC2 −']:null,duration:stage===2?2200:null}
+ }
+ const structureFigures={'pca-svd':axisProof,'gaussian-mixtures':boundProof,'dbscan':borderProof,'hierarchical-clustering':linkageProof,}
