@@ -7,6 +7,17 @@ const hitters=require('./isl-6.cjs').lessons[2].run(0,1)
 const groups=require('./mini-groups.cjs').data
 const foundation=require('./mini-foundations.cjs').data
 module.exports={
+ 'vectors':{
+  data:require('./mini-math.cjs').data.weights,
+  steps:[
+   ["Give market 171 an extra $10,000 for TV. The prediction rises by 460 sales. How much radio spending would you remove to cancel that rise in the model?",
+    "Calculate the exchange rate","Radio cut",0,5000,50,0,2450,"Balance the two"],
+   ["Now change TV and let the model adjust radio automatically. The budget change points across the weights at a right angle. Why does that leave predicted sales alone?",
+    "Why a zero dot product keeps the prediction fixed","Extra TV budget",0,40000,500,0,30000,"Add $30,000"],
+   ["Imagine every training market had equal budgets for TV and radio. Change one weight and let the other absorb the difference. Which prediction changes when the two budgets differ?",
+    "Why duplicate inputs hide individual weights","TV weight",0,2.34,0.01,0.46,1.88,"Swap weights"]
+  ]
+ },
  'anomaly-detection':{
   data:require('./proof-audit.cjs'),
   steps:[
