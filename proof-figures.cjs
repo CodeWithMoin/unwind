@@ -7,6 +7,17 @@ const hitters=require('./isl-6.cjs').lessons[2].run(0,1)
 const groups=require('./mini-groups.cjs').data
 const foundation=require('./mini-foundations.cjs').data
 module.exports={
+ 'treatment-uplift':{
+  data:null,
+  steps:[
+   ["Imagine 100 school mornings. Without a van, 40 would run short. With one, 24 would. Could some mornings run short either way? Slide those two sets over each other.",
+    "Name the four possible outcomes","Short either way",0,24,1,0,12,"Overlap twelve"],
+   ["Keep both rates fixed. Count the mornings the van saves and the ones it makes worse. Can more than 16 mornings benefit if the net gain stays 16?",
+    "Find every possible amount of overlap","Short either way",0,24,1,24,0,"Remove overlap"],
+   ["Suppose someone promises the van can never cause a shortage. How much does that assumption narrow the answer? Allow some harm and compare the range.",
+    "Separate evidence from an assumption","Most mornings harmed",0,24,1,24,0,"Assume no harm"]
+  ]
+ },
  'off-policy-evaluation':{
   data:null,
   steps:[

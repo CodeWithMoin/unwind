@@ -221,4 +221,40 @@
   }
   return {source,draw,render}
  }
- const appliedFigures={'off-policy-evaluation':propensityProof,'deployment-drift':capacityProof,'causal-experiments':assignProof,'ranking-recommendations':rankProof,'forecasting':horizonProof,}
+
+ function potentialProof(_,stage){
+  const source=[
+   'Each position is one hypothetical morning. Blue and red mark shortages under the two decisions. Where they overlap, neither decision avoids a shortage.',
+   'Four possible outcomes for the same 100 mornings. Helped means a shortage only without the van. Harmed means a shortage only with the van.',
+   'Blue marks every possible count of mornings helped, given the assumed limit on harm. We are treating 40% and 24% as known population rates.'
+  ][stage]
+  function draw(v){
+   if(!stage){
+    const x=t=>18+3.24*t
+    const row=(name,start,end,y,c)=>labelAt(18,y,name,'start')+labelAt(342,y,end-start+' of 100','end')+
+     Array.from({length:100},(_,i)=>`<rect x="${x(i)}" y="${y+8}" width="2.7" height="24" fill="${i>=start&&i<end?c:'#dedccf'}"/>`).join('')
+    return figureSvg(149,row('No van',0,40,21,colors[0])+row('Van',40-v,64-v,88,colors[1])+
+     (v?`<rect x="${x(40-v)}" y="25" width="${3.24*v}" height="99" fill="none" stroke="var(--fg)" stroke-dasharray="4 3" stroke-width="1.6"/>`:''))
+   }
+   if(stage===1){
+    return `<table class="proofLedger"><thead><tr><th>Van ↓</th><th>Short if no van</th><th>Enough if no van</th></tr></thead><tbody>
+    <tr><th>Short</th><td>${v}</td><td class="emphasis">${24-v}</td></tr>
+    <tr><th>Enough</th><td class="emphasis">${40-v}</td><td>${36+v}</td></tr>
+    </tbody></table>`
+   }
+   const x=t=>22+13*t
+   return figureSvg(103,trace([[22,47],[334,47]],'#bab6ac')+
+    trace([[22,47],[x(v),47]],colors[0])+Array.from({length:v+1},(_,j)=>spot(x(j),47,colors[0],5)).join('')+
+    [0,6,12,18,24].map(t=>labelAt(x(t),78,t+16)).join(''))
+  }
+  function render(v){
+   if(!stage)return {display:v,values:[['Both short',v],['Neither',36+v],['At least one',64-v]],
+    hint:`Count each morning once. 40 + 24 − ${v} = ${64-v} would have a shortage under at least one decision.`}
+   if(stage===1)return {display:v,values:[['Helped',40-v],['Harmed',24-v],['Net',16]],
+    hint:`${40-v} helped minus ${24-v} harmed = 16. Each extra morning in both shortage groups removes one from each side.`}
+   return {display:v,values:[['At least',16],['At most',16+v],['Net helped',16]],
+    hint:v?`Helped = 16 + harmed. If at most ${v} can be harmed, at most ${16+v} can benefit.`:'Exactly 16 benefit only under this assumption. Each real morning shows one decision, so randomization alone cannot verify zero harm.'}
+  }
+  return {source,draw,render}
+ }
+ const appliedFigures={'treatment-uplift':potentialProof,'off-policy-evaluation':propensityProof,'deployment-drift':capacityProof,'causal-experiments':assignProof,'ranking-recommendations':rankProof,'forecasting':horizonProof,}
