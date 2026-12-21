@@ -212,7 +212,7 @@ function interaction({a,b,c,d,extra,gains,at150},[radio,on],step,frame,tv=150){
     grid+line(x(end),20,x(end),171,'#827d73','stroke-dasharray="3 3"')+draw(5,blue)+draw(radio,red),214)+
    legend('$5k radio','$'+radio+'k radio')+
    (step<0?`<div class="probeText"><b>TV $100k → $${end}k · extra units predicted</b>
-      <div class="scorePair errors tvGains"><span>$5k radio <b>+${n(gain(5))}</b></span><span>$${radio}k radio <b>+${n(gain(radio))}</b></span></div></div>`:
+      <div class="scorePair errors tvGains"><span>$5k radio <b>+${n(gain(5))}</b></span><span>$${radio}k radio <b>+${n(gain(radio))}</b></span></div>At $${radio}k radio, ${end-100} × ${fmt(extra,3)} ≈ ${n(gain(radio))} extra units. The graph shows total sales (1k = 1,000).</div>`:
     key(step===0?'Dots show the starting values at zero TV spend.':step===2?'Vertical steps show the gains for $100k more TV.':`At $150k TV and $${radio}k radio → ${units(at150)} predicted units`))+
    (radio===5?key('Same radio budget · the lines overlap'):''),
   math:[`a ≈ ${fmt(a,4)}, b ≈ ${fmt(b,5)}, c ≈ ${fmt(c,5)}, d ≈ ${fmt(d,7)}. Budgets and sales in thousands.`,
@@ -251,11 +251,63 @@ function leverage(out,[tv,surprise],step){
    `Residual = (1 − ${fmt(h,3)}) × ${surprise}k ≈ ${fmt(residual,2)}k. Slope change ≈ ${fmt((slope-original)*1000,2)} units per $1,000.`]
  }
 }
+fit.question=(before,[start,gain],run)=>{
+ const next=gain<=40?gain+10:gain-10
+ const after=run(start,next)
+ const error=o=>1000*Math.sqrt(o.bars[0][1]/200)
+ const smaller=error(after)<error(before)
+ const one=Math.abs(after.miss)<Math.abs(before.miss)
+ const explain=one===smaller?'This market and the overall score move in the same direction.':
+  smaller?'The other 199 markets save more squared error than this one adds.':'The other 199 markets add more squared error than this one saves.'
+ return {
+  prompt:`Keep starting sales at ${units(start)}. Change the gain from ${gain} to ${next} units per $1k of TV. Will the fit across all 200 markets get better or worse?`,
+  values:[start,next],correct:smaller?0:1,
+  why:`Training RMSE goes from ${fmt(error(before),1)} to ${fmt(error(after),1)} units. The highlighted gap goes from ${units(Math.abs(before.miss))} to ${units(Math.abs(after.miss))} units. ${explain}`
+ }
+}
+intervals.question=({},[tv,level],run)=>{
+ const target=level===1?0:1
+ const {average,single}=run(tv,target)
+ return {
+  prompt:`At $${tv}k of TV and ${target?95:90}% coverage, which interval is wider?`,
+  values:[tv,target],correct:single>average?1:0,
+  why:`The average gets a margin of ±${units(average)} units. One new market gets ±${units(single)} because it can also land above or below the true average.`
+ }
+}
+multiple.question=(before,[news,adjust],run)=>{
+ const next=1-adjust
+ const after=run(news,next)
+ const size=o=>news===30?o.slope*1000:o.change
+ const describe=v=>n(Math.abs(v))+(v>0?' more':' fewer')
+ const question=news===30?'per extra $1k of newspaper ads':`when newspaper spending moves from $30k to $${news}k`
+ return {
+  prompt:`If we ${next?'hold TV and radio fixed':'use newspaper alone'}, will the predicted sales change ${question} be larger or smaller in size?`,
+  values:[news,next],correct:Math.abs(size(after))>Math.abs(size(before))?0:1,
+  why:`The prediction shifts from ${describe(size(before))} units to ${describe(size(after))}. Newspaper spending overlaps with other ad spending. Its separate association with sales is close to zero.`
+ }
+}
+interaction.question=({gains},[radio,on])=>{
+ const next=1-on
+ return {
+  prompt:`Keep radio at $${radio}k. If we switch to the ${next?'interaction':'additive'} model, will each extra $1k of TV predict more or fewer additional sales?`,
+  values:[radio,next],correct:gains[next]>gains[on]?0:1,
+  why:`The gain changes from ${fmt(gains[on],2)} to ${fmt(gains[next],2)} units per $1k of TV. The additive model gives TV the same slope at every radio budget. The interaction lets it grow with radio spending.`
+ }
+}
+leverage.question=({},[tv,surprise],run)=>{
+ const next=surprise===0?8:0
+ const {slope,original,leverage,x}=run(tv,next)
+ return {
+  prompt:`Add a market with $${tv}k of TV and sales ${next?'8,000 units above':'exactly on'} the original line. Will the slope differ from the original?`,
+  values:[tv,next],correct:next?0:1,
+  why:`Leverage is ${fmt(leverage,3)}. `+(next?`The gain per $1k changes from ${fmt(original*1000,2)} to ${fmt(slope*1000,2)} units. Pulling up a point ${tv>x?'right':'left'} of the mean budget makes the line ${slope>original?'steeper':'flatter'}.`:'The new market adds no error to the original line, so the best line stays put.')
+ }
+}
 return {
- 'least-squares':[fit,'From the original settings, will starting at 7k and adding 48 units per $1k make the fit closer?',['Closer','Worse'],0,[7,48],'The best line starts near 7,033 and adds 47.54 units per $1,000. The two training errors nearly match. Open the calculation to compare the totals before rounding to whole units.'],
- 'confidence-and-prediction-intervals':[intervals,'At $150k, which 95% interval is wider?',['Average','One market'],1,[150,1],'Both include uncertainty in the line. Only a new market also has its own scatter.'],
- 'multiple-regression':[multiple,'At $60k, does fixing TV and radio make the predicted change from $30k larger or smaller in size?',['Larger','Smaller'],1,[60,1],'It shrinks from about 1,641 extra units to 31 fewer. The adjusted change is close to zero.'],
- 'interactions':[interaction,'With the product term, is the TV slope steeper at $35k radio or $5k?',['$35k','$5k'],0,[35,1],'The fitted product coefficient is positive. The gain per $1k of TV rises from about 24.5 to 57.1 units.'],
- 'leverage-and-influence':[leverage,'At $600k, will a market exactly on the original line change its slope?',['Yes','No'],1,[600,0],'Leverage is about 0.76. With no surprise to absorb, the line stays put.']
+ 'least-squares':[fit,'',['Better','Worse']],
+ 'confidence-and-prediction-intervals':[intervals,'',['Average','One market']],
+ 'multiple-regression':[multiple,'',['Larger','Smaller']],
+ 'interactions':[interaction,'',['More','Fewer']],
+ 'leverage-and-influence':[leverage,'',['Yes','No']]
 }
 }

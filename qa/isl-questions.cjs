@@ -10,6 +10,13 @@ const checks={
   ([n,w])=>[[n===25?1:25,w],1],
   ([x,k],a,f)=>{const target=k===1?3:1;const [p,min]=f(x,target).bars;return [[x,target],Number(Math.abs(p[1]-min[1])>1e-7)]},
   ([d,w])=>[[d===5?10:5,w],+(w!==100)]
+ ],
+ 3:[
+  ([start,g],a,f)=>{const next=g<=40?g+10:g-10;return [[start,next],+(f(start,next).bars[0][1]>a.bars[0][1])]},
+  ([tv,l])=>[[tv,+(l!==1)],1],
+  ([n,on])=>[[n,1-on],1-on],
+  ([r,on],a,f)=>[[r,1-on],+(f(r,1-on).extra<a.extra)],
+  ([tv,s])=>[[tv,s?0:8],+(s!==0)]
  ]
 }
 function permutations(controls){
