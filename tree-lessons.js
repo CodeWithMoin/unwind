@@ -69,17 +69,31 @@ window.lessonCharts=({blue,red,green,ink,fmt,label,line,svg,headline,key})=>{
     box(76,y,o.rss*w,17,o===best?blue:'#a9bcd1',2)+box(76+o.rss*w,y,o.charge*w,17,red,2)+
     (o===best?label(332,y+14,'★',green,15):'')
   }).join('')
+  const full=options[4].leaves[branch]
+  const path=n===1?'No questions · all players':(years<4.5?'1–4 years':'5+ years')+
+   (selected.ids.length===1?' → '+['0–15 hits','16+ hits','0–117 hits','118+ hits'][branch]:' → any hits')
+  const levels=[options[4],options[3],options[1],options[0]]
+  const cuts=levels.slice(1).map((o,i)=>o.rss-levels[i].rss)
+  const controls=[0,Math.floor(cuts[0]),...cuts.map(Math.ceil)].map(v=>`<button data-range="${v}" aria-pressed="${v===alpha}" aria-label="Penalty ${v}">${v}</button>`).join('')
+  const i=Math.max(0,3-n),benefit=cuts[i]
+  const question=['the hits question for 1–4 years','the hits question for 5+ years','the years split'][i]
+  const reason=`Keeping ${question} saves ${fmt(benefit,2)} in squared log error. One extra leaf costs ${alpha}, so ${alpha<benefit?'keep it':'remove it'}.`
+  const before=full.n===selected.n?`Same ${full.n} players · ${cash(selected.pay)}`:
+   `Before · ${full.n} players · ${cash(full.pay)}<br>Now · ${selected.n} players · ${cash(selected.pay)}`
+  const audit=`<div class="transport lambdaPicks agePicks" role="group" aria-label="Try a penalty"><span>α</span>${controls}</div>`+
+    `<div class="probeText pruneRoute"><b>${path}</b><br>${before}</div>`+key(reason)
   return {summary,caption:'Hitters · '+years+' years, '+hits+' hits',
    body:headline('Winning tree',n+(n===1?' leaf':' leaves'))+
     svg(step===1?'Training error plus leaf charge in five candidate trees. '+summary:summary,step===1?bars:tree+(step===0?label(180,187,'Each leaf fits one mean log salary'):step===2?label(180,187,'Minimum cost · '+fmt(best.cost,2),green):''),step===0||step===2?194:174)+
-    key(step===1?'Blue · RSS　Red · leaf charge　★ Lowest cost':'Follow the blue path to the predicted pay.')+
-    row('Training RSS + leaf charge',fmt(best.rss,2)+' + '+fmt(best.charge,2))+row('Total cost',fmt(best.cost,2)),
+    (step<0?audit:key(step===1?'Blue · RSS　Red · leaf charge　★ Lowest cost':'Follow the blue path to the predicted pay.'))+
+    row('Training RSS + penalty',fmt(best.rss,2)+' + '+alpha+' × '+n)+row('Total cost',fmt(best.cost,2)),
    math:[
     'This leaf pools '+selected.n+' players and predicts '+cash(selected.pay)+'. Its training RSS is '+fmt(selected.rss,2)+'.',
     'Charge = '+alpha+' × '+n+' = '+best.charge+'. Add '+fmt(best.rss,2)+' RSS for a total of '+fmt(best.cost,2)+'.',
     'The four-leaf tree costs '+fmt(options[4].cost,2)+'. Pruning saves '+fmt(options[4].cost-best.cost,2)+' at α = '+alpha+'.'
    ],
-   evidence:['Compare all five possible trees',table(['Tree','RSS','Price','Total'],options.map((o,i)=>[['1 leaf','2 leaves','3 · left','3 · right','4 leaves'][i]+(o===best?' ★':''),fmt(o.rss,2),o.charge,fmt(o.cost,2)]))+
+   evidence:['Compare all five possible trees',table(['Tree','RSS','Penalty','Total'],options.map((o,i)=>[['1 leaf','2 leaves','3 · left','3 · right','4 leaves'][i]+(o===best?' ★':''),fmt(o.rss,2),o.charge,fmt(o.cost,2)]))+
+    `<p>Relative to the full tree, training error rises by ${fmt(best.rss-options[4].rss,2)} and penalties fall by ${fmt(options[4].charge-best.charge,2)}. The total drops by ${fmt(options[4].cost-best.cost,2)}.</p>`+
     '<p>The three-leaf trees keep just one question about hits. Left asks the players with fewer seasons. Right asks those with more. ★ marks the lowest total cost.</p>']
   }
  }

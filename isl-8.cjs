@@ -51,9 +51,9 @@ module.exports={
  {
   concept:'Pruning',topic:'Which branch disappears?',
   title:'Is another question worth asking?',
-  summary:'After the first split, ask about hits on each side. One branch gives just two players a prediction of their own. Pruning lets us trade a small training gain for a simpler tree.',
-  prompt:'Raise the cost per leaf to 10, then 25. Which question disappears first? Follow a player through the smaller tree.',
-  controls:[['Cost per leaf α',0,100,1,0],['Player · years and hits',0,3,1,0,'',['3y, 12','3y, 90','8y, 90','8y, 140']]],
+  summary:'One question gives just two players a prediction of their own. Should we keep it? Pruning removes questions. Each extra leaf must save enough training error to cover its penalty, α.',
+  prompt:'Start with 3 years and 12 hits. Move α from 9 to 10. How many players now share the prediction? Try 24 and 93. The penalty uses the same units as squared log error.',
+  controls:[['Penalty per leaf α',0,100,1,0],['Player · years and hits',0,3,1,0,'',['3y, 12','3y, 90','8y, 90','8y, 140']]],
   run:function run(alpha,player){
    // Four leaf summaries: players, sum of log pay, sum of squared log pay.
    const rows=
