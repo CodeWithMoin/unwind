@@ -539,10 +539,14 @@ window.introLesson=(root,{q,apply})=>{
  }
  if(draw===testDays)q('#roomReset').addEventListener('click',()=>{day=1})
  let data,params,stage,step,frame=0,last=0,timer,visible=false,auto=false
- const replay=draw.mount?.({root,view,apply:inputs=>{
+ function resetAnswer(){
   clearCompare()
+  currentTrial=null
   feedback.textContent=''
   choices.forEach(b=>b.setAttribute('aria-pressed','false'))
+ }
+ const replay=draw.mount?.({root,view,apply:inputs=>{
+  resetAnswer()
   apply(inputs)
  },motion,inputs:()=>params,stage:()=>stage})
  // The standard buttons and range controls remain the keyboard equivalents.
@@ -621,6 +625,17 @@ window.introLesson=(root,{q,apply})=>{
    slider.dispatchEvent(new Event('input'))
    return
   }
+  const scenario=e.target.closest('button[data-scenario]')
+  if(scenario&&draw.scenarios){
+   const id=scenario.dataset.scenario
+   const values=draw.scenarios[id]
+   if(!values)return
+   replay?.stop()
+   resetAnswer()
+   apply(values)
+   q('button[data-scenario="'+id+'"]')?.focus({preventScroll:true})
+   return
+  }
   const pick=e.target.closest('[data-pick]')
   if(pick)q('.modeChoices').children[Number(pick.dataset.pick)-(draw===matrix?1:0)].click()
   const range=e.target.closest('[data-range]')
@@ -647,8 +662,7 @@ window.introLesson=(root,{q,apply})=>{
    controls[0].value=market?(pt.x-188)/36:(pt.x-80)/40
    controls[1].value=market?(125-pt.y)/36:(220-pt.y)/40
    view.classList.add('adjusting')
-   feedback.textContent=''
-   choices.forEach(b=>b.setAttribute('aria-pressed','false'))
+   resetAnswer()
    apply(Array.from(controls,s=>s.valueAsNumber))
    return
   }
@@ -671,7 +685,7 @@ window.introLesson=(root,{q,apply})=>{
   slider.dispatchEvent(new Event('input'))
  }
  function render(){
-  const screen=draw(data,params,isMap?frame:step,frame,probeValue)
+  const screen=draw(data,params,isMap?frame:step,frame,probeValue,q('.classroom').lessonExample)
   // Keep this range mounted while the picture updates so dragging and
   // keyboard focus survive. It inspects the fit without changing its inputs.
   if(screen.probe){
@@ -767,7 +781,7 @@ window.introLesson=(root,{q,apply})=>{
    if(widening)finishWage()
    pause();view.classList.remove('adjusting');view.hidden=name==='code';stage=name
   },
-  touched(){clearCompare();replay?.stop();stopWidening();marketQuestion=null;wageQuestion=null;weightQuestion=null;daysQuestion=null;currentTrial=null;view.classList.add('adjusting');feedback.textContent='';choices.forEach(b=>b.setAttribute('aria-pressed','false'))},
+  touched(){resetAnswer();replay?.stop();stopWidening();marketQuestion=null;wageQuestion=null;weightQuestion=null;daysQuestion=null;view.classList.add('adjusting')},
   paint(out,inputs,tab,part){
    pause()
    data=out;params=inputs;step=tab==='derive'?part:-1

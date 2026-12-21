@@ -393,3 +393,14 @@
 .incomeGrid .activeK{background:#e5effb}
 .incomeGrid td,.incomeGrid th{font-size:14px;padding:5px 2px}
 @media(max-width:390px){.incomeFolds small,.incomeGrid td,.incomeGrid th{font-size:12px}.incomeFolds b{font-size:13px}.foldCompare>div{font-size:13px}}
+.marketPicks{display:flex;gap:6px;justify-content:space-between}
+.marketPicks{margin-top:10px}
+.marketPicks button{flex:1;min-height:39px;border:1px solid var(--hair);border-radius:5px;font-size:14px;background:var(--surface);color:var(--ice);padding:5px}
+.marketPicks button[aria-pressed=true]{background:#e6eff7;border-color:var(--ice);font-weight:600}
+.marketContrast{margin:10px 0;font-size:14px;line-height:1.5}
+.marketContrast .wages{font-size:14px}
+.marketContrast :is(th,td){padding-block:3px}
+.marketContrast th:first-child{text-align:left;font-weight:500}
+.marketContrast .selected{font-weight:600}
+.marketContrast p{margin:5px 0}
+@media(max-width:480px){.marketPicks button{min-height:44px}.marketContrast{font-size:13px}}

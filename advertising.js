@@ -23,13 +23,24 @@ function plot({xmax=300,ymax=30,ymin=0,horizontal='TV budget ($k)',ticks=3}={}){
  const cloud=(limit=200)=>`<g fill="#557999" opacity=".58">${dots.slice(0,limit).map(([a,b])=>point(x(a),y(b),'inherit',limit===200?2.45:3.9)).join('')}</g>`
  return {x,y,grid,segment,cloud}
 }
-function fit(out,[start,gain],step){
+function fit(out,[start,gain],step,frame,probe,run){
  const {x,y,grid,cloud,segment}=plot({ymax:36})
  const {predicted,miss,intercept,slope,xMean,yMean,bars}=out
  const [trial,best,total]=bars.map(e=>e[1])
  const px=x(230.1),py=y(22.1)
  const rmse=rss=>units(Math.sqrt(rss/200))
  const impact=miss*miss,rest=trial-impact
+ const picked=start===6&&(gain===70||gain===60)
+ const focusLine=step<0&&picked
+ let other=''
+ if(focusLine){
+  const scores=[70,60].map(g=>{
+   const row=run(6,g)
+   return [units(Math.abs(row.miss)),units(Math.sqrt((row.bars[0][1]-row.miss**2)/199))]
+  })
+  other=`<div class="marketContrast"><table class="wages"><thead><tr><th>Sales units</th>${[70,60].map(g=>`<th class="${g===gain?'selected':''}">Gain ${g}</th>`).join('')}</tr></thead><tbody>${['Gap to black dot','Other 199 · RMSE'].map((name,i)=>`<tr><th>${name}</th>${scores.map((s,j)=>`<td class="${gain===[70,60][j]?'selected':''}">${s[i]}</td>`).join('')}</tr>`).join('')}</tbody></table>
+   <p>${gain===70?'The red line nearly hits the black dot. Try 60 to see what happens to the other markets.':'The dot stays at 22,100 sales. Flattening the red line moves its prediction down by 2,301. The bigger miss here is outweighed by smaller errors elsewhere.'}</p></div>`
+ }
  const highlight=step===1?line(x(xMean),y(yMean),x(xMean),171,ink,'stroke-dasharray="4 3"')+
     point(x(xMean),y(yMean),ink,5,'white')+label(x(xMean),y(yMean)-12,'Mean budget & sales',ink):''
  const compare=step===2?segment(yMean,0,ink,'stroke-dasharray="5 4"'):''
@@ -47,10 +58,12 @@ function fit(out,[start,gain],step){
     grid+cloud()+compare+guide+segment(intercept,slope,blue)+
     segment(start,gain/1000,red,'class="sweep" pathLength="1"')+
     line(px,py,px,y(predicted),ink,'stroke-width="2.6"')+
-    point(px,py,ink,4.4,'white')+point(px,y(predicted),'white',4,red)+highlight,214)+
+    point(px,y(predicted),'white',focusLine?6:4,red)+point(px,py,ink,focusLine?4:4.4,'white')+highlight+
+    (focusLine?line(px-54,py-31,px-3,py-6,ink)+label(px-65,py-37,'Actual 22,100',ink,13):''),214)+
    legend('Best fit','Your line')+
    key('Training RMSE · sales units across all 200 markets')+
-   `<div class="scorePair errors fitScores"><span>Best fit <b>${rmse(best)}</b></span><span>Your line <b>${rmse(trial)}</b></span></div>`,
+   `<div class="scorePair errors fitScores"><span>Best fit <b>${rmse(best)}</b></span><span>Your line <b>${rmse(trial)}</b></span></div>`+
+   (step<0?`<div class="marketPicks"><button data-scenario="hit" aria-pressed="${start===6&&gain===70}">Near hit at 70</button><button data-scenario="tilt" aria-pressed="${start===6&&gain===60}">Compare at 60</button></div>`+other:''),
   math:[`ŷ = ${start} + ${fmt(gain/1000,3)} × 230.1 = ${fmt(predicted,4)}. Residual = 22.1 − ${fmt(predicted,4)} = ${fmt(miss,4)}. Its square ≈ ${fmt(miss**2,3)}.`,
    `b = ${fmt(out.xy,3)} ÷ ${fmt(out.xx,3)} ≈ ${fmt(slope,6)}. Then a = ${yMean} − b × ${xMean} ≈ ${fmt(intercept,4)}.`,
    `Best R² = 1 − ${fmt(best,2)}/${fmt(total,2)} ≈ ${fmt(1-best/total,3)}. Your R² ≈ ${fmt(1-trial/total,3)}. The dashed line predicts the mean.`]
@@ -251,6 +264,7 @@ function leverage(out,[tv,surprise],step){
    `Residual = (1 − ${fmt(h,3)}) × ${surprise}k ≈ ${fmt(residual,2)}k. Slope change ≈ ${fmt((slope-original)*1000,2)} units per $1,000.`]
  }
 }
+fit.scenarios={hit:[6,70],tilt:[6,60]}
 fit.question=(before,[start,gain],run)=>{
  const next=gain<=40?gain+10:gain-10
  const after=run(start,next)
