@@ -77,7 +77,8 @@
   return {render,companion,source,axis,tangent:stage===1?v=>[snap(v),gradient(v)]:null,label:stage?'Log loss':'Loss · default',legend:stage?'':'Loss · repaid',
    lines:stage?[loss]:[loss,repay],bounds:[0,[4.1,3.6,.73][stage]]}
  }
- const factories={'linear-regression':sales,'logistic-regression':defaultRisk}
+ //FOUNDATION_FIGURES
+ const factories={'linear-regression':sales,'logistic-regression':defaultRisk,...foundationFigures}
  function curve(el,{axis,bounds,label,legend,lines,tangent}){
   const [lo,mid,hi]=axis,[floor,ceil]=bounds
   const X=v=>32+296*(v-lo)/(hi-lo)
@@ -116,19 +117,21 @@
   const [name,min,max,step,start,end,example]=JSON.parse(box.dataset.config)
   const config=factories[id](JSON.parse(root.querySelector('.proofFigure').dataset.stats),stage)
   const key=id+'--scene'+stage
-  box.innerHTML=`<div class="proofPair"><div class="proofData"></div><div class="proofChart"></div></div>
+  box.innerHTML=`${config.draw?'<div class="proofWork"></div>':'<div class="proofPair"><div class="proofData"></div><div class="proofChart"></div></div>'}
    <div class="figureSource">${config.source}</div>
    <label for="${key}">${name}<output aria-live="off" for="${key}"></output></label>
    <input type="range" id="${key}" min="${min}" max="${max}" step="${step}">
    <div class="proofValues"></div><div class="proofHint"></div>
    <div class="proofActions"><button>${example}</button><button>Reset</button></div>`
   const el=s=>box.querySelector(s),range=el('input')
-  const plot=curve(el('.proofChart'),config),companion=config.companion(el('.proofData'))
+  const plot=config.draw?null:curve(el('.proofChart'),config)
+  const companion=config.draw?null:config.companion(el('.proofData'))
   const [preset,reset]=box.querySelectorAll('button')
   function show(v){
    range.value=v
    const x=range.valueAsNumber,{values,hint,display}=config.render(x)
-   plot(x);companion(x)
+   if(config.draw)el('.proofWork').innerHTML=config.draw(x)
+   else{plot(x);companion(x)}
    el('output').textContent=display
    el('.proofValues').innerHTML=values.map(([label,n])=>`<span>${label}<b>${n}</b></span>`).join('')
    el('.proofHint').textContent=hint

@@ -2,6 +2,28 @@
 // connect that argument to measurements from the same lesson.
 const {ads}=require('./mini-regression.cjs').data
 module.exports={
+ 'center-and-spread':{
+  data:[88,93,189],
+  steps:[
+   ['Give all three workers one pay estimate. How much do you miss by in total? Switch from a guess near the mean to the median. Compare the totals two ways, adding the distances and adding their squares.',
+    'Which score should I use?', 'Guess in $1,000s',80,200,.01,123.33,93,'Use the median'],
+   ['Raise your guess by exactly $1k. Each worker at or below your starting guess gets another $1k of error. Each worker above gets $1k less. Move from 92 to 93 and watch B change sides.',
+    'Why the middle minimizes distance', 'Starting guess in $1,000s',80,199,1,92,93,'Start at $93k'],
+   ['Square each distance instead. A large miss now counts much more. Move the estimate toward the mean to remove the extra penalty. Which part can no single estimate erase?',
+    'Derive the squared error identity', 'Guess in $1,000s',80,200,.01,93,123.33,'Use the mean']
+  ]
+ },
+ 'frame-the-problem':{
+  data:[88,93,189],
+  steps:[
+   ['Give each worker an equal share of the total. What happens to that share when only C gets a raise? Watch when the average crosses $100k.',
+    'Do most workers earn that much?', 'Worker C’s pay in $1,000s',93,250,1,105,189,'Original wages'],
+   ['Now use the original three wages. Compare two rules. One checks whether the average exceeds the cutoff. The other counts who actually earns more. Move the cutoff until the rules disagree.',
+    'Why count each worker first?', 'Pay cutoff in $1,000s',80,200,1,90,100,'Try $100k'],
+   ['Keep the $100k cutoff. You must give the same answer for all three. A false yes costs one point. Make a missed yes more expensive. When does it pay to go against the majority?',
+    'Add up the two kinds of mistake', 'Cost of a missed yes',1,6,1,1,3,'Triple the cost']
+  ]
+ },
  'logistic-regression':{
   data:require('./mini-classification.cjs').data.logit,
   steps:[
