@@ -156,7 +156,9 @@
    if(move){
     const part=parts[full?0:stage]
     part.tabIndex=-1;part.focus({preventScroll:true})
-    if(full||part.getBoundingClientRect().top<83||part.getBoundingClientRect().bottom>innerHeight)part.scrollIntoView({block:'start'})
+    const inset=parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--reading-inset'))
+    const rect=part.getBoundingClientRect()
+    if(full||rect.top<inset||rect.bottom>innerHeight)part.scrollIntoView({block:'start'})
    }
   }
   nextProof.onclick=()=>{stage=(stage+1)%(parts.length+1);showProof(true)}
